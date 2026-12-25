@@ -290,30 +290,17 @@ export function StorefrontFooter() {
         )}
 
         <div className="grid gap-10 pb-12 border-b border-current/15 md:grid-cols-2 lg:grid-cols-4">
-          {/* Col 1: Brand + KSA CR/VAT */}
+          {/* Col 1: Brand */}
           <div className="space-y-4">
-            <Link href="/" className="inline-block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={logoSrc}
-                alt={bootstrap?.site.name || "Sparegate Auto Parts"}
-                onError={(e) => {
-                  if (e.currentTarget.src !== fallbackLogo) {
-                    e.currentTarget.src = fallbackLogo;
-                  }
-                }}
-                className="h-12 w-auto object-contain"
-              />
+            <Link href="/" className="inline-flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-sm font-black text-zinc-950">
+                MH
+              </span>
+              <span className="text-xl font-black tracking-tight" style={{ color: headingColor }}>
+                {bootstrap?.site.name || "MarketHub"}
+              </span>
             </Link>
             <p className="text-xs leading-relaxed opacity-80">{aboutText}</p>
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1 text-[11px] font-semibold">
-                {isArabic ? "س.ت:" : "CR:"} <span dir="ltr">{crNumber}</span>
-              </span>
-              <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1 text-[11px] font-semibold">
-                {isArabic ? "الرقم الضريبي:" : "VAT:"} <span dir="ltr">{vatNumber}</span>
-              </span>
-            </div>
           </div>
 
           {/* Col 2: Categories */}
@@ -337,40 +324,22 @@ export function StorefrontFooter() {
             </ul>
           </div>
 
-          {/* Col 3: B2B Solutions & Policies */}
+          {/* Col 3: Customer Care & Policies */}
           <div>
             <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
-              {isArabic ? "حلول الأعمال B2B" : "B2B Solutions"}
+              {isArabic ? "خدمة العملاء" : "Customer Care"}
             </h3>
             <ul className="space-y-2.5 text-xs">
-              {isFeatureEnabled("business_buyer_registration") && (
-                <li>
-                  <Link href="/business/register" className="opacity-85 hover:opacity-100 transition">
-                    {t("B2B Registration", "تسجيل حساب أعمال")}
-                  </Link>
-                </li>
-              )}
-              {isFeatureEnabled("bulk_ordering") && (
-                <li>
-                  <Link href="/quick-order" className="opacity-85 hover:opacity-100 transition">
-                    {t("Quick Order by SKU", "طلب سريع برقم القطعة")}
-                  </Link>
-                </li>
-              )}
-              {isFeatureEnabled("rfq") && (
-                <li>
-                  <Link href="/rfq" className="opacity-85 hover:opacity-100 transition">
-                    {t("Request Quote (RFQ)", "طلب عرض سعر")}
-                  </Link>
-                </li>
-              )}
-              {isFeatureEnabled("wholesale_marketplace") && (
-                <li>
-                  <Link href="/flash-deals" className="opacity-85 hover:opacity-100 transition">
-                    {t("Wholesale Deals", "عروض الجملة")}
-                  </Link>
-                </li>
-              )}
+              <li>
+                <Link href="/flash-deals" className="opacity-85 hover:opacity-100 transition">
+                  {t("Flash Deals", "عروض سريعة")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/brands" className="opacity-85 hover:opacity-100 transition">
+                  {t("All Brands", "جميع الماركات")}
+                </Link>
+              </li>
               <li>
                 <Link href="/track-your-order" className="opacity-85 hover:opacity-100 transition">
                   {t("Track Order", "تتبع الطلب")}
@@ -389,7 +358,7 @@ export function StorefrontFooter() {
             </ul>
           </div>
 
-          {/* Col 4: Contact / Enterprise B2B Card */}
+          {/* Col 4: Contact & Support */}
           <div
             className={
               template === "enterprise_b2b"
@@ -397,17 +366,8 @@ export function StorefrontFooter() {
                 : ""
             }
           >
-            {template === "enterprise_b2b" && (
-              <span
-                style={{ backgroundColor: accentColor }}
-                className="mb-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white"
-              >
-                <ShieldCheck className="h-3 w-3" />
-                {isArabic ? "دعم الورش والأساطيل" : "B2B FLEET DESK"}
-              </span>
-            )}
             <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
-              {isArabic ? "تواصل مع مكتب الجملة" : "KSA Wholesale Desk"}
+              {isArabic ? "تواصل معنا" : "Contact & Support"}
             </h3>
             <ul className="space-y-3 text-xs">
               <li className="flex items-start gap-2.5 opacity-85">
@@ -430,8 +390,8 @@ export function StorefrontFooter() {
                 <Clock className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
                 <span>
                   {isArabic
-                    ? "السبت – الخميس: 8:00 ص – 8:00 م (توقيت السعودية)"
-                    : "Sat – Thu: 8:00 AM – 8:00 PM (AST)"}
+                    ? "السبت – الخميس: 9:00 ص – 8:00 م"
+                    : "Sat – Thu: 9:00 AM – 8:00 PM (BST)"}
                 </span>
               </li>
             </ul>
@@ -453,13 +413,12 @@ export function StorefrontFooter() {
         <div className="mt-6 flex flex-col items-center justify-between gap-4 text-xs opacity-75 sm:flex-row">
           <p>{copyrightText}</p>
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">mada مدى</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">Apple Pay</span>
+            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">bKash</span>
+            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">Nagad</span>
+            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">SSLCommerz</span>
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">VISA</span>
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">Mastercard</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">
-              {isArabic ? "تحويل بنكي B2B" : "B2B Bank Transfer"}
-            </span>
+            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">PayPal</span>
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">
               {isArabic ? "৳ BDT / $ USD" : "BDT ৳ · USD $"}
             </span>
