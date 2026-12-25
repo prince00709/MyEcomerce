@@ -133,13 +133,13 @@ class ReportFormatterService
         $maxRowsToAi = max(5, min(100, (int) data_get($feature?->config, 'max_rows_to_ai', 50)));
         $sampleRows = array_slice($rows, 0, $maxRowsToAi);
 
-        $sysPrompt = "You are a SpareGate Executive Business Analyst (Saudi Arabia, SAR currency). "
+        $sysPrompt = "You are a ecomerceNext Executive Business Analyst (Saudi Arabia, SAR currency). "
             . "Given REAL database report results, return strictly valid JSON with keys:\n"
             . "{\n"
             . "  \"summary\": \"2-3 sentence executive summary citing exact numbers from the data\",\n"
             . "  \"observations\": [\"3 concise data-backed observations\"],\n"
             . "  \"trends\": [\"2 concise patterns or anomalies\"],\n"
-            . "  \"recommendations\": [\"2-3 practical business actions for SpareGate leadership\"]\n"
+            . "  \"recommendations\": [\"2-3 practical business actions for ecomerceNext leadership\"]\n"
             . "}\n"
             . "NEVER invent numbers not present in the provided rows. Write in language code: {$language}.";
 
@@ -216,10 +216,10 @@ class ReportFormatterService
         );
 
         return [
-            'summary' => "Report \"{$title}\" compiled {$count} verified SpareGate records. Key metrics — " . implode(' | ', $kpiHighlights) . '.',
+            'summary' => "Report \"{$title}\" compiled {$count} verified ecomerceNext records. Key metrics — " . implode(' | ', $kpiHighlights) . '.',
             'observations' => $kpiHighlights,
             'trends' => [
-                'All figures are computed deterministically from live SpareGate database records.',
+                'All figures are computed deterministically from live ecomerceNext database records.',
             ],
             'recommendations' => [
                 'Export this report to PDF or Excel for executive sharing, or use Follow-up Refinement to drill into a specific status, city, or date period.',

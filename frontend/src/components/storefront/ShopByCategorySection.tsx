@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Layers, Sparkles } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
-import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import {
   CategoryClipSection,
   CategoryRippleTile,
@@ -216,7 +216,7 @@ export function ShopByCategorySection({
                     ease: [0.22, 1, 0.36, 1],
                   }}
                 >
-                  <SparegateProductCard product={product} />
+                  <EcomerceNextProductCard product={product} />
                 </motion.div>
               ))}
             </motion.div>

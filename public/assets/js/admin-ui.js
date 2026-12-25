@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Sparegate Admin Panel UI Interactions
+   ecomerceNext Admin Panel UI Interactions
    ========================================================================== */
 (function ($) {
     'use strict';

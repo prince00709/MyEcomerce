@@ -34,7 +34,7 @@ class AiImageIdentificationService
 
     /**
      * Validate an uploaded part image, run vision identification ONLY on a vision-capable model,
-     * cross-check real SpareGate catalog matches, and return a confirmation payload.
+     * cross-check real ecomerceNext catalog matches, and return a confirmation payload.
      */
     public function identify(
         UploadedFile $file,
@@ -143,7 +143,7 @@ class AiImageIdentificationService
         ]));
         $combinedSafety = $this->safety->evaluate($obsText, $language);
 
-        // Search real SpareGate catalog using extracted OEMs and keywords
+        // Search real ecomerceNext catalog using extracted OEMs and keywords
         $searchTerms = array_values(array_unique(array_filter(array_merge(
             (array) ($parsed['potential_oem_numbers'] ?? []),
             (array) ($parsed['search_keywords'] ?? []),

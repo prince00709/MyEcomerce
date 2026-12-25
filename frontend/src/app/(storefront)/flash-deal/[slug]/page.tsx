@@ -4,7 +4,7 @@ import React from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
-import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
@@ -50,7 +50,7 @@ export default function FlashDealDetailPage() {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data.products.map((p) => (
-            <SparegateProductCard key={p.id} product={p} />
+            <EcomerceNextProductCard key={p.id} product={p} />
           ))}
         </div>
       </div>

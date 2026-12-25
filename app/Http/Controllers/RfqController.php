@@ -16,7 +16,7 @@ class RfqController extends Controller
         if ($request->filled('product_id')) {
             $prefillProduct = Product::with(['stocks', 'product_translations'])->find($request->product_id);
         }
-        return view('frontend.sparegate.rfq', compact('prefillProduct'));
+        return view('frontend.ecomercenext.rfq', compact('prefillProduct'));
     }
 
     public function store(Request $request)
@@ -78,6 +78,6 @@ class RfqController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('frontend.sparegate.rfq_history', compact('rfqs'));
+        return view('frontend.ecomercenext.rfq_history', compact('rfqs'));
     }
 }

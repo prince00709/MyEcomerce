@@ -193,9 +193,9 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
           badge: pendingB2b + pendingRfqs || undefined,
           children: [
             { id: "cust-list", href: "/admin/customers", label: isArabic ? "قائمة العملاء" : "Customer List", group: 1 },
-            { id: "cust-b2b", href: "/admin/sparegate/b2b?tab=accounts", label: isArabic ? "حسابات B2B والمجموعات" : "B2B Accounts & Groups", badge: pendingB2b || undefined, group: 2 },
-            { id: "cust-rfqs", href: "/admin/sparegate/b2b?tab=rfqs", label: isArabic ? "طلبات التسعير RFQ" : "RFQ Requests", badge: pendingRfqs || undefined, group: 3 },
-            { id: "cust-b2b-all", href: "/admin/sparegate/b2b?tab=all", label: isArabic ? "عرض B2B الشامل" : "B2B Combined View", group: 4 },
+            { id: "cust-b2b", href: "/admin/ecomercenext/b2b?tab=accounts", label: isArabic ? "حسابات B2B والمجموعات" : "B2B Accounts & Groups", badge: pendingB2b || undefined, group: 2 },
+            { id: "cust-rfqs", href: "/admin/ecomercenext/b2b?tab=rfqs", label: isArabic ? "طلبات التسعير RFQ" : "RFQ Requests", badge: pendingRfqs || undefined, group: 3 },
+            { id: "cust-b2b-all", href: "/admin/ecomercenext/b2b?tab=all", label: isArabic ? "عرض B2B الشامل" : "B2B Combined View", group: 4 },
           ],
         },
         {
@@ -405,7 +405,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
           children: [
             { id: "web-select-home", href: "/admin/website/select-homepage", label: isArabic ? "اختيار الصفحة الرئيسية" : "Select Homepage", group: 1 },
             { id: "web-select-header", href: "/admin/website/select-header", label: isArabic ? "اختيار الهيدر" : "Select Header", group: 1 },
-            { id: "web-sg-home", href: "/admin/sparegate/homepage", label: isArabic ? "أقسام الصفحة الرئيسية" : "Homepage Sections", group: 1 },
+            { id: "web-sg-home", href: "/admin/ecomercenext/homepage", label: isArabic ? "أقسام الصفحة الرئيسية" : "Homepage Sections", group: 1 },
             { id: "web-home-settings", href: "/admin/website/homepage-settings", label: isArabic ? "إعدادات الصفحة الرئيسية" : "Homepage Settings", group: 2 },
             { id: "web-auth", href: "/admin/website/auth-layout", label: isArabic ? "تخطيط المصادقة" : "Authentication Layout", group: 2 },
             { id: "web-header", href: "/admin/website/header", label: isArabic ? "إعدادات الهيدر" : "Header Settings", group: 3 },

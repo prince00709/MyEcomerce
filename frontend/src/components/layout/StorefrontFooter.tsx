@@ -32,6 +32,7 @@ export function StorefrontFooter() {
 
   const categories = (bootstrap?.mega_categories || []).slice(0, 6);
   const footerCfg = bootstrap?.website?.footer;
+  const siteName = bootstrap?.site?.name || "ecomerceNext";
   const template: FooterTemplateId = previewTemplate || footerCfg?.footer_template || "classic_dark";
 
   const bgColor = footerCfg?.footer_bg_color || "#111111";
@@ -40,7 +41,7 @@ export function StorefrontFooter() {
   const accentColor = footerCfg?.footer_accent_color || "#E31824";
 
   const phone = bootstrap?.site.contact_phone || "+880 1700-000000";
-  const email = bootstrap?.site.contact_email || "support@markethub.com";
+  const email = bootstrap?.site.contact_email || "support@ecomercenext.com";
   const address =
     bootstrap?.site.contact_address ||
     (isArabic
@@ -48,20 +49,20 @@ export function StorefrontFooter() {
       : "House 42, Road 11, Banani, Dhaka 1213, Bangladesh");
   const aboutText = isArabic
     ? footerCfg?.about_ar ||
-      "منصة سبيرجيت لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق."
+      "منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق."
     : footerCfg?.about_en ||
-      "MarketHub is a modern multi-vendor online marketplace serving Bangladesh and global shoppers with authentic electronics, fashion, home & living, beauty, and lifestyle brands.";
+      `${siteName} is a modern multi-vendor online marketplace serving Bangladesh and global shoppers with authentic electronics, fashion, home & living, beauty, and lifestyle brands.`;
   const crNumber = footerCfg?.cr_number || "1010849201";
   const vatNumber = footerCfg?.vat_number || "310482910400003";
   const copyrightText =
     footerCfg?.copyright_text ||
     (isArabic
-      ? `© ${new Date().getFullYear()} سبيرجيت لقطع غيار السيارات. جميع الحقوق محفوظة.`
-      : `© ${new Date().getFullYear()} MarketHub. All rights reserved.`);
+      ? `© ${new Date().getFullYear()} ${siteName}. جميع الحقوق محفوظة.`
+      : `© ${new Date().getFullYear()} ${siteName}. All rights reserved.`);
 
   const fallbackLogo =
     bootstrap?.site.logo_white ||
-    "http://localhost/sparegate/public/assets/img/sparegate-logo-white.png";
+    "/images/ecomercenext-logo-white.png";
   const logoSrc = footerCfg?.footer_logo || fallbackLogo;
 
   const footerStyle: React.CSSProperties = {
@@ -103,8 +104,8 @@ export function StorefrontFooter() {
             <div className="space-y-3 lg:col-span-2">
               <Link href="/" className="inline-block">
                 <img
-                  src={footerCfg?.footer_logo || "/images/sparegate-logo.png"}
-                  alt={bootstrap?.site.name || "SpareGate"}
+                  src={footerCfg?.footer_logo || bootstrap?.site.logo || "/images/ecomercenext-logo.png"}
+                  alt={siteName}
                   className="h-9 max-w-[170px] object-contain"
                 />
               </Link>
@@ -192,7 +193,7 @@ export function StorefrontFooter() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={logoSrc}
-                  alt={bootstrap?.site.name || "Sparegate Auto Parts"}
+                  alt={siteName}
                   onError={(e) => {
                     if (e.currentTarget.src !== fallbackLogo) e.currentTarget.src = fallbackLogo;
                   }}

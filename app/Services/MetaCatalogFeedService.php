@@ -125,7 +125,7 @@ class MetaCatalogFeedService
             'link' => $this->productUrl($product),
             'image_link' => $mainImage,
             'additional_image_link' => implode(', ', $additionalImages),
-            'brand' => $product->brand?->name ?? (get_setting('site_name') ?: 'SpareGate'),
+            'brand' => $product->brand?->name ?? (get_setting('site_name') ?: 'ecomerceNext'),
             'mpn' => $product->oem_number ?: ($stock?->sku ?: ($product->part_number ?? '')),
             'item_group_id' => (string) $product->id,
             'google_product_category' => $categoryName,

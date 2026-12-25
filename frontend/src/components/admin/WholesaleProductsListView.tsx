@@ -94,7 +94,7 @@ const SCOPE_CONFIG: Record<
     titleEn: "In House Wholesale Products",
     titleAr: "منتجات جملة المتجر",
     subtitleEn: "Wholesale B2B catalog managed directly by admin",
-    subtitleAr: "كتالوج الجملة المُدار مباشرة من إدارة سبيرجيت",
+    subtitleAr: "كتالوج الجملة المُدار مباشرة من إدارة إيكوميرس نكست",
     addedBy: "admin",
   },
   seller: {

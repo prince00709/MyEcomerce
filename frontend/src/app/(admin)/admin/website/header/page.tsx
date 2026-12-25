@@ -66,7 +66,7 @@ const DEFAULT_FORM: HeaderSettingsForm = {
 
 const COLOR_PRESETS = [
   {
-    name: "Sparegate Classic",
+    name: "ecomerceNext Classic",
     header_bg_color: "#FFFFFF",
     header_text_color: "#0F172A",
     header_accent_color: "#E31824",
@@ -212,7 +212,7 @@ export default function HeaderSettingsPage() {
   const defaultHeaderLogo =
     bootstrap?.website?.header?.header_logo ||
     bootstrap?.site?.logo ||
-    "http://localhost/sparegate/public/assets/img/sparegate-logo.png";
+    "/images/ecomercenext-logo.png";
   const isDirectLogoUrl =
     form.header_logo.startsWith("http://") ||
     form.header_logo.startsWith("https://") ||
@@ -514,7 +514,7 @@ export default function HeaderSettingsPage() {
 
               <input
                 type="text"
-                placeholder="Leave blank to use default Sparegate logo"
+                placeholder="Leave blank to use default ecomerceNext logo"
                 value={form.header_logo}
                 onChange={(e) => setForm({ ...form, header_logo: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:border-[#E31824] focus:outline-none"

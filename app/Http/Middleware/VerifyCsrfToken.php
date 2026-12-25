@@ -38,6 +38,6 @@ class VerifyCsrfToken extends Middleware
         '/phonepe*',
         '/import-data',
         'cyber-source/*',
-        'sparegate-sync/*'
+        'ecomercenext-sync/*'
     ];
 }

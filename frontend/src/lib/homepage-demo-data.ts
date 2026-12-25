@@ -272,8 +272,8 @@ export const DEMO_TESTIMONIALS = [
     author_ar: "م. خالد العتيبي",
     role: "Fleet Operations Manager, Riyadh",
     role_ar: "مدير عمليات الأساطيل، الرياض",
-    quote: "Sparegate cut our workshop part sourcing time in half. OEM fitment lookup and tiered wholesale pricing are unmatched.",
-    quote_ar: "اختصرت سبيرجيت وقت توريد القطع لورشتنا إلى النصف مع مطابقة دقيقة برقم الهيكل وأسعار جملة ممتازة.",
+    quote: "ecomerceNext cut our workshop part sourcing time in half. OEM fitment lookup and tiered wholesale pricing are unmatched.",
+    quote_ar: "اختصرت إيكوميرس نكست وقت توريد القطع لورشتنا إلى النصف مع مطابقة دقيقة برقم الهيكل وأسعار جملة ممتازة.",
     rating: 5,
   },
   {

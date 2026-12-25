@@ -5,7 +5,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { cn, toArabicDigits } from "@/lib/utils";
 import { Button, EmptyState, ErrorState, PaginationBar } from "@/components/ui/primitives";
 
-describe("SpareGate Utility Helpers", () => {
+describe("ecomerceNext Utility Helpers", () => {
   it("converts western digits to Arabic-Indic numerals when Arabic locale is active", () => {
     expect(toArabicDigits("100%", true)).toBe("١٠٠%");
     expect(toArabicDigits("100%", false)).toBe("100%");
@@ -17,7 +17,7 @@ describe("SpareGate Utility Helpers", () => {
   });
 });
 
-describe("SpareGate Core UI Primitives", () => {
+describe("ecomerceNext Core UI Primitives", () => {
   it("renders EmptyState with title, description, and action", () => {
     render(
       <EmptyState

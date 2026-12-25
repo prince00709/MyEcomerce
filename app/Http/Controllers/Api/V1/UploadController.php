@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\Upload;
+use App\Services\WatermarkService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class UploadController extends Controller
@@ -60,7 +62,18 @@ class UploadController extends Controller
         }
         $file->move($destDir, $storedName);
 
+        // Apply the configured watermark once, at upload time. GIF/SVG are left untouched.
+        $storedPath = $destDir . DIRECTORY_SEPARATOR . $storedName;
         $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            try {
+                app(WatermarkService::class)->applyToFile($storedPath, $ext);
+            } catch (\Throwable $e) {
+                Log::warning('Watermark processing failed during upload: ' . $e->getMessage(), [
+                    'file' => $storedPath,
+                ]);
+            }
+        }
         $videoExts = ['mp4', 'webm', 'mov', 'avi'];
         $upload = new Upload();
         $upload->file_original_name = $originalName;

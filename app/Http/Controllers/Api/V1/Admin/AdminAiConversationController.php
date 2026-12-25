@@ -236,7 +236,7 @@ class AdminAiConversationController extends Controller
             ->limit(500)
             ->get();
 
-        $filename = 'sparegate-ai-conversations-' . now()->format('Y-m-d-His') . '.csv';
+        $filename = 'ecomercenext-ai-conversations-' . now()->format('Y-m-d-His') . '.csv';
 
         return response()->streamDownload(function () use ($conversations) {
             $out = fopen('php://output', 'w');

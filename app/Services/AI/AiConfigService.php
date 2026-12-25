@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Schema;
 
 class AiConfigService
 {
-    public const SETTINGS_CACHE_KEY = 'sparegate_ai_settings_v1';
-    public const FEATURES_CACHE_KEY = 'sparegate_ai_features_v1';
+    public const SETTINGS_CACHE_KEY = 'ecomercenext_ai_settings_v1';
+    public const FEATURES_CACHE_KEY = 'ecomercenext_ai_features_v1';
 
     public static function clearCache(): void
     {

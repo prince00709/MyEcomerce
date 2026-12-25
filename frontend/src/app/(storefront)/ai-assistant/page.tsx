@@ -17,12 +17,12 @@ export default function StorefrontAiAssistantPage() {
             <span>{isArabic ? "مساعد السيارات الذكي في السعودية" : "Saudi Arabia Automotive AI Assistant"}</span>
           </div>
           <h1 className="mt-2 text-xl font-extrabold text-[#111111] sm:text-2xl">
-            {isArabic ? "مساعد سبير جيت لقطع الغيار والتوافق والورش" : "SpareGate AI Spare Parts & Garage Assistant"}
+            {isArabic ? "مساعد سبير جيت لقطع الغيار والتوافق والورش" : "ecomerceNext AI Spare Parts & Garage Assistant"}
           </h1>
           <p className="mt-1 text-xs text-[#666D7A]">
             {isArabic
               ? "صف عطل السيارة أو ارفع صورة القطعة للوصول إلى منتجات حقيقية وتوافق موثق وورش معتمدة."
-              : "Describe symptoms, enter VIN/OEM numbers, or upload part photos to discover real SpareGate parts, verified fitment, and certified workshops."}
+              : "Describe symptoms, enter VIN/OEM numbers, or upload part photos to discover real ecomerceNext parts, verified fitment, and certified workshops."}
           </p>
         </div>
       </div>

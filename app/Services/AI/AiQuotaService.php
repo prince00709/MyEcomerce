@@ -180,7 +180,7 @@ class AiQuotaService
 
                 if ($guestDaily >= $guestLimit) {
                     throw new AiProviderException(
-                        'Guest daily AI limit reached. Please sign in to continue using the SpareGate AI Assistant.',
+                        'Guest daily AI limit reached. Please sign in to continue using the ecomerceNext AI Assistant.',
                         AiProviderException::CAT_QUOTA,
                         429,
                         false,

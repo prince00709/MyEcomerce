@@ -25,8 +25,8 @@ function OrderConfirmedContent() {
           </h1>
           <p className="mt-2 text-sm text-[var(--sg-muted)]">
             {isArabic
-              ? "شكراً لتسوقك من سبيرجيت. سنبدأ بتجهيز قطع الغيار فوراً."
-              : "Thank you for ordering from SpareGate. Our fulfillment warehouse is preparing your parts."}
+              ? "شكراً لتسوقك من إيكوميرس نكست. سنبدأ بتجهيز قطع الغيار فوراً."
+              : "Thank you for ordering from ecomerceNext. Our fulfillment warehouse is preparing your parts."}
           </p>
 
           {codes.length > 0 && (

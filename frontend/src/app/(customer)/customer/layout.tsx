@@ -43,7 +43,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   return (
     <DashboardShell
       portalTitle={isArabic ? "بوابة العميل" : "Customer Portal"}
-      portalSubtitle={isArabic ? "حسابي في سبيرجيت" : "My SpareGate Account"}
+      portalSubtitle={isArabic ? "حسابي في إيكوميرس نكست" : "My ecomerceNext Account"}
       allowedRoles={["customer", "admin", "staff", "seller"]}
       navItems={navItems}
     >

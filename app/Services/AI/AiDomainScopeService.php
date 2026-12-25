@@ -41,7 +41,7 @@ class AiDomainScopeService
     ];
 
     /**
-     * Strong automotive, spare parts, vehicle, workshop, and SpareGate marketplace signals (EN / AR / BN).
+     * Strong automotive, spare parts, vehicle, workshop, and ecomerceNext marketplace signals (EN / AR / BN).
      *
      * @var array<int, string>
      */
@@ -82,11 +82,11 @@ class AiDomainScopeService
         'تويوتا', 'كامري', 'كورولا', 'هايلكس', 'لاندكروزر', 'برادو', 'يارس', 'لكزس', 'هيونداي', 'النترا', 'سوناتا', 'اكسنت',
         'كيا', 'نيسان', 'التيما', 'صني', 'باترول', 'هوندا', 'اكورد', 'فورد', 'تورس', 'شيفروليه', 'تاهو', 'جمس', 'يوكن',
         'مازدا', 'ميتسوبيشي', 'ايسوزو', 'مرسيدس', 'بي ام', 'شانجان', 'جيلي',
-        // Workshops, garages & SpareGate marketplace
+        // Workshops, garages & ecomerceNext marketplace
         'garage', 'workshop', 'mechanic', 'technician', 'service center', 'repair shop', 'book appointment', 'home service',
-        'sparegate', 'rfq', 'quote', 'quotation', 'seller', 'supplier', 'wholesale', 'b2b', 'warranty', 'compare parts',
+        'ecomercenext', 'rfq', 'quote', 'quotation', 'seller', 'supplier', 'wholesale', 'b2b', 'warranty', 'compare parts',
         'ask for price', 'delivery', 'shipping', 'in stock', 'out of stock',
-        'ورشة', 'ورش', 'ميكانيكي', 'مركز صيانة', 'حجز موعد', 'صيانة', 'سبير جيت', 'سبيرجيت', 'تسعيرة', 'عرض سعر',
+        'ورشة', 'ورش', 'ميكانيكي', 'مركز صيانة', 'حجز موعد', 'صيانة', 'سبير جيت', 'إيكوميرس نكست', 'تسعيرة', 'عرض سعر',
         'مورد', 'بائع', 'ضمان', 'مقارنة', 'اطلب السعر', 'توصيل', 'شحن', 'متوفر',
         'গ্যারেজ', 'ওয়ার্কশপ', 'মেকানিক', 'সার্ভিস', 'ওয়ারেন্টি',
     ];
@@ -150,7 +150,7 @@ class AiDomainScopeService
     ) {}
 
     /**
-     * Evaluate whether a customer message is within SpareGate's automotive domain,
+     * Evaluate whether a customer message is within ecomerceNext's automotive domain,
      * detect greetings/capability inquiries, and determine intent flags to avoid returning unnecessary data.
      *
      * @return array{
@@ -251,7 +251,7 @@ class AiDomainScopeService
             ];
         }
 
-        // Explicit automotive/SpareGate signal -> in scope
+        // Explicit automotive/ecomerceNext signal -> in scope
         if ($hasAutomotiveSignal) {
             return [
                 'status' => self::STATUS_IN_SCOPE,
@@ -300,7 +300,7 @@ class AiDomainScopeService
     }
 
     /**
-     * Build the dynamic list of currently enabled SpareGate AI capabilities from live feature settings.
+     * Build the dynamic list of currently enabled ecomerceNext AI capabilities from live feature settings.
      *
      * @return array<int, array{key: string, title: string, description: string, example_prompt: string}>
      */
@@ -318,8 +318,8 @@ class AiDomainScopeService
                 },
                 'description' => match ($lang) {
                     'ar' => 'إيجاد قطع الغيار الحقيقية المتوفرة في سبير جيت حسب الاسم أو رقم OEM أو الأعراض.',
-                    'bn' => 'নাম, OEM কোড বা গাড়ির সমস্যার বিবরণ দিয়ে SpareGate-এর আসল পার্টস খুঁজুন।',
-                    default => 'Find real SpareGate catalog parts by part name, OEM/cross-reference code, or vehicle symptom.',
+                    'bn' => 'নাম, OEM কোড বা গাড়ির সমস্যার বিবরণ দিয়ে ecomerceNext-এর আসল পার্টস খুঁজুন।',
+                    default => 'Find real ecomerceNext catalog parts by part name, OEM/cross-reference code, or vehicle symptom.',
                 },
                 'example_prompt' => match ($lang) {
                     'ar' => 'أحتاج فحمات فرامل أمامية لتويوتا كامري 2020 في الرياض',
@@ -360,8 +360,8 @@ class AiDomainScopeService
                 },
                 'description' => match ($lang) {
                     'ar' => 'ارفع صورة قطعة غيار أو ملصق رقم OEM لمطابقتها مع كتالوج سبير جيت.',
-                    'bn' => 'পার্টস বা OEM লেবেলের ছবি আপলোড করে SpareGate ক্যাটালগে মিল খুঁজে নিন।',
-                    default => 'Upload a photo of a spare part or OEM label to identify and match it against SpareGate listings.',
+                    'bn' => 'পার্টস বা OEM লেবেলের ছবি আপলোড করে ecomerceNext ক্যাটালগে মিল খুঁজে নিন।',
+                    default => 'Upload a photo of a spare part or OEM label to identify and match it against ecomerceNext listings.',
                 },
                 'example_prompt' => match ($lang) {
                     'ar' => 'كيف أرفع صورة قطعة للتعرف عليها؟',
@@ -427,8 +427,8 @@ class AiDomainScopeService
 
         $intro = $customIntro !== '' ? $customIntro : match ($lang) {
             'ar' => 'عذراً، أنا مساعد سبير جيت الذكي المتخصص حصرياً في قطع غيار السيارات وصيانة المركبات وخدمات الورش المعتمدة، لذلك لا أستطيع المساعدة في المواضيع غير المرتبطة بالسيارات.',
-            'bn' => 'দুঃখিত, আমি SpareGate AI অ্যাসিস্ট্যান্ট — আমি শুধুমাত্র গাড়ির স্পেয়ার পার্টস, ফিটমেন্ট, রক্ষণাবেক্ষণ এবং গ্যারেজ সেবা নিয়ে সাহায্য করতে পারি। গাড়ি-বহির্ভূত বিষয়ে উত্তর দেওয়া আমার আওতার বাইরে।',
-            default => 'Thank you for reaching out! I am the SpareGate AI Assistant, specialized specifically in automotive spare parts, vehicle compatibility, maintenance guidance, and verified workshops, so I cannot help with unrelated topics.',
+            'bn' => 'দুঃখিত, আমি ecomerceNext AI অ্যাসিস্ট্যান্ট — আমি শুধুমাত্র গাড়ির স্পেয়ার পার্টস, ফিটমেন্ট, রক্ষণাবেক্ষণ এবং গ্যারেজ সেবা নিয়ে সাহায্য করতে পারি। গাড়ি-বহির্ভূত বিষয়ে উত্তর দেওয়া আমার আওতার বাইরে।',
+            default => 'Thank you for reaching out! I am the ecomerceNext AI Assistant, specialized specifically in automotive spare parts, vehicle compatibility, maintenance guidance, and verified workshops, so I cannot help with unrelated topics.',
         };
 
         $heading = match ($lang) {
@@ -457,8 +457,8 @@ class AiDomainScopeService
     {
         $intro = match ($lang) {
             'ar' => 'أهلاً بك في مساعد سبير جيت الذكي لقطع غيار السيارات! يسعدني مساعدتك اليوم.',
-            'bn' => 'SpareGate AI স্পেয়ার পার্টস অ্যাসিস্ট্যান্টে আপনাকে স্বাগতম! আজ কীভাবে সাহায্য করতে পারি?',
-            default => 'Welcome to the SpareGate AI Spare Parts Assistant! I am ready to help you with your vehicle and parts needs.',
+            'bn' => 'ecomerceNext AI স্পেয়ার পার্টস অ্যাসিস্ট্যান্টে আপনাকে স্বাগতম! আজ কীভাবে সাহায্য করতে পারি?',
+            default => 'Welcome to the ecomerceNext AI Spare Parts Assistant! I am ready to help you with your vehicle and parts needs.',
         };
 
         $heading = match ($lang) {

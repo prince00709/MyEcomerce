@@ -6,8 +6,8 @@ import { Maximize2, Minimize2 } from "lucide-react";
 export type PreviewDirection = "ltr" | "rtl";
 
 const TEMPLATE_FILES: Record<string, string> = {
-  sparegate_default: "sparegate-default.png",
-  sparegate_motion: "sparegate-motion.png",
+  ecomercenext_default: "ecomercenext-default.png",
+  ecomercenext_motion: "ecomercenext-motion.png",
   napa_pro: "napa-pro.png",
   classic: "home-classic.png",
   metro: "home-metro.png",
@@ -28,7 +28,7 @@ export function resolveTemplateScreenshot(
   if (fallbackPreviewImage && fallbackPreviewImage.endsWith(".png")) {
     return `${fallbackPreviewImage}?v=2`;
   }
-  return `/images/homepage-templates/${direction}/sparegate-default.png?v=2`;
+  return `/images/homepage-templates/${direction}/ecomercenext-default.png?v=2`;
 }
 
 /**
@@ -47,7 +47,7 @@ export function HomepageTemplateThumbnail({
   alt?: string;
 }) {
   const primarySrc = resolveTemplateScreenshot(template, direction, previewImage);
-  const fallbackSrc = `/images/homepage-templates/${TEMPLATE_FILES[template] || "sparegate-default.png"}`;
+  const fallbackSrc = `/images/homepage-templates/${TEMPLATE_FILES[template] || "ecomercenext-default.png"}`;
   const [src, setSrc] = useState(primarySrc);
 
   React.useEffect(() => {
@@ -89,7 +89,7 @@ export function HomepageTemplatePreview({
 }) {
   const [fullWidth, setFullWidth] = useState(false);
   const primarySrc = resolveTemplateScreenshot(template, direction, previewImage);
-  const fallbackSrc = `/images/homepage-templates/${TEMPLATE_FILES[template] || "sparegate-default.png"}`;
+  const fallbackSrc = `/images/homepage-templates/${TEMPLATE_FILES[template] || "ecomercenext-default.png"}`;
   const [src, setSrc] = useState(primarySrc);
 
   React.useEffect(() => {

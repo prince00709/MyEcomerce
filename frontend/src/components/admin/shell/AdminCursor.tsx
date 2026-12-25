@@ -53,8 +53,8 @@ export function AdminCursor() {
 
     const onMove = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      text = Boolean(target?.closest("input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']), textarea, [contenteditable='true']"));
-      hover = Boolean(target?.closest("a, button, select, [role='button'], [role='option'], [role='listbox'] *, [data-admin-dropdown] button, summary, label, .admin-menu-hit, .admin-tab, .cursor-pointer"));
+      text = false;
+      hover = Boolean(target?.closest("a, button, select, input:not([type='hidden']), textarea, [contenteditable='true'], [role='button'], [role='option'], [role='listbox'] *, [data-admin-dropdown] button, summary, label, .admin-menu-hit, .admin-tab, .cursor-pointer"));
       paint(event.clientX, event.clientY);
     };
 

@@ -137,18 +137,18 @@ class AiProviderException extends RuntimeException
             },
             'daily_token_limit' => match ($lang) {
                 'ar' => 'تم الوصول إلى الحد اليومي لرموز الذكاء الاصطناعي (Token Limit) على المنصة. يرجى المحاولة غداً أو استخدام البحث المباشر في سبير جيت.',
-                'bn' => 'প্ল্যাটফর্মের দৈনিক AI টোকেন সীমা শেষ হয়েছে। অনুগ্রহ করে আগামীকাল চেষ্টা করুন অথবা সরাসরি SpareGate সার্চ ব্যবহার করুন।',
-                default => 'The platform daily AI token quota has been reached. Please try again tomorrow or use standard SpareGate catalog search.',
+                'bn' => 'প্ল্যাটফর্মের দৈনিক AI টোকেন সীমা শেষ হয়েছে। অনুগ্রহ করে আগামীকাল চেষ্টা করুন অথবা সরাসরি ecomerceNext সার্চ ব্যবহার করুন।',
+                default => 'The platform daily AI token quota has been reached. Please try again tomorrow or use standard ecomerceNext catalog search.',
             },
             'daily_request_limit', 'feature_daily_limit' => match ($lang) {
                 'ar' => 'تم الوصول إلى الحد اليومي لطلبات المساعد الذكي. سيتم تجديد الحصة غداً، ويمكنك الاستمرار باستخدام البحث والمقارنة المباشرة في سبير جيت.',
-                'bn' => 'দৈনিক AI অনুরোধের সীমা পূর্ণ হয়েছে। আগামীকাল আবার চেষ্টা করুন অথবা সরাসরি SpareGate ক্যাটালগ সার্চ ব্যবহার করুন।',
-                default => 'The daily AI request limit has been reached. Quota resets tomorrow — standard SpareGate search and comparison remain available.',
+                'bn' => 'দৈনিক AI অনুরোধের সীমা পূর্ণ হয়েছে। আগামীকাল আবার চেষ্টা করুন অথবা সরাসরি ecomerceNext ক্যাটালগ সার্চ ব্যবহার করুন।',
+                default => 'The daily AI request limit has been reached. Quota resets tomorrow — standard ecomerceNext search and comparison remain available.',
             },
             'monthly_request_limit', 'monthly_budget_limit', 'feature_monthly_limit', 'provider_limit_reached' => match ($lang) {
                 'ar' => 'تم الوصول إلى حد الحصة الشهرية لخدمة الذكاء الاصطناعي حالياً. يرجى التواصل مع الإدارة أو استخدام البحث المباشر لقطع الغيار.',
-                'bn' => 'মাসিক AI ব্যবহারের সীমা বা বাজেট পূর্ণ হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন অথবা সরাসরি SpareGate সার্চ ব্যবহার করুন।',
-                default => 'The monthly AI usage or budget limit has been reached. Please try again next cycle or use standard SpareGate parts search.',
+                'bn' => 'মাসিক AI ব্যবহারের সীমা বা বাজেট পূর্ণ হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন অথবা সরাসরি ecomerceNext সার্চ ব্যবহার করুন।',
+                default => 'The monthly AI usage or budget limit has been reached. Please try again next cycle or use standard ecomerceNext parts search.',
             },
             'provider_quota_exceeded' => match ($lang) {
                 'ar' => 'انتهت حصة الرموز (Tokens) لدى مزود الذكاء الاصطناعي مؤقتاً بسبب ضغط الاستخدام. يرجى المحاولة مرة أخرى بعد قليل.',
@@ -168,7 +168,7 @@ class AiProviderException extends RuntimeException
             'session_expired' => match ($lang) {
                 'ar' => 'انتهت صلاحية جلسة تسجيل الدخول الخاصة بك. يرجى تسجيل الدخول مرة أخرى لمتابعة المحادثة.',
                 'bn' => 'আপনার অ্যাকাউন্ট সেশন টোকেনের মেয়াদ শেষ হয়েছে। চালিয়ে যেতে অনুগ্রহ করে আবার সাইন ইন করুন।',
-                default => 'Your sign-in session token has expired. Please sign in again to continue using the SpareGate AI Assistant.',
+                default => 'Your sign-in session token has expired. Please sign in again to continue using the ecomerceNext AI Assistant.',
             },
             default => $this->getMessage(),
         };

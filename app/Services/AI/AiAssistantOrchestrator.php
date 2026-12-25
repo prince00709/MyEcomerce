@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 class AiAssistantOrchestrator
 {
     /**
-     * Symptom & Arabic/Bangla-to-English automotive search term mapping to connect natural problems to SpareGate catalog.
+     * Symptom & Arabic/Bangla-to-English automotive search term mapping to connect natural problems to ecomerceNext catalog.
      *
      * @var array<string, array<int, string>>
      */
@@ -194,7 +194,7 @@ class AiAssistantOrchestrator
 
     /**
      * Handle a customer message in a conversation with full safety checks, vehicle context retention,
-     * real SpareGate product + compatibility + garage grounding, and optional SSE streaming.
+     * real ecomerceNext product + compatibility + garage grounding, and optional SSE streaming.
      */
     public function sendMessage(
         AiConversation $conversation,
@@ -313,7 +313,7 @@ class AiAssistantOrchestrator
                 'language' => $language,
                 'structured_payload_json' => $structuredPayload,
                 'safety_payload_json' => null,
-                'provider_slug' => 'sparegate-scope-guard',
+                'provider_slug' => 'ecomercenext-scope-guard',
                 'model_identifier' => 'deterministic-scope-v1',
                 'input_tokens' => 0,
                 'output_tokens' => 0,
@@ -333,7 +333,7 @@ class AiAssistantOrchestrator
                 'safety' => $safetyEval,
                 'structured' => $structuredPayload,
                 'meta' => [
-                    'provider_slug' => 'sparegate-scope-guard',
+                    'provider_slug' => 'ecomercenext-scope-guard',
                     'model_identifier' => 'deterministic-scope-v1',
                     'was_fallback' => false,
                     'attempt_number' => 1,
@@ -348,7 +348,7 @@ class AiAssistantOrchestrator
             ];
         }
 
-        // 2. Intent-aware grounded SpareGate catalog & garage lookup (never dump unnecessary data)
+        // 2. Intent-aware grounded ecomerceNext catalog & garage lookup (never dump unnecessary data)
         $searchTerms = $this->extractSearchTerms($cleanMessage, $oemNumber);
         $feature = $this->config->getFeature(AiFeatureSetting::FEATURE_PARTS_ASSISTANT);
         $maxProducts = (int) data_get($feature?->config, 'max_product_cards', 6);
@@ -389,8 +389,8 @@ class AiAssistantOrchestrator
             ],
             'customer_city' => $city,
             'extracted_oem' => $oemNumber,
-            'matched_sparegate_products' => $this->catalogTool->toPromptContext($groundedProducts),
-            'matched_sparegate_garages' => $this->garageTool->toPromptContext($groundedGarages),
+            'matched_ecomercenext_products' => $this->catalogTool->toPromptContext($groundedProducts),
+            'matched_ecomercenext_garages' => $this->garageTool->toPromptContext($groundedGarages),
             'prompt_injection_detected' => $inspection['injection_detected'],
         ];
 
@@ -542,7 +542,7 @@ class AiAssistantOrchestrator
     }
 
     /**
-     * Explain verified vehicle compatibility for a specific SpareGate product without upgrading unverified records.
+     * Explain verified vehicle compatibility for a specific ecomerceNext product without upgrading unverified records.
      */
     public function explainProductCompatibility(
         Product $product,
@@ -734,7 +734,7 @@ class AiAssistantOrchestrator
             $list[] = 'Compare these recommended parts on warranty and specs';
         }
         if (empty($garages)) {
-            $list[] = 'Find a verified SpareGate garage in Riyadh for inspection';
+            $list[] = 'Find a verified ecomerceNext garage in Riyadh for inspection';
         }
         $list[] = 'Show compatible alternative brands or OEM cross-references';
 

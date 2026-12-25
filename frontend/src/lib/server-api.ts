@@ -1,6 +1,6 @@
 import type { ApiResponse } from "@/types";
 
-const LARAVEL_ORIGIN = (process.env.LARAVEL_BACKEND_URL || "http://localhost/sparegate").replace(/\/+$/, "");
+const LARAVEL_ORIGIN = (process.env.LARAVEL_BACKEND_URL || "http://localhost/ecommerceNext").replace(/\/+$/, "");
 
 export async function serverFetchApi<T>(
   path: string,

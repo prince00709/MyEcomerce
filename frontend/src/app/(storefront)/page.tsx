@@ -1,8 +1,19 @@
 import React from "react";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { serverFetchApi } from "@/lib/server-api";
 import { HomepageRenderer } from "@/components/storefront/HomepageRenderer";
 import type { BootstrapData, HomepageSectionEntry } from "@/types";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+    languages: {
+      "ar-SA": "/",
+      en: "/",
+    },
+  },
+};
 
 export default async function HomePage({
   searchParams,
@@ -32,7 +43,7 @@ export default async function HomePage({
   const orgSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: bootstrap?.site?.name || "Sparegate Auto Parts",
+    name: bootstrap?.site?.name || "ecomerceNext",
     url: siteUrl,
     logo: bootstrap?.site?.logo,
     contactPoint: [
@@ -49,7 +60,7 @@ export default async function HomePage({
   const webSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: bootstrap?.site?.name || "Sparegate Auto Parts",
+    name: bootstrap?.site?.name || "ecomerceNext",
     url: siteUrl,
     potentialAction: {
       "@type": "SearchAction",
@@ -71,7 +82,7 @@ export default async function HomePage({
       <HomepageRenderer
         initialSections={homepageData?.sections || []}
         initialLocale={initialLocale}
-        initialHomepageSelect={bootstrap?.website?.homepage_select || "sparegate_default"}
+        initialHomepageSelect={bootstrap?.website?.homepage_select || "ecomercenext_default"}
         previewHomepage={previewHomepage}
         isEmbeddedPreview={isEmbeddedPreview}
       />

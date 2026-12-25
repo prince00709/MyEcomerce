@@ -57,7 +57,7 @@ export default function AdminAiConversationDetailPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-widest text-[#E31824]">
-                  SpareGate AI Assistant Transcript
+                  ecomerceNext AI Assistant Transcript
                 </div>
                 <h1 className="mt-1 text-xl font-extrabold">{data.conversation.title}</h1>
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">

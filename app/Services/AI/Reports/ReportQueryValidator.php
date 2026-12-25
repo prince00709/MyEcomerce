@@ -42,7 +42,7 @@ class ReportQueryValidator
 
         $catalogMap = $this->catalog->getActiveCatalog()->keyBy('entity_key');
         if (!isset($catalogMap[$primaryKey])) {
-            throw new InvalidArgumentException("Entity [{$primaryKey}] is not in the approved SpareGate report catalog.");
+            throw new InvalidArgumentException("Entity [{$primaryKey}] is not in the approved ecomerceNext report catalog.");
         }
 
         // Collect & validate target entities
@@ -340,7 +340,7 @@ class ReportQueryValidator
         return [
             'is_relevant' => true,
             'category' => trim((string) ($plan['category'] ?? $catalogMap[$primaryKey]->category ?? 'General')),
-            'report_title' => trim((string) ($plan['report_title'] ?? 'SpareGate Business Report')),
+            'report_title' => trim((string) ($plan['report_title'] ?? 'ecomerceNext Business Report')),
             'primary_entity' => $primaryKey,
             'target_entities' => $finalTargets,
             'select_fields' => $selectFields,

@@ -50,14 +50,14 @@ class GeneralHomepageRefreshSeeder extends Seeder
             }
         }
 
-        // Scrub any remaining Saudi / SpareGate / Auto Parts strings from JSON or text business_settings
+        // Scrub any remaining Saudi / ecomerceNext / Auto Parts strings from JSON or text business_settings
         $dirtySettings = DB::table('business_settings')
             ->where(function ($q) {
                 $q->where('value', 'like', '%Saudi%')
                     ->orWhere('value', 'like', '%Riyadh%')
                     ->orWhere('value', 'like', '%Jeddah%')
-                    ->orWhere('value', 'like', '%SpareGate%')
-                    ->orWhere('value', 'like', '%Sparegate%')
+                    ->orWhere('value', 'like', '%ecomerceNext%')
+                    ->orWhere('value', 'like', '%ecomerceNext%')
                     ->orWhere('value', 'like', '%Auto Parts%')
                     ->orWhere('value', 'like', '%OEM%')
                     ->orWhere('value', 'like', '%+966%');
@@ -68,10 +68,10 @@ class GeneralHomepageRefreshSeeder extends Seeder
             $val = (string) $row->value;
             $val = str_ireplace(
                 [
-                    'SpareGate Auto Parts',
-                    'Sparegate Auto Parts',
-                    'SpareGate',
-                    'Sparegate',
+                    'ecomerceNext',
+                    'ecomerceNext',
+                    'ecomerceNext',
+                    'ecomerceNext',
                     'Saudi Arabia',
                     'Kingdom-wide',
                     'Saudi Workshops',
@@ -83,7 +83,7 @@ class GeneralHomepageRefreshSeeder extends Seeder
                     'spare parts',
                     'Spare Parts',
                     '+966 11 510 8420',
-                    'sales@sparegate.sa',
+                    'sales@ecomercenext.com',
                 ],
                 [
                     'MarketHub',
@@ -130,7 +130,7 @@ class GeneralHomepageRefreshSeeder extends Seeder
                     if (isset($sec->$col) && is_string($sec->$col)) {
                         $cleaned = str_ireplace(
                             [
-                                'SpareGate', 'Sparegate', 'Saudi Arabia', 'Saudi', 'Riyadh',
+                                'ecomerceNext', 'ecomerceNext', 'Saudi Arabia', 'Saudi', 'Riyadh',
                                 'Auto Parts', 'Spare Parts', 'OEM Brands', 'Vehicle', 'Workshops',
                             ],
                             [
@@ -248,9 +248,9 @@ class GeneralHomepageRefreshSeeder extends Seeder
         if (Schema::hasTable('pages')) {
             $pages = DB::table('pages')->get();
             foreach ($pages as $pg) {
-                if (is_string($pg->content) && (stripos($pg->content, 'SpareGate') !== false || stripos($pg->content, 'Saudi') !== false || stripos($pg->content, 'auto parts') !== false)) {
+                if (is_string($pg->content) && (stripos($pg->content, 'ecomerceNext') !== false || stripos($pg->content, 'Saudi') !== false || stripos($pg->content, 'auto parts') !== false)) {
                     $clean = str_ireplace(
-                        ['SpareGate Auto Parts', 'SpareGate', 'Saudi Arabia', 'Riyadh', 'auto parts', 'spare parts', 'SAR'],
+                        ['ecomerceNext', 'ecomerceNext', 'Saudi Arabia', 'Riyadh', 'auto parts', 'spare parts', 'SAR'],
                         ['MarketHub', 'MarketHub', 'Bangladesh & Global', 'Dhaka', 'products', 'products', 'BDT'],
                         $pg->content
                     );

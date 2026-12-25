@@ -933,3 +933,127 @@ body {
   line-height: 1.35;
   color: #64748b;
 }
+
+/* ================================================================
+   Global modal / drawer / sheet motion (open + close)
+   ================================================================ */
+@keyframes sg-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sg-modal-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* macOS-style centered dialog: soft scale lift with a tiny settle */
+@keyframes sg-modal-pop-in {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.92); }
+  60% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.008); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes sg-modal-pop-out {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.95); }
+}
+
+/* macOS sheet / drawer slide with a subtle settle */
+@keyframes sg-modal-right-in {
+  0% { opacity: 0.5; transform: translate3d(102%, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sg-modal-right-out {
+  0% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(102%, 0, 0); }
+}
+
+@keyframes sg-modal-left-in {
+  0% { opacity: 0.5; transform: translate3d(-102%, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sg-modal-left-out {
+  0% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(-102%, 0, 0); }
+}
+
+@keyframes sg-modal-bottom-in {
+  0% { opacity: 0.5; transform: translate3d(0, 102%, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sg-modal-bottom-out {
+  0% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, 102%, 0); }
+}
+
+.sg-modal-enter {
+  animation: sg-modal-fade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+.sg-modal-enter .sg-modal-panel {
+  animation: sg-modal-pop-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  transform-origin: center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.sg-modal-enter--right .sg-modal-panel {
+  animation-name: sg-modal-right-in !important;
+  animation-duration: 430ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.sg-modal-enter--left .sg-modal-panel {
+  animation-name: sg-modal-left-in !important;
+  animation-duration: 430ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.sg-modal-enter--bottom .sg-modal-panel {
+  animation-name: sg-modal-bottom-in !important;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.sg-modal-exit-clone {
+  overflow: hidden !important;
+  animation: sg-modal-fade-out 240ms cubic-bezier(0.4, 0, 1, 1) both !important;
+}
+
+.sg-modal-exit-clone .sg-modal-panel {
+  animation: sg-modal-pop-out 210ms cubic-bezier(0.4, 0, 1, 1) both !important;
+  transform-origin: center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.sg-modal-exit--right .sg-modal-panel {
+  animation-name: sg-modal-right-out !important;
+  animation-duration: 290ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.sg-modal-exit--left .sg-modal-panel {
+  animation-name: sg-modal-left-out !important;
+  animation-duration: 290ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.sg-modal-exit--bottom .sg-modal-panel {
+  animation-name: sg-modal-bottom-out !important;
+  animation-duration: 290ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-modal-enter,
+  .sg-modal-enter .sg-modal-panel,
+  .sg-modal-exit-clone,
+  .sg-modal-exit-clone .sg-modal-panel {
+    animation: none !important;
+  }
+}

@@ -32,9 +32,9 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { useAppStore } from "@/stores/useAppStore";
 import { toArabicDigits } from "@/lib/utils";
-import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { DynamicHomepageTemplate } from "@/components/storefront/HomepageTemplateLayouts";
-import { SparegateMotionHomepage } from "@/components/storefront/SparegateMotionHomepage";
+import { EcomerceNextMotionHomepage } from "@/components/storefront/EcomerceNextMotionHomepage";
 import { NapaProHomepage } from "@/components/storefront/NapaProHomepage";
 import { HomepageSkeleton } from "@/components/skeletons";
 import { LazyRevealSection } from "@/components/ui/LazyRevealSection";
@@ -46,7 +46,7 @@ const ALT_TEMPLATES = new Set(["classic", "metro", "minima", "megamart", "reclas
 export function HomepageRenderer({
   initialSections,
   initialLocale = "sa",
-  initialHomepageSelect = "sparegate_default",
+  initialHomepageSelect = "ecomercenext_default",
   previewHomepage,
   isEmbeddedPreview = false,
 }: {
@@ -78,14 +78,14 @@ export function HomepageRenderer({
   const activeTemplate =
     (previewHomepage &&
     (ALT_TEMPLATES.has(previewHomepage) ||
-      previewHomepage === "sparegate_default" ||
-      previewHomepage === "sparegate_motion" ||
+      previewHomepage === "ecomercenext_default" ||
+      previewHomepage === "ecomercenext_motion" ||
       previewHomepage === "napa_pro")
       ? previewHomepage
       : null) ||
     bootstrap?.website?.homepage_select ||
     initialHomepageSelect ||
-    "sparegate_default";
+    "ecomercenext_default";
 
   const hpSettings = (bootstrap?.website?.homepage_settings || {}) as Record<string, boolean | undefined>;
 
@@ -108,9 +108,9 @@ export function HomepageRenderer({
     return <NapaProHomepage sections={visibleSections} />;
   }
 
-  if (activeTemplate === "sparegate_motion") {
+  if (activeTemplate === "ecomercenext_motion") {
     return (
-      <SparegateMotionHomepage
+      <EcomerceNextMotionHomepage
         sections={visibleSections}
         bootstrap={bootstrap}
         isArabic={isArabic}
@@ -156,8 +156,8 @@ export function HomepageRenderer({
               return <WholesaleDealsSection section={section} isArabic={isArabic} />;
             case "parts_manufacturers":
               return <PartsManufacturersSection section={section} isArabic={isArabic} />;
-            case "why_sparegate":
-              return <WhySparegateSection section={section} isArabic={isArabic} />;
+            case "why_ecomercenext":
+              return <WhyEcomerceNextSection section={section} isArabic={isArabic} />;
             case "featured_garages":
               return <FeaturedGaragesSection section={section} isArabic={isArabic} />;
             case "authenticity_verify":
@@ -192,7 +192,7 @@ export function HomepageRenderer({
   );
 }
 
-/* 1. HERO SECTION (Matches resources/views/frontend/sparegate/sections/hero.blade.php) */
+/* 1. HERO SECTION (Matches resources/views/frontend/ecomercenext/sections/hero.blade.php) */
 function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
   const router = useRouter();
   const { t } = useApp();
@@ -212,7 +212,7 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
             cta1_url: "/search",
             cta2_label: isArabic ? "تصفح الأقسام" : "Browse Categories",
             cta2_url: "/categories",
-            image: "http://localhost/sparegate/public/uploads/all/sparegate/hero-1.jpg",
+            image: "http://localhost/ecommerceNext/public/uploads/all/ecomercenext/hero-1.jpg",
           },
         ];
 
@@ -705,7 +705,7 @@ function CategoriesSection({ section, isArabic }: { section: HomepageSectionEntr
               <div className="aspect-[16/10] overflow-hidden bg-[var(--sg-surface)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={cat.banner || cat.icon || "http://localhost/sparegate/public/assets/img/placeholder.jpg"}
+                  src={cat.banner || cat.icon || "http://localhost/ecommerceNext/public/assets/img/placeholder.jpg"}
                   alt={cat.name}
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -798,7 +798,7 @@ function ProductShowcaseSection({ section }: { section: HomepageSectionEntry }) 
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {products.map((product) => (
-            <SparegateProductCard key={product.id} product={product} />
+            <EcomerceNextProductCard key={product.id} product={product} />
           ))}
         </div>
       </div>
@@ -827,7 +827,7 @@ function WholesaleDealsSection({ section, isArabic }: { section: HomepageSection
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {products.map((p) => (
-            <SparegateProductCard key={p.id} product={p} />
+            <EcomerceNextProductCard key={p.id} product={p} />
           ))}
         </div>
       </div>
@@ -880,8 +880,8 @@ function PartsManufacturersSection({ section, isArabic }: { section: HomepageSec
   );
 }
 
-/* 10. WHY SPAREGATE PILLARS */
-function WhySparegateSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
+/* 10. WHY ecomerceNext PILLARS */
+function WhyEcomerceNextSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
   const defaultPillars = isArabic
     ? [
         { title: "مقارنة أسعار متعدد الموردين", desc: "قارن العروض من موردين معتمدين واختر أفضل سعر وتوفر لقطعتك." },
@@ -904,7 +904,7 @@ function WhySparegateSection({ section, isArabic }: { section: HomepageSectionEn
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (isArabic ? "لماذا سبيرجيت؟" : "Why Sparegate")}
+              {section.title || (isArabic ? "لماذا إيكوميرس نكست؟" : "Why ecomerceNext")}
             </h2>
             {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
           </div>
@@ -1061,7 +1061,7 @@ function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSec
               {section.subtitle ||
                 (isArabic
                   ? "أدخل رمز التحقق QR أو باركود EAN-13 للتأكد من أصالة القطعة."
-                  : "Enter the SpareGate serialized QR token or EAN-13 barcode to verify authenticity before installation.")}
+                  : "Enter the ecomerceNext serialized QR token or EAN-13 barcode to verify authenticity before installation.")}
             </p>
           </div>
           <form onSubmit={handleVerify} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">

@@ -1,46 +1,46 @@
-"use client";
+import type { Metadata } from "next";
+import { serverFetchApi } from "@/lib/server-api";
+import { buildPageMetadata, globalSeoFromBootstrap, stripHtml, type GlobalSeo } from "@/lib/seo";
+import type { BootstrapData } from "@/types";
+import CmsPageClient from "./CmsPageClient";
 
-import React from "react";
-import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
-import { ErrorState } from "@/components/ui/primitives";
-import type { ApiResponse } from "@/types";
+interface CmsPageSeoPayload {
+  title?: string;
+  slug?: string;
+  meta_title?: string;
+  meta_description?: string | null;
+  keywords?: string | null;
+  meta_image?: string | null;
+}
 
-export default function DynamicCmsPage() {
-  const params = useParams<{ slug: string }>();
-  const { data: page, isLoading, isError } = useQuery({
-    queryKey: ["cms-page", params.slug],
-    queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<{ title: string; content: string; slug: string }>>(
-        `/pages/${params.slug}`
-      );
-      return r.data.data;
-    },
-  });
-
-  if (isLoading) return <div className="sg-container py-12 h-80 animate-pulse" />;
-  if (isError || !page) {
-    return (
-      <div className="sg-container py-12">
-        <ErrorState title="Page Not Found" message={`We could not find a page for "${params.slug}".`} />
-      </div>
-    );
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const path = `/${slug}`;
+  const [bootstrap, page] = await Promise.all([
+    serverFetchApi<BootstrapData>("/bootstrap", { revalidate: 120 }),
+    serverFetchApi<CmsPageSeoPayload>(`/pages/${encodeURIComponent(slug)}`, { revalidate: 120 }),
+  ]);
+  const global: GlobalSeo = globalSeoFromBootstrap(bootstrap);
+  if (!page) {
+    return buildPageMetadata({ path, noindex: true }, global);
   }
 
-  return (
-    <div className="bg-[var(--sg-surface)] py-12">
-      <div className="sg-container max-w-4xl">
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-7 sm:p-10">
-          <h1 className="mb-6 border-b border-[var(--sg-border)] pb-4 text-2xl font-extrabold text-[var(--sg-black)] sm:text-3xl">
-            {page.title}
-          </h1>
-          <div
-            className="prose prose-sm max-w-none text-[var(--sg-ink-2)] leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: page.content || "" }}
-          />
-        </div>
-      </div>
-    </div>
+  return buildPageMetadata(
+    {
+      title: page.meta_title || page.title || global.title,
+      description: stripHtml(page.meta_description) || global.description,
+      keywords: page.keywords,
+      image: page.meta_image,
+      path,
+    },
+    global
   );
+}
+
+export default function DynamicCmsPage() {
+  return <CmsPageClient />;
 }

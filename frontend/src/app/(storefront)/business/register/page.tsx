@@ -59,7 +59,7 @@ export default function B2BRegisterPage() {
         <div className="mb-8 rounded-2xl bg-[#111111] p-7 text-white">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-[var(--sg-red)]">
             <Building2 className="h-4 w-4" />
-            <span>{isArabic ? "برنامج حسابات الأعمال B2B" : "SPAREGATE B2B PROGRAM"}</span>
+            <span>{isArabic ? "برنامج حسابات الأعمال B2B" : "ecomerceNext B2B PROGRAM"}</span>
           </div>
           <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
             {isArabic ? "تسجيل حساب شركة أو ورشة صيانة" : "Register a B2B Wholesale / Workshop Account"}

@@ -214,7 +214,7 @@ class AdminCatalogToolsController extends Controller
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="sparegate_product_bulk_template.csv"',
+            'Content-Disposition' => 'attachment; filename="ecomercenext_product_bulk_template.csv"',
         ]);
     }
 
@@ -233,14 +233,14 @@ class AdminCatalogToolsController extends Controller
             foreach ($rows as $c) {
                 fputcsv($stream, [$c->id, $c->getTranslation('name'), $c->parent_id, $c->level]);
             }
-            $filename = 'sparegate_categories_reference.csv';
+            $filename = 'ecomercenext_categories_reference.csv';
         } else {
             fputcsv($stream, ['id', 'name']);
             $rows = Brand::with('brand_translations')->orderBy('name')->get();
             foreach ($rows as $b) {
                 fputcsv($stream, [$b->id, $b->getTranslation('name')]);
             }
-            $filename = 'sparegate_brands_reference.csv';
+            $filename = 'ecomercenext_brands_reference.csv';
         }
 
         rewind($stream);
@@ -447,7 +447,7 @@ class AdminCatalogToolsController extends Controller
     {
         $format = strtolower((string) $request->input('format', 'csv'));
         if ($format === 'xlsx') {
-            return Excel::download(new ProductsExport(), 'sparegate_products_' . date('Ymd_His') . '.xlsx');
+            return Excel::download(new ProductsExport(), 'ecomercenext_products_' . date('Ymd_His') . '.xlsx');
         }
 
         $products = $this->filteredExportQuery($request)
@@ -524,7 +524,7 @@ class AdminCatalogToolsController extends Controller
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="sparegate_products_' . date('Ymd_His') . '.csv"',
+            'Content-Disposition' => 'attachment; filename="ecomercenext_products_' . date('Ymd_His') . '.csv"',
         ]);
     }
 
@@ -673,21 +673,21 @@ class AdminCatalogToolsController extends Controller
 
         return response($content, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => $disposition . '; filename="sparegate_meta_catalog.csv"',
+            'Content-Disposition' => $disposition . '; filename="ecomercenext_meta_catalog.csv"',
         ]);
     }
 
     private function metaXmlResponse(array $rows, bool $asAttachment)
     {
         $escape = fn (string $v) => htmlspecialchars($v, ENT_QUOTES | ENT_XML1, 'UTF-8');
-        $siteName = (string) (get_setting('site_name') ?: 'SpareGate');
+        $siteName = (string) (get_setting('site_name') ?: 'ecomerceNext');
         $siteUrl = rtrim((string) env('FRONTEND_URL', config('app.url', url('/'))), '/');
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>';
         $xml .= '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">';
         $xml .= '<channel>';
         $xml .= '<title>' . $escape($siteName) . '</title>';
-        $xml .= '<description>SpareGate Meta Catalog Feed</description>';
+        $xml .= '<description>ecomerceNext Meta Catalog Feed</description>';
         $xml .= '<link>' . $escape($siteUrl) . '</link>';
 
         foreach ($rows as $row) {
@@ -735,7 +735,7 @@ class AdminCatalogToolsController extends Controller
 
         return response($xml, 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',
-            'Content-Disposition' => $disposition . '; filename="sparegate_meta_catalog.xml"',
+            'Content-Disposition' => $disposition . '; filename="ecomercenext_meta_catalog.xml"',
         ]);
     }
 }

@@ -362,6 +362,8 @@ export interface WebsiteConfigPayload {
     website_popup_title?: string;
     website_popup_content?: string;
     custom_css?: string;
+    header_script?: string;
+    footer_script?: string;
   };
 }
 
@@ -381,6 +383,8 @@ export interface BootstrapData {
     secondary_color: string;
     meta_title: string;
     meta_description: string;
+    meta_keywords?: string;
+    meta_image?: string | null;
     copyright_text: string | null;
     social_links: Record<string, string | null>;
   };

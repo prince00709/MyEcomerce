@@ -20,6 +20,10 @@ class CategoryResource extends JsonResource
             'banner' => $this->banner ? uploaded_asset($this->banner) : null,
             'icon' => $this->icon ? uploaded_asset($this->icon) : null,
             'cover_image' => $this->cover_image ? uploaded_asset($this->cover_image) : null,
+            'meta_title' => $this->meta_title ?: $this->getTranslation('name'),
+            'meta_description' => $this->meta_description ?: '',
+            'meta_keywords' => $this->meta_keywords ?: '',
+            'meta_image' => $this->banner ? uploaded_asset($this->banner) : ($this->cover_image ? uploaded_asset($this->cover_image) : null),
             'products_count' => $this->when(isset($this->products_count_custom), fn () => (int) $this->products_count_custom),
             'children' => $this->whenLoaded('childrenCategories', function () {
                 return CategoryResource::collection($this->childrenCategories);

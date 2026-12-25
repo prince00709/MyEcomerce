@@ -27,7 +27,7 @@ interface HomepageOption {
 }
 
 const FALLBACK_PREVIEW: Record<string, string> = {
-  sparegate_default: "/images/homepage-templates/sparegate-default.svg",
+  ecomercenext_default: "/images/homepage-templates/ecomercenext-default.svg",
   classic: "/images/homepage-templates/home-classic.svg",
   metro: "/images/homepage-templates/home-metro.svg",
   minima: "/images/homepage-templates/home-minima.svg",
@@ -38,7 +38,7 @@ const FALLBACK_PREVIEW: Record<string, string> = {
 export default function SelectHomepagePage() {
   const { isArabic } = useApp();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<string>("sparegate_default");
+  const [selected, setSelected] = useState<string>("ecomercenext_default");
   const [previewDir, setPreviewDir] = useState<PreviewDirection>("ltr");
   const [saving, setSaving] = useState(false);
   const [previewOption, setPreviewOption] = useState<HomepageOption | null>(null);
@@ -307,8 +307,8 @@ export default function SelectHomepagePage() {
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Sparkles className="h-3.5 w-3.5 text-[#E31824]" />
                 {isArabic
-                  ? "يعرض هذا القالب منتجات وأقسام وماركات سبيرجيت الحقيقية ديناميكياً."
-                  : "Renders your live Sparegate products, categories, vehicle finder, and B2B modules dynamically."}
+                  ? "يعرض هذا القالب منتجات وأقسام وماركات إيكوميرس نكست الحقيقية ديناميكياً."
+                  : "Renders your live ecomerceNext products, categories, vehicle finder, and B2B modules dynamically."}
               </span>
               <span className="font-mono text-[11px] text-slate-400">template: {previewOption.id}</span>
             </div>

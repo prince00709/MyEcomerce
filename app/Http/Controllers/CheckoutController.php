@@ -714,7 +714,7 @@ class CheckoutController extends Controller
         if (get_setting('shipping_provider_local_ksa_active') == 1) {
             $activeShippingProviders[] = [
                 'code' => 'local_ksa',
-                'name' => env('LOCAL_KSA_DELIVERY_LABEL', 'SpareGate Fleet Express (KSA)'),
+                'name' => env('LOCAL_KSA_DELIVERY_LABEL', 'ecomerceNext Fleet Express (KSA)'),
                 'desc' => translate('Direct warehouse dispatch for workshops & B2B orders'),
             ];
         }

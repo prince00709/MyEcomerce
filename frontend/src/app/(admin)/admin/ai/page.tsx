@@ -206,7 +206,7 @@ export default function AdminAiDashboardPage() {
                   {enabled
                     ? isArabic
                       ? "المساعد الذكي وميزات الذكاء الاصطناعي متاحة وفقاً لإعدادات كل ميزة."
-                      : "Public AI Assistant and enabled sub-features are active across SpareGate."
+                      : "Public AI Assistant and enabled sub-features are active across ecomerceNext."
                     : isArabic
                     ? "تم إيقاف كافة الميزات العامة للذكاء الاصطناعي. البحث والمقارنة والطلبات تعمل بشكل طبيعي."
                     : "All public AI functionality is suspended. Standard search, comparison, checkout, and garages remain fully operational."}

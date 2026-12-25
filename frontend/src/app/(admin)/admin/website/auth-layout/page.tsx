@@ -474,7 +474,7 @@ export default function AuthLayoutSettingsPage() {
                   </div>
                   <input
                     type="text"
-                    placeholder="https://... or /uploads/all/sparegate/hero-1.jpg"
+                    placeholder="https://... or /uploads/all/ecomercenext/hero-1.jpg"
                     value={url}
                     onChange={(e) => {
                       const nextVal = e.target.value;

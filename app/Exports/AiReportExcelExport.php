@@ -40,14 +40,14 @@ class AiReportOverviewSheet implements FromArray, WithTitle, ShouldAutoSize, Wit
     public function array(): array
     {
         $rows = [
-            ['SpareGate Executive AI Report', ''],
+            ['ecomerceNext Executive AI Report', ''],
             ['Report Title', (string) ($this->report->title ?? 'Untitled')],
             ['Report ID', (string) $this->report->uuid],
             ['Category', (string) ($this->report->category ?? 'General')],
             ['Date Range', (string) ($this->report->date_range_label ?? 'All Time')],
             ['Original Prompt', (string) $this->report->original_prompt],
             ['Total Records', (int) $this->report->row_count],
-            ['AI Provider / Model', trim(($this->report->provider_slug ?? 'SpareGate') . ' / ' . ($this->report->model_identifier ?? ''))],
+            ['AI Provider / Model', trim(($this->report->provider_slug ?? 'ecomerceNext') . ' / ' . ($this->report->model_identifier ?? ''))],
             ['Generated At', optional($this->report->created_at)->toDateTimeString() ?? ''],
             ['', ''],
             ['KPI Summary Cards', 'Value'],

@@ -201,7 +201,7 @@ export function AiAssistantWorkspace({
               ? "تم الوصول إلى حد الاستخدام المتاح حالياً. يرجى المحاولة لاحقاً أو استخدام البحث المباشر في سبير جيت."
               : lang === "bn"
               ? "বর্তমান AI টোকেন বা ব্যবহারের সীমা পূর্ণ হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন বা সরাসরি পার্টস সার্চ করুন।"
-              : "The current AI token or request limit has been reached. Please retry shortly or browse SpareGate parts directly."),
+              : "The current AI token or request limit has been reached. Please retry shortly or browse ecomerceNext parts directly."),
           reset_hint: "retry_shortly",
           action_hint: "use_catalog_search",
         };
@@ -695,7 +695,7 @@ export function AiAssistantWorkspace({
         <p className="mx-auto mt-1 max-w-md text-xs text-[#666D7A]">
           {isArabic
             ? "يمكنك متابعة البحث عن قطع الغيار وفحص توافق المركبات ومقارنة الموردين وحجز الورش كالمعتاد."
-            : "Standard SpareGate part search, vehicle fitment lookup, Smart Comparison, and garage bookings remain fully active."}
+            : "Standard ecomerceNext part search, vehicle fitment lookup, Smart Comparison, and garage bookings remain fully active."}
         </p>
         <div className="mt-4 flex justify-center gap-2">
           <Link href="/search">
@@ -796,7 +796,7 @@ export function AiAssistantWorkspace({
             </div>
             <div>
               <div className="text-sm font-bold">
-                {isRtl ? "مساعد سبير جيت الذكي لقطع الغيار" : "SpareGate AI Spare Parts Assistant"}
+                {isRtl ? "مساعد سبير جيت الذكي لقطع الغيار" : "ecomerceNext AI Spare Parts Assistant"}
               </div>
               <div className="text-[11px] text-slate-300">
                 {isRtl
@@ -985,7 +985,7 @@ export function AiAssistantWorkspace({
               <p className="mt-1 text-xs text-[#666D7A]">
                 {isRtl
                   ? "أستطيع اقتراح الأنظمة المحتملة، البحث في كتالوج سبير جيت الحقيقي، فحص التوافق الموثق، وترشيح ورش معتمدة. إرشادات الذكاء الاصطناعي لا تغني عن الفحص الميكانيكي."
-                  : "I analyze symptoms, search real SpareGate catalog listings, verify fitment records, compare parts, and recommend certified KSA garages. AI guidance is informational, not a confirmed mechanical diagnosis."}
+                  : "I analyze symptoms, search real ecomerceNext catalog listings, verify fitment records, compare parts, and recommend certified KSA garages. AI guidance is informational, not a confirmed mechanical diagnosis."}
               </p>
 
               <div className="mt-5 grid gap-2 text-start sm:grid-cols-3">
@@ -1042,8 +1042,8 @@ export function AiAssistantWorkspace({
                           {lang === "ar"
                             ? "ما يمكن لمساعد سبير جيت الذكي القيام به"
                             : lang === "bn"
-                            ? "SpareGate AI আপনাকে যেভাবে সাহায্য করতে পারে"
-                            : "What SpareGate AI Can Help You With"}
+                            ? "ecomerceNext AI আপনাকে যেভাবে সাহায্য করতে পারে"
+                            : "What ecomerceNext AI Can Help You With"}
                         </span>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
@@ -1157,7 +1157,7 @@ export function AiAssistantWorkspace({
                     <div className="mt-3 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wide text-[#666D7A]">
-                          {isRtl ? "قطع الغيار المتاحة في سبير جيت" : "SpareGate Catalog Matches"} (
+                          {isRtl ? "قطع الغيار المتاحة في سبير جيت" : "ecomerceNext Catalog Matches"} (
                           {payload.products.length})
                         </span>
                         {payload.compare_url && (
@@ -1237,7 +1237,7 @@ export function AiAssistantWorkspace({
               <span>
                 {isRtl
                   ? "جارٍ فحص السلامة والبحث في كتالوج سبير جيت..."
-                  : "Checking safety rules & searching SpareGate catalog..."}
+                  : "Checking safety rules & searching ecomerceNext catalog..."}
               </span>
             </div>
           )}

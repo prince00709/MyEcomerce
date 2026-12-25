@@ -94,7 +94,7 @@ interface WholesaleFormState {
   taxes: Record<number, { tax: string; tax_type: "amount" | "percent" }>;
 }
 
-const DRAFT_KEY = "sparegate_admin_wholesale_create_draft_v1";
+const DRAFT_KEY = "ecomercenext_admin_wholesale_create_draft_v1";
 
 const INITIAL_STATE: WholesaleFormState = {
   name: "",
@@ -1130,7 +1130,7 @@ export default function AdminWholesaleProductCreatePage() {
                   {form.meta_title.trim() || form.name.trim() || "Your Wholesale Product Title"}
                 </div>
                 <div className="text-[11px] text-emerald-700">
-                  sparegate.com/product/
+                  ecomercenext.com/product/
                   {(form.name.trim() || "wholesale-product")
                     .toLowerCase()
                     .replace(/[^a-z0-9]+/g, "-")

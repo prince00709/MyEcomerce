@@ -437,8 +437,8 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-ba
             Route::post('/home-hero-slider-source', 'saveHomeHeroSliderSource')->name('website.home-hero-slider-source');
         });
 
-        // Sparegate Dynamic Homepage Manager
-        Route::controller(\App\Http\Controllers\Admin\SparegateHomepageController::class)->prefix('sparegate-homepage')->name('admin.sparegate.homepage.')->group(function () {
+        // ecomerceNext Dynamic Homepage Manager
+        Route::controller(\App\Http\Controllers\Admin\EcomerceNextHomepageController::class)->prefix('ecomercenext-homepage')->name('admin.ecomercenext.homepage.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/reorder', 'reorder')->name('reorder');
             Route::post('/section/{id}', 'updateSection')->name('section.update');
@@ -450,8 +450,8 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-ba
             Route::get('/partner/{id}/delete', 'deletePartner')->name('partner.delete');
         });
 
-        // Sparegate B2B Accounts, Customer Groups & RFQ Management
-        Route::controller(\App\Http\Controllers\Admin\B2BAdminController::class)->prefix('sparegate-b2b')->name('admin.sparegate.b2b.')->group(function () {
+        // ecomerceNext B2B Accounts, Customer Groups & RFQ Management
+        Route::controller(\App\Http\Controllers\Admin\B2BAdminController::class)->prefix('ecomercenext-b2b')->name('admin.ecomercenext.b2b.')->group(function () {
             Route::get('/accounts', 'accounts')->name('accounts');
             Route::post('/accounts/{id}', 'updateAccount')->name('accounts.update');
             Route::post('/groups', 'storeGroup')->name('groups.store');
@@ -752,7 +752,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-ba
     Route::view('/system/server-status', 'backend.system.server_status')->name('system_server');
     Route::view('/system/import-demo-data', 'backend.system.import_demo_data')->name('import_demo_data');
 
-    // Sparegate Live Data & Media Sync + Database Migrations
+    // ecomerceNext Live Data & Media Sync + Database Migrations
     Route::controller(\App\Http\Controllers\Admin\SystemSyncController::class)->prefix('system')->group(function () {
         Route::get('/live-sync', 'index')->name('admin.system.live_sync.index');
         Route::post('/live-sync/settings', 'saveSettings')->name('admin.system.live_sync.settings');

@@ -364,7 +364,7 @@ export default function HomepageSettingsPage() {
     }
   }, [data]);
 
-  const activeTemplateId = data?.homepage_select || templateData?.homepage_select || "sparegate_default";
+  const activeTemplateId = data?.homepage_select || templateData?.homepage_select || "ecomercenext_default";
   const allTemplates = templateData?.options || [];
   const activeTemplateObj = allTemplates.find((o) => o.id === activeTemplateId);
   const modalTemplateId = previewTemplateId || activeTemplateId;
@@ -449,7 +449,7 @@ export default function HomepageSettingsPage() {
     {
       key: "motion_hero",
       label: isArabic ? "بانر موشن برو" : "Motion Pro Hero",
-      badge: activeTemplateId === "sparegate_motion" ? "Active" : undefined,
+      badge: activeTemplateId === "ecomercenext_motion" ? "Active" : undefined,
       icon: <Film className="h-3.5 w-3.5" />,
     },
     {
@@ -564,7 +564,7 @@ export default function HomepageSettingsPage() {
             Full Preview
           </button>
           <Link
-            href="/admin/sparegate/homepage"
+            href="/admin/ecomercenext/homepage"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:border-slate-900 hover:text-slate-950 transition"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -595,7 +595,7 @@ export default function HomepageSettingsPage() {
           {
             label: "Motion Hero Mode",
             value: form.motion_hero_media_type === "video" ? "Video" : "Image",
-            tone: activeTemplateId === "sparegate_motion" ? "danger" : "default",
+            tone: activeTemplateId === "ecomercenext_motion" ? "danger" : "default",
             hint: form.motion_hero_show_search ? "Search bar ON" : "Search bar OFF",
           },
         ]}
@@ -987,17 +987,17 @@ export default function HomepageSettingsPage() {
                   {isArabic ? "بانر قالب موشن برو (فيديو / صورة وبحث)" : "Motion Pro Hero Banner Configuration"}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Applies exclusively to <span className="font-bold text-slate-800">Sparegate Automotive — Motion Pro</span> without affecting other templates.
+                  Applies exclusively to <span className="font-bold text-slate-800">ecomerceNext — Motion Pro</span> without affecting other templates.
                 </p>
               </div>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                  activeTemplateId === "sparegate_motion"
+                  activeTemplateId === "ecomercenext_motion"
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                     : "bg-amber-50 text-amber-700 border border-amber-200"
                 }`}
               >
-                {activeTemplateId === "sparegate_motion" ? "Active Template" : "Template Not Active"}
+                {activeTemplateId === "ecomercenext_motion" ? "Active Template" : "Template Not Active"}
               </span>
             </div>
 
@@ -1075,7 +1075,7 @@ export default function HomepageSettingsPage() {
                     type="text"
                     value={form.motion_hero_image_url}
                     onChange={(e) => setForm({ ...form, motion_hero_image_url: e.target.value })}
-                    placeholder="/uploads/all/sparegate/hero-1.jpg"
+                    placeholder="/uploads/all/ecomercenext/hero-1.jpg"
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
                   />
                   <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800">
@@ -1213,7 +1213,7 @@ export default function HomepageSettingsPage() {
             </div>
 
             <Link
-              href="/?preview_homepage=sparegate_motion"
+              href="/?preview_homepage=ecomercenext_motion"
               target="_blank"
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
             >
@@ -1796,7 +1796,7 @@ export default function HomepageSettingsPage() {
                   type="text"
                   value={form.home_meta_title_en}
                   onChange={(e) => setForm({ ...form, home_meta_title_en: e.target.value })}
-                  placeholder="Sparegate — Genuine Auto Parts UAE"
+                  placeholder="ecomerceNext — Genuine Auto Parts UAE"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
                 />
               </div>
@@ -1812,7 +1812,7 @@ export default function HomepageSettingsPage() {
                   dir="rtl"
                   value={form.home_meta_title_ar}
                   onChange={(e) => setForm({ ...form, home_meta_title_ar: e.target.value })}
-                  placeholder="سبيرجيت — قطع غيار السيارات الأصلية"
+                  placeholder="إيكوميرس نكست — قطع غيار السيارات الأصلية"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
                 />
               </div>
@@ -1890,14 +1890,14 @@ export default function HomepageSettingsPage() {
                   S
                 </span>
                 <div>
-                  <p className="font-bold text-slate-900 leading-none">Sparegate</p>
-                  <p className="text-[11px] text-slate-500">https://sparegate.sa</p>
+                  <p className="font-bold text-slate-900 leading-none">ecomerceNext</p>
+                  <p className="text-[11px] text-slate-500">https://ecomercenext.com</p>
                 </div>
               </div>
               <p className="text-base font-bold text-[#1a0dab] leading-snug">
                 {seoPreviewLang === "ar"
-                  ? form.home_meta_title_ar || "سبيرجيت لقطع غيار السيارات — قطع أصلية ومعتمدة"
-                  : form.home_meta_title_en || "Sparegate Auto Parts — Genuine OEM & OES Parts"}
+                  ? form.home_meta_title_ar || "إيكوميرس نكست لقطع غيار السيارات — قطع أصلية ومعتمدة"
+                  : form.home_meta_title_en || "ecomerceNext — Genuine OEM & OES Parts"}
               </p>
               <p className="text-xs leading-relaxed text-slate-600">
                 {seoPreviewLang === "ar"

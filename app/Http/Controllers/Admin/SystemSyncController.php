@@ -14,7 +14,7 @@ use ZipArchive;
 
 class SystemSyncController extends Controller
 {
-    public const DEFAULT_LIVE_URL = 'https://sparegate.com';
+    public const DEFAULT_LIVE_URL = 'https://ecomercenext.com';
 
     /**
      * Tables skipped during full DB sync (ephemeral runtime tables).
@@ -101,27 +101,27 @@ class SystemSyncController extends Controller
 
     protected function getSyncToken(): string
     {
-        $envToken = env('SPAREGATE_SYNC_TOKEN');
+        $envToken = env('ECOMERCENEXT_SYNC_TOKEN');
         if (!empty($envToken)) {
             return (string) $envToken;
         }
-        $token = $this->getSettingValue('sparegate_sync_token');
+        $token = $this->getSettingValue('ecomercenext_sync_token');
         if (empty($token)) {
             $token = bin2hex(random_bytes(24));
-            $this->setSettingValue('sparegate_sync_token', $token);
+            $this->setSettingValue('ecomercenext_sync_token', $token);
         }
         return $token;
     }
 
     protected function getLiveUrl(): string
     {
-        $url = $this->getSettingValue('sparegate_sync_live_url', self::DEFAULT_LIVE_URL);
+        $url = $this->getSettingValue('ecomercenext_sync_live_url', self::DEFAULT_LIVE_URL);
         return rtrim((string) $url, '/');
     }
 
     protected function verifyIncomingToken(Request $request): bool
     {
-        $provided = (string) ($request->header('X-Sparegate-Sync-Token') ?: $request->input('sync_token', ''));
+        $provided = (string) ($request->header('X-EcomerceNext-Sync-Token') ?: $request->input('sync_token', ''));
         $expected = $this->getSyncToken();
         return $provided !== '' && $expected !== '' && hash_equals($expected, $provided);
     }
@@ -160,8 +160,8 @@ class SystemSyncController extends Controller
             'sync_token' => 'required|string|min:16|max:128',
         ]);
 
-        $this->setSettingValue('sparegate_sync_live_url', rtrim(trim($request->live_url), '/'));
-        $this->setSettingValue('sparegate_sync_token', trim($request->sync_token));
+        $this->setSettingValue('ecomercenext_sync_live_url', rtrim(trim($request->live_url), '/'));
+        $this->setSettingValue('ecomercenext_sync_token', trim($request->sync_token));
 
         flash(translate('Live Sync settings saved successfully.'))->success();
         return back();
@@ -170,7 +170,7 @@ class SystemSyncController extends Controller
     public function regenerateToken()
     {
         $token = bin2hex(random_bytes(24));
-        $this->setSettingValue('sparegate_sync_token', $token);
+        $this->setSettingValue('ecomercenext_sync_token', $token);
         return response()->json(['status' => 1, 'token' => $token]);
     }
 
@@ -181,8 +181,8 @@ class SystemSyncController extends Controller
 
         try {
             $res = Http::timeout(20)
-                ->withHeaders(['X-Sparegate-Sync-Token' => $token, 'Accept' => 'application/json'])
-                ->get($liveUrl . '/sparegate-sync/ping');
+                ->withHeaders(['X-EcomerceNext-Sync-Token' => $token, 'Accept' => 'application/json'])
+                ->get($liveUrl . '/ecomercenext-sync/ping');
 
             if ($res->successful()) {
                 return response()->json(['status' => 1, 'live' => $res->json()]);
@@ -208,8 +208,8 @@ class SystemSyncController extends Controller
 
         try {
             $res = Http::timeout(90)
-                ->withHeaders(['X-Sparegate-Sync-Token' => $token, 'Accept' => 'application/json'])
-                ->post($liveUrl . '/sparegate-sync/migrate');
+                ->withHeaders(['X-EcomerceNext-Sync-Token' => $token, 'Accept' => 'application/json'])
+                ->post($liveUrl . '/ecomercenext-sync/migrate');
 
             if ($res->successful()) {
                 return response()->json($res->json());
@@ -250,9 +250,9 @@ class SystemSyncController extends Controller
 
             try {
                 $res = Http::timeout(120)
-                    ->withHeaders(['X-Sparegate-Sync-Token' => $token, 'Accept' => 'application/json'])
+                    ->withHeaders(['X-EcomerceNext-Sync-Token' => $token, 'Accept' => 'application/json'])
                     ->attach('sql_gz', $gz, 'chunk_' . ($idx + 1) . '.sql.gz')
-                    ->post($liveUrl . '/sparegate-sync/receive-sql', [
+                    ->post($liveUrl . '/ecomercenext-sync/receive-sql', [
                         'chunk_index' => $idx + 1,
                         'chunk_total' => count($chunks),
                     ]);
@@ -298,8 +298,8 @@ class SystemSyncController extends Controller
         if (!$forceAll) {
             try {
                 $res = Http::timeout(45)
-                    ->withHeaders(['X-Sparegate-Sync-Token' => $token, 'Accept' => 'application/json'])
-                    ->post($liveUrl . '/sparegate-sync/media-manifest');
+                    ->withHeaders(['X-EcomerceNext-Sync-Token' => $token, 'Accept' => 'application/json'])
+                    ->post($liveUrl . '/ecomercenext-sync/media-manifest');
 
                 if (!$res->successful()) {
                     return response()->json([
@@ -368,9 +368,9 @@ class SystemSyncController extends Controller
 
         try {
             $res = Http::timeout(120)
-                ->withHeaders(['X-Sparegate-Sync-Token' => $token, 'Accept' => 'application/json'])
+                ->withHeaders(['X-EcomerceNext-Sync-Token' => $token, 'Accept' => 'application/json'])
                 ->attach('media_zip', file_get_contents($tmpZip), 'media_batch.zip')
-                ->post($liveUrl . '/sparegate-sync/receive-media');
+                ->post($liveUrl . '/ecomercenext-sync/receive-media');
 
             @unlink($tmpZip);
 
@@ -396,12 +396,12 @@ class SystemSyncController extends Controller
     {
         $liveUrl = rtrim((string) ($request->input('live_url') ?: $this->getLiveUrl()), '/');
         $token = (string) ($request->input('sync_token') ?: $this->getSyncToken());
-        $seeder = (string) $request->input('seeder', 'SparegateDemoSeeder');
+        $seeder = (string) $request->input('seeder', 'EcomerceNextDemoSeeder');
 
         try {
             $res = Http::timeout(120)
-                ->withHeaders(['X-Sparegate-Sync-Token' => $token, 'Accept' => 'application/json'])
-                ->post($liveUrl . '/sparegate-sync/seed', ['seeder' => $seeder]);
+                ->withHeaders(['X-EcomerceNext-Sync-Token' => $token, 'Accept' => 'application/json'])
+                ->post($liveUrl . '/ecomercenext-sync/seed', ['seeder' => $seeder]);
 
             if ($res->successful()) {
                 return response()->json($res->json());
@@ -428,7 +428,7 @@ class SystemSyncController extends Controller
         $tables = $this->resolveTargetTables($mode, $groups);
         [$sql] = $this->buildSqlDump($tables);
 
-        $filename = 'sparegate-db-' . date('Ymd-His') . '.sql';
+        $filename = 'ecomercenext-db-' . date('Ymd-His') . '.sql';
         return response($sql, 200, [
             'Content-Type' => 'application/sql; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
@@ -467,7 +467,7 @@ class SystemSyncController extends Controller
     {
         @set_time_limit(300);
         $files = $this->collectLocalMediaFiles();
-        $tmpZip = storage_path('app/sparegate-media-' . date('Ymd-His') . '.zip');
+        $tmpZip = storage_path('app/ecomercenext-media-' . date('Ymd-His') . '.zip');
         $zip = new ZipArchive();
         if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             flash(translate('Could not generate media ZIP archive.'))->error();
@@ -481,7 +481,7 @@ class SystemSyncController extends Controller
         }
         $zip->close();
 
-        return response()->download($tmpZip, 'sparegate-media-' . date('Ymd-His') . '.zip')->deleteFileAfterSend(true);
+        return response()->download($tmpZip, 'ecomercenext-media-' . date('Ymd-His') . '.zip')->deleteFileAfterSend(true);
     }
 
     public function importMediaZip(Request $request)
@@ -531,8 +531,8 @@ class SystemSyncController extends Controller
     public function runSeeder(Request $request)
     {
         @set_time_limit(180);
-        $allowedSeeders = ['SparegateDemoSeeder'];
-        $seeder = (string) $request->input('seeder', 'SparegateDemoSeeder');
+        $allowedSeeders = ['EcomerceNextDemoSeeder'];
+        $seeder = (string) $request->input('seeder', 'EcomerceNextDemoSeeder');
         if (!in_array($seeder, $allowedSeeders, true)) {
             return response()->json(['status' => 0, 'message' => 'Unsupported seeder class.']);
         }
@@ -684,8 +684,8 @@ class SystemSyncController extends Controller
         }
 
         @set_time_limit(180);
-        $seeder = (string) $request->input('seeder', 'SparegateDemoSeeder');
-        if ($seeder !== 'SparegateDemoSeeder') {
+        $seeder = (string) $request->input('seeder', 'EcomerceNextDemoSeeder');
+        if ($seeder !== 'EcomerceNextDemoSeeder') {
             return response()->json(['status' => 0, 'message' => 'Unsupported seeder.'], 400);
         }
 
@@ -739,7 +739,7 @@ class SystemSyncController extends Controller
     {
         $pdo = DB::connection()->getPdo();
         $lines = [];
-        $lines[] = '-- Sparegate Live Sync SQL Dump (' . date('Y-m-d H:i:s') . ')';
+        $lines[] = '-- ecomerceNext Live Sync SQL Dump (' . date('Y-m-d H:i:s') . ')';
         $lines[] = 'SET NAMES utf8mb4;';
         $lines[] = 'SET FOREIGN_KEY_CHECKS=0;';
         $lines[] = 'SET SQL_MODE="NO_AUTO_VALUE_ON_ZERO";';
@@ -812,7 +812,7 @@ class SystemSyncController extends Controller
             return false;
         }
         return str_starts_with($rel, 'uploads/')
-            || str_starts_with($rel, 'assets/img/sparegate-');
+            || str_starts_with($rel, 'assets/img/ecomercenext-');
     }
 
     protected function collectLocalMediaFiles(): array
@@ -844,8 +844,8 @@ class SystemSyncController extends Controller
             }
         }
 
-        // Also include Sparegate brand logo/favicon PNGs
-        foreach (glob(public_path('assets/img/sparegate-*.png')) ?: [] as $abs) {
+        // Also include ecomerceNext brand logo/favicon PNGs
+        foreach (glob(public_path('assets/img/ecomercenext-*.png')) ?: [] as $abs) {
             if (is_file($abs)) {
                 $rel = ltrim(str_replace('\\', '/', substr($abs, strlen(public_path()))), '/');
                 $result[$rel] = [

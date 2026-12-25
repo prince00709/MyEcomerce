@@ -80,7 +80,7 @@ class ReportGenerationPipelineService
             });
 
             // STEP 2: Identifying Entities & Fast Domain Relevance Guard
-            $preCheck = $this->runStep($report, 2, 'Checking domain relevance and detecting SpareGate modules', function () use ($cleanPrompt, $lang, $parentReport) {
+            $preCheck = $this->runStep($report, 2, 'Checking domain relevance and detecting ecomerceNext modules', function () use ($cleanPrompt, $lang, $parentReport) {
                 return $this->intentService->preCheckRelevance($cleanPrompt, $lang, $parentReport);
             });
 
@@ -89,7 +89,7 @@ class ReportGenerationPipelineService
                     report: $report,
                     payload: (array) $preCheck['warning_payload'],
                     startedAt: $startedAt,
-                    providerSlug: 'sparegate-report-scope-guard',
+                    providerSlug: 'ecomercenext-report-scope-guard',
                     modelIdentifier: 'deterministic-scope-v1',
                     tokenUsage: ['input_tokens' => 0, 'output_tokens' => 0, 'total_tokens' => 0]
                 );
@@ -149,7 +149,7 @@ class ReportGenerationPipelineService
                         'is_limitation' => true,
                         'limit_type' => 'query_validation_fallback',
                         'title' => 'Query Safety Guard Fallback',
-                        'message' => 'The AI query plan failed strict schema validation (' . $e->getMessage() . '), so SpareGate safely switched to a verified deterministic report plan.',
+                        'message' => 'The AI query plan failed strict schema validation (' . $e->getMessage() . '), so ecomerceNext safely switched to a verified deterministic report plan.',
                     ];
                     $fallback = $this->intentService->buildDeterministicFallbackPlan($cleanPrompt, $filters, $resolvedDate, $parentReport);
                     return $this->validator->validateAndNormalize($fallback, $maxRows);
@@ -157,7 +157,7 @@ class ReportGenerationPipelineService
             });
 
             // STEP 7: Fetching Data (parameterized DB query)
-            $execResult = $this->runStep($report, 7, 'Executing parameterized query against live SpareGate database', function () use ($validatedPlan) {
+            $execResult = $this->runStep($report, 7, 'Executing parameterized query against live ecomerceNext database', function () use ($validatedPlan) {
                 return $this->executor->execute($validatedPlan);
             });
 
@@ -392,7 +392,7 @@ class ReportGenerationPipelineService
 
         $report->steps()->where('status', 'pending')->update([
             'status' => 'skipped',
-            'message' => 'Skipped: prompt outside SpareGate business reporting domain',
+            'message' => 'Skipped: prompt outside ecomerceNext business reporting domain',
             'completed_at' => now(),
         ]);
 

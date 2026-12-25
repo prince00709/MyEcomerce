@@ -167,7 +167,7 @@ export default function AdminAiSafetyPage() {
                 <p className="mt-0.5 text-xs text-[#666D7A]">
                   {isArabic
                     ? "يمنع إضاعة رموز الذكاء الاصطناعي على أسئلة غير مرتبطة بالسيارات، ويعرض تلقائياً قدرات سبير جيت المفعّلة بدون بيانات غير ضرورية."
-                    : "Prevents wasted LLM tokens on unrelated topics and replies politely with SpareGate's live enabled capabilities and zero product/garage clutter."}
+                    : "Prevents wasted LLM tokens on unrelated topics and replies politely with ecomerceNext's live enabled capabilities and zero product/garage clutter."}
                 </p>
               </div>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E2E5EC] bg-[#F8F9FB] px-3 py-1.5 text-xs font-semibold text-[#111111]">
@@ -198,7 +198,7 @@ export default function AdminAiSafetyPage() {
                 rows={2}
                 value={scopeRefusalEn}
                 onChange={(e) => setScopeRefusalEn(e.target.value)}
-                placeholder="Leave blank to use the built-in polite SpareGate automotive scope reply..."
+                placeholder="Leave blank to use the built-in polite ecomerceNext automotive scope reply..."
               />
               <Textarea
                 label="Custom Polite Refusal Intro (Arabic — optional)"

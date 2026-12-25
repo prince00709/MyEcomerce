@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Sparegate / AIZ Core Compatibility & Toast Notifications
+   ecomerceNext / AIZ Core Compatibility & Toast Notifications
    ========================================================================== */
 (function (window, document) {
     'use strict';

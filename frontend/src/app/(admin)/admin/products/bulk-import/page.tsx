@@ -181,7 +181,7 @@ export default function AdminBulkImportPage() {
               <button
                 type="button"
                 onClick={() =>
-                  downloadFile("/admin/products/bulk-import/template", "sparegate_product_bulk_template.csv")
+                  downloadFile("/admin/products/bulk-import/template", "ecomercenext_product_bulk_template.csv")
                 }
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white transition hover:bg-[var(--sg-red)] cursor-pointer"
               >
@@ -416,7 +416,7 @@ export default function AdminBulkImportPage() {
                 onClick={() =>
                   downloadFile(
                     "/admin/products/bulk-import/reference/categories",
-                    "sparegate_categories_reference.csv"
+                    "ecomercenext_categories_reference.csv"
                   )
                 }
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
@@ -427,7 +427,7 @@ export default function AdminBulkImportPage() {
               <button
                 type="button"
                 onClick={() =>
-                  downloadFile("/admin/products/bulk-import/reference/brands", "sparegate_brands_reference.csv")
+                  downloadFile("/admin/products/bulk-import/reference/brands", "ecomercenext_brands_reference.csv")
                 }
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
               >

@@ -23,7 +23,7 @@ export default function BlogsPage() {
     <div className="bg-[var(--sg-surface)] py-10">
       <div className="sg-container">
         <h1 className="mb-2 text-2xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "المدونة وأدلة الصيانة" : "SpareGate Blog & Maintenance Guides"}
+          {isArabic ? "المدونة وأدلة الصيانة" : "ecomerceNext Blog & Maintenance Guides"}
         </h1>
         <p className="mb-7 text-sm text-[var(--sg-muted)]">
           {isArabic ? "مقالات تقنية ونصائح اختيار قطع الغيار الأصلية." : "Technical tips, OEM guides, and fleet maintenance insights."}
@@ -44,7 +44,7 @@ export default function BlogsPage() {
                 <div className="aspect-[16/10] overflow-hidden bg-[var(--sg-surface)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={blog.banner || "http://localhost/sparegate/public/assets/img/placeholder.jpg"}
+                    src={blog.banner || "http://localhost/ecommerceNext/public/assets/img/placeholder.jpg"}
                     alt={blog.title}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />

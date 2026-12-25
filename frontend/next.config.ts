@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const laravelBackend = (process.env.LARAVEL_BACKEND_URL || "http://localhost/sparegate").replace(/\/+$/, "");
+const laravelBackend = (process.env.LARAVEL_BACKEND_URL || "http://localhost/ecommerceNext").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   images: {

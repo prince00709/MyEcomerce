@@ -83,7 +83,7 @@ export default function AdminMetaCatalogPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `sparegate_meta_catalog.${format}`;
+      a.download = `ecomercenext_meta_catalog.${format}`;
       document.body.appendChild(a);
       a.click();
       a.remove();

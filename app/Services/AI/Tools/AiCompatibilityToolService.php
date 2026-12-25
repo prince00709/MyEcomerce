@@ -220,7 +220,7 @@ class AiCompatibilityToolService
                 'status' => self::STATUS_VERIFIED_FIT,
                 'label_en' => 'Verified Fit',
                 'label_ar' => 'توافق موثق',
-                'reason' => 'Confirmed against SpareGate verified vehicle fitment database.',
+                'reason' => 'Confirmed against ecomerceNext verified vehicle fitment database.',
                 'matching_fitments' => $verifiedMatches->map(fn (ProductVehicleFitment $f) => [
                     'id' => $f->id,
                     'label' => method_exists($f, 'displayLabel') ? $f->displayLabel() : trim(($f->make?->name ?? '') . ' ' . ($f->model?->name ?? '')),

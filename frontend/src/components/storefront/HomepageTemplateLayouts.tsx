@@ -18,7 +18,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
-import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { ProductCard3DDemo } from "@/components/product/ProductCard3DDemo";
 import {
   FlyTowardsYouSection,
@@ -83,7 +83,7 @@ function extractSectionsData(
   const heroSlides = ((heroSection?.data as { slides?: HeroSlide[] } | undefined)?.slides || []) as HeroSlide[];
   const leadSlide: HeroSlide = heroSlides[0] || {
     badge: isArabic ? "قطع غيار أصلية معتمدة" : "Genuine OEM & OES Auto Parts",
-    title: isArabic ? "منصة سبيرجيت لقطع غيار السيارات في السعودية" : "Saudi Arabia's Dedicated Auto Parts Marketplace",
+    title: isArabic ? "منصة إيكوميرس نكست لقطع غيار السيارات في السعودية" : "Saudi Arabia's Dedicated Auto Parts Marketplace",
     desc: isArabic
       ? "قطع غيار أصلية وبديلة معتمدة، توافق دقيق مع مركبتك، وأسعار جملة للورش والشركات."
       : "Direct wholesale & retail spare parts with verified vehicle fitment and fast KSA delivery.",
@@ -421,7 +421,7 @@ export function DynamicHomepageTemplate({
                 </Link>
               </div>
               {dealProduct ? (
-                <SparegateProductCard product={dealProduct} />
+                <EcomerceNextProductCard product={dealProduct} />
               ) : (
                 <div className="flex flex-1 items-center justify-center rounded-xl bg-slate-50 p-6 text-center text-xs text-slate-500">
                   {isArabic ? "تصفح العروض السريعة" : "Explore live marketplace flash deals"}
@@ -443,7 +443,7 @@ export function DynamicHomepageTemplate({
               </div>
               <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {featuredProducts.slice(0, 8).map((p) => (
-                  <SparegateProductCard key={p.id} product={p} />
+                  <EcomerceNextProductCard key={p.id} product={p} />
                 ))}
               </div>
             </section>
@@ -462,7 +462,7 @@ export function DynamicHomepageTemplate({
               </div>
               <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {bestSelling.slice(0, 8).map((p) => (
-                  <SparegateProductCard key={p.id} product={p} />
+                  <EcomerceNextProductCard key={p.id} product={p} />
                 ))}
               </div>
             </section>
@@ -604,7 +604,7 @@ export function DynamicHomepageTemplate({
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
                 {featuredProducts.slice(0, 10).map((p, idx) => (
                   <DiagonalWaveItem key={p.id} index={idx}>
-                    <SparegateProductCard product={p} />
+                    <EcomerceNextProductCard product={p} />
                   </DiagonalWaveItem>
                 ))}
               </div>
@@ -624,7 +624,7 @@ export function DynamicHomepageTemplate({
               />
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
                 {featuredProducts.slice(5, 15).map((p) => (
-                  <SparegateProductCard key={`trend-${p.id}`} product={p} />
+                  <EcomerceNextProductCard key={`trend-${p.id}`} product={p} />
                 ))}
               </div>
             </ScrubbedDriftSection>
@@ -644,7 +644,7 @@ export function DynamicHomepageTemplate({
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
                 {featuredProducts.slice(10, 20).map((p, idx) => (
                   <PerspectiveUnfoldItem key={`new-${p.id}`} index={idx}>
-                    <SparegateProductCard product={p} />
+                    <EcomerceNextProductCard product={p} />
                   </PerspectiveUnfoldItem>
                 ))}
               </div>
@@ -686,7 +686,7 @@ export function DynamicHomepageTemplate({
           {/* Editorial Centered Hero */}
           <section className="rounded-3xl border border-slate-200/80 bg-slate-50 px-6 py-16 text-center">
             <span className="inline-flex rounded-full bg-red-50 px-3.5 py-1 text-xs font-bold text-[var(--sg-red)]">
-              {leadSlide.badge || "SPAREGATE EDITORIAL"}
+              {leadSlide.badge || "ecomerceNext EDITORIAL"}
             </span>
             <h1 className="mx-auto mt-4 max-w-2xl text-3xl sm:text-5xl font-black tracking-tight text-slate-950">
               {leadSlide.title}
@@ -721,7 +721,7 @@ export function DynamicHomepageTemplate({
               </div>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {featuredProducts.slice(0, 6).map((p) => (
-                  <SparegateProductCard key={p.id} product={p} />
+                  <EcomerceNextProductCard key={p.id} product={p} />
                 ))}
               </div>
             </section>
@@ -890,7 +890,7 @@ export function DynamicHomepageTemplate({
             </div>
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {featuredProducts.slice(0, 8).map((p) => (
-                <SparegateProductCard key={p.id} product={p} />
+                <EcomerceNextProductCard key={p.id} product={p} />
               ))}
             </div>
           </section>
@@ -909,7 +909,7 @@ export function DynamicHomepageTemplate({
             </div>
               <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {(bestSelling.length > 0 ? bestSelling : newArrivals).slice(0, 8).map((p) => (
-                  <SparegateProductCard key={p.id} product={p} />
+                  <EcomerceNextProductCard key={p.id} product={p} />
                 ))}
               </div>
             </section>

@@ -91,7 +91,7 @@ export function AiComparisonExplainer({
             <div className="text-[11px] text-[#666D7A]">
               {isArabic
                 ? "شرح موضوعي مبني فقط على بيانات سبير جيت الحقيقية (المواصفات، OEM، الضمان، التوافق، والأسعار الظاهرة)."
-                : "Objective differences grounded strictly in real SpareGate specs, OEM numbers, warranties, fitment, and visible SAR prices."}
+                : "Objective differences grounded strictly in real ecomerceNext specs, OEM numbers, warranties, fitment, and visible SAR prices."}
             </div>
           </div>
         </div>

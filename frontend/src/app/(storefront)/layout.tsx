@@ -4,16 +4,22 @@ import { StorefrontFooter } from "@/components/layout/StorefrontFooter";
 import { SideCartDrawer } from "@/components/layout/SideCartDrawer";
 import { CartFlyOverlay } from "@/components/layout/CartFlyOverlay";
 import { AiAssistantDrawer } from "@/components/ai/AiAssistantDrawer";
+import { CookieConsentBanner } from "@/components/storefront/CookieConsentBanner";
+import { WelcomePopup } from "@/components/storefront/WelcomePopup";
+import { StorefrontAssets } from "@/components/storefront/StorefrontAssets";
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-white">
+      <StorefrontAssets />
       <StorefrontHeader />
       <SideCartDrawer />
       <CartFlyOverlay />
       <main className="flex-1">{children}</main>
       <AiAssistantDrawer />
       <StorefrontFooter />
+      <CookieConsentBanner />
+      <WelcomePopup />
     </div>
   );
 }

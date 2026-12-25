@@ -149,7 +149,7 @@ function getSellerTypeMeta(type?: string) {
   );
 }
 
-const SPAREGATE_KYC_PRESET: VerificationField[] = [
+const ECOMERCENEXT_KYC_PRESET: VerificationField[] = [
   {
     type: "text",
     label: "Legal Company / Store Name",
@@ -1904,7 +1904,7 @@ export default function AdminSellersPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setFormFields(SPAREGATE_KYC_PRESET);
+                  setFormFields(ECOMERCENEXT_KYC_PRESET);
                   notify.info("Loaded Standard Seller KYC preset — click Save to persist");
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 cursor-pointer"

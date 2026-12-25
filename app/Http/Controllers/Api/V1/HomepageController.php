@@ -59,7 +59,7 @@ class HomepageController extends Controller
                         'cta1_url' => $slide['cta1_url'] ?? '/search',
                         'cta2_label' => $isAr ? ($slide['cta2_label_ar'] ?? $slide['cta2_label_en'] ?? '') : ($slide['cta2_label_en'] ?? $slide['cta2_label_ar'] ?? ''),
                         'cta2_url' => $slide['cta2_url'] ?? '/categories',
-                        'image' => !empty($slide['image']) ? uploaded_asset($slide['image']) : static_asset('uploads/all/sparegate/hero-1.jpg'),
+                        'image' => !empty($slide['image']) ? uploaded_asset($slide['image']) : static_asset('uploads/all/ecomercenext/hero-1.jpg'),
                     ];
                 })->values();
 
@@ -132,7 +132,7 @@ class HomepageController extends Controller
                 })->values();
                 return ['brands' => $brands];
 
-            case 'why_sparegate':
+            case 'why_ecomercenext':
                 $pillars = collect($data['pillars'] ?? [])->map(fn ($p) => [
                     'icon' => $p['icon'] ?? 'shield-check',
                     'title' => $isAr ? ($p['title_ar'] ?? $p['title_en'] ?? '') : ($p['title_en'] ?? $p['title_ar'] ?? ''),
@@ -212,7 +212,7 @@ class HomepageController extends Controller
             'meta_title' => $page->meta_title ?: $page->getTranslation('title'),
             'meta_description' => $page->meta_description,
             'keywords' => $page->keywords,
-            'meta_image' => $page->meta_image ? uploaded_asset($page->meta_image) : null,
+            'meta_image' => resolve_media_setting_url($page->meta_image),
         ], 'Page retrieved successfully');
     }
 

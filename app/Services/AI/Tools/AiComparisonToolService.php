@@ -39,7 +39,7 @@ class AiComparisonToolService
             ->get();
 
         if ($products->count() < 2) {
-            abort(422, 'Select at least 2 valid published SpareGate products to run AI comparison explanation.');
+            abort(422, 'Select at least 2 valid published ecomerceNext products to run AI comparison explanation.');
         }
 
         $sanitizedProducts = $products->map(function (Product $p) {
@@ -56,7 +56,7 @@ class AiComparisonToolService
                 'public_unit_price_sar' => $price,
                 'stock_status' => ((int) ($p->current_stock ?? 0)) > 0 ? 'in_stock' : 'out_of_stock',
                 'warranty' => $p->warranty_text ?? ($p->warranty?->getTranslation('text') ?? null),
-                'seller' => $p->user?->shop?->name ?? 'SpareGate Auto Parts',
+                'seller' => $p->user?->shop?->name ?? 'ecomerceNext',
             ];
         })->values()->all();
 
@@ -73,7 +73,7 @@ class AiComparisonToolService
             groundedData: $grounded
         );
 
-        $userPrompt = 'Compare these SpareGate products objectively across brand, OEM references, specifications, visible SAR prices, stock availability, and warranty. Highlight clear differences without inventing unsupported quality rankings.';
+        $userPrompt = 'Compare these ecomerceNext products objectively across brand, OEM references, specifications, visible SAR prices, stock availability, and warranty. Highlight clear differences without inventing unsupported quality rankings.';
 
         $response = $this->gateway->execute(
             featureKey: AiFeatureSetting::FEATURE_PRODUCT_COMPARISON,

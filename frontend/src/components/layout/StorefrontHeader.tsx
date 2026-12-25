@@ -321,8 +321,8 @@ export function StorefrontHeader({
           <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-6 px-4 py-3">
             <Link href="/" className="shrink-0">
               <img
-                src={headerCfg?.header_logo || "/images/sparegate-logo-white.png"}
-                alt={bootstrap?.site.name || "SpareGate"}
+                src={headerCfg?.header_logo || bootstrap?.site.logo_white || "/images/ecomercenext-logo-white.png"}
+                alt={bootstrap?.site.name || "ecomerceNext"}
                 style={{ height: 36, maxWidth: 165 }}
                 className="object-contain"
               />
@@ -523,7 +523,7 @@ export function StorefrontHeader({
             </button>
 
             {/* Brand Logo (+25% size on default, white logo on dark mega_bar, compact on compact) */}
-            <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={bootstrap?.site.name || "Sparegate"}>
+            <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={bootstrap?.site.name || "ecomerceNext"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={
@@ -532,18 +532,18 @@ export function StorefrontHeader({
                     : isDarkMega
                       ? bootstrap?.website?.footer?.footer_logo ||
                         bootstrap?.site.logo_white ||
-                        "http://localhost/sparegate/public/assets/img/sparegate-logo-white.png"
+                        "/images/ecomercenext-logo-white.png"
                       : bootstrap?.website?.header?.header_logo ||
                         bootstrap?.site.logo ||
-                        "http://localhost/sparegate/public/assets/img/sparegate-logo.png"
+                        "/images/ecomercenext-logo.png"
                 }
-                alt={bootstrap?.site.name || "Sparegate Auto Parts"}
+                alt={bootstrap?.site.name || "ecomerceNext"}
                 onError={(e) => {
                   const fallback = isDarkMega
                     ? bootstrap?.site.logo_white ||
-                      "http://localhost/sparegate/public/assets/img/sparegate-logo-white.png"
+                      "/images/ecomercenext-logo-white.png"
                     : bootstrap?.site.logo ||
-                      "http://localhost/sparegate/public/assets/img/sparegate-logo.png";
+                      "/images/ecomercenext-logo.png";
                   if (e.currentTarget.src !== fallback) {
                     e.currentTarget.src = fallback;
                   }
@@ -1156,7 +1156,7 @@ export function StorefrontHeader({
           <div className="fixed inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
           <div className="relative z-10 flex h-full w-80 max-w-[88vw] flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--sg-border)] bg-[#111111] px-4 py-4 text-white">
-              <span className="text-base font-extrabold">{bootstrap?.site.name || "Sparegate"}</span>
+              <span className="text-base font-extrabold">{bootstrap?.site.name || "ecomerceNext"}</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}

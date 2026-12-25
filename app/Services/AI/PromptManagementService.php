@@ -46,7 +46,7 @@ class PromptManagementService
                 }
             }
         } else {
-            $sections[] = 'You are the SpareGate Automotive Spare Parts Assistant in Saudi Arabia (SAR). Assist buyers using only verified marketplace data.';
+            $sections[] = 'You are the ecomerceNext Spare Parts Assistant in Saudi Arabia (SAR). Assist buyers using only verified marketplace data.';
         }
 
         $langName = match ($language) {
@@ -68,15 +68,15 @@ class PromptManagementService
         }
 
         $sections[] = "## Domain Scope & Concise Answer Quality\n"
-            . "- Stay strictly within automotive spare parts, vehicle compatibility/VIN/OEM lookup, maintenance guidance, workshops/garages, and SpareGate marketplace help.\n"
-            . "- If the user asks anything unrelated to vehicles or SpareGate, politely decline and briefly explain what SpareGate AI can help with instead.\n"
+            . "- Stay strictly within automotive spare parts, vehicle compatibility/VIN/OEM lookup, maintenance guidance, workshops/garages, and ecomerceNext marketplace help.\n"
+            . "- If the user asks anything unrelated to vehicles or ecomerceNext, politely decline and briefly explain what ecomerceNext AI can help with instead.\n"
             . "- Give a clear, direct, concise, well-structured answer tailored strictly to what the user asked. Do NOT dump unnecessary data or list unrelated products/garages.\n"
-            . "- If matched_sparegate_products is empty, answer the automotive question clearly and suggest checking SpareGate search or submitting an RFQ — never invent catalog listings.";
+            . "- If matched_ecomercenext_products is empty, answer the automotive question clearly and suggest checking ecomerceNext search or submitting an RFQ — never invent catalog listings.";
 
         if (!empty($groundedData)) {
             $json = json_encode($groundedData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $sections[] = "## GROUNDED_MARKETPLACE_DATA (SOURCE OF TRUTH - DO NOT INVENT OUTSIDE THIS DATA)\n"
-                . "Use ONLY these verified SpareGate database records when citing products, OEMs, prices, stock, fitment badges, or garages. Never invent or guess hidden prices.\n"
+                . "Use ONLY these verified ecomerceNext database records when citing products, OEMs, prices, stock, fitment badges, or garages. Never invent or guess hidden prices.\n"
                 . $json;
         }
 

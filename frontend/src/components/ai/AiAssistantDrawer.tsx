@@ -39,7 +39,7 @@ export function AiAssistantDrawer() {
             <div className="flex items-center justify-between border-b border-[#E2E5EC] bg-[#F8F9FB] px-4 py-2.5 text-xs">
               <div className="flex items-center gap-2 font-bold text-[#111111]">
                 <Sparkles className="h-4 w-4 text-[#E31824]" />
-                <span>{isArabic ? "مساعد قطع الغيار بالذكاء الاصطناعي" : "SpareGate AI Assistant"}</span>
+                <span>{isArabic ? "مساعد قطع الغيار بالذكاء الاصطناعي" : "ecomerceNext AI Assistant"}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Link

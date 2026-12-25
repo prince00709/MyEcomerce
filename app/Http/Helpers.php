@@ -1368,6 +1368,29 @@ if (!function_exists('uploaded_asset')) {
     }
 }
 
+if (!function_exists('resolve_media_setting_url')) {
+    /**
+     * Resolve a media setting that may hold either an upload ID or a stored URL/path.
+     * Returns null for empty values so callers can omit the field cleanly.
+     */
+    function resolve_media_setting_url($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (ctype_digit($value)) {
+            $url = uploaded_asset($value);
+            return $url ?: null;
+        }
+
+        return $value;
+    }
+}
+
 // Shared cache key for a homepage category-products grid (used by both the
 // initial inline render and the AJAX tab-load so they reuse one cached HTML blob).
 if (!function_exists('home_category_grid_cache_key')) {

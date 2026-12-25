@@ -56,26 +56,26 @@ class AdminWebsiteSetupController extends Controller
     // -------------------------------------------------------------------------
     public function getSelectHomepage()
     {
-        $selected = get_setting('homepage_select', 'sparegate_default');
+        $selected = get_setting('homepage_select', 'ecomercenext_default');
 
         return $this->successResponse([
             'homepage_select' => $selected,
             'options' => [
                 [
-                    'id' => 'sparegate_default',
-                    'name' => 'Sparegate Automotive (Default)',
-                    'name_ar' => 'سبيرجيت للسيارات (الافتراضي)',
+                    'id' => 'ecomercenext_default',
+                    'name' => 'ecomerceNext (Default)',
+                    'name_ar' => 'إيكوميرس نكست للسيارات (الافتراضي)',
                     'badge' => 'Recommended',
-                    'preview_image' => '/images/homepage-templates/sparegate-default.png',
+                    'preview_image' => '/images/homepage-templates/ecomercenext-default.png',
                     'description' => 'Full B2B & retail automotive spare parts layout with Vehicle Finder, OEM brands, and multi-seller offers.',
                     'description_ar' => 'تصميم متكامل لقطع غيار السيارات مع محدد المركبات والماركات الأصلية وعروض الموردين.',
                 ],
                 [
-                    'id' => 'sparegate_motion',
-                    'name' => 'Sparegate Automotive — Motion Pro',
-                    'name_ar' => 'سبيرجيت للسيارات — موشن برو',
+                    'id' => 'ecomercenext_motion',
+                    'name' => 'ecomerceNext — Motion Pro',
+                    'name_ar' => 'إيكوميرس نكست للسيارات — موشن برو',
                     'badge' => 'Motion Pro',
-                    'preview_image' => '/images/homepage-templates/ltr/sparegate-motion.png',
+                    'preview_image' => '/images/homepage-templates/ltr/ecomercenext-motion.png',
                     'description' => 'Modern Framer Motion automotive showcase with scroll-linked parallax hero, interactive product tabs, OEM brand marquee, and lazy-load skeletons.',
                     'description_ar' => 'تصميم حديث بتأثيرات Framer Motion وهيرو متفاعل وتبويبات منتجات متحركة وشريط ماركات وتحميل كسول سلس.',
                 ],
@@ -140,7 +140,7 @@ class AdminWebsiteSetupController extends Controller
     public function updateSelectHomepage(Request $request)
     {
         $validated = $request->validate([
-            'homepage_select' => ['required', 'string', 'in:sparegate_default,sparegate_motion,napa_pro,classic,metro,minima,megamart,reclassic'],
+            'homepage_select' => ['required', 'string', 'in:ecomercenext_default,ecomercenext_motion,napa_pro,classic,metro,minima,megamart,reclassic'],
         ]);
 
         $this->saveSettingsMap([
@@ -277,8 +277,8 @@ class AdminWebsiteSetupController extends Controller
             'motion_hero_badge' => '',
             'motion_hero_title' => '',
             'motion_hero_subtitle' => '',
-            'home_meta_title_en' => get_setting('meta_title', 'Sparegate Auto Parts — Genuine OEM & OES Parts'),
-            'home_meta_title_ar' => 'سبيرجيت لقطع غيار السيارات — قطع أصلية ومعتمدة',
+            'home_meta_title_en' => get_setting('meta_title', 'ecomerceNext — Genuine OEM & OES Parts'),
+            'home_meta_title_ar' => 'إيكوميرس نكست لقطع غيار السيارات — قطع أصلية ومعتمدة',
             'home_meta_description_en' => get_setting('meta_description', 'Shop genuine automotive spare parts across Saudi Arabia with fast delivery and B2B wholesale pricing.'),
             'home_meta_description_ar' => 'تسوق قطع غيار السيارات الأصلية في المملكة العربية السعودية مع توصيل سريع وأسعار جملة للأعمال.',
             'home_slides' => [],
@@ -298,7 +298,7 @@ class AdminWebsiteSetupController extends Controller
 
         return $this->successResponse([
             'settings' => array_merge($defaults, $saved),
-            'homepage_select' => get_setting('homepage_select', 'sparegate_default'),
+            'homepage_select' => get_setting('homepage_select', 'ecomercenext_default'),
         ]);
     }
 
@@ -663,11 +663,11 @@ class AdminWebsiteSetupController extends Controller
     {
         $defaults = [
             'footer_logo' => get_setting('footer_logo', ''),
-            'about_en' => "Sparegate Auto Parts is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
-            'about_ar' => 'منصة سبيرجيت لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
+            'about_en' => "ecomerceNext is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
+            'about_ar' => 'منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
             'contact_address' => get_setting('contact_address', 'Al-Sulay Industrial District, Riyadh, Saudi Arabia'),
             'contact_phone' => get_setting('contact_phone', '+966 11 510 8420'),
-            'contact_email' => get_setting('contact_email', 'sales@sparegate.sa'),
+            'contact_email' => get_setting('contact_email', 'sales@ecomercenext.com'),
             'cr_number' => '1010849201',
             'vat_number' => '310482910400003',
             'widget_one_title_en' => 'Quick Links',
@@ -685,7 +685,7 @@ class AdminWebsiteSetupController extends Controller
             'youtube_link' => get_setting('youtube_link', ''),
             'linkedin_link' => get_setting('linkedin_link', ''),
             'show_newsletter' => true,
-            'copyright_text' => get_setting('frontend_copyright_text', '© Sparegate Auto Parts. All rights reserved.'),
+            'copyright_text' => get_setting('frontend_copyright_text', '© ecomerceNext. All rights reserved.'),
             'footer_template' => 'classic_dark',
             'footer_bg_color' => '#111111',
             'footer_text_color' => '#CBD5E1',
@@ -801,11 +801,11 @@ class AdminWebsiteSetupController extends Controller
 
         return $this->successResponse([
             'settings' => array_merge([
-                'website_name' => (string) (get_setting('website_name', 'Sparegate Auto Parts') ?? 'Sparegate Auto Parts'),
+                'website_name' => (string) (get_setting('website_name', 'ecomerceNext') ?? 'ecomerceNext'),
                 'site_motto' => (string) (get_setting('site_motto', 'Genuine Auto Parts Across Saudi Arabia') ?? ''),
-                'site_icon' => (string) (get_setting('site_icon', '') ?: '/images/sparegate-logo.png'),
-                'system_logo_white' => (string) (get_setting('system_logo_white', '') ?: '/images/sparegate-logo-white.png'),
-                'system_logo_black' => (string) (get_setting('system_logo_black', '') ?: '/images/sparegate-logo.png'),
+                'site_icon' => (string) (get_setting('site_icon', '') ?: '/images/ecomercenext-logo.png'),
+                'system_logo_white' => (string) (get_setting('system_logo_white', '') ?: '/images/ecomercenext-logo-white.png'),
+                'system_logo_black' => (string) (get_setting('system_logo_black', '') ?: '/images/ecomercenext-logo.png'),
                 'uploaded_image_format' => (string) (get_setting('uploaded_image_format', 'default') ?? 'default'),
                 'base_color' => (string) (get_setting('base_color', '#E31824') ?? '#E31824'),
                 'base_hov_color' => (string) (get_setting('base_hov_color', '#B9121C') ?? '#B9121C'),
@@ -816,18 +816,20 @@ class AdminWebsiteSetupController extends Controller
                 'use_image_watermark' => (bool) get_setting('use_image_watermark', '0'),
                 'image_watermark_type' => (string) (get_setting('image_watermark_type', 'text') ?? 'text'),
                 'watermark_image' => (string) (get_setting('watermark_image', '') ?? ''),
-                'watermark_text' => (string) (get_setting('watermark_text', 'SPAREGATE') ?? 'SPAREGATE'),
+                'watermark_text' => (string) (get_setting('watermark_text') ?: get_setting('website_name', 'ecomerceNext')),
                 'watermark_text_size' => (int) get_setting('watermark_text_size', 20),
                 'watermark_text_color' => (string) (get_setting('watermark_text_color', '#FFFFFF') ?? '#FFFFFF'),
                 'watermark_position' => (string) (get_setting('watermark_position', 'bottom-right') ?? 'bottom-right'),
-                'meta_title' => (string) (get_setting('meta_title', 'Sparegate Auto Parts') ?? ''),
+                'watermark_opacity' => (int) (get_setting('watermark_opacity', 65) ?? 65),
+                'watermark_image_size' => (int) (get_setting('watermark_image_size', 40) ?? 40),
+                'meta_title' => (string) (get_setting('meta_title', 'ecomerceNext') ?? ''),
                 'meta_description' => (string) (get_setting('meta_description', '') ?? ''),
                 'meta_keywords' => (string) (get_setting('meta_keywords', '') ?? ''),
                 'meta_image' => (string) (get_setting('meta_image', '') ?? ''),
                 'show_cookies_agreement' => (bool) get_setting('show_cookies_agreement', '0'),
                 'cookies_agreement_text' => (string) (get_setting('cookies_agreement_text', 'We use cookies to improve your browsing experience and provide personalized vehicle fitment recommendations.') ?? ''),
                 'show_website_popup' => (bool) get_setting('show_website_popup', '0'),
-                'website_popup_title' => 'Welcome to Sparegate B2B',
+                'website_popup_title' => 'Welcome to ecomerceNext B2B',
                 'website_popup_content' => (string) (get_setting('website_popup_content', 'Register your workshop or business account to unlock wholesale tiered pricing.') ?? ''),
                 'custom_css' => '',
                 'add_to_cart_style' => '3d-raised',
@@ -838,7 +840,52 @@ class AdminWebsiteSetupController extends Controller
                 'header_script' => (string) (get_setting('header_script', '') ?? ''),
                 'footer_script' => (string) (get_setting('footer_script', '') ?? ''),
             ], $savedExtra),
+            'image_previews' => $this->appearanceImagePreviews(array_merge([
+                'site_icon' => (string) (get_setting('site_icon', '') ?: '/images/ecomercenext-logo.png'),
+                'system_logo_white' => (string) (get_setting('system_logo_white', '') ?: '/images/ecomercenext-logo-white.png'),
+                'system_logo_black' => (string) (get_setting('system_logo_black', '') ?: '/images/ecomercenext-logo.png'),
+                'flash_deal_banner' => (string) (get_setting('flash_deal_banner', '') ?? ''),
+                'flash_deal_banner_small' => (string) (get_setting('flash_deal_banner_small', '') ?? ''),
+                'watermark_image' => (string) (get_setting('watermark_image', '') ?? ''),
+                'meta_image' => (string) (get_setting('meta_image', '') ?? ''),
+            ], $savedExtra)),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return array<string, string>
+     */
+    protected function appearanceImagePreviews(array $settings): array
+    {
+        $keys = [
+            'site_icon',
+            'system_logo_white',
+            'system_logo_black',
+            'flash_deal_banner',
+            'flash_deal_banner_small',
+            'watermark_image',
+            'meta_image',
+        ];
+        $previews = [];
+        foreach ($keys as $key) {
+            $previews[$key] = $this->resolveAppearanceImageUrl($settings[$key] ?? '');
+        }
+
+        return $previews;
+    }
+
+    protected function resolveAppearanceImageUrl(mixed $value): string
+    {
+        $value = is_string($value) || is_numeric($value) ? trim((string) $value) : '';
+        if ($value === '') {
+            return '';
+        }
+        if (ctype_digit($value)) {
+            return (string) uploaded_asset($value);
+        }
+
+        return $value;
     }
 
     public function updateAppearance(Request $request)
@@ -863,7 +910,9 @@ class AdminWebsiteSetupController extends Controller
             'settings.watermark_text' => ['nullable', 'string', 'max:100'],
             'settings.watermark_text_size' => ['nullable', 'integer', 'min:8', 'max:72'],
             'settings.watermark_text_color' => ['nullable', 'string', 'max:20'],
-            'settings.watermark_position' => ['nullable', 'string', 'in:top-left,top-right,bottom-left,bottom-right,center'],
+            'settings.watermark_position' => ['nullable', 'string', 'in:top-left,top-center,top-right,bottom-left,bottom-center,bottom-right,center'],
+            'settings.watermark_opacity' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'settings.watermark_image_size' => ['nullable', 'integer', 'min:5', 'max:100'],
             'settings.meta_title' => ['nullable', 'string', 'max:255'],
             'settings.meta_description' => ['nullable', 'string', 'max:500'],
             'settings.meta_keywords' => ['nullable', 'string', 'max:500'],
@@ -900,10 +949,12 @@ class AdminWebsiteSetupController extends Controller
             'use_image_watermark' => !empty($s['use_image_watermark']) ? '1' : '0',
             'image_watermark_type' => $s['image_watermark_type'] ?? 'text',
             'watermark_image' => $s['watermark_image'] ?? '',
-            'watermark_text' => $s['watermark_text'] ?? 'SPAREGATE',
+            'watermark_text' => $s['watermark_text'] ?? (get_setting('website_name', 'ecomerceNext')),
             'watermark_text_size' => (string) ($s['watermark_text_size'] ?? 20),
             'watermark_text_color' => $s['watermark_text_color'] ?? '#FFFFFF',
             'watermark_position' => $s['watermark_position'] ?? 'bottom-right',
+            'watermark_opacity' => (string) ($s['watermark_opacity'] ?? 65),
+            'watermark_image_size' => (string) ($s['watermark_image_size'] ?? 40),
             'meta_title' => $s['meta_title'] ?? '',
             'meta_description' => $s['meta_description'] ?? '',
             'meta_keywords' => $s['meta_keywords'] ?? '',

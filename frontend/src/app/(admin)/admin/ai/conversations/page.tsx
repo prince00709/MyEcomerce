@@ -128,7 +128,7 @@ export default function AdminAiConversationsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `sparegate-ai-conversations-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `ecomercenext-ai-conversations-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();

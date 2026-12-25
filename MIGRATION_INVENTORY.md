@@ -1,8 +1,8 @@
-# SpareGate Auto Parts — Laravel Blade to Next.js Migration Inventory
+# ecomerceNext Auto Parts — Laravel Blade to Next.js Migration Inventory
 
-**Workspace:** `D:\xampp82\htdocs\sparegate`  
-**Backend API Base:** `http://localhost/sparegate/api/v1` (proxied same-origin via Next.js `/api/v1/*`)  
-**Next.js Frontend:** `D:\xampp82\htdocs\sparegate\frontend` (`http://localhost:3000`)  
+**Workspace:** `D:\xampp82\htdocs\ecomercenext`  
+**Backend API Base:** `http://localhost/ecommerceNext/api/v1` (proxied same-origin via Next.js `/api/v1/*`)  
+**Next.js Frontend:** `D:\xampp82\htdocs\ecomercenext\frontend` (`http://localhost:3000`)  
 **Blade Views Policy:** All legacy Laravel Blade views (`resources/views/**`) and legacy `/api/v2/*` routes remain **intact** until final user verification and sign-off.
 
 ---
@@ -32,7 +32,7 @@
 | `SellerController` | `/seller/*` (dashboard + 14-day sales chart, products CRUD & toggle, orders & status, withdrawals, coupons, reviews, queries & reply, shop settings) |
 | `Admin\AdminDashboardController` | `/admin/dashboard` (KPIs + 30-day revenue analytics + recent orders) |
 | `Admin\AdminCatalogController` | `/admin/products`, `/admin/categories`, `/admin/brands`, `/admin/vehicles/makes` |
-| `Admin\AdminOperationsController` | `/admin/orders`, `/admin/customers`, `/admin/sellers`, `/admin/payout-requests`, `/admin/sparegate/homepage-sections`, `/admin/sparegate/b2b-accounts`, `/admin/sparegate/rfqs` |
+| `Admin\AdminOperationsController` | `/admin/orders`, `/admin/customers`, `/admin/sellers`, `/admin/payout-requests`, `/admin/ecomercenext/homepage-sections`, `/admin/ecomercenext/b2b-accounts`, `/admin/ecomercenext/rfqs` |
 | `Admin\AdminSettingsController` | `/admin/coupons`, `/admin/subscribers`, `/admin/pages`, `/admin/reports/summary`, `/admin/staff`, `/admin/roles`, `/admin/settings`, `/admin/system/clear-cache` |
 
 ---
@@ -43,7 +43,7 @@
 - **Authentication (`(auth)`):** `/login`, `/register`, `/forgot-password`, `/reset-password` (with legacy redirects from `/users/login`, `/seller/login`, `/admin/login`)
 - **Customer Portal (`(customer)/customer/`):** `dashboard`, `orders`, `orders/[id]`, `addresses`, `wishlist`, `rfqs`, `reviews`, `conversations`, `support-tickets`, `club-points`, `notifications`, `profile`
 - **Seller Portal (`(seller)/seller/`):** `dashboard`, `products`, `orders`, `orders/[id]`, `earnings`, `coupons`, `reviews`, `queries`, `settings`
-- **Admin Console (`(admin)/admin/`):** `dashboard`, `products`, `categories`, `brands`, `vehicles`, `orders`, `customers`, `sellers`, `sparegate/homepage`, `sparegate/b2b`, `marketing`, `reports`, `staff`, `settings`
+- **Admin Console (`(admin)/admin/`):** `dashboard`, `products`, `categories`, `brands`, `vehicles`, `orders`, `customers`, `sellers`, `ecomercenext/homepage`, `ecomercenext/b2b`, `marketing`, `reports`, `staff`, `settings`
 - **SEO & System:** `/sitemap.xml`, `/robots.txt`, global `error.tsx`, `loading.tsx`, `not-found.tsx`
 
 ---
@@ -51,7 +51,7 @@
 ## 3. Automated Verification Results
 
 - **Next.js TypeScript & Production Build (`npx tsc --noEmit && npm run build`):** Passed (0 errors, 60/60 routes built)
-- **Laravel PHPUnit (`php artisan test tests/Feature/Api/V1/SparegateApiV1Test.php`):** Passed (5 tests, 54 assertions)
+- **Laravel PHPUnit (`php artisan test tests/Feature/Api/V1/EcomerceNextApiV1Test.php`):** Passed (5 tests, 54 assertions)
 - **Frontend Vitest + RTL (`npm test`):** Passed (5 tests)
 
 ---

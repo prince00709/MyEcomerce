@@ -72,7 +72,7 @@ function LoginFormInner() {
     <div className="w-full max-w-md rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-sm sm:p-8">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-extrabold text-[var(--sg-black)]">
-          {t("Sign In to Sparegate", "تسجيل الدخول إلى سبيرجيت")}
+          {t("Sign In to ecomerceNext", "تسجيل الدخول إلى إيكوميرس نكست")}
         </h1>
         <p className="mt-1 text-xs text-[var(--sg-muted)]">
           {isArabic
@@ -155,7 +155,7 @@ function LoginFormInner() {
 
       <div className="mt-6 border-t border-[var(--sg-border)] pt-5 text-center text-xs text-[var(--sg-muted)] space-y-2">
         <div>
-          {isArabic ? "ليس لديك حساب؟" : "New to Sparegate?"}{" "}
+          {isArabic ? "ليس لديك حساب؟" : "New to ecomerceNext?"}{" "}
           <Link href="/register" className="font-bold text-[var(--sg-red)] hover:underline">
             {t("Create Account", "إنشاء حساب جديد")}
           </Link>

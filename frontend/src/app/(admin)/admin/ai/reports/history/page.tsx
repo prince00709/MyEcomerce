@@ -95,7 +95,7 @@ export default function AdminAiReportHistoryPage() {
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = `sparegate-report-${uuid.slice(0, 8)}.${type === "pdf" ? "pdf" : "xlsx"}`;
+      a.download = `ecomercenext-report-${uuid.slice(0, 8)}.${type === "pdf" ? "pdf" : "xlsx"}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -112,7 +112,7 @@ export default function AdminAiReportHistoryPage() {
     <div className="space-y-5">
       <AdminPageHeader
         title="AI Report History Archive"
-        subtitle="Browse, view, print, download PDF/Excel, bookmark, or refine any previously generated SpareGate AI report."
+        subtitle="Browse, view, print, download PDF/Excel, bookmark, or refine any previously generated ecomerceNext AI report."
         actions={
           <div className="flex gap-2">
             <Link href="/admin/ai/reports">

@@ -45,7 +45,7 @@ export default function FlashDealsPage() {
                 <div className="aspect-[16/7] overflow-hidden bg-[#111111]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={deal.banner || "http://localhost/sparegate/public/assets/img/placeholder.jpg"}
+                    src={deal.banner || "http://localhost/ecommerceNext/public/assets/img/placeholder.jpg"}
                     alt={deal.title}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| SpareGate Headless Laravel Backend Web Routes
+| ecomerceNext Headless Laravel Backend Web Routes
 |--------------------------------------------------------------------------
 | All storefront, customer, seller, and admin UI routes are served by the
 | Next.js frontend. Only server-side downloads, OAuth callbacks, payment
@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return response()->json([
         'status' => 'ok',
-        'service' => 'SpareGate Headless Laravel API',
+        'service' => 'ecomerceNext Headless Laravel API',
         'api_v1' => url('/api/v1/bootstrap'),
         'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
     ]);

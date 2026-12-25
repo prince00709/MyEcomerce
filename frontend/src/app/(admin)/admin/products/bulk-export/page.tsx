@@ -76,7 +76,7 @@ export default function AdminBulkExportPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `sparegate_products_${new Date().toISOString().slice(0, 10)}.${format}`;
+      a.download = `ecomercenext_products_${new Date().toISOString().slice(0, 10)}.${format}`;
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -49,7 +49,7 @@ export default function TrackOrderPage() {
             <span>{isArabic ? "تتبع شحنتك" : "ORDER TRACKING"}</span>
           </div>
           <h1 className="mt-1 text-2xl font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "تتبع حالة طلبك" : "Track Your SpareGate Order"}
+            {isArabic ? "تتبع حالة طلبك" : "Track Your ecomerceNext Order"}
           </h1>
           <form onSubmit={handleTrack} className="mt-5 flex flex-col gap-3 sm:flex-row">
             <Input

@@ -4,7 +4,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
-import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
@@ -32,7 +32,7 @@ export default function TodaysDealPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((p) => (
-              <SparegateProductCard key={p.id} product={p} />
+              <EcomerceNextProductCard key={p.id} product={p} />
             ))}
           </div>
         )}

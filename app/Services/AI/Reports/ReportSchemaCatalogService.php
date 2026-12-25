@@ -55,7 +55,7 @@ class ReportSchemaCatalogService
     }
 
     /**
-     * Sync all 22 approved SpareGate tables against actual live MySQL columns while enforcing the security denylist.
+     * Sync all 22 approved ecomerceNext tables against actual live MySQL columns while enforcing the security denylist.
      *
      * @return array{synced: int, skipped: int, entities: array<int, string>}
      */
@@ -250,7 +250,7 @@ class ReportSchemaCatalogService
     }
 
     /**
-     * Built-in curated metadata for all 22 verified SpareGate reportable tables.
+     * Built-in curated metadata for all 22 verified ecomerceNext reportable tables.
      *
      * @return array<int, array<string, mixed>>
      */

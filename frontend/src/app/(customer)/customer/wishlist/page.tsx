@@ -7,7 +7,7 @@ import { Heart, Trash2 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
-import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { Button, EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
@@ -64,7 +64,7 @@ export default function CustomerWishlistPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
             <div key={product.id} className="relative">
-              <SparegateProductCard product={product} />
+              <EcomerceNextProductCard product={product} />
               <button
                 type="button"
                 onClick={async () => {

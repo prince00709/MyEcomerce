@@ -60,7 +60,7 @@ class ReportExportService
         $mpdf->WriteHTML($html);
 
         $binary = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
-        $safeSlug = Str::slug((string) ($report->title ?: 'sparegate-report')) ?: 'sparegate-report';
+        $safeSlug = Str::slug((string) ($report->title ?: 'ecomercenext-report')) ?: 'ecomercenext-report';
         $suffix = $scope === 'table' ? '-table' : '';
         $filename = $safeSlug . $suffix . '-' . substr($report->uuid, 0, 8) . '.pdf';
         $headerDisposition = strtolower($disposition) === 'attachment' ? 'attachment' : 'inline';
@@ -78,7 +78,7 @@ class ReportExportService
     public function exportExcel(AiGeneratedReport $report): BinaryFileResponse
     {
         $report->loadMissing('user:id,name,email');
-        $safeSlug = Str::slug((string) ($report->title ?: 'sparegate-report')) ?: 'sparegate-report';
+        $safeSlug = Str::slug((string) ($report->title ?: 'ecomercenext-report')) ?: 'ecomercenext-report';
         $filename = $safeSlug . '-' . substr($report->uuid, 0, 8) . '.xlsx';
 
         return Excel::download(new AiReportExcelExport($report), $filename);
@@ -109,26 +109,26 @@ class ReportExportService
         $headerRaw = function_exists('get_setting') ? get_setting('website_header_settings', '') : '';
         $headerSettings = is_string($headerRaw) ? (json_decode($headerRaw, true) ?: []) : [];
 
-        $name = (string) (function_exists('get_setting') ? get_setting('website_name', 'Sparegate Auto Parts') : 'Sparegate Auto Parts');
+        $name = (string) (function_exists('get_setting') ? get_setting('website_name', 'ecomerceNext') : 'ecomerceNext');
         $motto = (string) (function_exists('get_setting') ? get_setting('site_motto', 'Genuine Auto Parts Across Saudi Arabia') : 'Genuine Auto Parts Across Saudi Arabia');
         $phone = (string) ($headerSettings['helpline_number'] ?? (function_exists('get_setting') ? get_setting('contact_phone', '+966 11 510 8420') : '+966 11 510 8420'));
-        $email = (string) (function_exists('get_setting') ? get_setting('contact_email', 'sales@sparegate.sa') : 'sales@sparegate.sa');
+        $email = (string) (function_exists('get_setting') ? get_setting('contact_email', 'sales@ecomercenext.com') : 'sales@ecomercenext.com');
         $address = (string) (function_exists('get_setting') ? get_setting('contact_address', 'Riyadh, Kingdom of Saudi Arabia') : 'Riyadh, Kingdom of Saudi Arabia');
         $crNumber = (string) ($footerSettings['cr_number'] ?? '');
         $vatNumber = (string) ($footerSettings['vat_number'] ?? '');
-        $website = (string) config('app.url', 'https://sparegate.sa');
+        $website = (string) config('app.url', 'https://ecomercenext.com');
 
         $logoWhiteUri = $this->resolveLogoDataUri(
             $footerSettings['footer_logo'] ?? (function_exists('get_setting') ? get_setting('footer_logo', '') : ''),
-            'assets/img/sparegate-logo-white.png'
+            'assets/img/ecomercenext-logo-white.png'
         );
         $logoDarkUri = $this->resolveLogoDataUri(
             $headerSettings['header_logo'] ?? (function_exists('get_setting') ? get_setting('header_logo', '') : ''),
-            'assets/img/sparegate-logo.png'
+            'assets/img/ecomercenext-logo.png'
         );
 
         return [
-            'name' => $name ?: 'Sparegate Auto Parts',
+            'name' => $name ?: 'ecomerceNext',
             'motto' => $motto ?: 'Genuine Auto Parts Across Saudi Arabia',
             'phone' => $phone,
             'email' => $email,
@@ -158,7 +158,7 @@ class ReportExportService
         }
 
         $candidates[] = public_path(ltrim($fallbackRelativePath, '/'));
-        $candidates[] = public_path('assets/img/sparegate-logo.png');
+        $candidates[] = public_path('assets/img/ecomercenext-logo.png');
 
         foreach ($candidates as $path) {
             if (!is_string($path) || !is_file($path) || !is_readable($path)) {

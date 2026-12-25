@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $report->title ?? ($company['name'] ?? 'SpareGate') . ' Report' }}</title>
+    <title>{{ $report->title ?? ($company['name'] ?? 'ecomerceNext') . ' Report' }}</title>
     <style>
         body {
             font-family: 'dejavusans', sans-serif;
@@ -223,10 +223,10 @@
 <body>
 @php
     $company = $company ?? [
-        'name' => 'Sparegate Auto Parts',
+        'name' => 'ecomerceNext',
         'motto' => 'Genuine Auto Parts Across Saudi Arabia',
         'phone' => '+966 11 510 8420',
-        'email' => 'sales@sparegate.sa',
+        'email' => 'sales@ecomercenext.com',
         'address' => 'Riyadh, Kingdom of Saudi Arabia',
         'website' => config('app.url', ''),
         'cr_number' => '',

@@ -12,7 +12,7 @@ class AiCatalogToolService
     ) {}
 
     /**
-     * Search published SpareGate catalog products by keywords, OEM numbers, and/or vehicle context.
+     * Search published ecomerceNext catalog products by keywords, OEM numbers, and/or vehicle context.
      *
      * @param array<int, string> $searchTerms
      * @return array<int, array<string, mixed>>
@@ -144,7 +144,7 @@ class AiCatalogToolService
         $shop = $product->user?->shop;
         $sellerName = ($product->added_by === 'seller' && $shop)
             ? $shop->name
-            : (string) get_setting('website_name', 'SpareGate Auto Parts');
+            : (string) get_setting('website_name', 'ecomerceNext');
 
         $publicPrice = (float) $product->unit_price > 0 ? round((float) $product->unit_price, 2) : null;
         $effectiveStock = (int) ($product->current_stock ?? 0);

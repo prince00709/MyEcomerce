@@ -115,7 +115,7 @@ class AdminAiReportController extends Controller
         );
 
         $msg = $report->status === AiGeneratedReport::STATUS_OUT_OF_SCOPE
-            ? 'Prompt is outside SpareGate reporting scope.'
+            ? 'Prompt is outside ecomerceNext reporting scope.'
             : 'AI report generated successfully.';
 
         return $this->successResponse([

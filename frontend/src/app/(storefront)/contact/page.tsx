@@ -30,7 +30,7 @@ export default function ContactPage() {
     <div className="bg-[var(--sg-surface)] py-12">
       <div className="sg-container max-w-5xl grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-5 rounded-2xl bg-[#111111] p-7 text-white space-y-5">
-          <h1 className="text-2xl font-extrabold">{isArabic ? "تواصل مع سبيرجيت" : "Contact SpareGate"}</h1>
+          <h1 className="text-2xl font-extrabold">{isArabic ? "تواصل مع إيكوميرس نكست" : "Contact ecomerceNext"}</h1>
           <p className="text-sm text-white/70">
             {isArabic
               ? "فريق دعم قطع الغيار والمبيعات متواجد لخدمتكم في كافة مناطق المملكة."
@@ -47,7 +47,7 @@ export default function ContactPage() {
             </div>
             <div className="flex items-center gap-2.5">
               <Mail className="h-4 w-4 text-[var(--sg-red)]" />
-              <span>{bootstrap?.site?.contact_email || "sales@sparegate.sa"}</span>
+              <span>{bootstrap?.site?.contact_email || "sales@ecomercenext.com"}</span>
             </div>
           </div>
         </div>

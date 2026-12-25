@@ -23,7 +23,7 @@ class B2BAdminController extends Controller
         $accounts = $q->paginate(20);
         $groups = CustomerGroup::orderBy('discount_percent')->get();
 
-        return view('backend.sparegate.b2b_accounts', compact('accounts', 'groups', 'status'));
+        return view('backend.ecomercenext.b2b_accounts', compact('accounts', 'groups', 'status'));
     }
 
     public function updateAccount(Request $request, $id)
@@ -63,7 +63,7 @@ class B2BAdminController extends Controller
     public function rfqs()
     {
         $rfqs = RfqRequest::with('items')->latest()->paginate(20);
-        return view('backend.sparegate.rfqs', compact('rfqs'));
+        return view('backend.ecomercenext.rfqs', compact('rfqs'));
     }
 
     public function updateRfq(Request $request, $id)

@@ -50,7 +50,7 @@ class MyfatoorahController extends Controller
         $amount = 0;
         $CustomerReference = 'order';
         $customerName = $user ? $user->name : 'Customer';
-        $customerEmail = ($user && $user->email) ? $user->email : 'customer@sparegate.sa';
+        $customerEmail = ($user && $user->email) ? $user->email : 'customer@ecomercenext.com';
         $customerMobile = '500000000';
 
         if (Session::has('payment_type')) {

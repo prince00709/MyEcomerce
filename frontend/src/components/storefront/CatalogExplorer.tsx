@@ -27,7 +27,7 @@ import {
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { useCartStore } from "@/stores/useCartStore";
-import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { Button, EmptyState, Input, PaginationBar, Select } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
@@ -1154,7 +1154,7 @@ export function CatalogExplorer({
                 {viewMode === "grid" ? (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {products.map((product) => (
-                      <SparegateProductCard key={product.id} product={product} />
+                      <EcomerceNextProductCard key={product.id} product={product} />
                     ))}
                   </div>
                 ) : (

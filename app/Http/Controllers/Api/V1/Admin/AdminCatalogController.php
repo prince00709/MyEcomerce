@@ -1051,7 +1051,7 @@ class AdminCatalogController extends Controller
         return $this->successResponse(null, translate('Brand deleted.'));
     }
 
-    // --- Vehicles (SpareGate Automotive Compatibility) ---
+    // --- Vehicles (ecomerceNext Compatibility) ---
     public function vehicleMakes()
     {
         $makes = VehicleMake::with(['models.years', 'models.engines'])

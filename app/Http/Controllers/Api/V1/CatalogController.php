@@ -69,6 +69,30 @@ class CatalogController extends Controller
         );
     }
 
+    public function categoryDetail(string $slug)
+    {
+        $category = Category::with(['category_translations', 'catIcon', 'bannerImage'])
+            ->where('slug', $slug)
+            ->first();
+
+        if (!$category) {
+            return $this->errorResponse(translate('Category not found.'), 404);
+        }
+
+        $category->products_count_custom = (int) DB::table('product_categories')
+            ->join('products', 'products.id', '=', 'product_categories.product_id')
+            ->where('products.published', 1)
+            ->where('products.approved', 1)
+            ->where('product_categories.category_id', $category->id)
+            ->distinct()
+            ->count('products.id');
+
+        return $this->successResponse(
+            (new CategoryResource($category))->resolve(),
+            'Category retrieved successfully'
+        );
+    }
+
     public function brands()
     {
         $counts = Product::where('published', 1)
@@ -621,9 +645,9 @@ class CatalogController extends Controller
                 ] : [
                     'id' => 0,
                     'user_id' => $product->user_id,
-                    'name' => get_setting('website_name', 'Sparegate Auto Parts'),
+                    'name' => get_setting('website_name', 'ecomerceNext'),
                     'slug' => null,
-                    'logo' => static_asset('assets/img/sparegate-logo.png'),
+                    'logo' => static_asset('assets/img/ecomercenext-logo.png'),
                     'rating' => 5.0,
                     'verification_status' => true,
                 ],
@@ -635,6 +659,8 @@ class CatalogController extends Controller
                 'in_wishlist' => $inWishlist,
                 'meta_title' => $product->meta_title ?: $product->getTranslation('name'),
                 'meta_description' => $product->meta_description ?: strip_tags((string) $product->getTranslation('description')),
+                'meta_keywords' => (string) ($product->meta_keywords ?? ''),
+                'meta_image' => $card['thumbnail'] ?? null,
             ]),
             'reviews' => $reviews,
             'queries' => $queries,

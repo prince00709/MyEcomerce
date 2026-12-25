@@ -762,7 +762,7 @@ class AdminOperationsController extends Controller
         return $this->successResponse($wr, translate('Withdrawal approved and recorded.'));
     }
 
-    // --- SpareGate Dynamic Homepage Manager ---
+    // --- ecomerceNext Dynamic Homepage Manager ---
     public function homepageConfig()
     {
         $banners = TopBanner::orderBy('sort_order')->orderBy('id')->get();
@@ -925,7 +925,7 @@ class AdminOperationsController extends Controller
         return $this->successResponse(null, translate('Partner deleted.'));
     }
 
-    // --- SpareGate B2B & RFQ Manager ---
+    // --- ecomerceNext B2B & RFQ Manager ---
     public function b2bOverview()
     {
         return $this->successResponse([

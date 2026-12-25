@@ -596,7 +596,7 @@ export default function AdminProductViewPage() {
                 <h2 className="mb-3 text-sm font-extrabold text-slate-900">Search Engine Preview</h2>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                   <div className="text-[11px] text-emerald-700 font-mono">
-                    https://sparegate.com/product/{product.slug}
+                    https://ecomercenext.com/product/{product.slug}
                   </div>
                   <div className="mt-0.5 text-base font-bold text-blue-700">
                     {product.meta_title || product.name}

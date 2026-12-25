@@ -37,7 +37,7 @@ export default function CategoriesPage() {
                 <Link href={`/category/${cat.slug}`} className="flex items-center gap-3 group">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={cat.banner || cat.icon || "http://localhost/sparegate/public/assets/img/placeholder.jpg"}
+                    src={cat.banner || cat.icon || "http://localhost/ecommerceNext/public/assets/img/placeholder.jpg"}
                     alt={cat.name}
                     className="h-14 w-14 rounded-lg object-cover bg-[var(--sg-surface)]"
                   />

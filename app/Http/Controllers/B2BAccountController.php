@@ -13,7 +13,7 @@ class B2BAccountController extends Controller
     public function showRegistrationForm()
     {
         $groups = CustomerGroup::where('status', true)->orderBy('discount_percent')->get();
-        return view('frontend.sparegate.b2b_register', compact('groups'));
+        return view('frontend.ecomercenext.b2b_register', compact('groups'));
     }
 
     public function register(Request $request)

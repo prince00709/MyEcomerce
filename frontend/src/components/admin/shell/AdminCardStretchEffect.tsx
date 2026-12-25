@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 const FOLLOW_SELECTOR =
-  '.admin-portal main .admin-card, .admin-portal main .admin-card-dark, .admin-portal main .admin-table-card, .admin-portal main .admin-follow, .admin-portal [role="dialog"].admin-follow';
+  '.admin-portal main .admin-card, .admin-portal main .admin-card-dark, .admin-portal main .admin-table-card, .admin-portal main .admin-follow, .admin-portal main .admin-field-follow, [role="dialog"] .admin-field-follow';
 
 const ACTION_TONES = ["view", "edit", "copy", "star", "delete", "success", "warn", "login"] as const;
 
@@ -94,7 +94,7 @@ function paintCancelButtons() {
 
 function markFollowTargets(main: HTMLElement) {
   main.querySelectorAll<HTMLElement>(".admin-card, .admin-card-dark, .admin-table-card").forEach((el) => {
-    if (!el.closest(".fixed")) el.classList.add("admin-follow");
+    if (!el.closest(".fixed, [role='dialog']")) el.classList.add("admin-follow");
   });
 
   main.querySelectorAll("table").forEach((table) => {
@@ -118,8 +118,57 @@ function markFollowTargets(main: HTMLElement) {
     el.classList.add("admin-follow");
   });
 
-  document.querySelectorAll<HTMLElement>('.admin-portal [role="dialog"]').forEach((dialog) => {
-    dialog.classList.add("admin-follow");
+  // Modals themselves must stay still: only fields inside them get the hover
+  // motion. Strip any follow class that markup or a previous pass added.
+  document.querySelectorAll<HTMLElement>('[role="dialog"]').forEach((dialog) => {
+    if (dialog.closest(".swal2-container, nextjs-portal, .sg-modal-exit-clone")) return;
+    dialog.classList.remove("admin-follow");
+    dialog.querySelectorAll<HTMLElement>(".admin-follow").forEach((el) => el.classList.remove("admin-follow"));
+  });
+  main.querySelectorAll<HTMLElement>(".fixed .admin-follow").forEach((el) => el.classList.remove("admin-follow"));
+}
+
+/**
+ * Every text / select / textarea (and its tight rounded wrapper) gets its own
+ * pointer-follow hover effect, including inputs inside cards and modals.
+ */
+function markFieldTargets(main: HTMLElement) {
+  const scopes: ParentNode[] = [main];
+  document.querySelectorAll<HTMLElement>('[role="dialog"]').forEach((dialog) => {
+    if (dialog.closest(".swal2-container, nextjs-portal, .sg-modal-exit-clone")) return;
+    if (scopes.includes(dialog)) return;
+    scopes.push(dialog);
+  });
+
+  const controls = new Set<HTMLElement>();
+  scopes.forEach((scope) => {
+    scope.querySelectorAll<HTMLElement>("input, select, textarea").forEach((ctrl) => {
+      if (ctrl.closest(".swal2-container, .admin-select-popover, [data-no-field-fx]")) return;
+      controls.add(ctrl);
+    });
+  });
+
+  controls.forEach((ctrl) => {
+    if (ctrl instanceof HTMLInputElement) {
+      const type = (ctrl.type || "text").toLowerCase();
+      if (["hidden", "file", "button", "submit", "reset", "image"].includes(type)) return;
+    }
+    if (ctrl.classList.contains("admin-field-follow") || ctrl.closest(".admin-field-follow")) return;
+    const cs = getComputedStyle(ctrl);
+    if (cs.display === "none" || cs.visibility === "hidden") return;
+
+    let target: HTMLElement = ctrl;
+    const wrap = ctrl.closest<HTMLElement>(".rounded-xl, .rounded-2xl, .rounded-lg, .rounded-full, .rounded-3xl");
+    const wrapIsOurCard = wrap ? wrap.matches(".admin-card, .admin-card-dark, .admin-table-card, .admin-follow") : false;
+    if (wrap && !wrapIsOurCard) {
+      const rect = wrap.getBoundingClientRect();
+      const fieldCount = wrap.querySelectorAll("input, select, textarea").length;
+      if (fieldCount <= 2 && rect.height > 0 && rect.height <= 160 && rect.width <= 780) {
+        target = wrap;
+      }
+    }
+
+    target.classList.add("admin-field-follow");
   });
 }
 
@@ -139,6 +188,7 @@ export default function AdminCardStretchEffect() {
       const main = currentMain();
       if (!main) return;
       markFollowTargets(main);
+      markFieldTargets(main);
       paintActionButtons(main);
       paintCancelButtons();
     };
@@ -226,14 +276,20 @@ export default function AdminCardStretchEffect() {
 
       if (card !== activeCard) {
         resetCard(activeCard);
-        const inScope = Boolean(card && (main?.contains(card) || (card.matches('[role="dialog"]') && portal?.contains(card))));
+        const dialog = card?.closest<HTMLElement>('[role="dialog"]') ?? null;
+        const inScope = Boolean(
+          card &&
+            (main?.contains(card) ||
+              Boolean(dialog && card.classList.contains("admin-field-follow")))
+        );
         activeCard = inScope && card ? card : null;
       }
 
       if (!activeCard) return;
 
       const rect = activeCard.getBoundingClientRect();
-      if (rect.width < 40 || rect.height < 40) return;
+      const isField = activeCard.classList.contains("admin-field-follow");
+      if (rect.width < (isField ? 28 : 40) || rect.height < (isField ? 24 : 40)) return;
 
       const px = (e.clientX - rect.left) / rect.width;
       const py = (e.clientY - rect.top) / rect.height;

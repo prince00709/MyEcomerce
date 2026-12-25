@@ -163,7 +163,7 @@ class AdminAiDashboardController extends Controller
         return $this->successResponse([
             'master_enabled' => $this->config->isMasterEnabled(),
             'public_status' => $this->config->getPublicStatus(),
-        ], $validated['enabled'] ? 'AI system enabled.' : 'AI system disabled. Standard SpareGate features remain active.');
+        ], $validated['enabled'] ? 'AI system enabled.' : 'AI system disabled. Standard ecomerceNext features remain active.');
     }
 
     /**

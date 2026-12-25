@@ -18,7 +18,7 @@ class QuickOrderController extends Controller
             ->limit(6)
             ->get();
 
-        return view('frontend.sparegate.quick_order', compact('sampleParts'));
+        return view('frontend.ecomercenext.quick_order', compact('sampleParts'));
     }
 
     public function lookup(Request $request)

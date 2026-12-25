@@ -43,7 +43,7 @@ export default function CouponsPage() {
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 sm:p-8">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-extrabold text-[var(--sg-red)]">
             <Tag className="h-3.5 w-3.5" />
-            <span>{isArabic ? "عروض وكوبونات سبيرجيت" : "Active Discount Vouchers"}</span>
+            <span>{isArabic ? "عروض وكوبونات إيكوميرس نكست" : "Active Discount Vouchers"}</span>
           </div>
           <h1 className="mt-2 text-2xl font-black text-[var(--sg-black)] sm:text-3xl">
             {isArabic ? "كوبونات الخصم المتاحة" : "Available Promo Coupons"}

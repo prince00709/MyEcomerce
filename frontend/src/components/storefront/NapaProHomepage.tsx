@@ -80,7 +80,7 @@ const DEFAULT_PART_SUBLINKS: Record<number, string[]> = {
 
 const HERO_SLIDES = [
   {
-    eyebrow: "SPAREGATE PRO",
+    eyebrow: "ecomerceNext PRO",
     headlineTop: "BUILT FOR",
     headlineAccent: "THE JOB",
     subtitle:
@@ -602,8 +602,8 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
             </h2>
             <p className="max-w-lg text-xs leading-relaxed text-blue-100/90 md:text-sm">
               {t(
-                "At SpareGate Auto Parts, we supply genuine OEM and certified aftermarket components matched directly to your vehicle's Make, Model, Year, and Engine.",
-                "في سبيرجيت لقطع الغيار، نوفر قطع غيار أصلية وبديلة معتمدة مطابقة تماماً لموديل وسنة ومحرك سيارتك."
+                "At ecomerceNext, we supply genuine OEM and certified aftermarket components matched directly to your vehicle's Make, Model, Year, and Engine.",
+                "في إيكوميرس نكست لقطع الغيار، نوفر قطع غيار أصلية وبديلة معتمدة مطابقة تماماً لموديل وسنة ومحرك سيارتك."
               )}
             </p>
             <p className="max-w-lg text-xs leading-relaxed text-blue-100/80">
@@ -772,14 +772,14 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
       </section>
 
       {/* =====================================================================
-          7. WHY USE SPAREGATE AUTO PARTS (ROYAL NAVY 4-COLUMN BAND)
+          7. WHY USE ecomerceNext AUTO PARTS (ROYAL NAVY 4-COLUMN BAND)
       ====================================================================== */}
       <section className="my-8 py-12 text-white" style={{ backgroundColor: NAPA_NAVY_DARK }}>
         <div className="mx-auto max-w-[1320px] px-4">
           <div className="mb-9 text-center">
             <h2 className="text-lg font-black uppercase tracking-wider">
               {t("WHY USE", "لماذا تختار")}{" "}
-              <span style={{ color: NAPA_GOLD }}>{t("SPAREGATE AUTO PARTS", "سبيرجيت لقطع الغيار")}</span>
+              <span style={{ color: NAPA_GOLD }}>{t("ecomerceNext AUTO PARTS", "إيكوميرس نكست لقطع الغيار")}</span>
             </h2>
             <p className="mt-1 text-xs text-blue-100/80">
               {t(

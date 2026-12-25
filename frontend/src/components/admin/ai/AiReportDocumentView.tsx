@@ -153,12 +153,12 @@ export function AiReportDocumentView({
     const footer = (bootstrap as unknown as { website_footer?: { cr_number?: string; vat_number?: string } })
       ?.website_footer;
     return {
-      name: site?.name || "Sparegate Auto Parts",
+      name: site?.name || "ecomerceNext",
       motto: site?.motto || "Genuine Auto Parts Across Saudi Arabia",
       logoWhite: site?.logo_white || site?.logo || null,
       logoDark: site?.logo || null,
       phone: site?.contact_phone || "+966 11 510 8420",
-      email: site?.contact_email || "sales@sparegate.sa",
+      email: site?.contact_email || "sales@ecomercenext.com",
       address: site?.contact_address || "Riyadh, Kingdom of Saudi Arabia",
       crNumber: footer?.cr_number || "",
       vatNumber: footer?.vat_number || "",
@@ -254,7 +254,7 @@ export function AiReportDocumentView({
         const a = document.createElement("a");
         a.href = blobUrl;
         const suffix = scope === "table" ? "-table" : "";
-        a.download = `${(report.title || "sparegate-report").toLowerCase().replace(/[^a-z0-9]+/g, "-")}${suffix}.pdf`;
+        a.download = `${(report.title || "ecomercenext-report").toLowerCase().replace(/[^a-z0-9]+/g, "-")}${suffix}.pdf`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -280,7 +280,7 @@ export function AiReportDocumentView({
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = `${(report.title || "sparegate-report").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.xlsx`;
+      a.download = `${(report.title || "ecomercenext-report").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.xlsx`;
       document.body.appendChild(a);
       a.click();
       a.remove();

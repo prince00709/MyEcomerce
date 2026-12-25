@@ -111,7 +111,7 @@ const DEFAULT_FORM: FooterSettingsForm = {
 
 const FOOTER_COLOR_PRESETS = [
   {
-    name: "Sparegate Obsidian",
+    name: "ecomerceNext Obsidian",
     footer_bg_color: "#111111",
     footer_text_color: "#CBD5E1",
     footer_heading_color: "#FFFFFF",
@@ -204,7 +204,7 @@ function LiveFooterRender({
           </span>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-80">
-          <span>{form.copyright_text || "© 2026 Sparegate Auto Parts. All rights reserved."}</span>
+          <span>{form.copyright_text || "© 2026 ecomerceNext. All rights reserved."}</span>
           <div className="flex items-center gap-1.5 text-[10px] font-bold">
             <span>mada</span>
             <span>•</span>
@@ -258,8 +258,8 @@ function LiveFooterRender({
           />
           <p className="text-xs leading-relaxed opacity-80">
             {previewIsAr
-              ? form.about_ar || "منصة سبيرجيت لتجارة قطع غيار السيارات بالجملة والأعمال."
-              : form.about_en || "Sparegate Auto Parts — Saudi Arabia's dedicated B2B & retail automotive spare parts marketplace."}
+              ? form.about_ar || "منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال."
+              : form.about_en || "ecomerceNext — Saudi Arabia's dedicated B2B & retail automotive spare parts marketplace."}
           </p>
           <div className="flex flex-wrap gap-2 text-[10px] font-bold">
             {form.cr_number && (
@@ -332,7 +332,7 @@ function LiveFooterRender({
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-current/15 pt-4 text-[11px] opacity-80">
-        <span>{form.copyright_text || "© 2026 Sparegate Auto Parts. All rights reserved."}</span>
+        <span>{form.copyright_text || "© 2026 ecomerceNext. All rights reserved."}</span>
         <div className="flex items-center gap-2 text-[10px] font-bold">
           <span>mada</span>
           <span>Apple Pay</span>
@@ -482,7 +482,7 @@ export default function FooterSettingsPage() {
   const defaultWhiteLogo =
     bootstrap?.website?.footer?.footer_logo ||
     bootstrap?.site?.logo_white ||
-    "http://localhost/sparegate/public/assets/img/sparegate-logo-white.png";
+    "/images/ecomercenext-logo-white.png";
   const isDirectLogoUrl =
     form.footer_logo.startsWith("http://") ||
     form.footer_logo.startsWith("https://") ||

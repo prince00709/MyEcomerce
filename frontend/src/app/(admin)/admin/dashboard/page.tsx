@@ -387,7 +387,7 @@ export default function AdminDashboardPage() {
       label: isArabic ? "طلبات عرض سعر مفتوحة" : "Open quote requests",
       value: useDemo && k.pending_rfqs === 0 ? 12 : k.pending_rfqs,
       hint: isArabic ? `${k.quoted_rfqs ?? 0} تم الرد عليها` : `${useDemo ? 29 : k.quoted_rfqs ?? 0} already quoted`,
-      href: "/admin/sparegate/b2b?tab=rfqs",
+      href: "/admin/ecomercenext/b2b?tab=rfqs",
       icon: FileSpreadsheet,
       tone: "text-emerald-600 bg-emerald-500/12",
     },
@@ -557,7 +557,7 @@ export default function AdminDashboardPage() {
                 {isArabic ? "عرض الطلبات" : "View Orders"}
               </Link>
               <Link
-                href="/admin/sparegate/b2b?tab=rfqs"
+                href="/admin/ecomercenext/b2b?tab=rfqs"
                 className="admin-btn rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
               >
                 {isArabic ? "طلبات عروض الأسعار" : "Quote Requests"}
@@ -964,7 +964,7 @@ export default function AdminDashboardPage() {
                 {isArabic ? "السبت – الجمعة • تفاعل العملاء والشركات" : "Sat–Fri storefront traffic vs wholesale RFQ volume"}
               </p>
             </div>
-            <Link href="/admin/sparegate/b2b?tab=rfqs" className="admin-arrow cursor-pointer" aria-label="B2B RFQs">
+            <Link href="/admin/ecomercenext/b2b?tab=rfqs" className="admin-arrow cursor-pointer" aria-label="B2B RFQs">
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>

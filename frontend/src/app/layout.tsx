@@ -4,8 +4,10 @@ import { cookies } from "next/headers";
 import { Cairo, Plus_Jakarta_Sans, Tajawal } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/providers/AppProviders";
+import ModalMotion from "@/components/ui/ModalMotion";
 import { serverFetchApi } from "@/lib/server-api";
 import type { BootstrapData } from "@/types";
+import { buildRootMetadata, globalSeoFromBootstrap } from "@/lib/seo";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -79,38 +81,11 @@ export async function generateMetadata(): Promise<Metadata> {
     noStore: Boolean(localeCookie),
     revalidate: 120,
   });
-  const title = bootstrap?.site?.meta_title || "MarketHub | Multi-Vendor Online Marketplace";
-  const description =
-    bootstrap?.site?.meta_description ||
-    "Shop Electronics, Fashion, Home & Living, Beauty, and Sports from verified sellers across Bangladesh and worldwide.";
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
-  return {
-    metadataBase: new URL(siteUrl),
-    title: {
-      default: title,
-      template: `%s | ${bootstrap?.site?.name || "MarketHub"}`,
-    },
-    description,
-    openGraph: {
-      type: "website",
-      siteName: bootstrap?.site?.name || "MarketHub",
-      title,
-      description,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-    alternates: {
-      canonical: "/",
-      languages: {
-        "ar-SA": "/",
-        en: "/",
-      },
-    },
-  };
+  const metadata = buildRootMetadata(globalSeoFromBootstrap(bootstrap));
+  const favicon = bootstrap?.site?.favicon;
+  return favicon
+    ? { ...metadata, icons: { icon: favicon, shortcut: favicon, apple: favicon } }
+    : metadata;
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -145,6 +120,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {EXTENSION_ATTR_GUARD}
         </Script>
         <AppProviders initialBootstrap={initialBootstrap}>{children}</AppProviders>
+        <ModalMotion />
       </body>
     </html>
   );

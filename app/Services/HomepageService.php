@@ -17,19 +17,19 @@ use Illuminate\Support\Facades\DB;
 
 class HomepageService
 {
-    public const CACHE_KEY = 'sparegate_homepage_sections_v1';
+    public const CACHE_KEY = 'ecomercenext_homepage_sections_v1';
 
     public static function clearCache(): void
     {
         Cache::forget(self::CACHE_KEY);
-        Cache::forget('sparegate_top_banners_v1');
+        Cache::forget('ecomercenext_top_banners_v1');
         Cache::forget('featured_categories');
         Cache::forget('newest_products');
     }
 
     public function getAnnouncementBanners(): Collection
     {
-        return Cache::remember('sparegate_top_banners_v1', 600, function () {
+        return Cache::remember('ecomercenext_top_banners_v1', 600, function () {
             return TopBanner::where('is_active', true)
                 ->orderBy('sort_order')
                 ->orderBy('id')
@@ -156,7 +156,7 @@ class HomepageService
                     ->pluck('total', 'brand_id');
                 return ['brands' => $brands, 'brandCounts' => $brandCounts];
 
-            case 'why_sparegate':
+            case 'why_ecomercenext':
                 return ['pillars' => $cfg['pillars'] ?? []];
 
             case 'testimonials':

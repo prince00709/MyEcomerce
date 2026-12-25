@@ -216,12 +216,12 @@ class BootstrapController extends Controller
             'topbar_bg_color' => '#111111',
             'topbar_text_color' => '#FFFFFF',
         ], $decodeJsonSetting('website_header_settings', []));
-        $websiteHeader['header_logo'] = $resolveLogoUrl($websiteHeader['header_logo'] ?? '', 'assets/img/sparegate-logo.png');
+        $websiteHeader['header_logo'] = $resolveLogoUrl($websiteHeader['header_logo'] ?? '', 'assets/img/ecomercenext-logo.png');
 
         $websiteFooter = array_merge([
             'footer_logo' => get_setting('footer_logo', ''),
-            'about_en' => "Sparegate Auto Parts is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
-            'about_ar' => 'منصة سبيرجيت لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
+            'about_en' => "ecomerceNext is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
+            'about_ar' => 'منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
             'cr_number' => '1010849201',
             'vat_number' => '310482910400003',
             'widget_one_title_en' => 'Quick Links',
@@ -235,7 +235,7 @@ class BootstrapController extends Controller
             'footer_heading_color' => '#FFFFFF',
             'footer_accent_color' => '#E31824',
         ], $decodeJsonSetting('website_footer_settings', []));
-        $websiteFooter['footer_logo'] = $resolveLogoUrl($websiteFooter['footer_logo'] ?? '', 'assets/img/sparegate-logo-white.png');
+        $websiteFooter['footer_logo'] = $resolveLogoUrl($websiteFooter['footer_logo'] ?? '', 'assets/img/ecomercenext-logo-white.png');
 
         $websiteAppearanceExtra = $decodeJsonSetting('website_appearance_extra', []);
         $websiteHomepageSettings = $decodeJsonSetting('website_homepage_settings', []);
@@ -254,7 +254,7 @@ class BootstrapController extends Controller
 
         return $this->successResponse([
             'website' => [
-                'homepage_select' => get_setting('homepage_select', 'sparegate_default'),
+                'homepage_select' => get_setting('homepage_select', 'ecomercenext_default'),
                 'header_element' => get_setting('header_element', 'classic'),
                 'homepage_settings' => $websiteHomepageSettings,
                 'header' => $websiteHeader,
@@ -277,6 +277,8 @@ class BootstrapController extends Controller
                     'website_popup_title' => $websiteAppearanceExtra['website_popup_title'] ?? '',
                     'website_popup_content' => get_setting('website_popup_content', ''),
                     'custom_css' => $websiteAppearanceExtra['custom_css'] ?? '',
+                    'header_script' => get_setting('header_script', ''),
+                    'footer_script' => get_setting('footer_script', ''),
                     'add_to_cart_style' => $websiteAppearanceExtra['add_to_cart_style'] ?? '3d-raised',
                     'add_to_cart_color' => $websiteAppearanceExtra['add_to_cart_color'] ?? '#C9321F',
                     'add_to_cart_text_color' => $websiteAppearanceExtra['add_to_cart_text_color'] ?? '#FFFFFF',
@@ -286,20 +288,22 @@ class BootstrapController extends Controller
             ],
             'ai' => $aiConfig->getPublicStatus(),
             'site' => [
-                'name' => get_setting('website_name', 'Sparegate Auto Parts'),
-                'motto' => get_setting('site_motto', 'Genuine Auto Parts Across Saudi Arabia'),
-                'logo' => static_asset('assets/img/sparegate-logo.png'),
-                'logo_white' => static_asset('assets/img/sparegate-logo-white.png'),
-                'favicon' => get_setting('site_icon') ? uploaded_asset(get_setting('site_icon')) : static_asset('assets/img/sparegate-favicon.png'),
+                'name' => get_setting('website_name', 'ecomerceNext'),
+                'motto' => get_setting('site_motto', 'Multi-Vendor Online Marketplace'),
+                'logo' => get_setting('system_logo_black') ? uploaded_asset(get_setting('system_logo_black')) : static_asset('assets/img/ecomercenext-logo.png'),
+                'logo_white' => get_setting('system_logo_white') ? uploaded_asset(get_setting('system_logo_white')) : static_asset('assets/img/ecomercenext-logo-white.png'),
+                'favicon' => get_setting('site_icon') ? uploaded_asset(get_setting('site_icon')) : static_asset('assets/img/ecomercenext-favicon.png'),
                 'contact_phone' => get_setting('contact_phone', '+966 11 510 8420'),
-                'contact_email' => get_setting('contact_email', 'sales@sparegate.sa'),
+                'contact_email' => get_setting('contact_email', 'support@ecomercenext.com'),
                 'contact_address' => get_setting('contact_address', 'Riyadh, Kingdom of Saudi Arabia'),
                 'base_color' => get_setting('base_color', '#E31824'),
                 'base_hov_color' => get_setting('base_hov_color', '#B9121C'),
                 'secondary_color' => get_setting('secondary_base_color', '#111111'),
-                'meta_title' => get_setting('meta_title', 'Sparegate Auto Parts'),
+                'meta_title' => get_setting('meta_title', 'ecomerceNext | Multi-Vendor Online Marketplace'),
                 'meta_description' => get_setting('meta_description', ''),
-                'copyright_text' => get_setting('frontend_copyright_text', '© Sparegate Auto Parts. All rights reserved.'),
+                'meta_keywords' => (string) (get_setting('meta_keywords', '') ?? ''),
+                'meta_image' => resolve_media_setting_url(get_setting('meta_image', '')),
+                'copyright_text' => get_setting('frontend_copyright_text', '© ecomerceNext. All rights reserved.'),
                 'social_links' => [
                     'facebook' => get_setting('facebook_link'),
                     'twitter' => get_setting('twitter_link'),

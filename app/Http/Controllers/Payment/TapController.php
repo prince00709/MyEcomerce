@@ -25,7 +25,7 @@ class TapController extends Controller
         $currency_code = Session::has('currency_code') ? Session::get('currency_code') : (Currency::find(get_setting('system_default_currency'))->code ?? 'SAR');
         $paymentType = Session::get('payment_type', 'cart_payment');
         $customerName = Auth::check() ? Auth::user()->name : 'Customer';
-        $customerEmail = (Auth::check() && Auth::user()->email) ? Auth::user()->email : 'customer@sparegate.sa';
+        $customerEmail = (Auth::check() && Auth::user()->email) ? Auth::user()->email : 'customer@ecomercenext.com';
         $customerPhone = '';
 
         if (Session::has('payment_type')) {

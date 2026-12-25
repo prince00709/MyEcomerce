@@ -47,7 +47,7 @@ export default function SellerRegisterPage() {
               <span>{isArabic ? "انضم كمورد معتمد" : "Verified Vendor Network"}</span>
             </div>
             <h1 className="text-3xl font-black tracking-tight text-[var(--sg-black)]">
-              {isArabic ? "افتح متجر قطع غيار على سبيرجيت" : "Sell Auto Parts Across Saudi Arabia"}
+              {isArabic ? "افتح متجر قطع غيار على إيكوميرس نكست" : "Sell Auto Parts Across Saudi Arabia"}
             </h1>
             <p className="text-sm leading-relaxed text-[var(--sg-muted)]">
               {isArabic
@@ -73,7 +73,7 @@ export default function SellerRegisterPage() {
               {isArabic ? "بيانات المورد والمتجر" : "Seller & Shop Registration"}
             </h2>
             <p className="mt-1 text-xs text-[var(--sg-muted)]">
-              {isArabic ? "أكمل الحقول التالية لإنشاء متجرك على المنصة." : "Complete the details below to launch your SpareGate storefront."}
+              {isArabic ? "أكمل الحقول التالية لإنشاء متجرك على المنصة." : "Complete the details below to launch your ecomerceNext storefront."}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">

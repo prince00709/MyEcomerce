@@ -299,7 +299,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                       </div>
                       <p className="mt-1 leading-relaxed text-amber-800">
                         {target.fallback_contact?.message ||
-                          "Please contact the SpareGate KSA wholesale desk for pricing and availability."}
+                          "Please contact the ecomerceNext wholesale desk for pricing and availability."}
                       </p>
                     </div>
                   </div>
@@ -334,7 +334,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                 <span>
                   {isArabic
                     ? "قطع غيار أصلية مع فواتير ضريبية إلكترونية معتمدة في المملكة."
-                    : "Verified SpareGate KSA sellers — genuine OEM/OES inventory with ZATCA e-invoices."}
+                    : "Verified ecomerceNext sellers — genuine OEM/OES inventory with ZATCA e-invoices."}
                 </span>
               </div>
             </div>

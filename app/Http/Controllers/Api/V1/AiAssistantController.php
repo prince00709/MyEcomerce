@@ -510,7 +510,7 @@ class AiAssistantController extends Controller
 
         if (!$request->user() && !$this->config->getSetting('allow_guest_access', true)) {
             $e = new AiProviderException(
-                'Please sign in to use the SpareGate AI Assistant.',
+                'Please sign in to use the ecomerceNext AI Assistant.',
                 AiProviderException::CAT_AUTH,
                 401,
                 false,

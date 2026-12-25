@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 class ReportIntentService
 {
     /**
-     * Domain keywords clearly associated with SpareGate business reporting.
+     * Domain keywords clearly associated with ecomerceNext business reporting.
      *
      * @var array<int, string>
      */
@@ -32,13 +32,13 @@ class ReportIntentService
         'ai usage', 'ai cost', 'ai log', 'tokens', 'provider', 'model', 'latency', 'fallback',
         'conversation', 'conversations', 'chat', 'chats', 'reply', 'replies', 'assistant', 'safety event', 'محادثات', 'ردود',
         'report', 'summary', 'analytics', 'kpi', 'breakdown', 'trend', 'monthly', 'daily', 'weekly', 'top', 'best selling',
-        'riyadh', 'jeddah', 'dammam', 'khobar', 'ksa', 'saudi', 'sar', 'sparegate',
+        'riyadh', 'jeddah', 'dammam', 'khobar', 'ksa', 'saudi', 'sar', 'ecomercenext',
         'مبيعات', 'طلبات', 'إيرادات', 'منتجات', 'مخزون', 'فواتير', 'عملاء', 'بائعين', 'موردين', 'ورش', 'حجوزات', 'تقرير', 'استرجاع', 'نزاعات', 'مصروفات',
         'অর্ডার', 'বিক্রয়', 'রিপোর্ট', 'স্টক', 'ইনভেন্টরি', 'গ্রাহক', 'আয়', 'খরচ', 'প্রোডাক্ট',
     ];
 
     /**
-     * Off-topic keywords clearly unrelated to SpareGate business/analytics reporting.
+     * Off-topic keywords clearly unrelated to ecomerceNext business/analytics reporting.
      *
      * @var array<int, string>
      */
@@ -215,7 +215,7 @@ class ReportIntentService
 
         $feature = $this->config->getFeature(AiFeatureSetting::FEATURE_REPORT_GENERATOR);
         $customSystemPrompt = $feature?->promptTemplate?->activeVersion?->system_prompt
-            ?: 'You are the SpareGate Enterprise Reporting AI Agent. Translate natural-language business requests into strict JSON QueryPlans without ever generating raw SQL.';
+            ?: 'You are the ecomerceNext Enterprise Reporting AI Agent. Translate natural-language business requests into strict JSON QueryPlans without ever generating raw SQL.';
 
         $systemPrompt = $customSystemPrompt . "\n\n"
             . "CURRENT DATE & TIME: {$now->toDateTimeString()} ({$now->format('l')}, " . config('app.timezone', 'Asia/Riyadh') . ")\n"
@@ -224,12 +224,12 @@ class ReportIntentService
             . "APPROVED DATABASE SCHEMA (ONLY use these exact entity keys and column names):\n"
             . $compactSchema . "\n\n"
             . "STEP 1 — RELEVANCE CHECK:\n"
-            . "If the user request is NOT related to SpareGate business/marketplace/POS/inventory/orders/products/sellers/customers/garages/RFQs/disputes/refunds/payouts/AI analytics data, return STRICT JSON:\n"
+            . "If the user request is NOT related to ecomerceNext business/marketplace/POS/inventory/orders/products/sellers/customers/garages/RFQs/disputes/refunds/payouts/AI analytics data, return STRICT JSON:\n"
             . "{\n"
             . "  \"is_relevant\": false,\n"
             . "  \"category\": \"Out of Scope\",\n"
             . "  \"report_title\": \"Question Outside Reporting Scope\",\n"
-            . "  \"ai_response_message\": \"Polite warning explaining this question is outside SpareGate business reporting data.\",\n"
+            . "  \"ai_response_message\": \"Polite warning explaining this question is outside ecomerceNext business reporting data.\",\n"
             . "  \"suggested_prompts\": [\"Monthly sales summary by payment status\", \"Top 20 best-selling spare parts with total revenue\", \"Low stock inventory report across warehouses\", \"Verified garages and service booking revenue by city\"]\n"
             . "}\n\n"
             . "STEP 2 — STRICT QUERY PLAN JSON RULES (when relevant):\n"
@@ -306,7 +306,7 @@ class ReportIntentService
                         'is_limitation' => true,
                         'limit_type' => 'ai_plan_parse_fallback',
                         'title' => 'Deterministic Report Fallback Used',
-                        'message' => 'The AI model returned an unstructured response, so SpareGate automatically generated this report using our verified rule-based planner.',
+                        'message' => 'The AI model returned an unstructured response, so ecomerceNext automatically generated this report using our verified rule-based planner.',
                     ],
                     usage: $usage,
                     providerSlug: $response->providerSlug,
@@ -360,7 +360,7 @@ class ReportIntentService
                 parentReport: $parentReport,
                 warning: $e->toClientPayload($language),
                 usage: ['input_tokens' => 0, 'output_tokens' => 0, 'total_tokens' => 0, 'estimated_cost_usd' => 0.0, 'estimated_cost_sar' => 0.0],
-                providerSlug: 'sparegate-deterministic-fallback',
+                providerSlug: 'ecomercenext-deterministic-fallback',
                 modelIdentifier: 'rule-planner-v1'
             );
         }
@@ -600,14 +600,14 @@ class ReportIntentService
 
         $title = match ($lang) {
             'ar' => 'تنبيه: السؤال خارج نطاق تقارير سبير جيت',
-            'bn' => 'সতর্কতা: প্রশ্নটি SpareGate রিপোর্টের আওতার বাইরে',
-            default => 'Warning: Question Outside SpareGate Reporting Scope',
+            'bn' => 'সতর্কতা: প্রশ্নটি ecomerceNext রিপোর্টের আওতার বাইরে',
+            default => 'Warning: Question Outside ecomerceNext Reporting Scope',
         };
 
         $defaultMsg = match ($lang) {
             'ar' => 'يُرجى طرح سؤال مرتبط ببيانات وتقارير منصة سبير جيت مثل المبيعات والطلبات، المخزون والفروع، المنتجات والأصناف، الموردين والعملاء، طلبات التسعير RFQ، الورش والحجوزات، المدفوعات والمرتجعات، أو تحليلات الذكاء الاصطناعي.',
-            'bn' => 'অনুগ্রহ করে SpareGate-এর ব্যবসায়িক ডেটা সম্পর্কিত প্রশ্ন করুন—যেমন সেলস ও অর্ডার, ইনভেন্টরি ও স্টক, প্রোডাক্ট ক্যাটালগ, সেলার ও কাস্টমার, RFQ, গ্যারেজ বুকিং, রিফান্ড, পেআউট অথবা AI ব্যবহারের রিপোর্ট।',
-            default => 'This question is not related to SpareGate business reporting data. Please ask about Sales & Orders, Spare Parts Catalog, Unified Inventory & Warehouses, POS Invoices & Expenses, Sellers & Customers, B2B RFQs, Verified Garages & Bookings, Payouts, Refunds/Disputes, or AI Usage Analytics.',
+            'bn' => 'অনুগ্রহ করে ecomerceNext-এর ব্যবসায়িক ডেটা সম্পর্কিত প্রশ্ন করুন—যেমন সেলস ও অর্ডার, ইনভেন্টরি ও স্টক, প্রোডাক্ট ক্যাটালগ, সেলার ও কাস্টমার, RFQ, গ্যারেজ বুকিং, রিফান্ড, পেআউট অথবা AI ব্যবহারের রিপোর্ট।',
+            default => 'This question is not related to ecomerceNext business reporting data. Please ask about Sales & Orders, Spare Parts Catalog, Unified Inventory & Warehouses, POS Invoices & Expenses, Sellers & Customers, B2B RFQs, Verified Garages & Bookings, Payouts, Refunds/Disputes, or AI Usage Analytics.',
         };
 
         $defaultSuggestions = match ($lang) {

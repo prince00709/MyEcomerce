@@ -187,7 +187,7 @@ export default function AdminAiReportsPage() {
         setActiveReport(created);
         setActiveStepIdx(11);
         if (created.status === "out_of_scope") {
-          notify.warning("Question is outside SpareGate reporting scope.");
+          notify.warning("Question is outside ecomerceNext reporting scope.");
         } else if (created.status === "completed") {
           notify.success("Report generated and saved to history");
         }
@@ -294,9 +294,9 @@ export default function AdminAiReportsPage() {
                   <FileBarChart2 className="h-4 w-4 text-[#E31824]" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-[#111111]">Ask for Any SpareGate Business Report</h2>
+                  <h2 className="text-sm font-bold text-[#111111]">Ask for Any ecomerceNext Business Report</h2>
                   <p className="text-[11px] text-[#666D7A]">
-                    Validated against 22 approved SpareGate tables (Sales, Catalog, Inventory, POS, Sellers, B2B RFQs, Garages, Finance, AI Usage)
+                    Validated against 22 approved ecomerceNext tables (Sales, Catalog, Inventory, POS, Sellers, B2B RFQs, Garages, Finance, AI Usage)
                   </p>
                 </div>
               </div>
@@ -495,19 +495,19 @@ export default function AdminAiReportsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-extrabold text-amber-950">
                       {activeReport.out_of_scope_payload?.warning_title ||
-                        "Warning: Question Outside SpareGate Reporting Scope"}
+                        "Warning: Question Outside ecomerceNext Reporting Scope"}
                     </h3>
                     <Badge variant="warning">Blocked • Zero DB Queries</Badge>
                   </div>
                   <p className="text-xs leading-relaxed text-amber-900">
                     {activeReport.out_of_scope_payload?.message ||
-                      "Please ask a business reporting question related to SpareGate data."}
+                      "Please ask a business reporting question related to ecomerceNext data."}
                   </p>
                   {activeReport.out_of_scope_payload?.suggested_prompts &&
                     activeReport.out_of_scope_payload.suggested_prompts.length > 0 && (
                       <div className="pt-2">
                         <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-amber-900">
-                          Try One of These SpareGate Reports Instead:
+                          Try One of These ecomerceNext Reports Instead:
                         </div>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {activeReport.out_of_scope_payload.suggested_prompts.map((sug, i) => (

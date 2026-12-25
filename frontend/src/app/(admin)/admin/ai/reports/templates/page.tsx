@@ -90,7 +90,7 @@ export default function AdminAiReportTemplatesPage() {
     <div className="space-y-5">
       <AdminPageHeader
         title="Saved AI Report Templates"
-        subtitle="Reusable one-click SpareGate report prompts for recurring weekly and monthly executive reviews."
+        subtitle="Reusable one-click ecomerceNext report prompts for recurring weekly and monthly executive reviews."
         actions={
           <div className="flex gap-2">
             <Button size="sm" variant="primary" onClick={() => setShowCreate((v) => !v)}>

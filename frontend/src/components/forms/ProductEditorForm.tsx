@@ -50,7 +50,7 @@ interface ProductEditorFormProps {
   productId?: string;
 }
 
-const TEMPDATA_KEY = "sparegate_admin_product_create_tempdata_v1";
+const TEMPDATA_KEY = "ecomercenext_admin_product_create_tempdata_v1";
 const UNIT_PRESETS = ["Pc", "Set", "Pair", "Box", "KG", "Liter"];
 
 const TABS: Array<{
@@ -1602,7 +1602,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                   Live Search Engine Preview
                 </div>
                 <div className="text-xs text-emerald-700">
-                  sparegate.sa › product › {seoSlugPreview}
+                  ecomercenext.com › product › {seoSlugPreview}
                 </div>
                 <div className="mt-0.5 truncate text-base font-bold text-blue-700">
                   {seoTitlePreview}

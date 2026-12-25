@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| SpareGate REST API v1 (Next.js Headless Frontend)
+| ecomerceNext REST API v1 (Next.js Headless Frontend)
 |--------------------------------------------------------------------------
 */
 
@@ -111,6 +111,7 @@ Route::prefix('vehicles')->group(function () {
 
 // Catalog, Search, Product Details & Compare
 Route::get('/categories', [CatalogController::class, 'categories']);
+Route::get('/categories/{slug}', [CatalogController::class, 'categoryDetail']);
 Route::get('/brands', [CatalogController::class, 'brands']);
 Route::get('/products/search', [CatalogController::class, 'search']);
 Route::get('/products/suggestions', [CatalogController::class, 'suggestions']);
@@ -123,7 +124,7 @@ Route::get('/compare', [CatalogController::class, 'compareList']);
 Route::post('/compare/toggle', [CatalogController::class, 'toggleCompare']);
 Route::post('/compare/reset', [CatalogController::class, 'resetCompare']);
 
-// SpareGate B2B Public Endpoints
+// ecomerceNext B2B Public Endpoints
 Route::prefix('b2b')->group(function () {
     Route::get('/groups', [B2BController::class, 'customerGroups']);
     Route::get('/quick-order/samples', [B2BController::class, 'quickOrderSamples']);
@@ -376,28 +377,28 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::get('/payout-requests', [AdminOperationsController::class, 'withdrawals']);
     Route::post('/payout-requests/{id}/approve', [AdminOperationsController::class, 'approveWithdrawal']);
 
-    Route::get('/sparegate/homepage', [AdminOperationsController::class, 'homepageConfig']);
-    Route::get('/sparegate/homepage-sections', [AdminExtendedController::class, 'homepageSectionsList']);
-    Route::post('/sparegate/homepage/sections/reorder', [AdminOperationsController::class, 'reorderHomepageSections']);
-    Route::put('/sparegate/homepage/sections/{id}', [AdminOperationsController::class, 'updateHomepageSection']);
-    Route::put('/sparegate/homepage-sections/{id}', [AdminOperationsController::class, 'updateHomepageSection']);
-    Route::post('/sparegate/homepage/banners', [AdminOperationsController::class, 'storeTopBanner']);
-    Route::put('/sparegate/homepage/banners/{id}', [AdminOperationsController::class, 'updateTopBanner']);
-    Route::delete('/sparegate/homepage/banners/{id}', [AdminOperationsController::class, 'deleteTopBanner']);
-    Route::post('/sparegate/homepage/testimonials', [AdminOperationsController::class, 'storeTestimonial']);
-    Route::delete('/sparegate/homepage/testimonials/{id}', [AdminOperationsController::class, 'deleteTestimonial']);
-    Route::post('/sparegate/homepage/partners', [AdminOperationsController::class, 'storePartner']);
-    Route::delete('/sparegate/homepage/partners/{id}', [AdminOperationsController::class, 'deletePartner']);
+    Route::get('/ecomercenext/homepage', [AdminOperationsController::class, 'homepageConfig']);
+    Route::get('/ecomercenext/homepage-sections', [AdminExtendedController::class, 'homepageSectionsList']);
+    Route::post('/ecomercenext/homepage/sections/reorder', [AdminOperationsController::class, 'reorderHomepageSections']);
+    Route::put('/ecomercenext/homepage/sections/{id}', [AdminOperationsController::class, 'updateHomepageSection']);
+    Route::put('/ecomercenext/homepage-sections/{id}', [AdminOperationsController::class, 'updateHomepageSection']);
+    Route::post('/ecomercenext/homepage/banners', [AdminOperationsController::class, 'storeTopBanner']);
+    Route::put('/ecomercenext/homepage/banners/{id}', [AdminOperationsController::class, 'updateTopBanner']);
+    Route::delete('/ecomercenext/homepage/banners/{id}', [AdminOperationsController::class, 'deleteTopBanner']);
+    Route::post('/ecomercenext/homepage/testimonials', [AdminOperationsController::class, 'storeTestimonial']);
+    Route::delete('/ecomercenext/homepage/testimonials/{id}', [AdminOperationsController::class, 'deleteTestimonial']);
+    Route::post('/ecomercenext/homepage/partners', [AdminOperationsController::class, 'storePartner']);
+    Route::delete('/ecomercenext/homepage/partners/{id}', [AdminOperationsController::class, 'deletePartner']);
 
-    Route::get('/sparegate/b2b', [AdminOperationsController::class, 'b2bOverview']);
-    Route::get('/sparegate/b2b-accounts', [AdminExtendedController::class, 'b2bAccountsList']);
-    Route::match(['post', 'patch'], '/sparegate/b2b/accounts/{id}', [AdminOperationsController::class, 'updateB2BAccount']);
-    Route::match(['post', 'patch'], '/sparegate/b2b-accounts/{id}/status', [AdminOperationsController::class, 'updateB2BAccount']);
-    Route::get('/sparegate/rfqs', [AdminExtendedController::class, 'rfqsList']);
-    Route::post('/sparegate/rfqs', [AdminOperationsController::class, 'storeRfq']);
-    Route::match(['put', 'patch'], '/sparegate/b2b/rfqs/{id}', [AdminOperationsController::class, 'updateRfq']);
-    Route::match(['put', 'patch'], '/sparegate/rfqs/{id}', [AdminOperationsController::class, 'updateRfq']);
-    Route::delete('/sparegate/rfqs/{id}', [AdminOperationsController::class, 'deleteRfq']);
+    Route::get('/ecomercenext/b2b', [AdminOperationsController::class, 'b2bOverview']);
+    Route::get('/ecomercenext/b2b-accounts', [AdminExtendedController::class, 'b2bAccountsList']);
+    Route::match(['post', 'patch'], '/ecomercenext/b2b/accounts/{id}', [AdminOperationsController::class, 'updateB2BAccount']);
+    Route::match(['post', 'patch'], '/ecomercenext/b2b-accounts/{id}/status', [AdminOperationsController::class, 'updateB2BAccount']);
+    Route::get('/ecomercenext/rfqs', [AdminExtendedController::class, 'rfqsList']);
+    Route::post('/ecomercenext/rfqs', [AdminOperationsController::class, 'storeRfq']);
+    Route::match(['put', 'patch'], '/ecomercenext/b2b/rfqs/{id}', [AdminOperationsController::class, 'updateRfq']);
+    Route::match(['put', 'patch'], '/ecomercenext/rfqs/{id}', [AdminOperationsController::class, 'updateRfq']);
+    Route::delete('/ecomercenext/rfqs/{id}', [AdminOperationsController::class, 'deleteRfq']);
 
     Route::get('/settings', [AdminSettingsController::class, 'settings']);
     Route::put('/settings', [AdminSettingsController::class, 'updateSettings']);

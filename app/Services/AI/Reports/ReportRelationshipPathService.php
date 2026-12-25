@@ -5,7 +5,7 @@ namespace App\Services\AI\Reports;
 class ReportRelationshipPathService
 {
     /**
-     * Approved foreign-key edges across SpareGate's reportable schema.
+     * Approved foreign-key edges across ecomerceNext's reportable schema.
      * Each edge can be traversed in both directions during BFS shortest-path resolution.
      *
      * @var array<int, array{from: string, to: string, from_key: string, to_key: string, weight: int}>

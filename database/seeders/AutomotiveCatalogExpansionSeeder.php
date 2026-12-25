@@ -35,11 +35,11 @@ class AutomotiveCatalogExpansionSeeder extends Seeder
         $seller = User::where('user_type', 'seller')->first();
         $this->sellerUserId = $seller ? (int) $seller->id : $this->adminUserId;
 
-        // 1. Ensure all local Sparegate automotive images are registered in uploads
-        foreach (glob(public_path('uploads/all/sparegate/*.jpg')) ?: [] as $file) {
+        // 1. Ensure all local ecomerceNext automotive images are registered in uploads
+        foreach (glob(public_path('uploads/all/ecomercenext/*.jpg')) ?: [] as $file) {
             $name = basename($file);
             $key = pathinfo($name, PATHINFO_FILENAME);
-            $this->photoIds[$key] = $this->registerUpload('uploads/all/sparegate/' . $name, $name, 'jpg');
+            $this->photoIds[$key] = $this->registerUpload('uploads/all/ecomercenext/' . $name, $name, 'jpg');
         }
 
         $fallbackImg = $this->photoIds['cat-engine'] ?? (int) (Upload::first()?->id ?? 1);
@@ -72,7 +72,7 @@ class AutomotiveCatalogExpansionSeeder extends Seeder
                     'featured' => 1,
                     'top' => 1,
                     'digital' => 0,
-                    'meta_title' => $rootDef['en'] . ' | Sparegate Auto Parts',
+                    'meta_title' => $rootDef['en'] . ' | ecomerceNext',
                     'meta_description' => 'Shop genuine ' . $rootDef['en'] . ' with fast delivery across Saudi Arabia.',
                 ]
             );
@@ -95,8 +95,8 @@ class AutomotiveCatalogExpansionSeeder extends Seeder
                         'featured' => 0,
                         'top' => 0,
                         'digital' => 0,
-                        'meta_title' => $subDef['en'] . ' | ' . $rootDef['en'] . ' | Sparegate',
-                        'meta_description' => 'Explore ' . $subDef['en'] . ' in ' . $rootDef['en'] . ' at Sparegate Auto Parts.',
+                        'meta_title' => $subDef['en'] . ' | ' . $rootDef['en'] . ' | ecomerceNext',
+                        'meta_description' => 'Explore ' . $subDef['en'] . ' in ' . $rootDef['en'] . ' at ecomerceNext.',
                     ]
                 );
                 $this->saveCategoryTranslations($subCat->id, $subDef['en'], $subDef['ar']);
@@ -118,7 +118,7 @@ class AutomotiveCatalogExpansionSeeder extends Seeder
                             'featured' => 0,
                             'top' => 0,
                             'digital' => 0,
-                            'meta_title' => $childDef['en'] . ' | ' . $subDef['en'] . ' | Sparegate',
+                            'meta_title' => $childDef['en'] . ' | ' . $subDef['en'] . ' | ecomerceNext',
                             'meta_description' => 'Buy genuine ' . $childDef['en'] . ' online in Saudi Arabia.',
                         ]
                     );
@@ -191,12 +191,12 @@ class AutomotiveCatalogExpansionSeeder extends Seeder
                     'est_shipping_days' => 2,
                     'num_of_sale' => 12 + (($idx * 7) % 85),
                     'rating' => round(4.4 + (($idx % 6) * 0.1), 1),
-                    'meta_title' => $p['en'] . ' (' . $p['oem'] . ') | Sparegate Auto Parts',
+                    'meta_title' => $p['en'] . ' (' . $p['oem'] . ') | ecomerceNext',
                     'meta_description' => 'Order ' . $p['en'] . ' OEM ' . $p['oem'] . ' online in Saudi Arabia with fast delivery.',
                 ]
             );
 
-            // Set extra Sparegate OEM metadata columns if present on products table
+            // Set extra ecomerceNext OEM metadata columns if present on products table
             $extraCols = [];
             if (DB::getSchemaBuilder()->hasColumn('products', 'oem_number')) {
                 $extraCols['oem_number'] = $p['oem'];
@@ -273,12 +273,12 @@ class AutomotiveCatalogExpansionSeeder extends Seeder
         // Disable wholesale_deals and b2b_cta sections on homepage (reversible in Admin Homepage Builder)
         HomepageSection::whereIn('key', ['wholesale_deals', 'b2b_cta'])->update(['is_enabled' => false]);
 
-        // Update testimonials & why_sparegate headings to retail-friendly copy
+        // Update testimonials & why_ecomercenext headings to retail-friendly copy
         HomepageSection::where('key', 'testimonials')->update([
             'title_en' => 'Trusted by Drivers & Auto Specialists Across Saudi Arabia',
             'title_ar' => 'موثوق من السائقين ومراكز الصيانة في جميع أنحاء المملكة',
         ]);
-        $whySection = HomepageSection::where('key', 'why_sparegate')->first();
+        $whySection = HomepageSection::where('key', 'why_ecomercenext')->first();
         if ($whySection && is_array($whySection->config)) {
             $cfg = $whySection->config;
             if (!empty($cfg['pillars']) && is_array($cfg['pillars'])) {

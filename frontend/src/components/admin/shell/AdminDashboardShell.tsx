@@ -228,7 +228,7 @@ export function AdminDashboardShell({
   const router = useRouter();
   const search = searchParams.toString();
   const reduceMotion = useReducedMotion();
-  const { user, isLoading: isBootstrapping, isArabic, switchLocale, logout } = useApp();
+  const { user, bootstrap, isLoading: isBootstrapping, isArabic, switchLocale, logout } = useApp();
 
   const [pinned, setPinned] = useState(false);
   const [navSearch, setNavSearch] = useState("");
@@ -572,7 +572,15 @@ export function AdminDashboardShell({
           href="/admin/dashboard"
           className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-2xl bg-[var(--admin-accent)] text-sm font-black text-[var(--admin-accent-ink)] shadow-sm"
         >
-          SG
+          {bootstrap?.site?.favicon || bootstrap?.site?.logo ? (
+            <img
+              src={bootstrap.site.favicon || bootstrap.site.logo}
+              alt={bootstrap.site.name || "ecomerceNext"}
+              className="h-8 w-8 rounded-lg object-contain"
+            />
+          ) : (
+            "eN"
+          )}
         </Link>
       </div>
 

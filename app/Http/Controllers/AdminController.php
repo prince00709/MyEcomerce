@@ -52,7 +52,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Sparegate B2B & Automotive Catalog KPIs for the executive dashboard.
+     * ecomerceNext B2B & Automotive Catalog KPIs for the executive dashboard.
      */
     private function dashboardB2BStats(): array
     {
