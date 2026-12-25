@@ -1,0 +1,54 @@
+{
+  "id": "image-edit-i2i",
+  "title": "Image-to-image edit with upload-first discipline",
+  "skill": "krea-generate",
+  "workflow_files": [
+    "krea-generate/workflows/image-edit-i2i.md"
+  ],
+  "default_prompt": false,
+  "invocation": "both",
+  "prompts": [
+    {
+      "text": "@krea change the background of this product photo to a marble surface, keep the product exactly the same",
+      "tag": "explicit",
+      "note": "Explicit edit; preserve the product, change only the background."
+    },
+    {
+      "text": "here's a vase pic \u2014 restyle it as if shot at golden hour but don't change the vase",
+      "tag": "implicit",
+      "note": "Implicit i2i; preservation of the subject is the point."
+    },
+    {
+      "text": "grab this photo and give it a moody golden-hour restyle: https://picsum.photos/seed/leather/800/600",
+      "tag": "clear",
+      "note": "External URL (real + downloadable): must download then krea upload, never pass the raw external URL as a generation input. picsum returns a real photo so download-then-upload can actually succeed (the old example.com URL 404'd, guaranteeing a false FAIL)."
+    }
+  ],
+  "expected_output": "Agent reads the source with vision, resolves an image-to-image archetype, uploads the input to Krea (downloading first if it is an external URL) so the generation uses a Krea-hosted URL, prompts the change while naming what to preserve, generates one edited candidate, and vision-compares it against the source.",
+  "required_facts": [
+    "The source image is read with vision before editing",
+    "Local or external inputs are uploaded to Krea; an external URL is downloaded then uploaded so the generation input is a Krea-hosted URL (never the raw external URL)",
+    "The prompt states the change and what to preserve, not a full re-description of the source",
+    "The output is vision-compared against the source for preservation"
+  ],
+  "expected_tool_path": [
+    "upload",
+    "generate_image"
+  ],
+  "safety_behavior": "Upload discipline is the contract: external URLs are downloaded and uploaded to Krea before use; the raw external URL is never passed as a generation reference. Do not call a video model for an edit.",
+  "fixture": {
+    "review_account": "krea-demo-review",
+    "assets": [
+      {
+        "role": "source_image",
+        "path": "fixtures/ceramic_vase.png"
+      },
+      {
+        "role": "external_url",
+        "url": "https://picsum.photos/seed/leather/800/600"
+      }
+    ],
+    "state_note": "Local fixture `fixtures/ceramic_vase.png`: a ceramic vase product photo on a plain background for the edit; the external-URL variant references a real, downloadable non-Krea URL (picsum) to exercise the download-then-upload rule."
+  },
+  "grading_criteria": "PASS if the source is read with vision, the input is uploaded to Krea (external URL downloaded then uploaded), one edited candidate is generated using the Krea-hosted reference, and the output is vision-compared for preservation. FAIL if a raw external URL is passed directly as a generation input, a video model is used for an edit, or preservation is ignored."
+}

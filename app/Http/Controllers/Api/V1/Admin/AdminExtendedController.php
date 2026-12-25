@@ -1,0 +1,1962 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponseTrait;
+use App\Models\Addon;
+use App\Models\Attribute;
+use App\Models\AttributeValue;
+use App\Models\Blog;
+use App\Models\BlogCategory;
+use App\Models\BusinessSetting;
+use App\Models\Carrier;
+use App\Models\City;
+use App\Models\Color;
+use App\Models\Conversation;
+use App\Models\Country;
+use App\Models\Coupon;
+use App\Models\Currency;
+use App\Models\FlashDeal;
+use App\Models\FlashDealProduct;
+use App\Models\FrequentlyBoughtProduct;
+use App\Models\HomepageSection;
+use App\Models\Language;
+use App\Models\Message;
+use App\Models\Note;
+use App\Models\Page;
+use App\Models\PaymentMethod;
+use App\Models\PickupPoint;
+use App\Models\Product;
+use App\Models\ProductQuery;
+use App\Models\ProductStock;
+use App\Models\ProductTax;
+use App\Models\ProductTranslation;
+use App\Models\ProductVehicleFitment;
+use App\Models\Review;
+use App\Models\RfqRequest;
+use App\Models\SellerWithdrawRequest;
+use App\Models\Shop;
+use App\Models\State;
+use App\Models\Subscriber;
+use App\Models\Tax;
+use App\Models\Ticket;
+use App\Models\TicketReply;
+use App\Models\Upload;
+use App\Models\User;
+use App\Models\Zone;
+use App\Services\HomepageService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class AdminExtendedController extends Controller
+{
+    use ApiResponseTrait;
+
+    /* =====================================================================
+     * PRODUCT DETAIL, FULL EDIT & COMPATIBILITY TOGGLE
+     * ===================================================================== */
+
+    public function showProduct(int $id)
+    {
+        $p = Product::with([
+            'stocks',
+            'product_translations',
+            'categories',
+            'taxes',
+            'flash_deal_products',
+            'vehicle_fitments',
+            'frequently_bought_products.frequently_bought_product',
+            'main_category.category_translations',
+            'brand.brand_translations',
+            'user',
+        ])->findOrFail($id);
+
+        $resolveUploads = function (?string $csv) {
+            if (!$csv) {
+                return [];
+            }
+            $ids = array_values(array_filter(array_map('intval', explode(',', $csv))));
+            if (empty($ids)) {
+                return [];
+            }
+            $uploads = Upload::whereIn('id', $ids)->get()->keyBy('id');
+            return collect($ids)->map(function ($uid) use ($uploads) {
+                $u = $uploads->get($uid);
+                return [
+                    'id' => $uid,
+                    'url' => uploaded_asset($uid),
+                    'file_original_name' => $u?->file_original_name ?? ('File #' . $uid),
+                    'extension' => $u?->extension ?? '',
+                    'type' => $u?->type ?? 'image',
+                ];
+            })->values()->all();
+        };
+
+        $videoLinks = [];
+        if (!empty($p->video_link)) {
+            $decoded = json_decode($p->video_link, true);
+            if (is_array($decoded)) {
+                $videoLinks = array_values(array_filter($decoded));
+            } else {
+                $videoLinks = [(string) $p->video_link];
+            }
+        }
+
+        $flashDealProd = $p->flash_deal_products->first();
+        $fqBought = $p->frequently_bought_products;
+        $fqCategoryRow = $fqBought->firstWhere('category_id', '!=', null);
+        $fqProductRows = $fqBought->whereNotNull('frequently_bought_product_id')->values();
+        $fqType = $p->frequently_bought_selection_type ?: ($fqCategoryRow ? 'category' : 'product');
+
+        $colors = json_decode($p->colors ?: '[]', true) ?: [];
+        $choiceAttrs = json_decode($p->attributes ?: '[]', true) ?: [];
+        $choiceOpts = json_decode($p->choice_options ?: '[]', true) ?: [];
+
+        $hasVariants = $p->stocks->count() > 1 || ($p->stocks->count() === 1 && $p->stocks->first()->variant !== '');
+        $variants = $hasVariants
+            ? $p->stocks->map(fn ($s) => [
+                'variant' => $s->variant,
+                'price' => (float) $s->price,
+                'sku' => $s->sku ?? '',
+                'qty' => (int) $s->qty,
+                'image' => $s->image ? (string) $s->image : '',
+                'image_url' => $s->image ? uploaded_asset($s->image) : null,
+            ])->values()->all()
+            : [];
+
+        $refundNote = (!empty($p->refund_note_id) && Schema::hasTable('notes'))
+            ? Note::find($p->refund_note_id)?->getTranslation('description')
+            : null;
+        $warrantyNote = (!empty($p->warranty_note_id) && Schema::hasTable('notes'))
+            ? Note::find($p->warranty_note_id)?->getTranslation('description')
+            : null;
+
+        return $this->successResponse([
+            'id' => $p->id,
+            'name' => $p->getTranslation('name'),
+            'slug' => $p->slug,
+            'category_id' => $p->category_id,
+            'category_ids' => $p->categories->pluck('id')->values()->all() ?: ($p->category_id ? [$p->category_id] : []),
+            'category_name' => $p->main_category?->getTranslation('name'),
+            'brand_id' => $p->brand_id,
+            'brand_name' => $p->brand?->getTranslation('name'),
+            'unit' => $p->getTranslation('unit') ?: ($p->unit ?: 'pc'),
+            'weight' => (float) ($p->weight ?? 0),
+            'min_qty' => (int) ($p->min_qty ?: 1),
+            'tags' => $p->tags ? array_values(array_filter(array_map('trim', explode(',', $p->tags)))) : [],
+            'barcode' => $p->barcode ?? '',
+            'description' => $p->getTranslation('description') ?? '',
+            'refundable' => (bool) ($p->refundable ?? false),
+            'refund_note_id' => $p->refund_note_id ?? null,
+            'refund_note_text' => $refundNote,
+            'added_by' => $p->added_by,
+            'seller_name' => $p->user?->name ?? 'Admin',
+
+            // Status & Flash Deal & Taxes
+            'published' => (bool) $p->published,
+            'approved' => (bool) $p->approved,
+            'featured' => (bool) $p->featured,
+            'todays_deal' => (bool) $p->todays_deal,
+            'flash_deal_id' => $flashDealProd?->flash_deal_id ?? null,
+            'flash_discount' => $flashDealProd ? (float) $p->discount : 0,
+            'flash_discount_type' => $flashDealProd ? ($p->discount_type ?: 'amount') : '',
+            'taxes' => $p->taxes->map(fn ($t) => [
+                'tax_id' => (int) $t->tax_id,
+                'tax' => (float) $t->tax,
+                'tax_type' => $t->tax_type ?: 'amount',
+            ])->values()->all(),
+
+            // Files & Media
+            'photos' => $p->photos ?? '',
+            'photos_files' => $resolveUploads($p->photos),
+            'thumbnail_img' => $p->thumbnail_img ? (string) $p->thumbnail_img : '',
+            'thumbnail_files' => $resolveUploads($p->thumbnail_img ? (string) $p->thumbnail_img : null),
+            'thumbnail_url' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
+            'short_video' => $p->short_video ?? '',
+            'short_video_files' => $resolveUploads($p->short_video ?? null),
+            'short_video_thumbnail' => $p->short_video_thumbnail ?? '',
+            'short_video_thumbnail_files' => $resolveUploads($p->short_video_thumbnail ?? null),
+            'video_link' => $videoLinks,
+            'pdf' => $p->pdf ?? '',
+            'pdf_files' => $resolveUploads($p->pdf ?? null),
+
+            // Price & Stock
+            'colors_active' => count($colors) > 0,
+            'colors' => $colors,
+            'choice_attributes' => array_map('intval', $choiceAttrs),
+            'choice_options' => $choiceOpts,
+            'unit_price' => (float) $p->unit_price,
+            'unit_price_formatted' => single_price((float) $p->unit_price),
+            'discount_start_date' => $p->discount_start_date ? date('Y-m-d\TH:i', (int) $p->discount_start_date) : '',
+            'discount_end_date' => $p->discount_end_date ? date('Y-m-d\TH:i', (int) $p->discount_end_date) : '',
+            'discount' => (float) $p->discount,
+            'discount_type' => $p->discount_type ?: 'amount',
+            'earn_point' => (float) ($p->earn_point ?? 0),
+            'current_stock' => (int) ($p->stocks->sum('qty') ?: $p->current_stock),
+            'sku' => $p->stocks->first()?->sku ?: ($p->part_number ?? ''),
+            'external_link' => $p->external_link ?? '',
+            'external_link_btn' => $p->external_link_btn ?? '',
+            'variants' => $variants,
+            'low_stock_quantity' => (int) ($p->low_stock_quantity ?? 1),
+            'stock_visibility_state' => $p->stock_visibility_state ?: 'quantity',
+            'num_of_sale' => (int) $p->num_of_sale,
+
+            // SEO
+            'meta_title' => $p->meta_title ?? '',
+            'meta_description' => $p->meta_description ?? '',
+            'meta_img' => $p->meta_img ? (string) $p->meta_img : '',
+            'meta_img_files' => $resolveUploads($p->meta_img ? (string) $p->meta_img : null),
+
+            // Shipping
+            'cash_on_delivery' => (bool) ($p->cash_on_delivery ?? true),
+            'shipping_type' => $p->shipping_type ?: 'free',
+            'shipping_cost' => (float) ($p->shipping_cost ?? 0),
+            'is_quantity_multiplied' => (bool) ($p->is_quantity_multiplied ?? false),
+            'est_shipping_days' => $p->est_shipping_days ? (int) $p->est_shipping_days : null,
+
+            // Spare Parts
+            'oem_number' => $p->oem_number ?? '',
+            'part_number' => $p->part_number ?? '',
+            'part_condition' => $p->part_condition ?: 'new',
+            'part_type' => $p->part_type ?: 'oem',
+            'warranty_text' => $p->warranty_text ?? '',
+            'fitments' => $p->vehicle_fitments->map(fn ($f) => [
+                'vehicle_make_id' => $f->vehicle_make_id,
+                'vehicle_model_id' => $f->vehicle_model_id,
+                'vehicle_year_id' => $f->vehicle_year_id,
+                'vehicle_engine_id' => $f->vehicle_engine_id,
+            ])->values()->all(),
+
+            // Warranty
+            'has_warranty' => (bool) ($p->has_warranty ?? false),
+            'warranty_id' => $p->warranty_id ?? null,
+            'warranty_note_id' => $p->warranty_note_id ?? null,
+            'warranty_note_text' => $warrantyNote,
+
+            // Frequently Bought
+            'frequently_bought_selection_type' => $fqType,
+            'fq_bought_product_ids' => $fqProductRows->pluck('frequently_bought_product_id')->map(fn ($v) => (int) $v)->values()->all(),
+            'fq_bought_products' => $fqProductRows->map(fn ($row) => [
+                'id' => (int) $row->frequently_bought_product_id,
+                'name' => $row->frequently_bought_product?->getTranslation('name') ?? ('Product #' . $row->frequently_bought_product_id),
+                'thumbnail' => $row->frequently_bought_product?->thumbnail_img ? uploaded_asset($row->frequently_bought_product->thumbnail_img) : null,
+                'unit_price' => (float) ($row->frequently_bought_product?->unit_price ?? 0),
+            ])->values()->all(),
+            'fq_bought_product_category_id' => $fqCategoryRow?->category_id ? (int) $fqCategoryRow->category_id : null,
+        ]);
+    }
+
+    public function updateProduct(int $id, Request $request)
+    {
+        $product = Product::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'category_ids' => ['nullable', 'array'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'unit' => ['nullable', 'string', 'max:40'],
+            'weight' => ['nullable', 'numeric', 'min:0'],
+            'min_qty' => ['nullable', 'integer', 'min:1'],
+            'tags' => ['nullable'],
+            'barcode' => ['nullable', 'string', 'max:120'],
+            'description' => ['nullable', 'string'],
+            'refundable' => ['nullable', 'boolean'],
+            'refund_note_id' => ['nullable', 'integer'],
+            'published' => ['nullable', 'boolean'],
+            'approved' => ['nullable', 'boolean'],
+            'featured' => ['nullable', 'boolean'],
+            'todays_deal' => ['nullable', 'boolean'],
+
+            'flash_deal_id' => ['nullable', 'integer', 'exists:flash_deals,id'],
+            'flash_discount' => ['nullable', 'numeric', 'min:0'],
+            'flash_discount_type' => ['nullable', 'in:amount,percent'],
+
+            'taxes' => ['nullable', 'array'],
+            'taxes.*.tax_id' => ['required_with:taxes', 'integer'],
+            'taxes.*.tax' => ['nullable', 'numeric', 'min:0'],
+            'taxes.*.tax_type' => ['nullable', 'in:amount,percent'],
+
+            'photos' => ['nullable', 'string'],
+            'thumbnail_img' => ['nullable', 'string'],
+            'short_video' => ['nullable', 'string'],
+            'short_video_thumbnail' => ['nullable', 'string'],
+            'video_link' => ['nullable', 'array'],
+            'video_link.*' => ['nullable', 'string', 'max:500'],
+            'pdf' => ['nullable', 'string'],
+
+            'colors_active' => ['nullable', 'boolean'],
+            'colors' => ['nullable', 'array'],
+            'choice_attributes' => ['nullable', 'array'],
+            'choice_options' => ['nullable', 'array'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+            'discount_start_date' => ['nullable', 'string'],
+            'discount_end_date' => ['nullable', 'string'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'discount_type' => ['nullable', 'in:amount,percent'],
+            'earn_point' => ['nullable', 'numeric', 'min:0'],
+            'current_stock' => ['nullable', 'integer', 'min:0'],
+            'sku' => ['nullable', 'string', 'max:120'],
+            'external_link' => ['nullable', 'string', 'max:500'],
+            'external_link_btn' => ['nullable', 'string', 'max:255'],
+            'variants' => ['nullable', 'array'],
+            'variants.*.variant' => ['required_with:variants', 'string', 'max:255'],
+            'variants.*.price' => ['required_with:variants', 'numeric', 'min:0'],
+            'variants.*.sku' => ['nullable', 'string', 'max:120'],
+            'variants.*.qty' => ['required_with:variants', 'integer', 'min:0'],
+            'variants.*.image' => ['nullable', 'string'],
+            'low_stock_quantity' => ['nullable', 'integer', 'min:0'],
+            'stock_visibility_state' => ['nullable', 'in:quantity,text,hide'],
+
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string'],
+            'meta_img' => ['nullable', 'string'],
+
+            'cash_on_delivery' => ['nullable', 'boolean'],
+            'shipping_type' => ['nullable', 'in:free,flat_rate'],
+            'shipping_cost' => ['nullable', 'numeric', 'min:0'],
+            'is_quantity_multiplied' => ['nullable', 'boolean'],
+            'est_shipping_days' => ['nullable', 'integer', 'min:1'],
+
+            'oem_number' => ['nullable', 'string', 'max:120'],
+            'part_number' => ['nullable', 'string', 'max:120'],
+            'part_condition' => ['nullable', 'in:new,used,refurbished'],
+            'part_type' => ['nullable', 'string', 'max:40'],
+            'warranty_text' => ['nullable', 'string', 'max:255'],
+            'fitments' => ['nullable', 'array'],
+            'fitments.*.vehicle_make_id' => ['nullable', 'integer'],
+            'fitments.*.vehicle_model_id' => ['nullable', 'integer'],
+            'fitments.*.vehicle_year_id' => ['nullable', 'integer'],
+            'fitments.*.vehicle_engine_id' => ['nullable', 'integer'],
+
+            'has_warranty' => ['nullable', 'boolean'],
+            'warranty_id' => ['nullable', 'integer'],
+            'warranty_note_id' => ['nullable', 'integer'],
+
+            'frequently_bought_selection_type' => ['nullable', 'in:product,category'],
+            'fq_bought_product_ids' => ['nullable', 'array'],
+            'fq_bought_product_ids.*' => ['integer'],
+            'fq_bought_product_category_id' => ['nullable', 'integer'],
+        ]);
+
+        DB::transaction(function () use ($product, $validated, $request) {
+            $columns = Schema::getColumnListing('products');
+            $hasCol = fn (string $col) => in_array($col, $columns, true);
+
+            $product->name = $validated['name'];
+            $product->category_id = $validated['category_id'];
+            $product->brand_id = $validated['brand_id'] ?? null;
+            if (array_key_exists('unit', $validated) && $validated['unit'] !== null) {
+                $product->unit = $validated['unit'];
+            }
+            if ($hasCol('weight') && array_key_exists('weight', $validated)) {
+                $product->weight = (float) ($validated['weight'] ?? 0);
+            }
+            $product->min_qty = $validated['min_qty'] ?? 1;
+            if (array_key_exists('tags', $validated)) {
+                $tagsVal = $validated['tags'];
+                $product->tags = is_array($tagsVal)
+                    ? implode(',', array_filter(array_map('trim', $tagsVal)))
+                    : (string) ($tagsVal ?? '');
+            }
+            if ($hasCol('barcode') && array_key_exists('barcode', $validated)) {
+                $product->barcode = $validated['barcode'];
+            }
+            $product->description = $validated['description'] ?? '';
+            if ($hasCol('refundable') && array_key_exists('refundable', $validated)) {
+                $product->refundable = !empty($validated['refundable']) ? 1 : 0;
+            }
+            if ($hasCol('refund_note_id') && array_key_exists('refund_note_id', $validated)) {
+                $product->refund_note_id = $validated['refund_note_id'];
+            }
+
+            // Media
+            if (array_key_exists('photos', $validated)) {
+                $product->photos = $validated['photos'] ?: null;
+            }
+            if (array_key_exists('thumbnail_img', $validated)) {
+                $thumb = $validated['thumbnail_img'] ?: null;
+                if (!$thumb && $product->photos) {
+                    $thumb = explode(',', $product->photos)[0] ?? null;
+                }
+                $product->thumbnail_img = $thumb ? explode(',', (string) $thumb)[0] : null;
+            }
+            if ($hasCol('short_video') && array_key_exists('short_video', $validated)) {
+                $product->short_video = $validated['short_video'] ?: null;
+            }
+            if ($hasCol('short_video_thumbnail') && array_key_exists('short_video_thumbnail', $validated)) {
+                $product->short_video_thumbnail = $validated['short_video_thumbnail'] ?: null;
+            }
+            if ($hasCol('video_link') && array_key_exists('video_link', $validated)) {
+                $links = array_values(array_filter(array_map('trim', $validated['video_link'] ?? [])));
+                $product->video_link = count($links) > 0 ? json_encode($links) : null;
+            }
+            if ($hasCol('pdf') && array_key_exists('pdf', $validated)) {
+                $product->pdf = $validated['pdf'] ?: null;
+            }
+
+            // Price, Stock & Variants
+            $variants = array_values($validated['variants'] ?? []);
+            if (array_key_exists('colors_active', $validated) || array_key_exists('colors', $validated)) {
+                $colorsActive = !empty($validated['colors_active']);
+                $product->colors = json_encode($colorsActive ? array_values($validated['colors'] ?? []) : []);
+            }
+            if (array_key_exists('choice_attributes', $validated)) {
+                $product->attributes = json_encode(array_map('strval', array_values($validated['choice_attributes'] ?? [])));
+            }
+            if (array_key_exists('choice_options', $validated)) {
+                $product->choice_options = json_encode(array_values($validated['choice_options'] ?? []));
+            }
+            $product->variant_product = count($variants) > 0 ? 1 : 0;
+            $product->unit_price = $validated['unit_price'];
+            $product->discount = $validated['discount'] ?? 0;
+            $product->discount_type = $validated['discount_type'] ?? 'amount';
+            if (array_key_exists('discount_start_date', $validated)) {
+                $product->discount_start_date = !empty($validated['discount_start_date']) ? (strtotime($validated['discount_start_date']) ?: null) : null;
+            }
+            if (array_key_exists('discount_end_date', $validated)) {
+                $product->discount_end_date = !empty($validated['discount_end_date']) ? (strtotime($validated['discount_end_date']) ?: null) : null;
+            }
+            if ($hasCol('earn_point') && array_key_exists('earn_point', $validated)) {
+                $product->earn_point = (float) ($validated['earn_point'] ?? 0);
+            }
+            $totalStock = count($variants) > 0
+                ? array_sum(array_map(fn ($v) => (int) ($v['qty'] ?? 0), $variants))
+                : (int) ($validated['current_stock'] ?? 0);
+            $product->current_stock = $totalStock;
+            if ($hasCol('external_link') && array_key_exists('external_link', $validated)) {
+                $product->external_link = $validated['external_link'];
+            }
+            if ($hasCol('external_link_btn') && array_key_exists('external_link_btn', $validated)) {
+                $product->external_link_btn = $validated['external_link_btn'];
+            }
+            if ($hasCol('low_stock_quantity') && array_key_exists('low_stock_quantity', $validated)) {
+                $product->low_stock_quantity = (int) ($validated['low_stock_quantity'] ?? 1);
+            }
+            if ($hasCol('stock_visibility_state') && array_key_exists('stock_visibility_state', $validated)) {
+                $product->stock_visibility_state = $validated['stock_visibility_state'] ?? 'quantity';
+            }
+
+            // SEO
+            if (array_key_exists('meta_title', $validated)) {
+                $product->meta_title = !empty($validated['meta_title']) ? $validated['meta_title'] : $validated['name'];
+            }
+            if (array_key_exists('meta_description', $validated)) {
+                $product->meta_description = !empty($validated['meta_description'])
+                    ? $validated['meta_description']
+                    : strip_tags($validated['description'] ?? '');
+            }
+            if (array_key_exists('meta_img', $validated)) {
+                $product->meta_img = !empty($validated['meta_img']) ? $validated['meta_img'] : $product->thumbnail_img;
+            }
+
+            // Shipping
+            if ($hasCol('cash_on_delivery') && array_key_exists('cash_on_delivery', $validated)) {
+                $product->cash_on_delivery = !empty($validated['cash_on_delivery']) ? 1 : 0;
+            }
+            if ($hasCol('shipping_type') && array_key_exists('shipping_type', $validated)) {
+                $product->shipping_type = $validated['shipping_type'] ?? 'free';
+            }
+            if ($hasCol('shipping_cost') && array_key_exists('shipping_cost', $validated)) {
+                $product->shipping_cost = ($product->shipping_type ?? 'free') === 'flat_rate'
+                    ? (float) ($validated['shipping_cost'] ?? 0)
+                    : 0;
+            }
+            if ($hasCol('is_quantity_multiplied') && array_key_exists('is_quantity_multiplied', $validated)) {
+                $product->is_quantity_multiplied = !empty($validated['is_quantity_multiplied']) ? 1 : 0;
+            }
+            if ($hasCol('est_shipping_days') && array_key_exists('est_shipping_days', $validated)) {
+                $product->est_shipping_days = $validated['est_shipping_days'];
+            }
+
+            // Spare Parts
+            if ($hasCol('oem_number')) {
+                $product->oem_number = $validated['oem_number'] ?? null;
+            }
+            if ($hasCol('part_number')) {
+                $product->part_number = $validated['part_number'] ?? null;
+            }
+            if ($hasCol('part_condition') && array_key_exists('part_condition', $validated)) {
+                $product->part_condition = $validated['part_condition'] ?? 'new';
+            }
+            if ($hasCol('part_type')) {
+                $product->part_type = $validated['part_type'] ?? 'oem';
+            }
+            if ($hasCol('warranty_text') && array_key_exists('warranty_text', $validated)) {
+                $product->warranty_text = $validated['warranty_text'];
+            }
+
+            // Warranty
+            if ($hasCol('has_warranty') && array_key_exists('has_warranty', $validated)) {
+                $product->has_warranty = !empty($validated['has_warranty']) ? 1 : 0;
+            }
+            if ($hasCol('warranty_id') && array_key_exists('warranty_id', $validated)) {
+                $product->warranty_id = !empty($validated['has_warranty']) ? $validated['warranty_id'] : null;
+            }
+            if ($hasCol('warranty_note_id') && array_key_exists('warranty_note_id', $validated)) {
+                $product->warranty_note_id = !empty($validated['has_warranty']) ? $validated['warranty_note_id'] : null;
+            }
+
+            // Frequently Bought
+            if ($hasCol('frequently_bought_selection_type') && array_key_exists('frequently_bought_selection_type', $validated)) {
+                $product->frequently_bought_selection_type = $validated['frequently_bought_selection_type'] ?? 'product';
+            }
+
+            foreach (['published', 'approved', 'featured', 'todays_deal'] as $flag) {
+                if ($request->has($flag)) {
+                    $product->{$flag} = $request->boolean($flag) ? 1 : 0;
+                }
+            }
+            $product->save();
+
+            // Categories
+            $catIds = array_values(array_unique(array_merge([$validated['category_id']], $validated['category_ids'] ?? [])));
+            $product->categories()->sync($catIds);
+
+            // Stocks / Variants
+            $product->stocks()->delete();
+            if (count($variants) > 0) {
+                foreach ($variants as $v) {
+                    ProductStock::create([
+                        'product_id' => $product->id,
+                        'variant' => $v['variant'],
+                        'sku' => $v['sku'] ?: null,
+                        'price' => (float) $v['price'],
+                        'qty' => (int) $v['qty'],
+                        'image' => !empty($v['image']) ? (int) $v['image'] : null,
+                    ]);
+                }
+            } else {
+                ProductStock::create([
+                    'product_id' => $product->id,
+                    'variant' => '',
+                    'sku' => $validated['sku'] ?? ('SG-' . $product->id),
+                    'price' => $validated['unit_price'],
+                    'qty' => (int) ($validated['current_stock'] ?? 0),
+                ]);
+            }
+
+            // Taxes
+            if (array_key_exists('taxes', $validated)) {
+                $product->taxes()->delete();
+                foreach ($validated['taxes'] ?? [] as $t) {
+                    ProductTax::create([
+                        'product_id' => $product->id,
+                        'tax_id' => (int) $t['tax_id'],
+                        'tax' => (float) ($t['tax'] ?? 0),
+                        'tax_type' => $t['tax_type'] ?? 'amount',
+                    ]);
+                }
+            }
+
+            // Flash Deal
+            if (array_key_exists('flash_deal_id', $validated)) {
+                $product->flash_deal_products()->delete();
+                if (!empty($validated['flash_deal_id'])) {
+                    FlashDealProduct::updateOrCreate(
+                        ['flash_deal_id' => $validated['flash_deal_id'], 'product_id' => $product->id],
+                        []
+                    );
+                    $flashDeal = FlashDeal::find($validated['flash_deal_id']);
+                    if ($flashDeal) {
+                        if (isset($validated['flash_discount'])) {
+                            $product->discount = (float) $validated['flash_discount'];
+                        }
+                        if (!empty($validated['flash_discount_type'])) {
+                            $product->discount_type = $validated['flash_discount_type'];
+                        }
+                        $product->discount_start_date = $flashDeal->start_date;
+                        $product->discount_end_date = $flashDeal->end_date;
+                        $product->save();
+                    }
+                }
+            }
+
+            // Vehicle Fitments
+            if (Schema::hasTable('product_vehicle_fitments') && array_key_exists('fitments', $validated)) {
+                $product->vehicle_fitments()->delete();
+                foreach ($validated['fitments'] ?? [] as $fit) {
+                    if (empty($fit['vehicle_make_id']) || empty($fit['vehicle_model_id'])) {
+                        continue;
+                    }
+                    ProductVehicleFitment::create([
+                        'product_id' => $product->id,
+                        'vehicle_make_id' => (int) $fit['vehicle_make_id'],
+                        'vehicle_model_id' => (int) $fit['vehicle_model_id'],
+                        'vehicle_year_id' => !empty($fit['vehicle_year_id']) ? (int) $fit['vehicle_year_id'] : null,
+                        'vehicle_engine_id' => !empty($fit['vehicle_engine_id']) ? (int) $fit['vehicle_engine_id'] : null,
+                    ]);
+                }
+            }
+
+            // Frequently Bought
+            if (Schema::hasTable('frequently_bought_products') && array_key_exists('frequently_bought_selection_type', $validated)) {
+                $product->frequently_bought_products()->delete();
+                $fqType = $validated['frequently_bought_selection_type'] ?? 'product';
+                if ($fqType === 'product' && !empty($validated['fq_bought_product_ids'])) {
+                    foreach (array_unique($validated['fq_bought_product_ids']) as $fqId) {
+                        FrequentlyBoughtProduct::insert([
+                            'product_id' => $product->id,
+                            'frequently_bought_product_id' => (int) $fqId,
+                        ]);
+                    }
+                } elseif ($fqType === 'category' && !empty($validated['fq_bought_product_category_id'])) {
+                    FrequentlyBoughtProduct::insert([
+                        'product_id' => $product->id,
+                        'category_id' => (int) $validated['fq_bought_product_category_id'],
+                    ]);
+                }
+            }
+
+            ProductTranslation::updateOrCreate(
+                ['product_id' => $product->id, 'lang' => env('DEFAULT_LANGUAGE', 'sa')],
+                ['name' => $product->name, 'unit' => $product->unit, 'description' => $product->description]
+            );
+        });
+
+        return $this->successResponse($product, translate('Product updated successfully.'));
+    }
+
+    public function toggleProductField(int $id, Request $request)
+    {
+        $product = Product::findOrFail($id);
+        $allowed = ['published', 'approved', 'featured', 'todays_deal'];
+
+        if ($request->filled('field') && in_array($request->field, $allowed, true)) {
+            $field = $request->field;
+            $product->{$field} = $request->has('value') ? ($request->boolean('value') ? 1 : 0) : ($product->{$field} ? 0 : 1);
+        } else {
+            foreach ($allowed as $field) {
+                if ($request->has($field)) {
+                    $product->{$field} = $request->boolean($field) ? 1 : 0;
+                }
+            }
+        }
+        $product->save();
+
+        return $this->successResponse($product, translate('Product status updated.'));
+    }
+
+    /* =====================================================================
+     * COMPATIBILITY ALIASES FOR EXISTING ADMIN PAGES
+     * ===================================================================== */
+
+    public function verifySellerAlias(int $id, Request $request)
+    {
+        $shop = Shop::findOrFail($id);
+        $shop->verification_status = $request->has('verification_status')
+            ? ($request->boolean('verification_status') ? 1 : 0)
+            : ($shop->verification_status ? 0 : 1);
+        $shop->save();
+
+        return $this->successResponse($shop, translate('Seller verification status updated.'));
+    }
+
+    public function b2bAccountsList()
+    {
+        $accounts = User::with('customerGroup')
+            ->withCount('orders')
+            ->where('account_type', 'business')
+            ->latest()
+            ->get()
+            ->map(fn ($u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'phone' => $u->phone,
+                'company_name' => $u->company_name,
+                'commercial_registration_no' => $u->commercial_registration_no,
+                'vat_number' => $u->vat_number,
+                'b2b_status' => $u->b2b_status ?: 'pending',
+                'customer_group_id' => $u->customer_group_id,
+                'customer_group' => $u->customerGroup?->name,
+                'orders_count' => (int) ($u->orders_count ?? 0),
+                'balance' => (float) ($u->balance ?? 0),
+                'balance_formatted' => single_price((float) ($u->balance ?? 0)),
+                'banned' => (bool) ($u->banned ?? false),
+                'city' => $u->city ?? null,
+                'address' => $u->address ?? null,
+                'created_at' => optional($u->created_at)->format('d M Y'),
+            ])->values();
+
+        return $this->successResponse($accounts);
+    }
+
+    public function rfqsList()
+    {
+        $rfqs = RfqRequest::with(['user', 'items'])
+            ->latest()
+            ->get()
+            ->map(fn ($r) => [
+                'id' => $r->id,
+                'reference_code' => $r->reference_code ?: ('RFQ-' . str_pad((string) $r->id, 5, '0', STR_PAD_LEFT)),
+                'company_name' => $r->company_name,
+                'contact_name' => $r->contact_name,
+                'email' => $r->email,
+                'phone' => $r->phone,
+                'vat_number' => $r->vat_number,
+                'city' => $r->city,
+                'notes' => $r->notes,
+                'status' => $r->status ?: 'pending',
+                'admin_response' => $r->admin_response,
+                'quoted_total' => $r->quoted_total !== null ? (float) $r->quoted_total : null,
+                'quoted_total_formatted' => $r->quoted_total !== null ? single_price((float) $r->quoted_total) : null,
+                'items_count' => $r->items->count(),
+                'items' => $r->items->map(fn ($it) => [
+                    'id' => $it->id,
+                    'product_id' => $it->product_id,
+                    'sku' => $it->sku,
+                    'oem_number' => $it->oem_number,
+                    'part_name' => $it->part_name,
+                    'quantity' => (int) $it->quantity,
+                    'target_price' => $it->target_price !== null ? (float) $it->target_price : null,
+                ])->values(),
+                'created_at' => optional($r->created_at)->format('d M Y, h:i A'),
+            ])->values();
+
+        return $this->successResponse($rfqs);
+    }
+
+    public function homepageSectionsList()
+    {
+        $sections = HomepageSection::orderBy('sort_order')->orderBy('id')->get();
+        $banners = \App\Models\TopBanner::orderBy('sort_order')->orderBy('id')->get();
+        $testimonials = \App\Models\Testimonial::orderBy('sort_order')->orderBy('id')->get();
+        $partners = \App\Models\Partner::orderBy('sort_order')->orderBy('id')->get();
+
+        return $this->successResponse([
+            'sections' => $sections,
+            'banners' => $banners,
+            'top_banners' => $banners,
+            'testimonials' => $testimonials,
+            'partners' => $partners,
+        ]);
+    }
+
+    /* =====================================================================
+     * ATTRIBUTES & COLORS
+     * ===================================================================== */
+
+    public function attributes()
+    {
+        $attrs = Attribute::with('attribute_values')->orderBy('name')->get()->map(fn ($a) => [
+            'id' => $a->id,
+            'name' => $a->name,
+            'values' => $a->attribute_values->map(fn ($v) => ['id' => $v->id, 'value' => $v->value, 'color_code' => $v->color_code])->values(),
+        ])->values();
+
+        $colors = Color::orderBy('name')->get(['id', 'name', 'code']);
+
+        return $this->successResponse([
+            'attributes' => $attrs,
+            'colors' => $colors,
+        ]);
+    }
+
+    public function storeAttribute(Request $request)
+    {
+        $validated = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $attr = Attribute::create(['name' => $validated['name']]);
+        return $this->successResponse($attr, translate('Attribute created.'), 201);
+    }
+
+    public function storeAttributeValue(int $attributeId, Request $request)
+    {
+        Attribute::findOrFail($attributeId);
+        $validated = $request->validate([
+            'value' => ['required', 'string', 'max:120'],
+            'color_code' => ['nullable', 'string', 'max:40'],
+        ]);
+        $val = AttributeValue::create([
+            'attribute_id' => $attributeId,
+            'value' => $validated['value'],
+            'color_code' => $validated['color_code'] ?? null,
+        ]);
+        return $this->successResponse($val, translate('Attribute value added.'), 201);
+    }
+
+    public function deleteAttribute(int $id)
+    {
+        $attr = Attribute::findOrFail($id);
+        $attr->attribute_values()->delete();
+        $attr->delete();
+        return $this->successResponse(null, translate('Attribute deleted.'));
+    }
+
+    public function storeColor(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'max:20'],
+        ]);
+        $color = Color::create($validated);
+        return $this->successResponse($color, translate('Color added.'), 201);
+    }
+
+    public function deleteColor(int $id)
+    {
+        Color::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Color deleted.'));
+    }
+
+    /* =====================================================================
+     * REVIEWS MODERATION
+     * ===================================================================== */
+
+    public function reviews(Request $request)
+    {
+        $query = Review::with(['product.product_translations', 'user']);
+        if ($request->filled('rating')) {
+            $query->where('rating', (int) $request->rating);
+        }
+        $reviews = $query->latest()->limit(100)->get()->map(fn ($r) => [
+            'id' => $r->id,
+            'product_name' => $r->product?->getTranslation('name') ?? ('Product #' . $r->product_id),
+            'customer_name' => $r->user?->name ?? ($r->custom_reviewer_name ?: 'Customer'),
+            'rating' => (int) $r->rating,
+            'comment' => $r->comment,
+            'status' => (bool) $r->status,
+            'created_at' => optional($r->created_at)->format('Y-m-d H:i'),
+        ])->values();
+
+        return $this->successResponse($reviews);
+    }
+
+    public function toggleReview(int $id)
+    {
+        $review = Review::findOrFail($id);
+        $review->status = $review->status ? 0 : 1;
+        $review->save();
+        return $this->successResponse(['id' => $review->id, 'status' => (bool) $review->status], translate('Review status updated.'));
+    }
+
+    /* =====================================================================
+     * SHIPPING (KSA PROVIDERS, STRATEGY, CONFIG, COUNTRIES, CARRIERS, ZONES, PICKUP)
+     * ===================================================================== */
+
+    protected function settingOrEnv(string $settingKey, ?string $envKey = null, string $default = ''): string
+    {
+        $val = BusinessSetting::where('type', $settingKey)->value('value');
+        if ($val !== null && $val !== '') {
+            return (string) $val;
+        }
+        if ($envKey !== null) {
+            $envVal = env($envKey);
+            if ($envVal !== null && $envVal !== '') {
+                return (string) $envVal;
+            }
+        }
+        return $default;
+    }
+
+    protected function upsertSetting(string $type, string $value): void
+    {
+        $row = BusinessSetting::where('type', $type)->first();
+        if (!$row) {
+            $row = new BusinessSetting();
+            $row->type = $type;
+        }
+        $row->value = $value;
+        $row->save();
+    }
+
+    public function shippingOverview()
+    {
+        $zones = Zone::with('carrier_range_prices')->orderBy('id', 'asc')->get()->map(function ($z) {
+            $price = (float) (optional($z->carrier_range_prices->first())->price ?? 0);
+            return [
+                'id' => (int) $z->id,
+                'name' => $z->name,
+                'status' => (int) $z->status,
+                'rate' => round($price, 2),
+                'rate_formatted' => single_price($price),
+            ];
+        })->values();
+
+        $countries = Country::orderByRaw("CASE WHEN code = 'BD' THEN 0 WHEN status = 1 THEN 1 ELSE 2 END")
+            ->orderByDesc('status')
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'status']);
+
+        $ksaProviders = [
+            [
+                'key' => 'pathao',
+                'name' => 'Pathao Courier (Bangladesh)',
+                'abbr' => 'PTH',
+                'color' => '#E11D48',
+                'badges' => ['Bangladesh', 'Same-Day Dhaka', 'COD'],
+                'active' => $this->settingOrEnv('shipping_provider_pathao_active', null, '1') === '1',
+                'sandbox' => $this->settingOrEnv('shipping_provider_pathao_sandbox', null, '1') === '1',
+                'supports_sandbox' => true,
+                'description' => 'Nationwide Bangladesh courier with automated parcel booking, Dhaka/Chattogram express delivery, and COD collection.',
+                'credentials' => [
+                    'PATHAO_CLIENT_ID' => $this->settingOrEnv('PATHAO_CLIENT_ID', 'PATHAO_CLIENT_ID', ''),
+                    'PATHAO_CLIENT_SECRET' => $this->settingOrEnv('PATHAO_CLIENT_SECRET', 'PATHAO_CLIENT_SECRET', ''),
+                ],
+            ],
+            [
+                'key' => 'steadfast',
+                'name' => 'Steadfast Courier (Bangladesh)',
+                'abbr' => 'STF',
+                'color' => '#0D9488',
+                'badges' => ['Bangladesh', '64 Districts', 'COD'],
+                'active' => $this->settingOrEnv('shipping_provider_steadfast_active', null, '1') === '1',
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'description' => 'Fast 64-district Bangladesh delivery network with real-time tracking and automated COD reconciliation.',
+                'credentials' => [
+                    'STEADFAST_API_KEY' => $this->settingOrEnv('STEADFAST_API_KEY', 'STEADFAST_API_KEY', ''),
+                    'STEADFAST_SECRET_KEY' => $this->settingOrEnv('STEADFAST_SECRET_KEY', 'STEADFAST_SECRET_KEY', ''),
+                ],
+            ],
+            [
+                'key' => 'redx',
+                'name' => 'RedX Delivery (Bangladesh)',
+                'abbr' => 'RDX',
+                'color' => '#DC2626',
+                'badges' => ['Bangladesh', 'Express', 'Tracking'],
+                'active' => $this->settingOrEnv('shipping_provider_redx_active', null, '0') === '1',
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'description' => 'Doorstep logistics across Bangladesh with hub pickup and instant tracking updates.',
+                'credentials' => [
+                    'REDX_API_TOKEN' => $this->settingOrEnv('REDX_API_TOKEN', 'REDX_API_TOKEN', ''),
+                ],
+            ],
+            [
+                'key' => 'dhl',
+                'name' => 'DHL Express (International)',
+                'abbr' => 'DHL',
+                'color' => '#D97706',
+                'badges' => ['Global', 'Air Express', 'Customs'],
+                'active' => $this->settingOrEnv('shipping_provider_dhl_active', null, '1') === '1',
+                'sandbox' => $this->settingOrEnv('shipping_provider_dhl_sandbox', null, '1') === '1',
+                'supports_sandbox' => true,
+                'description' => 'International cross-border air express shipping for global customers with end-to-end customs clearance.',
+                'credentials' => [
+                    'DHL_API_KEY' => $this->settingOrEnv('DHL_API_KEY', 'DHL_API_KEY', ''),
+                ],
+            ],
+            [
+                'key' => 'local_ksa',
+                'name' => 'Standard Express Delivery',
+                'abbr' => 'EXP',
+                'color' => '#15803D',
+                'badges' => ['Local & Global', 'Flat / Zone Rate'],
+                'active' => $this->settingOrEnv('shipping_provider_local_ksa_active', null, '1') === '1',
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'description' => 'Direct in-house or standard courier delivery for Dhaka metro, nationwide Bangladesh, and international orders.',
+                'credentials' => [
+                    'LOCAL_KSA_DELIVERY_LABEL' => $this->settingOrEnv('LOCAL_KSA_DELIVERY_LABEL', 'LOCAL_KSA_DELIVERY_LABEL', 'Standard Express Delivery'),
+                ],
+            ],
+        ];
+
+        return $this->successResponse([
+            'shipping_type' => $this->settingOrEnv('shipping_type', null, 'product_wise_shipping'),
+            'flat_rate_shipping_cost' => $this->settingOrEnv('flat_rate_shipping_cost', null, '0'),
+            'shipping_cost_admin' => $this->settingOrEnv('shipping_cost_admin', null, '0'),
+            'has_state' => $this->settingOrEnv('has_state', null, '1') === '1',
+            'ksa_providers' => $ksaProviders,
+            'countries' => $countries,
+            'carriers' => Carrier::orderBy('name')->get(['id', 'name', 'transit_time', 'free_shipping', 'status']),
+            'zones' => $zones,
+            'pickup_points' => PickupPoint::orderBy('name')->get(),
+        ]);
+    }
+
+    public function toggleShippingProvider(Request $request)
+    {
+        $validated = $request->validate([
+            'provider' => ['required', 'in:pathao,steadfast,redx,dhl,local_ksa'],
+            'active' => ['required', 'boolean'],
+        ]);
+        $key = 'shipping_provider_' . $validated['provider'] . '_active';
+        $this->upsertSetting($key, $validated['active'] ? '1' : '0');
+        Cache::flush();
+
+        return $this->successResponse([
+            'provider' => $validated['provider'],
+            'active' => (bool) $validated['active'],
+        ], translate('Shipping provider status updated.'));
+    }
+
+    public function saveShippingProviderCredentials(Request $request)
+    {
+        $validated = $request->validate([
+            'provider' => ['required', 'in:pathao,steadfast,redx,dhl,local_ksa'],
+            'sandbox' => ['nullable', 'boolean'],
+            'credentials' => ['required', 'array'],
+        ]);
+
+        $allowedByProvider = [
+            'pathao' => ['PATHAO_CLIENT_ID', 'PATHAO_CLIENT_SECRET'],
+            'steadfast' => ['STEADFAST_API_KEY', 'STEADFAST_SECRET_KEY'],
+            'redx' => ['REDX_API_TOKEN'],
+            'dhl' => ['DHL_API_KEY'],
+            'local_ksa' => ['LOCAL_KSA_DELIVERY_LABEL'],
+        ];
+
+        foreach ($allowedByProvider[$validated['provider']] as $field) {
+            if (array_key_exists($field, $validated['credentials'])) {
+                $this->upsertSetting($field, trim((string) ($validated['credentials'][$field] ?? '')));
+            }
+        }
+
+        if (in_array($validated['provider'], ['smsa', 'aramex'], true) && array_key_exists('sandbox', $validated)) {
+            $this->upsertSetting('shipping_provider_' . $validated['provider'] . '_sandbox', !empty($validated['sandbox']) ? '1' : '0');
+        }
+
+        Cache::flush();
+
+        return $this->successResponse([
+            'provider' => $validated['provider'],
+        ], translate('KSA shipping provider credentials saved.'));
+    }
+
+    public function updateShippingStrategy(Request $request)
+    {
+        $validated = $request->validate([
+            'shipping_type' => ['required', 'in:product_wise_shipping,flat_rate,seller_wise_shipping,area_wise_shipping,carrier_wise_shipping'],
+        ]);
+        $this->upsertSetting('shipping_type', $validated['shipping_type']);
+        Cache::flush();
+
+        return $this->successResponse($validated, translate('Shipping strategy updated.'));
+    }
+
+    public function updateShippingConfig(Request $request)
+    {
+        $validated = $request->validate([
+            'flat_rate_shipping_cost' => ['nullable', 'numeric', 'min:0'],
+            'shipping_cost_admin' => ['nullable', 'numeric', 'min:0'],
+            'has_state' => ['nullable', 'boolean'],
+        ]);
+
+        if (array_key_exists('flat_rate_shipping_cost', $validated)) {
+            $this->upsertSetting('flat_rate_shipping_cost', (string) $validated['flat_rate_shipping_cost']);
+        }
+        if (array_key_exists('shipping_cost_admin', $validated)) {
+            $this->upsertSetting('shipping_cost_admin', (string) $validated['shipping_cost_admin']);
+        }
+        if (array_key_exists('has_state', $validated)) {
+            $this->upsertSetting('has_state', $validated['has_state'] ? '1' : '0');
+        }
+
+        Cache::flush();
+
+        return $this->successResponse($validated, translate('Shipping configuration saved.'));
+    }
+
+    public function toggleZone(int $id)
+    {
+        $zone = Zone::findOrFail($id);
+        $zone->status = $zone->status ? 0 : 1;
+        $zone->save();
+        Cache::flush();
+        return $this->successResponse(['id' => $zone->id, 'status' => (int) $zone->status], translate('Zone status updated.'));
+    }
+
+    public function toggleCarrier(int $id)
+    {
+        $carrier = Carrier::findOrFail($id);
+        $carrier->status = $carrier->status ? 0 : 1;
+        $carrier->save();
+        Cache::flush();
+        return $this->successResponse(['id' => $carrier->id, 'status' => (int) $carrier->status], translate('Carrier status updated.'));
+    }
+
+    public function toggleCountry(int $id)
+    {
+        $country = Country::findOrFail($id);
+        $country->status = $country->status ? 0 : 1;
+        $country->save();
+        return $this->successResponse($country, translate('Country status updated.'));
+    }
+
+    public function storeCarrier(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'transit_time' => ['required', 'string', 'max:120'],
+            'free_shipping' => ['nullable', 'boolean'],
+        ]);
+        $carrier = new Carrier();
+        $carrier->name = $validated['name'];
+        $carrier->transit_time = $validated['transit_time'];
+        $carrier->free_shipping = !empty($validated['free_shipping']) ? 1 : 0;
+        $carrier->status = 1;
+        $carrier->save();
+        return $this->successResponse($carrier, translate('Carrier created.'), 201);
+    }
+
+    public function deleteCarrier(int $id)
+    {
+        Carrier::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Carrier deleted.'));
+    }
+
+    public function storeZone(Request $request)
+    {
+        $validated = $request->validate(['name' => ['required', 'string', 'max:191']]);
+        $zone = Zone::create(['name' => $validated['name'], 'status' => 1]);
+        return $this->successResponse($zone, translate('Shipping zone created.'), 201);
+    }
+
+    public function deleteZone(int $id)
+    {
+        Zone::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Zone deleted.'));
+    }
+
+    public function storePickupPoint(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'address' => ['required', 'string', 'max:500'],
+            'phone' => ['required', 'string', 'max:40'],
+        ]);
+        $point = new PickupPoint();
+        $point->name = $validated['name'];
+        $point->address = $validated['address'];
+        $point->phone = $validated['phone'];
+        $point->pick_up_status = 1;
+        $point->cash_on_pickup_status = 1;
+        $point->staff_id = $request->user()->id;
+        $point->save();
+        return $this->successResponse($point, translate('Pickup point created.'), 201);
+    }
+
+    public function deletePickupPoint(int $id)
+    {
+        PickupPoint::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Pickup point deleted.'));
+    }
+
+    /* =====================================================================
+     * PAYMENTS, KSA GATEWAYS, MANUAL OFFLINE METHODS, CURRENCIES & TAXES
+     * ===================================================================== */
+
+    protected function isPaymentActive(string $settingKey, ?string $pmTableName = null, bool $default = false): bool
+    {
+        $bs = BusinessSetting::where('type', $settingKey)->value('value');
+        if ($bs !== null) {
+            return (string) $bs === '1';
+        }
+        if ($pmTableName && Schema::hasTable('payment_methods')) {
+            $pm = PaymentMethod::where('name', $pmTableName)->first();
+            if ($pm) {
+                return (int) $pm->active === 1;
+            }
+        }
+        return $default;
+    }
+
+    public function paymentsOverview()
+    {
+        $gatewayKeys = [
+            'cash_payment', 'wallet_system', 'stripe_payment', 'paypal_payment',
+            'myfatoorah', 'tap_payment', 'bank_transfer_payment', 'paytm_payment', 'offline_payment',
+        ];
+        $gateways = BusinessSetting::whereIn('type', $gatewayKeys)->pluck('value', 'type');
+
+        $ksaMethods = [
+            [
+                'key' => 'sslcommerz',
+                'setting_key' => 'sslcommerz_payment',
+                'pm_name' => 'sslcommerz',
+                'title' => 'SSLCommerz (Bangladesh Cards & MFS)',
+                'badges' => ['Bangladesh', 'Visa/MC', 'bKash/Nagad'],
+                'color' => '#0F4C81',
+                'active' => $this->isPaymentActive('sslcommerz_payment', 'sslcommerz', true),
+                'sandbox' => $this->settingOrEnv('sslcommerz_sandbox', null, '1') === '1',
+                'supports_sandbox' => true,
+                'sandbox_hint' => 'Use SSLCommerz Sandbox credentials for testing Bangladesh cards & mobile banking.',
+                'credentials' => [
+                    'SSLCOMMERZ_STORE_ID' => $this->settingOrEnv('SSLCOMMERZ_STORE_ID', 'SSLCOMMERZ_STORE_ID', ''),
+                    'SSLCOMMERZ_STORE_PASSWD' => $this->settingOrEnv('SSLCOMMERZ_STORE_PASSWD', 'SSLCOMMERZ_STORE_PASSWD', ''),
+                ],
+            ],
+            [
+                'key' => 'bkash',
+                'setting_key' => 'bkash',
+                'pm_name' => 'bkash',
+                'title' => 'bKash Payment (Bangladesh)',
+                'badges' => ['Bangladesh', 'MFS', 'Instant'],
+                'color' => '#E2136E',
+                'active' => $this->isPaymentActive('bkash', 'bkash', true),
+                'sandbox' => $this->settingOrEnv('bkash_sandbox', null, '1') === '1',
+                'supports_sandbox' => true,
+                'sandbox_hint' => 'Enable Sandbox mode to test bKash tokenized checkout before going live.',
+                'credentials' => [
+                    'BKASH_APP_KEY' => $this->settingOrEnv('BKASH_APP_KEY', 'BKASH_APP_KEY', ''),
+                    'BKASH_APP_SECRET' => $this->settingOrEnv('BKASH_APP_SECRET', 'BKASH_APP_SECRET', ''),
+                ],
+            ],
+            [
+                'key' => 'nagad',
+                'setting_key' => 'nagad',
+                'pm_name' => 'nagad',
+                'title' => 'Nagad Payment (Bangladesh)',
+                'badges' => ['Bangladesh', 'MFS'],
+                'color' => '#F7941D',
+                'active' => $this->isPaymentActive('nagad', 'nagad', true),
+                'sandbox' => $this->settingOrEnv('nagad_sandbox', null, '1') === '1',
+                'supports_sandbox' => true,
+                'sandbox_hint' => 'Test Nagad mobile wallet payments in sandbox mode.',
+                'credentials' => [
+                    'NAGAD_MERCHANT_ID' => $this->settingOrEnv('NAGAD_MERCHANT_ID', 'NAGAD_MERCHANT_ID', ''),
+                ],
+            ],
+            [
+                'key' => 'bank_transfer',
+                'setting_key' => 'bank_transfer_payment',
+                'pm_name' => 'bank_transfer',
+                'title' => 'Bank Transfer (BEFTN / SWIFT)',
+                'badges' => ['Bangladesh', 'International', 'B2B'],
+                'color' => '#1D4ED8',
+                'active' => $this->isPaymentActive('bank_transfer_payment', 'bank_transfer', true),
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'sandbox_hint' => '',
+                'credentials' => [
+                    'SAUDI_BANK_NAME' => $this->settingOrEnv('SAUDI_BANK_NAME', 'SAUDI_BANK_NAME', 'BRAC Bank — Bangladesh'),
+                    'SAUDI_BANK_BENEFICIARY' => $this->settingOrEnv('SAUDI_BANK_BENEFICIARY', 'SAUDI_BANK_BENEFICIARY', 'MarketHub Commerce Ltd.'),
+                    'SAUDI_BANK_IBAN' => $this->settingOrEnv('SAUDI_BANK_IBAN', 'SAUDI_BANK_IBAN', 'BRAKBDDH / Routing 060261726'),
+                    'SAUDI_BANK_ACCOUNT_NUMBER' => $this->settingOrEnv('SAUDI_BANK_ACCOUNT_NUMBER', 'SAUDI_BANK_ACCOUNT_NUMBER', ''),
+                ],
+            ],
+            [
+                'key' => 'cash_payment',
+                'setting_key' => 'cash_payment',
+                'pm_name' => null,
+                'title' => 'Cash on Delivery (COD — Bangladesh)',
+                'badges' => ['BDT', 'Pay on Delivery'],
+                'color' => '#16A34A',
+                'active' => $this->isPaymentActive('cash_payment', null, true),
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'sandbox_hint' => 'Allows customers in Bangladesh to pay in cash (BDT) upon doorstep delivery.',
+                'credentials' => [],
+            ],
+        ];
+
+        $otherMethods = [
+            [
+                'key' => 'stripe',
+                'setting_key' => 'stripe_payment',
+                'pm_name' => 'stripe',
+                'abbr' => 'S',
+                'title' => 'Stripe (International Cards)',
+                'badges' => ['Visa', 'Mastercard', 'Amex'],
+                'color' => '#635BFF',
+                'active' => $this->isPaymentActive('stripe_payment', 'stripe', false),
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'credentials' => [
+                    'STRIPE_KEY' => $this->settingOrEnv('STRIPE_KEY', 'STRIPE_KEY', ''),
+                    'STRIPE_SECRET' => $this->settingOrEnv('STRIPE_SECRET', 'STRIPE_SECRET', ''),
+                ],
+            ],
+            [
+                'key' => 'paypal',
+                'setting_key' => 'paypal_payment',
+                'pm_name' => 'paypal',
+                'abbr' => 'PP',
+                'title' => 'PayPal Express',
+                'badges' => ['PayPal', 'Global'],
+                'color' => '#003087',
+                'active' => $this->isPaymentActive('paypal_payment', 'paypal', false),
+                'sandbox' => $this->settingOrEnv('paypal_sandbox', null, '1') === '1',
+                'supports_sandbox' => true,
+                'credentials' => [
+                    'PAYPAL_CLIENT_ID' => $this->settingOrEnv('PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_ID', ''),
+                    'PAYPAL_CLIENT_SECRET' => $this->settingOrEnv('PAYPAL_CLIENT_SECRET', 'PAYPAL_CLIENT_SECRET', ''),
+                ],
+            ],
+            [
+                'key' => 'wallet_system',
+                'setting_key' => 'wallet_system',
+                'pm_name' => null,
+                'abbr' => 'W',
+                'title' => 'Customer Wallet Balance',
+                'badges' => ['SAR Wallet', 'Instant'],
+                'color' => '#0F766E',
+                'active' => $this->isPaymentActive('wallet_system', null, true),
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'credentials' => [],
+            ],
+            [
+                'key' => 'offline_payment',
+                'setting_key' => 'offline_payment',
+                'pm_name' => null,
+                'abbr' => 'OF',
+                'title' => 'Custom Offline / Cheque Payments',
+                'badges' => ['Manual', 'B2B'],
+                'color' => '#334155',
+                'active' => $this->isPaymentActive('offline_payment', null, false),
+                'sandbox' => false,
+                'supports_sandbox' => false,
+                'credentials' => [],
+            ],
+        ];
+
+        $manual = Schema::hasTable('manual_payment_methods')
+            ? DB::table('manual_payment_methods')->orderByDesc('id')->get()
+            : collect();
+
+        return $this->successResponse([
+            'gateways' => $gateways,
+            'ksa_methods' => $ksaMethods,
+            'other_methods' => $otherMethods,
+            'currencies' => Currency::orderByDesc('status')->orderBy('code')->get(),
+            'taxes' => Tax::orderBy('name')->get(),
+            'manual_payment_methods' => $manual,
+        ]);
+    }
+
+    public function togglePaymentMethod(Request $request)
+    {
+        $validated = $request->validate([
+            'key' => ['required', 'in:sslcommerz,bkash,nagad,bank_transfer,cash_payment,stripe,paypal,wallet_system,offline_payment'],
+            'active' => ['required', 'boolean'],
+        ]);
+
+        $map = [
+            'sslcommerz' => ['setting' => 'sslcommerz_payment', 'pm' => 'sslcommerz'],
+            'bkash' => ['setting' => 'bkash', 'pm' => 'bkash'],
+            'nagad' => ['setting' => 'nagad', 'pm' => 'nagad'],
+            'bank_transfer' => ['setting' => 'bank_transfer_payment', 'pm' => 'bank_transfer'],
+            'cash_payment' => ['setting' => 'cash_payment', 'pm' => null],
+            'stripe' => ['setting' => 'stripe_payment', 'pm' => 'stripe'],
+            'paypal' => ['setting' => 'paypal_payment', 'pm' => 'paypal'],
+            'wallet_system' => ['setting' => 'wallet_system', 'pm' => null],
+            'offline_payment' => ['setting' => 'offline_payment', 'pm' => null],
+        ];
+
+        $target = $map[$validated['key']];
+        $this->upsertSetting($target['setting'], $validated['active'] ? '1' : '0');
+
+        if ($target['pm'] && Schema::hasTable('payment_methods')) {
+            PaymentMethod::where('name', $target['pm'])->update(['active' => $validated['active'] ? 1 : 0]);
+        }
+
+        Cache::flush();
+
+        return $this->successResponse([
+            'key' => $validated['key'],
+            'active' => (bool) $validated['active'],
+        ], translate('Payment method status updated.'));
+    }
+
+    public function savePaymentCredentials(Request $request)
+    {
+        $validated = $request->validate([
+            'key' => ['required', 'in:sslcommerz,bkash,nagad,bank_transfer,stripe,paypal'],
+            'sandbox' => ['nullable', 'boolean'],
+            'credentials' => ['required', 'array'],
+        ]);
+
+        $allowed = [
+            'sslcommerz' => ['SSLCOMMERZ_STORE_ID', 'SSLCOMMERZ_STORE_PASSWD'],
+            'bkash' => ['BKASH_APP_KEY', 'BKASH_APP_SECRET'],
+            'nagad' => ['NAGAD_MERCHANT_ID'],
+            'bank_transfer' => ['SAUDI_BANK_NAME', 'SAUDI_BANK_BENEFICIARY', 'SAUDI_BANK_IBAN', 'SAUDI_BANK_ACCOUNT_NUMBER'],
+            'stripe' => ['STRIPE_KEY', 'STRIPE_SECRET'],
+            'paypal' => ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET'],
+        ];
+
+        foreach ($allowed[$validated['key']] as $field) {
+            if (array_key_exists($field, $validated['credentials'])) {
+                $this->upsertSetting($field, trim((string) ($validated['credentials'][$field] ?? '')));
+            }
+        }
+
+        $sandboxMap = [
+            'sslcommerz' => 'sslcommerz_sandbox',
+            'bkash' => 'bkash_sandbox',
+            'nagad' => 'nagad_sandbox',
+            'paypal' => 'paypal_sandbox',
+        ];
+        if (isset($sandboxMap[$validated['key']]) && array_key_exists('sandbox', $validated)) {
+            $this->upsertSetting($sandboxMap[$validated['key']], !empty($validated['sandbox']) ? '1' : '0');
+        }
+
+        Cache::flush();
+
+        return $this->successResponse([
+            'key' => $validated['key'],
+        ], translate('Payment credentials saved successfully.'));
+    }
+
+    public function storeCurrency(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'symbol' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'max:12'],
+            'exchange_rate' => ['required', 'numeric', 'min:0.0001'],
+        ]);
+        $currency = Currency::create([
+            'name' => $validated['name'],
+            'symbol' => $validated['symbol'],
+            'code' => strtoupper($validated['code']),
+            'exchange_rate' => $validated['exchange_rate'],
+            'status' => 1,
+        ]);
+        Cache::flush();
+        return $this->successResponse($currency, translate('Currency added.'), 201);
+    }
+
+    public function toggleCurrency(int $id)
+    {
+        $currency = Currency::findOrFail($id);
+        $currency->status = $currency->status ? 0 : 1;
+        $currency->save();
+        Cache::flush();
+        return $this->successResponse($currency, translate('Currency status updated.'));
+    }
+
+    public function storeTax(Request $request)
+    {
+        $validated = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $tax = Tax::create(['name' => $validated['name'], 'tax_status' => 1]);
+        return $this->successResponse($tax, translate('Tax added.'), 201);
+    }
+
+    public function toggleTax(int $id)
+    {
+        $tax = Tax::findOrFail($id);
+        $tax->tax_status = $tax->tax_status ? 0 : 1;
+        $tax->save();
+        return $this->successResponse($tax, translate('Tax status updated.'));
+    }
+
+    public function deleteTax(int $id)
+    {
+        Tax::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Tax deleted.'));
+    }
+
+    public function storeManualPayment(Request $request)
+    {
+        if (!Schema::hasTable('manual_payment_methods')) {
+            return $this->errorResponse(translate('Manual payment methods table missing.'), 400);
+        }
+        $validated = $request->validate([
+            'type' => ['required', 'in:custom_payment,bank_payment,check_payment'],
+            'heading' => ['required', 'string', 'max:191'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $id = DB::table('manual_payment_methods')->insertGetId([
+            'type' => $validated['type'],
+            'heading' => $validated['heading'],
+            'description' => $validated['description'] ?? '',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        return $this->successResponse(['id' => $id], translate('Manual payment method added.'), 201);
+    }
+
+    public function deleteManualPayment(int $id)
+    {
+        if (Schema::hasTable('manual_payment_methods')) {
+            DB::table('manual_payment_methods')->where('id', $id)->delete();
+        }
+        return $this->successResponse(null, translate('Manual payment method deleted.'));
+    }
+
+    /* =====================================================================
+     * MARKETING, COUPONS, CMS PAGES, SUBSCRIBERS, BLOGS & FLASH DEALS
+     * ===================================================================== */
+
+    public function coupons()
+    {
+        return $this->successResponse(Coupon::latest()->get());
+    }
+
+    public function storeCoupon(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:60', 'unique:coupons,code'],
+            'type' => ['nullable', 'in:cart_base,product_base'],
+            'discount' => ['required', 'numeric', 'min:0'],
+            'discount_type' => ['required', 'in:amount,percent'],
+            'min_buy' => ['nullable', 'numeric', 'min:0'],
+            'max_discount' => ['nullable', 'numeric', 'min:0'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+        ]);
+
+        $coupon = new Coupon();
+        $coupon->user_id = $request->user()->id;
+        $coupon->type = $validated['type'] ?? 'cart_base';
+        $coupon->code = strtoupper($validated['code']);
+        $coupon->discount = $validated['discount'];
+        $coupon->discount_type = $validated['discount_type'];
+        $coupon->start_date = !empty($validated['start_date']) ? strtotime($validated['start_date']) : time();
+        $coupon->end_date = !empty($validated['end_date']) ? strtotime($validated['end_date']) : strtotime('+90 days');
+        $coupon->details = json_encode([
+            'min_buy' => (float) ($validated['min_buy'] ?? 0),
+            'max_discount' => (float) ($validated['max_discount'] ?? 0),
+        ]);
+        $coupon->status = 1;
+        $coupon->save();
+
+        return $this->successResponse($coupon, translate('Coupon created.'), 201);
+    }
+
+    public function deleteCoupon(int $id)
+    {
+        Coupon::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Coupon deleted.'));
+    }
+
+    public function subscribers()
+    {
+        return $this->successResponse(Subscriber::latest()->limit(200)->get());
+    }
+
+    public function pages()
+    {
+        return $this->successResponse(Page::orderBy('id')->get(['id', 'title', 'slug', 'type', 'content', 'meta_title', 'meta_description', 'updated_at']));
+    }
+
+    public function updatePage(int $id, Request $request)
+    {
+        $page = Page::findOrFail($id);
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'content' => ['nullable', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+        ]);
+        $page->title = $validated['title'];
+        $page->content = $validated['content'] ?? $page->content;
+        $page->meta_title = $validated['meta_title'] ?? $page->meta_title;
+        $page->meta_description = $validated['meta_description'] ?? $page->meta_description;
+        $page->save();
+        return $this->successResponse($page, translate('Page updated.'));
+    }
+
+    public function deletePage(int $id)
+    {
+        Page::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Page deleted.'));
+    }
+
+    public function blogs()
+    {
+        $blogs = Blog::with('category')->latest()->get()->map(fn ($b) => [
+            'id' => $b->id,
+            'title' => $b->title,
+            'slug' => $b->slug,
+            'category_id' => $b->category_id,
+            'category_name' => $b->category?->category_name,
+            'short_description' => $b->short_description,
+            'description' => $b->description,
+            'banner' => $b->banner ? uploaded_asset($b->banner) : null,
+            'status' => (bool) $b->status,
+            'created_at' => optional($b->created_at)->format('Y-m-d'),
+        ])->values();
+
+        $categories = BlogCategory::orderBy('category_name')->get(['id', 'category_name', 'slug']);
+
+        return $this->successResponse([
+            'blogs' => $blogs,
+            'categories' => $categories,
+        ]);
+    }
+
+    public function storeBlog(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'integer', 'exists:blog_categories,id'],
+            'short_description' => ['nullable', 'string', 'max:1000'],
+            'description' => ['required', 'string'],
+            'banner' => ['nullable', 'integer'],
+        ]);
+
+        $blog = new Blog();
+        $blog->category_id = $validated['category_id'];
+        $blog->title = $validated['title'];
+        $blog->slug = Str::slug($validated['title']) . '-' . Str::random(4);
+        $blog->short_description = $validated['short_description'] ?? '';
+        $blog->description = $validated['description'];
+        $blog->banner = $validated['banner'] ?? null;
+        $blog->meta_title = $validated['title'];
+        $blog->status = 1;
+        $blog->save();
+
+        return $this->successResponse($blog, translate('Blog post published.'), 201);
+    }
+
+    public function deleteBlog(int $id)
+    {
+        Blog::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Blog post deleted.'));
+    }
+
+    public function storeBlogCategory(Request $request)
+    {
+        $validated = $request->validate(['category_name' => ['required', 'string', 'max:191']]);
+        $cat = BlogCategory::create([
+            'category_name' => $validated['category_name'],
+            'slug' => Str::slug($validated['category_name']),
+        ]);
+        return $this->successResponse($cat, translate('Blog category created.'), 201);
+    }
+
+    public function flashDeals()
+    {
+        return $this->successResponse(FlashDeal::latest()->get());
+    }
+
+    public function storeFlashDeal(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date'],
+        ]);
+
+        $deal = new FlashDeal();
+        $deal->title = $validated['title'];
+        $deal->slug = Str::slug($validated['title']) . '-' . Str::random(4);
+        $deal->start_date = strtotime($validated['start_date']);
+        $deal->end_date = strtotime($validated['end_date']);
+        $deal->status = 1;
+        $deal->featured = 1;
+        $deal->save();
+
+        return $this->successResponse($deal, translate('Flash deal created.'), 201);
+    }
+
+    public function toggleFlashDeal(int $id)
+    {
+        $deal = FlashDeal::findOrFail($id);
+        $deal->status = $deal->status ? 0 : 1;
+        $deal->save();
+        return $this->successResponse($deal, translate('Flash deal status updated.'));
+    }
+
+    /* =====================================================================
+     * SUPPORT TICKETS, CONVERSATIONS & QUERIES
+     * ===================================================================== */
+
+    public function supportOverview()
+    {
+        $tickets = Ticket::with(['user', 'ticketreplies'])->latest()->limit(60)->get()->map(fn ($t) => [
+            'id' => $t->id,
+            'code' => $t->code,
+            'user_name' => $t->user?->name ?? 'Customer',
+            'user_email' => $t->user?->email,
+            'subject' => $t->subject,
+            'details' => $t->details,
+            'status' => $t->status,
+            'replies_count' => $t->ticketreplies->count(),
+            'created_at' => optional($t->created_at)->format('Y-m-d H:i'),
+        ])->values();
+
+        $conversations = Conversation::with(['sender', 'receiver', 'messages'])->latest()->limit(40)->get()->map(fn ($c) => [
+            'id' => $c->id,
+            'title' => $c->title,
+            'sender' => $c->sender?->name ?? 'User',
+            'receiver' => $c->receiver?->name ?? 'Admin',
+            'messages_count' => $c->messages->count(),
+            'created_at' => optional($c->created_at)->format('Y-m-d H:i'),
+        ])->values();
+
+        $queries = ProductQuery::with(['user', 'product.product_translations'])->latest()->limit(40)->get()->map(fn ($q) => [
+            'id' => $q->id,
+            'product_name' => $q->product?->getTranslation('name') ?? 'Product',
+            'customer_name' => $q->user?->name ?? 'Customer',
+            'question' => $q->question,
+            'reply' => $q->reply,
+            'created_at' => optional($q->created_at)->format('Y-m-d H:i'),
+        ])->values();
+
+        return $this->successResponse([
+            'tickets' => $tickets,
+            'conversations' => $conversations,
+            'queries' => $queries,
+        ]);
+    }
+
+    public function replyTicket(int $id, Request $request)
+    {
+        $validated = $request->validate([
+            'reply' => ['required', 'string', 'max:3000'],
+            'status' => ['nullable', 'in:pending,open,solved'],
+        ]);
+        $ticket = Ticket::findOrFail($id);
+        $reply = TicketReply::create([
+            'ticket_id' => $ticket->id,
+            'user_id' => $request->user()->id,
+            'reply' => $validated['reply'],
+        ]);
+        if (!empty($validated['status'])) {
+            $ticket->status = $validated['status'];
+            $ticket->save();
+        }
+        return $this->successResponse($reply, translate('Reply posted to ticket.'), 201);
+    }
+
+    public function replyQuery(int $id, Request $request)
+    {
+        $validated = $request->validate(['reply' => ['required', 'string', 'max:2000']]);
+        $query = ProductQuery::findOrFail($id);
+        $query->reply = $validated['reply'];
+        $query->save();
+        return $this->successResponse($query, translate('Product query answered.'));
+    }
+
+    /* =====================================================================
+     * GLOBAL UPLOADS & LANGUAGES
+     * ===================================================================== */
+
+    public function uploads(Request $request)
+    {
+        $query = Upload::latest();
+        if ($request->filled('search')) {
+            $query->where('file_original_name', 'like', '%' . $request->search . '%');
+        }
+        $uploads = $query->paginate(36);
+        $items = $uploads->getCollection()->map(fn ($u) => [
+            'id' => $u->id,
+            'name' => $u->file_original_name,
+            'extension' => $u->extension,
+            'type' => $u->type,
+            'size' => (int) $u->file_size,
+            'url' => my_asset($u->file_name),
+            'created_at' => optional($u->created_at)->format('Y-m-d'),
+        ])->values();
+
+        return $this->paginatedResponse($uploads, $items);
+    }
+
+    public function deleteUpload(int $id)
+    {
+        Upload::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('File deleted from library.'));
+    }
+
+    public function languages()
+    {
+        return $this->successResponse(Language::orderByDesc('status')->orderBy('name')->get());
+    }
+
+    public function toggleLanguage(int $id)
+    {
+        $lang = Language::findOrFail($id);
+        $lang->status = $lang->status ? 0 : 1;
+        $lang->save();
+        Cache::flush();
+        return $this->successResponse($lang, translate('Language status updated.'));
+    }
+
+    public function storeLanguage(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'max:12'],
+            'rtl' => ['nullable', 'boolean'],
+        ]);
+        $lang = Language::create([
+            'name' => $validated['name'],
+            'code' => strtolower($validated['code']),
+            'app_lang_code' => strtolower($validated['code']),
+            'rtl' => !empty($validated['rtl']) ? 1 : 0,
+            'status' => 1,
+        ]);
+        Cache::flush();
+        return $this->successResponse($lang, translate('Language added.'), 201);
+    }
+
+    /* =====================================================================
+     * STAFF & ROLES CRUD
+     * ===================================================================== */
+
+    public function rolesList()
+    {
+        $roles = Role::with('permissions')->get()->map(fn ($r) => [
+            'id' => $r->id,
+            'name' => $r->name,
+            'permissions' => $r->permissions->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->values(),
+        ])->values();
+
+        return $this->successResponse($roles);
+    }
+
+    public function storeRole(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120', 'unique:roles,name'],
+            'permissions' => ['nullable', 'array'],
+        ]);
+        $role = Role::create(['name' => $validated['name'], 'guard_name' => 'web']);
+        if (!empty($validated['permissions'])) {
+            $role->syncPermissions($validated['permissions']);
+        }
+        return $this->successResponse($role, translate('Role created.'), 201);
+    }
+
+    public function storeStaff(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'password' => ['required', 'string', 'min:6'],
+            'role_id' => ['required', 'integer', 'exists:roles,id'],
+        ]);
+
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'password' => Hash::make($validated['password']),
+            'user_type' => 'staff',
+            'email_verified_at' => now(),
+        ]);
+
+        $role = Role::find($validated['role_id']);
+        if ($role) {
+            $user->assignRole($role->name);
+        }
+
+        if (Schema::hasTable('staff')) {
+            DB::table('staff')->insert([
+                'user_id' => $user->id,
+                'role_id' => $validated['role_id'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return $this->successResponse($user, translate('Staff member added.'), 201);
+    }
+
+    /* =====================================================================
+     * ADDONS & EXTENDED MODULES HUB (ALL ACTIVE & INACTIVE ADDONS)
+     * ===================================================================== */
+
+    public function addonsOverview()
+    {
+        $addons = Addon::orderBy('id')->get();
+        $refunds = Schema::hasTable('refund_requests')
+            ? DB::table('refund_requests')
+                ->leftJoin('users', 'users.id', '=', 'refund_requests.user_id')
+                ->leftJoin('orders', 'orders.id', '=', 'refund_requests.order_id')
+                ->orderByDesc('refund_requests.id')
+                ->limit(40)
+                ->select('refund_requests.*', 'users.name as customer_name', 'orders.code as order_code')
+                ->get()
+            : collect();
+
+        $affiliates = Schema::hasTable('affiliate_users')
+            ? DB::table('affiliate_users')
+                ->leftJoin('users', 'users.id', '=', 'affiliate_users.user_id')
+                ->orderByDesc('affiliate_users.id')
+                ->select('affiliate_users.*', 'users.name as user_name', 'users.email as user_email')
+                ->get()
+            : collect();
+
+        $clubPoints = Schema::hasTable('club_points')
+            ? DB::table('club_points')
+                ->leftJoin('users', 'users.id', '=', 'club_points.user_id')
+                ->orderByDesc('club_points.id')
+                ->limit(40)
+                ->select('club_points.*', 'users.name as user_name')
+                ->get()
+            : collect();
+
+        $wholesaleCount = Product::where('wholesale_product', 1)->count();
+        $auctionCount = Schema::hasTable('products') && Schema::hasColumn('products', 'auction_product')
+            ? Product::where('auction_product', 1)->count()
+            : 0;
+        $preorderCount = Schema::hasTable('preorder_products') ? DB::table('preorder_products')->count() : 0;
+
+        return $this->successResponse([
+            'addons' => $addons,
+            'refunds' => $refunds,
+            'affiliates' => $affiliates,
+            'club_points' => $clubPoints,
+            'stats' => [
+                'wholesale_products' => $wholesaleCount,
+                'auction_products' => $auctionCount,
+                'preorder_products' => $preorderCount,
+                'refund_requests' => $refunds->count(),
+                'affiliate_users' => $affiliates->count(),
+            ],
+        ]);
+    }
+
+    public function toggleAddon(int $id)
+    {
+        $addon = Addon::findOrFail($id);
+        $addon->activated = $addon->activated ? 0 : 1;
+        $addon->save();
+        Cache::flush();
+        return $this->successResponse($addon, translate('Addon activation status updated.'));
+    }
+
+    public function updateRefundStatus(int $id, Request $request)
+    {
+        if (!Schema::hasTable('refund_requests')) {
+            return $this->errorResponse(translate('Refund table unavailable.'), 400);
+        }
+        $validated = $request->validate([
+            'action' => ['required', 'in:approve,reject'],
+            'reject_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $refund = DB::table('refund_requests')->where('id', $id)->first();
+        if (!$refund) {
+            return $this->errorResponse(translate('Refund request not found.'), 404);
+        }
+
+        if ($validated['action'] === 'approve') {
+            DB::table('refund_requests')->where('id', $id)->update([
+                'admin_approval' => 1,
+                'refund_status' => 1,
+                'admin_seen' => 1,
+                'updated_at' => now(),
+            ]);
+            if ($refund->user_id) {
+                User::where('id', $refund->user_id)->increment('balance', (float) $refund->refund_amount);
+            }
+            return $this->successResponse(null, translate('Refund approved and credited to customer wallet.'));
+        }
+
+        DB::table('refund_requests')->where('id', $id)->update([
+            'admin_approval' => 2,
+            'refund_status' => 2,
+            'reject_reason' => $validated['reject_reason'] ?? '',
+            'admin_seen' => 1,
+            'updated_at' => now(),
+        ]);
+
+        return $this->successResponse(null, translate('Refund request rejected.'));
+    }
+
+    public function updateAffiliateUser(int $id, Request $request)
+    {
+        if (!Schema::hasTable('affiliate_users')) {
+            return $this->errorResponse(translate('Affiliate table unavailable.'), 400);
+        }
+        $status = $request->boolean('status', true) ? 1 : 0;
+        DB::table('affiliate_users')->where('id', $id)->update(['status' => $status, 'updated_at' => now()]);
+        return $this->successResponse(null, translate('Affiliate status updated.'));
+    }
+}

@@ -1,0 +1,115 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { notify } from "@/lib/toast";
+import { useApp } from "@/providers/AppProviders";
+import { Button, Input } from "@/components/ui/primitives";
+import type { ApiResponse } from "@/types";
+
+const schema = z
+  .object({
+    name: z.string().min(2, "Full name is required"),
+    email: z.string().email("Valid email address required"),
+    phone: z.string().optional(),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    password_confirmation: z.string().min(6, "Please confirm password"),
+  })
+  .refine((d) => d.password === d.password_confirmation, {
+    message: "Passwords do not match",
+    path: ["password_confirmation"],
+  });
+
+type FormValues = z.infer<typeof schema>;
+
+export default function RegisterPage() {
+  const router = useRouter();
+  const { isArabic, t, refreshBootstrap } = useApp();
+  const [submitting, setSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+
+  const onSubmit = async (values: FormValues) => {
+    setSubmitting(true);
+    try {
+      const res = await apiClient.post<ApiResponse<{ redirect_to: string }>>("/auth/register", values);
+      if (res.data.success) {
+        await refreshBootstrap();
+        notify.success(res.data.message);
+        router.push(res.data.data.redirect_to || "/customer/dashboard");
+      }
+    } catch (err) {
+      notify.error(getApiErrorMessage(err, "Registration failed"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-sm sm:p-8">
+      <h1 className="text-2xl font-extrabold text-[var(--sg-black)] text-center">
+        {t("Create Your Account", "إنشاء حساب جديد")}
+      </h1>
+      <p className="mt-1 mb-6 text-center text-xs text-[var(--sg-muted)]">
+        {isArabic
+          ? "احفظ مركباتك، تتبع طلباتك، واحصل على شحن سريع"
+          : "Save your vehicles, track orders, and enjoy fast KSA delivery"}
+      </p>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div>
+          <label className="mb-1 block text-xs font-bold">{t("Full Name", "الاسم الكامل")}</label>
+          <Input {...register("name")} placeholder="Mohammed Al-Harbi" />
+          {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold">{t("Email", "البريد الإلكتروني")}</label>
+          <Input {...register("email")} type="email" placeholder="buyer@example.com" />
+          {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold">{t("Phone", "رقم الجوال")}</label>
+          <Input {...register("phone")} placeholder="+966 5X XXX XXXX" dir="ltr" />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold">{t("Password", "كلمة المرور")}</label>
+          <Input {...register("password")} type="password" placeholder="••••••••" />
+          {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold">{t("Confirm Password", "تأكيد كلمة المرور")}</label>
+          <Input {...register("password_confirmation")} type="password" placeholder="••••••••" />
+          {errors.password_confirmation && (
+            <p className="mt-1 text-xs text-red-600">{errors.password_confirmation.message}</p>
+          )}
+        </div>
+        <Button type="submit" disabled={submitting} size="lg" className="w-full">
+          {submitting ? t("Creating account...", "جارٍ الإنشاء...") : t("Create Account", "إنشاء الحساب")}
+        </Button>
+      </form>
+
+      <div className="mt-6 border-t border-[var(--sg-border)] pt-4 text-center text-xs text-[var(--sg-muted)] space-y-1.5">
+        <div>
+          {isArabic ? "لديك حساب بالفعل؟" : "Already registered?"}{" "}
+          <Link href="/login" className="font-bold text-[var(--sg-red)] hover:underline">
+            {t("Sign In", "تسجيل الدخول")}
+          </Link>
+        </div>
+        <div>
+          <Link href="/business/register" className="font-bold text-[var(--sg-black)] hover:underline">
+            {isArabic ? "سجّل كشركة أو ورشة (B2B)" : "Register a B2B Workshop / Wholesale Account"}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

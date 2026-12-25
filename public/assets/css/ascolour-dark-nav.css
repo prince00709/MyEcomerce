@@ -1,0 +1,272 @@
+/* ASColour Dark Theme Navigation */
+/* Inspired by https://ascolour.com/ */
+
+/* ===========================
+   Navigation Bar - Dark Theme
+   =========================== */
+.ascolour-dark-nav {
+    background: #2b2b2b;
+    position: relative;
+    z-index: 1000;
+    border-bottom: 1px solid #404040;
+}
+
+.ascolour-nav-wrapper {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* ===========================
+   Logo Section
+   =========================== */
+.ascolour-logo {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 400;
+    text-decoration: none;
+    padding: 15px 0;
+    letter-spacing: 0.5px;
+}
+
+.ascolour-logo:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+/* ===========================
+   Main Navigation
+   =========================== */
+.ascolour-main-nav {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+}
+
+.ascolour-nav-item {
+    position: relative;
+}
+
+.ascolour-nav-item > a {
+    display: block;
+    padding: 18px 20px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.ascolour-nav-item > a:hover {
+    color: #b8860b;
+    text-decoration: none;
+}
+
+/* Active/Hovered state with golden underline */
+.ascolour-nav-item.active > a,
+.ascolour-nav-item:hover > a {
+    color: #b8860b;
+}
+
+.ascolour-nav-item.active > a::after,
+.ascolour-nav-item:hover > a::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 20px;
+    right: 20px;
+    height: 2px;
+    background: #b8860b;
+}
+
+/* ===========================
+   Utility Navigation
+   =========================== */
+.ascolour-utility-nav {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    gap: 20px;
+}
+
+.ascolour-utility-nav a {
+    color: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: color 0.2s ease;
+}
+
+.ascolour-utility-nav a:hover {
+    color: #b8860b;
+    text-decoration: none;
+}
+
+/* ===========================
+   Mega Menu - Dark Theme
+   =========================== */
+.ascolour-mega-dropdown {
+    position: fixed;
+    top: 55px;
+    left: 0;
+    right: 0;
+    background: #2b2b2b;
+    border-top: 1px solid #404040;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+    z-index: 999;
+    max-height: 0;
+    overflow: hidden;
+}
+
+.ascolour-nav-item:hover .ascolour-mega-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    max-height: 600px;
+}
+
+.ascolour-mega-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 50px 20px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 40px;
+}
+
+/* ===========================
+   Mega Menu Columns
+   =========================== */
+.ascolour-mega-col {
+    min-width: 0;
+}
+
+.ascolour-mega-col-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #fff;
+    margin-bottom: 20px;
+    position: relative;
+    padding-bottom: 0;
+}
+
+/* Period after title like ASColour (Apparel., Accessories., etc.) */
+.ascolour-mega-col-title::after {
+    content: '.';
+    color: #b8860b;
+}
+
+.ascolour-mega-col ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.ascolour-mega-col ul li {
+    margin-bottom: 10px;
+}
+
+.ascolour-mega-col ul li a {
+    color: #999;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 400;
+    display: block;
+    transition: all 0.2s ease;
+    padding: 4px 0;
+}
+
+.ascolour-mega-col ul li a:hover {
+    color: #fff;
+    padding-left: 8px;
+    text-decoration: none;
+}
+
+/* ===========================
+   Backdrop Overlay - Dark
+   =========================== */
+.ascolour-dark-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 998;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    pointer-events: none;
+}
+
+.ascolour-dark-backdrop.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* ===========================
+   Responsive Design
+   =========================== */
+@media (max-width: 991px) {
+    .ascolour-dark-nav {
+        display: none;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1200px) {
+    .ascolour-nav-item > a {
+        padding: 18px 15px;
+        font-size: 12px;
+    }
+    
+    .ascolour-mega-container {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 30px;
+    }
+}
+
+/* ===========================
+   Animations
+   =========================== */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ===========================
+   Accessibility
+   =========================== */
+.ascolour-nav-item > a:focus-visible,
+.ascolour-utility-nav a:focus-visible {
+    outline: 2px solid #b8860b;
+    outline-offset: 2px;
+}
+
+.ascolour-mega-col ul li a:focus-visible {
+    outline: 2px solid #b8860b;
+    outline-offset: 2px;
+}
+

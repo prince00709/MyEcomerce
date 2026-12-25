@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponseTrait;
+use App\Models\Upload;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class UploadController extends Controller
+{
+    use ApiResponseTrait;
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $query = Upload::query();
+
+        if (!in_array($user->user_type, ['admin', 'staff'], true)) {
+            $query->where('user_id', $user->id);
+        }
+        if ($request->filled('search')) {
+            $query->where('file_original_name', 'like', '%' . $request->search . '%');
+        }
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        $uploads = $query->latest()->paginate(min(48, max(12, (int) $request->input('per_page', 24))));
+        $items = $uploads->getCollection()->map(fn ($u) => [
+            'id' => $u->id,
+            'file_original_name' => $u->file_original_name,
+            'file_name' => $u->file_name,
+            'url' => uploaded_asset($u->id),
+            'extension' => $u->extension,
+            'type' => $u->type,
+            'file_size' => (int) $u->file_size,
+            'created_at' => optional($u->created_at)->toIso8601String(),
+        ])->values();
+
+        return $this->paginatedResponse($uploads, $items, 'Uploads retrieved successfully');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'max:51200', 'mimes:jpg,jpeg,png,webp,gif,svg,pdf,csv,xlsx,mp4,webm,mov,avi'],
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $storedName = Str::random(32) . '.' . $ext;
+        $relativePath = 'uploads/all/' . $storedName;
+
+        $destDir = public_path('uploads/all');
+        if (!is_dir($destDir)) {
+            mkdir($destDir, 0755, true);
+        }
+        $file->move($destDir, $storedName);
+
+        $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+        $videoExts = ['mp4', 'webm', 'mov', 'avi'];
+        $upload = new Upload();
+        $upload->file_original_name = $originalName;
+        $upload->file_name = $relativePath;
+        $upload->user_id = $request->user()->id;
+        $upload->extension = $ext;
+        $upload->type = in_array($ext, $imageExts, true)
+            ? 'image'
+            : (in_array($ext, $videoExts, true) ? 'video' : 'document');
+        $upload->file_size = filesize($destDir . DIRECTORY_SEPARATOR . $storedName) ?: 0;
+        $upload->save();
+
+        return $this->successResponse([
+            'id' => $upload->id,
+            'file_original_name' => $upload->file_original_name,
+            'file_name' => $upload->file_name,
+            'url' => uploaded_asset($upload->id),
+            'extension' => $upload->extension,
+            'type' => $upload->type,
+            'file_size' => (int) $upload->file_size,
+        ], translate('File uploaded successfully.'), 201);
+    }
+
+    public function destroy(int $id, Request $request)
+    {
+        $user = $request->user();
+        $upload = Upload::findOrFail($id);
+
+        if (!in_array($user->user_type, ['admin', 'staff'], true) && (int) $upload->user_id !== (int) $user->id) {
+            return $this->errorResponse(translate('You are not authorized to delete this file.'), 403);
+        }
+
+        $fullPath = public_path($upload->file_name);
+        if (is_file($fullPath)) {
+            @unlink($fullPath);
+        }
+        $upload->delete();
+
+        return $this->successResponse(null, translate('File deleted successfully.'));
+    }
+}

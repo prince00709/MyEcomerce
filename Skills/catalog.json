@@ -1,0 +1,42 @@
+{
+  "name": "agent-skills-bundle",
+  "description": "Portable AI agent skills for Cursor and other coding agents",
+  "version": "1.0.0",
+  "packages": [
+    {
+      "id": "impeccable",
+      "label": "Impeccable (design craft)",
+      "source": "impeccable-main/.cursor/skills/impeccable",
+      "installAs": "impeccable"
+    },
+    {
+      "id": "emil-motion",
+      "label": "Emil Kowalski motion skills",
+      "sourceGlob": "emilkowalskismotionskill/skills-main/skills/*/SKILL.md",
+      "installMode": "each-child"
+    },
+    {
+      "id": "taste-skill",
+      "label": "Taste skill",
+      "source": "taste-skill-main/skills/taste-skill",
+      "installAs": "taste-skill"
+    },
+    {
+      "id": "frontend-design",
+      "label": "Frontend design",
+      "source": "frontend-design-1.1.1-v2/skills/frontend-design",
+      "installAs": "frontend-design"
+    },
+    {
+      "id": "krea-motion",
+      "label": "Krea motion / generate skills",
+      "sourceGlob": "KreaMotion/skills-*/**/SKILL.md",
+      "installMode": "each-skill-dir"
+    }
+  ],
+  "targets": [
+    { "id": "cursor", "dir": ".cursor/skills", "default": true },
+    { "id": "claude", "dir": ".claude/skills", "default": true },
+    { "id": "agents", "dir": ".agents/skills", "default": false }
+  ]
+}

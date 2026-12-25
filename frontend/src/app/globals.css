@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@import "react-toastify/dist/ReactToastify.css";
+@import "react-loading-skeleton/dist/skeleton.css";
+
+:root {
+  --sg-red: #E31824;
+  --sg-red-dark: #B9121C;
+  --sg-red-soft: rgba(227, 24, 36, 0.09);
+  --sg-red-border: rgba(227, 24, 36, 0.28);
+
+  --sg-black: #111111;
+  --sg-ink: #181A1F;
+  --sg-ink-2: #3F444E;
+  --sg-muted: #666D7A;
+  --sg-subtle: #9198A6;
+
+  --sg-white: #FFFFFF;
+  --sg-surface: #F5F6F8;
+  --sg-surface-2: #ECEEF2;
+  --sg-border: #E2E5EC;
+  --sg-border-strong: #CBD1DC;
+
+  --sg-success: #15803D;
+  --sg-success-bg: #ECFDF3;
+  --sg-warning: #B45309;
+  --sg-warning-bg: #FFFBEB;
+
+  --sg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sg-container: 1320px;
+}
+
+@theme inline {
+  --color-sg-red: var(--sg-red);
+  --color-sg-red-dark: var(--sg-red-dark);
+  --color-sg-black: var(--sg-black);
+  --color-sg-ink: var(--sg-ink);
+  --color-sg-muted: var(--sg-muted);
+  --color-sg-surface: var(--sg-surface);
+  --color-sg-border: var(--sg-border);
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-arabic: var(--font-cairo), var(--font-tajawal), "Cairo", "Tajawal", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html[dir="rtl"],
+html[dir="rtl"] body {
+  font-family: var(--font-arabic);
+}
+
+html[dir="ltr"],
+html[dir="ltr"] body {
+  font-family: var(--font-sans);
+}
+
+body {
+  color: var(--sg-ink);
+  background-color: var(--sg-white);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: rgba(227, 24, 36, 0.16);
+  color: var(--sg-black);
+}
+
+.sg-container {
+  width: 100%;
+  max-width: var(--sg-container);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3vw, 28px);
+}
+
+.sg-btn-primary {
+  background-color: var(--sg-red);
+  color: #ffffff;
+  transition: background-color 150ms var(--sg-ease-out), transform 150ms var(--sg-ease-out), box-shadow 150ms var(--sg-ease-out);
+}
+.sg-btn-primary:hover:not(:disabled) {
+  background-color: var(--sg-red-dark);
+}
+.sg-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.sg-btn-dark {
+  background-color: var(--sg-black);
+  color: #ffffff;
+  transition: background-color 150ms var(--sg-ease-out), transform 150ms var(--sg-ease-out);
+}
+.sg-btn-dark:hover:not(:disabled) {
+  background-color: #262930;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--sg-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd1dc;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9198a6;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

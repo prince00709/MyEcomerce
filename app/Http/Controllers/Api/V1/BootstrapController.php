@@ -1,0 +1,392 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\CategoryResource;
+use App\Http\Resources\Api\V1\UserResource;
+use App\Http\Traits\ApiResponseTrait;
+use App\Models\Cart;
+use App\Models\Category;
+use App\Models\Currency;
+use App\Models\Language;
+use App\Models\Page;
+use App\Models\Translation;
+use App\Models\VehicleMake;
+use App\Models\VehicleModel;
+use App\Models\Wishlist;
+use App\Services\AI\AiConfigService;
+use App\Services\HomepageService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Session;
+
+class BootstrapController extends Controller
+{
+    use ApiResponseTrait;
+
+    public function index(Request $request, HomepageService $homepageService, AiConfigService $aiConfig)
+    {
+        $locale = App::getLocale();
+        $languages = Cache::remember('api_v1_bootstrap_languages', 600, function () {
+            return Language::where('status', 1)->get()->map(fn ($l) => [
+                'id' => $l->id,
+                'code' => $l->code,
+                'name' => $l->name,
+                'rtl' => (bool) $l->rtl,
+            ])->values();
+        });
+
+        $activeLanguage = $languages->firstWhere('code', $locale) ?: $languages->first();
+
+        $currencies = Cache::remember('api_v1_bootstrap_currencies_v2', 600, function () {
+            return Currency::where('status', 1)
+                ->orderByRaw("CASE WHEN code = 'SAR' THEN 0 WHEN code = 'AED' THEN 1 WHEN code = 'USD' THEN 2 WHEN code = 'EUR' THEN 3 ELSE 4 END")
+                ->orderBy('id')
+                ->get()
+                ->map(fn ($c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'code' => $c->code,
+                    'symbol' => $c->symbol,
+                    'exchange_rate' => (float) $c->exchange_rate,
+                ])->values();
+        });
+
+        $defaultCurrencyId = (int) get_setting('system_default_currency', 29);
+        $activeCurrencyCode = Session::get('currency_code');
+        $activeCurrency = $activeCurrencyCode
+            ? $currencies->firstWhere('code', $activeCurrencyCode)
+            : ($currencies->firstWhere('id', $defaultCurrencyId) ?: $currencies->first());
+
+        $topBanners = $homepageService->getAnnouncementBanners()->map(fn ($b) => [
+            'id' => $b->id,
+            'badge' => $b->localizedBadge(),
+            'content' => $b->localizedContent(),
+            'link' => $b->link,
+        ])->values();
+
+        $megaCategories = Cache::remember('api_v1_mega_categories_v4_' . $locale, 600, function () {
+            $counts = \Illuminate\Support\Facades\DB::table('product_categories')
+                ->join('products', 'products.id', '=', 'product_categories.product_id')
+                ->where('products.published', 1)
+                ->where('products.approved', 1)
+                ->select('product_categories.category_id', \Illuminate\Support\Facades\DB::raw('COUNT(DISTINCT product_categories.product_id) as total'))
+                ->groupBy('product_categories.category_id')
+                ->pluck('total', 'category_id');
+
+            $cats = Category::with([
+                'category_translations',
+                'bannerImage',
+                'catIcon',
+                'childrenCategories' => fn ($q) => $q->orderByDesc('order_level')->orderBy('id'),
+                'childrenCategories.category_translations',
+                'childrenCategories.catIcon',
+                'childrenCategories.bannerImage',
+                'childrenCategories.childrenCategories' => fn ($q) => $q->orderByDesc('order_level')->orderBy('id'),
+                'childrenCategories.childrenCategories.category_translations',
+                'childrenCategories.childrenCategories.catIcon',
+                'childrenCategories.childrenCategories.childrenCategories' => fn ($q) => $q->orderByDesc('order_level')->orderBy('id'),
+                'childrenCategories.childrenCategories.childrenCategories.category_translations',
+                'childrenCategories.childrenCategories.childrenCategories.catIcon',
+            ])
+                ->where('level', 0)
+                ->where('featured', 1)
+                ->orderByDesc('order_level')
+                ->orderBy('id')
+                ->limit(10)
+                ->get();
+
+            $attachCounts = function ($nodes) use (&$attachCounts, $counts) {
+                foreach ($nodes as $node) {
+                    $node->products_count_custom = (int) ($counts[$node->id] ?? 0);
+                    if ($node->relationLoaded('childrenCategories')) {
+                        $attachCounts($node->childrenCategories);
+                    }
+                }
+            };
+            $attachCounts($cats);
+
+            return CategoryResource::collection($cats)->resolve();
+        });
+
+        $selectedVehicle = Session::get('selected_vehicle', []);
+        $vehicleBadge = null;
+        if (!empty($selectedVehicle['make'])) {
+            $vMake = VehicleMake::find($selectedVehicle['make']);
+            $vModel = !empty($selectedVehicle['model']) ? VehicleModel::find($selectedVehicle['model']) : null;
+            if ($vMake) {
+                $vehicleBadge = [
+                    'make_id' => (int) $selectedVehicle['make'],
+                    'make_name' => $vMake->name,
+                    'model_id' => $vModel?->id,
+                    'model_name' => $vModel?->name,
+                    'year' => $selectedVehicle['year'] ?? null,
+                    'engine_id' => $selectedVehicle['engine'] ?? null,
+                    'label' => trim($vMake->name . ' ' . ($vModel?->name ?? '') . ' ' . ($selectedVehicle['year'] ?? '')),
+                ];
+            }
+        }
+
+        $user = $request->user();
+        $tempUserId = Session::get('temp_user_id');
+        $cartCount = $user
+            ? Cart::where('user_id', $user->id)->count()
+            : ($tempUserId ? Cart::where('temp_user_id', $tempUserId)->count() : 0);
+        $wishlistCount = $user ? Wishlist::where('user_id', $user->id)->count() : 0;
+        $compareIds = array_values(array_map('intval', (array) Session::get('compare', [])));
+
+        $brands = Cache::remember('api_v1_mega_brands_v1_' . $locale, 600, function () {
+            $counts = \App\Models\Product::where('published', 1)
+                ->where('approved', 1)
+                ->whereNotNull('brand_id')
+                ->select('brand_id', \Illuminate\Support\Facades\DB::raw('COUNT(*) as total'))
+                ->groupBy('brand_id')
+                ->pluck('total', 'brand_id');
+
+            return \App\Models\Brand::with('brand_translations')
+                ->orderByDesc('top')
+                ->orderBy('name')
+                ->get()
+                ->map(function ($b) use ($counts) {
+                    $b->products_count_custom = (int) ($counts[$b->id] ?? 0);
+                    return (new \App\Http\Resources\Api\V1\BrandResource($b))->resolve();
+                })->values();
+        });
+
+        $footerPages = Cache::remember('api_v1_footer_pages_' . $locale, 600, function () {
+            return Page::whereIn('type', ['custom_page', 'terms_conditions_page', 'privacy_policy_page', 'return_policy_page', 'support_policy_page', 'seller_policy_page'])
+                ->get(['id', 'title', 'slug', 'type'])
+                ->map(fn ($p) => [
+                    'id' => $p->id,
+                    'title' => $p->getTranslation('title'),
+                    'slug' => $p->slug,
+                    'type' => $p->type,
+                ])->values();
+        });
+
+        $translations = Cache::remember('api_v1_translations_' . $locale, 600, function () use ($locale) {
+            return Translation::where('lang', $locale)->pluck('lang_value', 'lang_key')->toArray();
+        });
+
+        $decodeJsonSetting = static function (string $key, array $default = []): array {
+            $raw = get_setting($key, '');
+            if (!is_string($raw) || trim($raw) === '') {
+                return $default;
+            }
+            $decoded = json_decode($raw, true);
+            return is_array($decoded) ? $decoded : $default;
+        };
+
+        $resolveLogoUrl = static function ($value, string $fallbackAsset): string {
+            $raw = trim((string) ($value ?? ''));
+            if ($raw === '') {
+                return static_asset($fallbackAsset);
+            }
+            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/')) {
+                return $raw;
+            }
+            if (ctype_digit($raw)) {
+                $upload = \App\Models\Upload::find((int) $raw);
+                if ($upload && !empty($upload->file_name) && file_exists(public_path($upload->file_name))) {
+                    return my_asset($upload->file_name);
+                }
+                return static_asset($fallbackAsset);
+            }
+            return file_exists(public_path($raw)) ? static_asset($raw) : static_asset($fallbackAsset);
+        };
+
+        $websiteHeader = array_merge([
+            'header_logo' => get_setting('header_logo', ''),
+            'show_language_switcher' => (bool) get_setting('show_language_switcher', '1'),
+            'show_currency_switcher' => (bool) get_setting('show_currency_switcher', '1'),
+            'header_sticky' => (bool) get_setting('header_stikcy', '1'),
+            'topbar_banner_enabled' => true,
+            'topbar_banner_text_en' => 'Free delivery across Riyadh on orders over 500 SAR',
+            'topbar_banner_text_ar' => 'توصيل مجاني داخل الرياض للطلبات فوق 500 ريال',
+            'topbar_banner_link' => '/search',
+            'helpline_number' => get_setting('helpline_number', get_setting('contact_phone', '+966 11 510 8420')),
+            'show_wishlist_icon' => true,
+            'show_compare_icon' => true,
+            'show_vehicle_selector' => true,
+            'header_bg_color' => '#FFFFFF',
+            'header_text_color' => '#0F172A',
+            'header_accent_color' => '#E31824',
+            'topbar_bg_color' => '#111111',
+            'topbar_text_color' => '#FFFFFF',
+        ], $decodeJsonSetting('website_header_settings', []));
+        $websiteHeader['header_logo'] = $resolveLogoUrl($websiteHeader['header_logo'] ?? '', 'assets/img/sparegate-logo.png');
+
+        $websiteFooter = array_merge([
+            'footer_logo' => get_setting('footer_logo', ''),
+            'about_en' => "Sparegate Auto Parts is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
+            'about_ar' => 'منصة سبيرجيت لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
+            'cr_number' => '1010849201',
+            'vat_number' => '310482910400003',
+            'widget_one_title_en' => 'Quick Links',
+            'widget_one_title_ar' => 'روابط سريعة',
+            'widget_one_links' => [],
+            'show_social_links' => true,
+            'show_newsletter' => true,
+            'footer_template' => 'classic_dark',
+            'footer_bg_color' => '#111111',
+            'footer_text_color' => '#CBD5E1',
+            'footer_heading_color' => '#FFFFFF',
+            'footer_accent_color' => '#E31824',
+        ], $decodeJsonSetting('website_footer_settings', []));
+        $websiteFooter['footer_logo'] = $resolveLogoUrl($websiteFooter['footer_logo'] ?? '', 'assets/img/sparegate-logo-white.png');
+
+        $websiteAppearanceExtra = $decodeJsonSetting('website_appearance_extra', []);
+        $websiteHomepageSettings = $decodeJsonSetting('website_homepage_settings', []);
+        $websiteHeaderMenu = $decodeJsonSetting('header_menu_items', []);
+        $headerMegaMenuConfig = array_merge([
+            'visible_category_ids' => [],
+            'mega_menu_disabled_category_ids' => [],
+            'hidden_subcategory_ids' => [],
+            'subcategory_order' => [],
+            'show_shop_by_brand' => true,
+            'show_quick_order' => true,
+            'show_rfq' => true,
+            'show_select_vehicle' => true,
+            'show_custom_links' => true,
+        ], $decodeJsonSetting('header_mega_menu_config', []));
+
+        return $this->successResponse([
+            'website' => [
+                'homepage_select' => get_setting('homepage_select', 'sparegate_default'),
+                'header_element' => get_setting('header_element', 'classic'),
+                'homepage_settings' => $websiteHomepageSettings,
+                'header' => $websiteHeader,
+                'header_menu' => array_values(array_filter($websiteHeaderMenu, fn ($item) => !isset($item['enabled']) || $item['enabled'])),
+                'header_mega_menu_config' => $headerMegaMenuConfig,
+                'footer' => $websiteFooter,
+                'auth_layout' => [
+                    'layout' => get_setting('authentication_layout_select', 'boxed'),
+                    'images' => [
+                        'customer_login_page_image' => (string) (get_setting('customer_login_page_image', '') ?? ''),
+                        'customer_register_page_image' => (string) (get_setting('customer_register_page_image', '') ?? ''),
+                        'seller_login_page_image' => (string) (get_setting('seller_login_page_image', '') ?? ''),
+                        'forgot_password_page_image' => (string) (get_setting('forgot_password_page_image', '') ?? ''),
+                    ],
+                ],
+                'appearance' => [
+                    'show_cookies_agreement' => (bool) get_setting('show_cookies_agreement', '0'),
+                    'cookies_agreement_text' => get_setting('cookies_agreement_text', ''),
+                    'show_website_popup' => (bool) get_setting('show_website_popup', '0'),
+                    'website_popup_title' => $websiteAppearanceExtra['website_popup_title'] ?? '',
+                    'website_popup_content' => get_setting('website_popup_content', ''),
+                    'custom_css' => $websiteAppearanceExtra['custom_css'] ?? '',
+                ],
+            ],
+            'ai' => $aiConfig->getPublicStatus(),
+            'site' => [
+                'name' => get_setting('website_name', 'Sparegate Auto Parts'),
+                'motto' => get_setting('site_motto', 'Genuine Auto Parts Across Saudi Arabia'),
+                'logo' => static_asset('assets/img/sparegate-logo.png'),
+                'logo_white' => static_asset('assets/img/sparegate-logo-white.png'),
+                'favicon' => get_setting('site_icon') ? uploaded_asset(get_setting('site_icon')) : static_asset('assets/img/sparegate-favicon.png'),
+                'contact_phone' => get_setting('contact_phone', '+966 11 510 8420'),
+                'contact_email' => get_setting('contact_email', 'sales@sparegate.sa'),
+                'contact_address' => get_setting('contact_address', 'Riyadh, Kingdom of Saudi Arabia'),
+                'base_color' => get_setting('base_color', '#E31824'),
+                'base_hov_color' => get_setting('base_hov_color', '#B9121C'),
+                'secondary_color' => get_setting('secondary_base_color', '#111111'),
+                'meta_title' => get_setting('meta_title', 'Sparegate Auto Parts'),
+                'meta_description' => get_setting('meta_description', ''),
+                'copyright_text' => get_setting('frontend_copyright_text', '© Sparegate Auto Parts. All rights reserved.'),
+                'social_links' => [
+                    'facebook' => get_setting('facebook_link'),
+                    'twitter' => get_setting('twitter_link'),
+                    'instagram' => get_setting('instagram_link'),
+                    'youtube' => get_setting('youtube_link'),
+                    'linkedin' => get_setting('linkedin_link'),
+                ],
+            ],
+            'locale' => $activeLanguage,
+            'languages' => $languages,
+            'currency' => $activeCurrency,
+            'currencies' => $currencies,
+            'feature_flags' => [
+                'vendor_system' => (bool) get_setting('vendor_system_activation', 1),
+                'guest_checkout' => (bool) get_setting('guest_checkout_activation', 1),
+                'wallet_system' => (bool) get_setting('wallet_system', 0),
+                'coupon_system' => (bool) get_setting('coupon_system', 0),
+                'conversation_system' => (bool) get_setting('conversation_system', 1),
+                'product_query' => (bool) get_setting('product_query_activation', 1),
+                'email_verification' => (bool) get_setting('email_verification', 0),
+                'pickup_point' => (bool) get_setting('pickup_point', 0),
+                'classified_product' => (bool) get_setting('classified_product', 0),
+                'wholesale' => (bool) addon_is_activated('wholesale'),
+                'club_point' => (bool) addon_is_activated('club_point'),
+                'affiliate' => (bool) addon_is_activated('affiliate_system'),
+                'refund_request' => (bool) addon_is_activated('refund_request'),
+                'offline_payment' => (bool) addon_is_activated('offline_payment'),
+                'seller_subscription' => (bool) addon_is_activated('seller_subscription'),
+            ],
+            'top_banners' => $topBanners,
+            'mega_categories' => $megaCategories,
+            'brands' => $brands,
+            'footer_pages' => $footerPages,
+            'selected_vehicle' => $vehicleBadge,
+            'counts' => [
+                'cart' => $cartCount,
+                'wishlist' => $wishlistCount,
+                'compare' => count($compareIds),
+                'compare_ids' => $compareIds,
+            ],
+            'user' => $user ? (new UserResource($user->load(['shop', 'customerGroup'])))->resolve() : null,
+            'impersonation' => ($user && Session::get('impersonator_admin_id') && (int) $user->id !== (int) Session::get('impersonator_admin_id'))
+                ? [
+                    'active' => true,
+                    'admin_id' => (int) Session::get('impersonator_admin_id'),
+                    'admin_name' => (string) Session::get('impersonator_admin_name', 'Admin'),
+                ]
+                : ['active' => false],
+            'translations' => $translations,
+        ], 'Bootstrap data retrieved successfully');
+    }
+
+    public function setLocale(Request $request)
+    {
+        $validated = $request->validate([
+            'locale' => ['required', 'string', 'max:10'],
+        ]);
+
+        $language = Language::where('code', $validated['locale'])->where('status', 1)->first();
+        if (!$language) {
+            return $this->errorResponse('Unsupported language.', 422);
+        }
+
+        Session::put('locale', $language->code);
+        App::setLocale($language->code);
+
+        return $this->successResponse([
+            'code' => $language->code,
+            'name' => $language->name,
+            'rtl' => (bool) $language->rtl,
+        ], 'Language updated');
+    }
+
+    public function setCurrency(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:10'],
+        ]);
+
+        $currency = Currency::where('code', strtoupper($validated['code']))->where('status', 1)->first();
+        if (!$currency) {
+            return $this->errorResponse('Unsupported currency.', 422);
+        }
+
+        Session::put('currency_code', $currency->code);
+        Session::put('currency_symbol', $currency->symbol);
+        Session::put('currency_exchange_rate', $currency->exchange_rate);
+
+        return $this->successResponse([
+            'code' => $currency->code,
+            'symbol' => $currency->symbol,
+            'exchange_rate' => (float) $currency->exchange_rate,
+        ], 'Currency updated');
+    }
+}

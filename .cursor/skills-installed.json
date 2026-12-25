@@ -1,0 +1,414 @@
+{
+  "installedAt": "2026-12-21T16:33:51.858Z",
+  "projectRoot": "D:\\xampp82\\htdocs\\sparegate",
+  "skillsRoot": "D:\\xampp82\\htdocs\\sparegate\\Skills",
+  "dryRun": false,
+  "skills": [
+    {
+      "package": "impeccable",
+      "name": "impeccable",
+      "target": "cursor",
+      "from": "Skills/impeccable-main/.cursor/skills/impeccable",
+      "to": ".cursor/skills/impeccable"
+    },
+    {
+      "package": "impeccable",
+      "name": "impeccable",
+      "target": "claude",
+      "from": "Skills/impeccable-main/.cursor/skills/impeccable",
+      "to": ".claude/skills/impeccable"
+    },
+    {
+      "package": "emil-motion",
+      "name": "write-swift",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/write-swift",
+      "to": ".cursor/skills/write-swift"
+    },
+    {
+      "package": "emil-motion",
+      "name": "write-swift",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/write-swift",
+      "to": ".claude/skills/write-swift"
+    },
+    {
+      "package": "emil-motion",
+      "name": "review-animations",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/review-animations",
+      "to": ".cursor/skills/review-animations"
+    },
+    {
+      "package": "emil-motion",
+      "name": "review-animations",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/review-animations",
+      "to": ".claude/skills/review-animations"
+    },
+    {
+      "package": "emil-motion",
+      "name": "remove-animations",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/remove-animations",
+      "to": ".cursor/skills/remove-animations"
+    },
+    {
+      "package": "emil-motion",
+      "name": "remove-animations",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/remove-animations",
+      "to": ".claude/skills/remove-animations"
+    },
+    {
+      "package": "emil-motion",
+      "name": "prototype",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/prototype",
+      "to": ".cursor/skills/prototype"
+    },
+    {
+      "package": "emil-motion",
+      "name": "prototype",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/prototype",
+      "to": ".claude/skills/prototype"
+    },
+    {
+      "package": "emil-motion",
+      "name": "pick-ui-library",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/pick-ui-library",
+      "to": ".cursor/skills/pick-ui-library"
+    },
+    {
+      "package": "emil-motion",
+      "name": "pick-ui-library",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/pick-ui-library",
+      "to": ".claude/skills/pick-ui-library"
+    },
+    {
+      "package": "emil-motion",
+      "name": "mobile-native",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/mobile-native",
+      "to": ".cursor/skills/mobile-native"
+    },
+    {
+      "package": "emil-motion",
+      "name": "mobile-native",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/mobile-native",
+      "to": ".claude/skills/mobile-native"
+    },
+    {
+      "package": "emil-motion",
+      "name": "learn-taste",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/learn-taste",
+      "to": ".cursor/skills/learn-taste"
+    },
+    {
+      "package": "emil-motion",
+      "name": "learn-taste",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/learn-taste",
+      "to": ".claude/skills/learn-taste"
+    },
+    {
+      "package": "emil-motion",
+      "name": "interrupt-ui",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/interrupt-ui",
+      "to": ".cursor/skills/interrupt-ui"
+    },
+    {
+      "package": "emil-motion",
+      "name": "interrupt-ui",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/interrupt-ui",
+      "to": ".claude/skills/interrupt-ui"
+    },
+    {
+      "package": "emil-motion",
+      "name": "improve-animations",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/improve-animations",
+      "to": ".cursor/skills/improve-animations"
+    },
+    {
+      "package": "emil-motion",
+      "name": "improve-animations",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/improve-animations",
+      "to": ".claude/skills/improve-animations"
+    },
+    {
+      "package": "emil-motion",
+      "name": "gestures",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/gestures",
+      "to": ".cursor/skills/gestures"
+    },
+    {
+      "package": "emil-motion",
+      "name": "gestures",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/gestures",
+      "to": ".claude/skills/gestures"
+    },
+    {
+      "package": "emil-motion",
+      "name": "fix-layout-shift",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/fix-layout-shift",
+      "to": ".cursor/skills/fix-layout-shift"
+    },
+    {
+      "package": "emil-motion",
+      "name": "fix-layout-shift",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/fix-layout-shift",
+      "to": ".claude/skills/fix-layout-shift"
+    },
+    {
+      "package": "emil-motion",
+      "name": "find-animation-opportunities",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/find-animation-opportunities",
+      "to": ".cursor/skills/find-animation-opportunities"
+    },
+    {
+      "package": "emil-motion",
+      "name": "find-animation-opportunities",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/find-animation-opportunities",
+      "to": ".claude/skills/find-animation-opportunities"
+    },
+    {
+      "package": "emil-motion",
+      "name": "emil-design-eng",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/emil-design-eng",
+      "to": ".cursor/skills/emil-design-eng"
+    },
+    {
+      "package": "emil-motion",
+      "name": "emil-design-eng",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/emil-design-eng",
+      "to": ".claude/skills/emil-design-eng"
+    },
+    {
+      "package": "emil-motion",
+      "name": "choreograph",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/choreograph",
+      "to": ".cursor/skills/choreograph"
+    },
+    {
+      "package": "emil-motion",
+      "name": "choreograph",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/choreograph",
+      "to": ".claude/skills/choreograph"
+    },
+    {
+      "package": "emil-motion",
+      "name": "break-ui",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/break-ui",
+      "to": ".cursor/skills/break-ui"
+    },
+    {
+      "package": "emil-motion",
+      "name": "break-ui",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/break-ui",
+      "to": ".claude/skills/break-ui"
+    },
+    {
+      "package": "emil-motion",
+      "name": "ask-sonner",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/ask-sonner",
+      "to": ".cursor/skills/ask-sonner"
+    },
+    {
+      "package": "emil-motion",
+      "name": "ask-sonner",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/ask-sonner",
+      "to": ".claude/skills/ask-sonner"
+    },
+    {
+      "package": "emil-motion",
+      "name": "ask-emil",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/ask-emil",
+      "to": ".cursor/skills/ask-emil"
+    },
+    {
+      "package": "emil-motion",
+      "name": "ask-emil",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/ask-emil",
+      "to": ".claude/skills/ask-emil"
+    },
+    {
+      "package": "emil-motion",
+      "name": "apple-design",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/apple-design",
+      "to": ".cursor/skills/apple-design"
+    },
+    {
+      "package": "emil-motion",
+      "name": "apple-design",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/apple-design",
+      "to": ".claude/skills/apple-design"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animation-vocabulary",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animation-vocabulary",
+      "to": ".cursor/skills/animation-vocabulary"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animation-vocabulary",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animation-vocabulary",
+      "to": ".claude/skills/animation-vocabulary"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animation-performance",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animation-performance",
+      "to": ".cursor/skills/animation-performance"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animation-performance",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animation-performance",
+      "to": ".claude/skills/animation-performance"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animate-expo",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animate-expo",
+      "to": ".cursor/skills/animate-expo"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animate-expo",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animate-expo",
+      "to": ".claude/skills/animate-expo"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animate",
+      "target": "cursor",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animate",
+      "to": ".cursor/skills/animate"
+    },
+    {
+      "package": "emil-motion",
+      "name": "animate",
+      "target": "claude",
+      "from": "Skills/emilkowalskismotionskill/skills-main/skills/animate",
+      "to": ".claude/skills/animate"
+    },
+    {
+      "package": "taste-skill",
+      "name": "taste-skill",
+      "target": "cursor",
+      "from": "Skills/taste-skill-main/skills/taste-skill",
+      "to": ".cursor/skills/taste-skill"
+    },
+    {
+      "package": "taste-skill",
+      "name": "taste-skill",
+      "target": "claude",
+      "from": "Skills/taste-skill-main/skills/taste-skill",
+      "to": ".claude/skills/taste-skill"
+    },
+    {
+      "package": "frontend-design",
+      "name": "frontend-design",
+      "target": "cursor",
+      "from": "Skills/frontend-design-1.1.1-v2/skills/frontend-design",
+      "to": ".cursor/skills/frontend-design"
+    },
+    {
+      "package": "frontend-design",
+      "name": "frontend-design",
+      "target": "claude",
+      "from": "Skills/frontend-design-1.1.1-v2/skills/frontend-design",
+      "to": ".claude/skills/frontend-design"
+    },
+    {
+      "package": "krea-motion",
+      "name": "krea-motion",
+      "target": "cursor",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/krea-motion",
+      "to": ".cursor/skills/krea-motion"
+    },
+    {
+      "package": "krea-motion",
+      "name": "krea-motion",
+      "target": "claude",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/krea-motion",
+      "to": ".claude/skills/krea-motion"
+    },
+    {
+      "package": "krea-motion",
+      "name": "krea-marketing",
+      "target": "cursor",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/krea-marketing",
+      "to": ".cursor/skills/krea-marketing"
+    },
+    {
+      "package": "krea-motion",
+      "name": "krea-marketing",
+      "target": "claude",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/krea-marketing",
+      "to": ".claude/skills/krea-marketing"
+    },
+    {
+      "package": "krea-motion",
+      "name": "krea-generate",
+      "target": "cursor",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/krea-generate",
+      "to": ".cursor/skills/krea-generate"
+    },
+    {
+      "package": "krea-motion",
+      "name": "krea-generate",
+      "target": "claude",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/krea-generate",
+      "to": ".claude/skills/krea-generate"
+    },
+    {
+      "package": "krea-motion",
+      "name": "faceless-video",
+      "target": "cursor",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/faceless-video",
+      "to": ".cursor/skills/faceless-video"
+    },
+    {
+      "package": "krea-motion",
+      "name": "faceless-video",
+      "target": "claude",
+      "from": "Skills/KreaMotion/skills-ea45cca6b347cfa175b3a83a4b9abbf072e0af3f/faceless-video",
+      "to": ".claude/skills/faceless-video"
+    }
+  ]
+}

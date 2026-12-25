@@ -1,0 +1,28 @@
+.DS_Store
+__pycache__/
+*.pyc
+.cursor/
+.pipeline-state.json
+node_modules/
+clawhub/
+.codex-plugin/dist/
+
+# Internal research dumps (competitor recon, scratch). Never publish.
+research/
+
+# Eval results — write-only local cache, never committed.
+# The bare `runs/` pattern matches at any depth, so it also covers
+# evals/hero/runs/ (verified via `git check-ignore`).
+runs/
+
+# Hero-eval reference images live in evals/hero/fixtures/ and ARE committed —
+# small, non-sensitive fixtures the cases reference by local path; lint checks they exist.
+# (Cases without a committed image still use Krea-hosted/placeholder URLs instead.)
+
+# Codex-generated eval outputs. run.py isolates these to a temp working dir; this
+# guards against an accidental `codex exec` run inside the repo tree.
+evals/hero/outputs/
+
+# Local env (API keys for eval runner, etc.)
+.env.local
+.env.*.local

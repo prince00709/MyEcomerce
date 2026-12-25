@@ -1,0 +1,44 @@
+{
+  "name": "krea",
+  "version": "0.7.6",
+  "description": "Use Krea's creative AI suite to generate, edit, enhance, and produce visual work across Krea models.",
+  "author": {
+    "name": "Krea",
+    "url": "https://krea.ai"
+  },
+  "homepage": "https://krea.ai",
+  "repository": "https://github.com/krea-ai/skills",
+  "license": "MIT",
+  "keywords": [
+    "krea",
+    "image-generation",
+    "video-generation",
+    "motion",
+    "packaging-design",
+    "storyboard",
+    "mcp",
+    "archviz",
+    "marketing",
+    "meta-ads",
+    "marketplace",
+    "product-photography"
+  ],
+  "skills": "./",
+  "interface": {
+    "displayName": "Krea",
+    "shortDescription": "Generate, enhance, and edit images and videos with Krea.",
+    "longDescription": "This plugin turns Codex into an open-ended Krea creative agent: describe what you want to make, improve, restyle, upscale, adapt for marketing, or turn into a visual workflow, and the agent routes the task through the right Krea surface and available models. Use it for quick image and video generation, generative editing, realtime exploration, high-resolution enhancement, LoRA/custom model workflows, product and campaign creative, architecture and interior visualization, and more.",
+    "developerName": "Krea AI, Inc.",
+    "category": "Creativity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://krea.ai",
+    "defaultPrompt": [
+      "Render a photorealistic hillside villa at golden hour with floor-to-ceiling glass and an infinity pool",
+      "Make a 15-second cinematic launch video for 'Kestra', an electric city bike brand, riding misty dawn streets",
+      "Create a 10-second skincare campaign video for 'Velora' glow serum: dewy skin, water ripples, soft light"
+    ]
+  }
+}

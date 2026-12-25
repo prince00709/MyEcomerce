@@ -1,0 +1,599 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponseTrait;
+use App\Models\Address;
+use App\Models\BusinessSetting;
+use App\Models\Cart;
+use App\Models\City;
+use App\Models\CombinedOrder;
+use App\Models\Country;
+use App\Models\Coupon;
+use App\Models\CouponUsage;
+use App\Models\District;
+use App\Models\Order;
+use App\Models\OrderDetail;
+use App\Models\Product;
+use App\Models\State;
+use App\Models\User;
+use App\Models\Zone;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
+
+class CheckoutController extends Controller
+{
+    use ApiResponseTrait;
+
+    public function summary(Request $request, CartController $cartController)
+    {
+        $user = $request->user();
+        $addresses = $user
+            ? Address::with(['country', 'state', 'city'])->where('user_id', $user->id)->get()->map(fn ($a) => [
+                'id' => $a->id,
+                'address' => $a->address,
+                'country_id' => $a->country_id,
+                'country_name' => $a->country?->name,
+                'state_id' => $a->state_id,
+                'state_name' => $a->state?->name,
+                'city_id' => $a->city_id,
+                'city_name' => $a->city?->name,
+                'postal_code' => $a->postal_code,
+                'phone' => $a->phone,
+                'set_default' => (bool) $a->set_default,
+            ])->values()
+            : collect();
+
+        $countries = Country::where('status', 1)->orderBy('name')->get(['id', 'name', 'code']);
+
+        $saudi = Country::where('code', 'BD')->orWhere('name', 'like', '%Bangladesh%')->first();
+        $ksaStates = $saudi ? State::where('country_id', $saudi->id)->where('status', 1)->orderBy('name')->get(['id', 'name']) : collect();
+
+        $paymentMethods = $this->getAvailablePaymentMethods();
+        $shippingProviders = $this->getAvailableShippingProviders();
+        $activeZones = Zone::with('carrier_range_prices')
+            ->where('status', 1)
+            ->orderBy('id', 'asc')
+            ->get()
+            ->map(fn ($z) => [
+                'id' => (int) $z->id,
+                'name' => $z->name,
+                'rate' => round((float) (optional($z->carrier_range_prices->first())->price ?? 0), 2),
+                'rate_formatted' => single_price((float) (optional($z->carrier_range_prices->first())->price ?? 0)),
+            ])->values();
+
+        return $this->successResponse([
+            'cart' => $cartController->buildCartPayload($request),
+            'addresses' => $addresses,
+            'countries' => $countries,
+            'default_country_id' => $saudi?->id ?? $countries->first()?->id,
+            'ksa_states' => $ksaStates,
+            'payment_methods' => $paymentMethods,
+            'shipping_providers' => $shippingProviders,
+            'active_zones' => $activeZones,
+            'guest_checkout_enabled' => (bool) get_setting('guest_checkout_activation', 1),
+            'shipping_type' => $this->settingValue('shipping_type', 'product_wise_shipping'),
+            'flat_rate_shipping_cost' => (float) $this->settingValue('flat_rate_shipping_cost', '0'),
+            'shipping_cost_admin' => (float) $this->settingValue('shipping_cost_admin', '0'),
+            'has_state' => $this->liveFlag('has_state', true),
+            'wallet_balance' => (float) ($user?->balance ?? 0),
+        ], 'Checkout summary retrieved');
+    }
+
+    public function states(int $countryId)
+    {
+        return $this->successResponse(
+            State::where('country_id', $countryId)->where('status', 1)->orderBy('name')->get(['id', 'name'])
+        );
+    }
+
+    public function cities(int $stateId)
+    {
+        return $this->successResponse(
+            City::where('state_id', $stateId)->where('status', 1)->orderBy('name')->get(['id', 'name', 'cost'])
+        );
+    }
+
+    public function districts(int $cityId)
+    {
+        if (!class_exists(District::class)) {
+            return $this->successResponse([]);
+        }
+        return $this->successResponse(
+            District::where('city_id', $cityId)->orderBy('name')->get(['id', 'name'])
+        );
+    }
+
+    public function placeOrder(Request $request)
+    {
+        $user = $request->user();
+        if (!$user && !get_setting('guest_checkout_activation', 1)) {
+            return $this->errorResponse(translate('Please sign in to complete your order.'), 401);
+        }
+
+        if (!$request->has('shipping_address') && $request->has('shipping_info')) {
+            $request->merge(['shipping_address' => $request->input('shipping_info')]);
+        }
+
+        $availableCodes = collect($this->getAvailablePaymentMethods())->pluck('code')->all();
+        $validated = $request->validate([
+            'payment_option' => ['required', 'string', 'in:' . implode(',', $availableCodes)],
+            'address_id' => ['nullable', 'integer'],
+            'shipping_address' => ['required_without:address_id', 'array'],
+            'shipping_address.name' => ['required_without:address_id', 'string', 'max:140'],
+            'shipping_address.email' => ['nullable', 'email', 'max:160'],
+            'shipping_address.phone' => ['required_without:address_id', 'string', 'max:30'],
+            'shipping_address.address' => ['required_without:address_id', 'string', 'max:500'],
+            'shipping_address.country' => ['nullable', 'string', 'max:120'],
+            'shipping_address.state' => ['nullable', 'string', 'max:120'],
+            'shipping_address.city' => ['nullable', 'string', 'max:120'],
+            'shipping_address.city_id' => ['nullable', 'integer'],
+            'shipping_address.postal_code' => ['nullable', 'string', 'max:40'],
+            'shipping_provider' => ['nullable', 'string', 'max:60'],
+            'zone_id' => ['nullable', 'integer'],
+            'additional_info' => ['nullable', 'string', 'max:1000'],
+            'offline_trx_id' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $tempUserId = Session::get('temp_user_id');
+        $carts = $user
+            ? Cart::where('user_id', $user->id)->get()
+            : ($tempUserId ? Cart::where('temp_user_id', $tempUserId)->get() : collect());
+
+        if ($carts->isEmpty()) {
+            return $this->errorResponse(translate('Your cart is empty.'), 422);
+        }
+
+        // Resolve shipping address snapshot
+        $resolvedCityId = null;
+        if (!empty($validated['address_id']) && $user) {
+            $addr = Address::with(['country', 'state', 'city'])
+                ->where('id', $validated['address_id'])
+                ->where('user_id', $user->id)
+                ->firstOrFail();
+            $resolvedCityId = $addr->city_id;
+            $shippingSnapshot = [
+                'name' => $user->name,
+                'email' => $user->email ?? '',
+                'address' => $addr->address,
+                'country' => $addr->country?->name ?? 'Bangladesh',
+                'state' => $addr->state?->name ?? '',
+                'city' => $addr->city?->name ?? '',
+                'postal_code' => $addr->postal_code ?? '',
+                'phone' => $addr->phone ?: $user->phone,
+            ];
+        } else {
+            $sa = $validated['shipping_address'];
+            $resolvedCityId = $sa['city_id'] ?? null;
+            $shippingSnapshot = [
+                'name' => $sa['name'],
+                'email' => $sa['email'] ?? '',
+                'address' => $sa['address'],
+                'country' => $sa['country'] ?? 'Bangladesh',
+                'state' => $sa['state'] ?? '',
+                'city' => $sa['city'] ?? '',
+                'postal_code' => $sa['postal_code'] ?? '',
+                'phone' => $sa['phone'],
+            ];
+        }
+
+        if (!empty($validated['shipping_provider'])) {
+            $shippingSnapshot['shipping_provider'] = $validated['shipping_provider'];
+        }
+        if (!empty($validated['zone_id'])) {
+            $shippingSnapshot['zone_id'] = (int) $validated['zone_id'];
+            $zoneTitle = Zone::where('id', (int) $validated['zone_id'])->value('name');
+            if ($zoneTitle) {
+                $shippingSnapshot['zone_name'] = $zoneTitle;
+            }
+        }
+
+        try {
+            $result = DB::transaction(function () use ($carts, $user, $tempUserId, $shippingSnapshot, $validated, $resolvedCityId) {
+                $combinedOrder = new CombinedOrder();
+                $combinedOrder->user_id = $user?->id ?? 0;
+                $combinedOrder->shipping_address = json_encode($shippingSnapshot);
+                $combinedOrder->grand_total = 0;
+                $combinedOrder->save();
+
+                $sellerGroups = $carts->groupBy('owner_id');
+                $orders = [];
+
+                foreach ($sellerGroups as $sellerId => $sellerCarts) {
+                    $order = new Order();
+                    $order->combined_order_id = $combinedOrder->id;
+                    $order->user_id = $user?->id;
+                    $order->guest_id = $user ? null : mt_rand(100000, 999999);
+                    $order->seller_id = $sellerId;
+                    $order->shipping_address = json_encode($shippingSnapshot);
+                    $order->additional_info = $validated['additional_info'] ?? null;
+                    $order->shipping_type = 'home_delivery';
+                    $order->payment_type = $validated['payment_option'];
+                    $order->delivery_viewed = 0;
+                    $order->payment_status_viewed = 0;
+                    $order->code = date('Ymd-His') . rand(10, 99);
+                    $order->date = strtotime('now');
+                    $order->payment_status = 'unpaid';
+                    $order->delivery_status = 'pending';
+                    if (in_array($validated['payment_option'], ['offline_payment', 'bank_transfer'], true)) {
+                        $order->manual_payment = 1;
+                        $order->manual_payment_data = json_encode([
+                            'method' => $validated['payment_option'],
+                            'trx_id' => $validated['offline_trx_id'] ?? null,
+                        ]);
+                    }
+                    if (!empty($validated['shipping_provider'])) {
+                        $order->shipping_type = $validated['shipping_provider'];
+                    }
+                    $order->save();
+
+                    $shippingStrategy = $this->settingValue('shipping_type', 'product_wise_shipping');
+                    $flatRateFee = (float) $this->settingValue('flat_rate_shipping_cost', '0');
+                    $adminSellerFee = (float) $this->settingValue('shipping_cost_admin', '0');
+                    $zoneFee = 0.0;
+                    if (!empty($validated['zone_id'])) {
+                        $zoneModel = Zone::with('carrier_range_prices')->find((int) $validated['zone_id']);
+                        $zoneFee = (float) (optional($zoneModel?->carrier_range_prices?->first())->price ?? 0);
+                    }
+                    $cityFee = 0.0;
+                    if ($resolvedCityId) {
+                        $cityFee = (float) (City::where('id', (int) $resolvedCityId)->value('cost') ?? 0);
+                    }
+
+                    $subtotal = 0.0;
+                    $tax = 0.0;
+                    $shipping = 0.0;
+                    $couponDiscount = 0.0;
+                    $sellerItemCount = max($sellerCarts->count(), 1);
+                    $sellerGroupCount = max($sellerGroups->count(), 1);
+
+                    foreach ($sellerCarts as $cartItem) {
+                        $product = Product::with(['stocks.wholesalePrices', 'taxes'])->lockForUpdate()->findOrFail($cartItem->product_id);
+                        $stock = $cartItem->variation !== ''
+                            ? $product->stocks->where('variant', $cartItem->variation)->first()
+                            : $product->stocks->first();
+
+                        if (!$stock || (int) $stock->qty < (int) $cartItem->quantity) {
+                            throw new \RuntimeException(
+                                translate('Insufficient stock for') . ' ' . $product->getTranslation('name')
+                            );
+                        }
+
+                        // Authoritative server-side unit price & tax recalculation
+                        $unitPrice = (float) $stock->price;
+                        if ($product->wholesale_product) {
+                            $tier = $stock->wholesalePrices
+                                ->where('min_qty', '<=', $cartItem->quantity)
+                                ->where('max_qty', '>=', $cartItem->quantity)
+                                ->first();
+                            if ($tier) {
+                                $unitPrice = (float) $tier->price;
+                            }
+                        }
+                        if ($product->discount > 0 && (!$product->discount_start_date || (now()->timestamp >= $product->discount_start_date && now()->timestamp <= $product->discount_end_date))) {
+                            $unitPrice = $product->discount_type === 'percent'
+                                ? $unitPrice - ($unitPrice * $product->discount) / 100
+                                : max(0, $unitPrice - $product->discount);
+                        }
+                        if ($user && method_exists($user, 'b2bDiscountPercent')) {
+                            $pct = $user->b2bDiscountPercent();
+                            if ($pct > 0) {
+                                $unitPrice -= ($unitPrice * $pct) / 100;
+                            }
+                        }
+
+                        $unitTax = 0.0;
+                        foreach ($product->taxes as $productTax) {
+                            $unitTax += $productTax->tax_type === 'percent'
+                                ? ($unitPrice * (float) $productTax->tax) / 100
+                                : (float) $productTax->tax;
+                        }
+
+                        $lineSubtotal = round($unitPrice * $cartItem->quantity, 2);
+                        $lineTax = round($unitTax * $cartItem->quantity, 2);
+                        $lineShipping = match ($shippingStrategy) {
+                            'flat_rate' => round(($flatRateFee / $sellerGroupCount) / $sellerItemCount, 2),
+                            'seller_wise_shipping' => round($adminSellerFee / $sellerItemCount, 2),
+                            'area_wise_shipping' => round($cityFee / $sellerItemCount, 2),
+                            'carrier_wise_shipping' => round($zoneFee / $sellerItemCount, 2),
+                            default => round((float) ($cartItem->shipping_cost ?? $product->shipping_cost ?? 0), 2),
+                        };
+                        $lineDiscount = round((float) ($cartItem->discount ?? 0), 2);
+
+                        // Deduct inventory atomically
+                        $stock->qty = max(0, (int) $stock->qty - (int) $cartItem->quantity);
+                        $stock->save();
+
+                        $product->num_of_sale = (int) $product->num_of_sale + (int) $cartItem->quantity;
+                        $product->current_stock = max(0, (int) $product->current_stock - (int) $cartItem->quantity);
+                        $product->save();
+
+                        $detail = new OrderDetail();
+                        $detail->order_id = $order->id;
+                        $detail->seller_id = $product->user_id;
+                        $detail->product_id = $product->id;
+                        $detail->variation = $cartItem->variation ?? '';
+                        $detail->price = $lineSubtotal;
+                        $detail->tax = $lineTax;
+                        $detail->shipping_type = $order->shipping_type ?: 'home_delivery';
+                        $detail->shipping_cost = $lineShipping;
+                        $detail->quantity = (int) $cartItem->quantity;
+                        $detail->payment_status = 'unpaid';
+                        $detail->delivery_status = 'pending';
+                        $detail->save();
+
+                        $subtotal += $lineSubtotal;
+                        $tax += $lineTax;
+                        $shipping += $lineShipping;
+                        $couponDiscount += $lineDiscount;
+
+                        if ($cartItem->coupon_applied && $cartItem->coupon_code && $user) {
+                            $coupon = Coupon::where('code', $cartItem->coupon_code)->first();
+                            if ($coupon) {
+                                CouponUsage::firstOrCreate([
+                                    'user_id' => $user->id,
+                                    'coupon_id' => $coupon->id,
+                                ]);
+                            }
+                        }
+                    }
+
+                    $order->coupon_discount = round($couponDiscount, 2);
+                    $order->grand_total = round(max(0, $subtotal + $tax + $shipping - $couponDiscount), 2);
+                    $order->save();
+
+                    $combinedOrder->grand_total += $order->grand_total;
+                    $orders[] = $order;
+                }
+
+                $combinedOrder->save();
+
+                // Clear cart items
+                if ($user) {
+                    Cart::where('user_id', $user->id)->delete();
+                } elseif ($tempUserId) {
+                    Cart::where('temp_user_id', $tempUserId)->delete();
+                }
+
+                Session::put('combined_order_id', $combinedOrder->id);
+
+                return [
+                    'combined_order_id' => $combinedOrder->id,
+                    'order_codes' => collect($orders)->pluck('code')->values()->all(),
+                    'payment_option' => $validated['payment_option'],
+                    'shipping_provider' => $validated['shipping_provider'] ?? null,
+                    'orders' => collect($orders)->map(fn ($o) => [
+                        'id' => $o->id,
+                        'code' => $o->code,
+                        'grand_total' => (float) $o->grand_total,
+                        'grand_total_formatted' => single_price((float) $o->grand_total),
+                        'payment_type' => $o->payment_type,
+                        'payment_status' => $o->payment_status,
+                        'delivery_status' => $o->delivery_status,
+                    ])->values(),
+                    'grand_total' => round((float) $combinedOrder->grand_total, 2),
+                    'grand_total_formatted' => single_price((float) $combinedOrder->grand_total),
+                    'payment_redirect_url' => null,
+                ];
+            });
+
+            return $this->successResponse($result, translate('Your order has been placed successfully!'), 201);
+        } catch (\RuntimeException $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
+    }
+
+    public function confirmation(string $code, Request $request)
+    {
+        $order = Order::with(['orderDetails.product.product_translations', 'orderDetails.product.thumbnail'])
+            ->where('code', $code)
+            ->firstOrFail();
+
+        return $this->successResponse([
+            'id' => $order->id,
+            'code' => $order->code,
+            'date' => date('Y-m-d H:i', (int) $order->date),
+            'payment_type' => $order->payment_type,
+            'payment_status' => $order->payment_status,
+            'delivery_status' => $order->delivery_status,
+            'shipping_address' => json_decode((string) $order->shipping_address, true),
+            'coupon_discount' => (float) $order->coupon_discount,
+            'coupon_discount_formatted' => single_price((float) $order->coupon_discount),
+            'grand_total' => (float) $order->grand_total,
+            'grand_total_formatted' => single_price((float) $order->grand_total),
+            'invoice_url' => url('/invoice/' . $order->id),
+            'items' => $order->orderDetails->map(fn ($d) => [
+                'id' => $d->id,
+                'product_id' => $d->product_id,
+                'product_name' => $d->product?->getTranslation('name') ?? 'Product',
+                'product_slug' => $d->product?->slug,
+                'thumbnail' => $d->product?->thumbnail_img ? uploaded_asset($d->product->thumbnail_img) : static_asset('assets/img/placeholder.jpg'),
+                'variation' => $d->variation ?: null,
+                'quantity' => (int) $d->quantity,
+                'price' => (float) $d->price,
+                'price_formatted' => single_price((float) $d->price),
+                'tax' => (float) $d->tax,
+                'shipping_cost' => (float) $d->shipping_cost,
+                'delivery_status' => $d->delivery_status,
+            ])->values(),
+        ], 'Order details retrieved');
+    }
+
+    public function trackOrder(Request $request)
+    {
+        $validated = $request->validate(['order_code' => ['required', 'string', 'max:80']]);
+        $order = Order::with(['orderDetails.product.product_translations', 'orderDetails.product.thumbnail'])
+            ->where('code', trim($validated['order_code']))
+            ->first();
+
+        if (!$order) {
+            return $this->errorResponse(translate('No order found with this tracking code.'), 404);
+        }
+
+        return $this->confirmation($order->code, $request);
+    }
+
+    protected function settingValue(string $key, string $default = ''): string
+    {
+        $val = BusinessSetting::where('type', $key)->value('value');
+        if ($val !== null && $val !== '') {
+            return (string) $val;
+        }
+        $env = env($key);
+        return ($env !== null && $env !== '') ? (string) $env : $default;
+    }
+
+    protected function liveFlag(string $key, bool $default = false): bool
+    {
+        $val = BusinessSetting::where('type', $key)->value('value');
+        if ($val === null) {
+            return $default;
+        }
+        return (string) $val === '1';
+    }
+
+    protected function getAvailableShippingProviders(): array
+    {
+        $providers = [];
+        if ($this->liveFlag('shipping_provider_pathao_active', true)) {
+            $providers[] = [
+                'code' => 'pathao',
+                'name' => translate('Pathao Courier (Bangladesh)'),
+                'sandbox' => $this->liveFlag('shipping_provider_pathao_sandbox', true),
+            ];
+        }
+        if ($this->liveFlag('shipping_provider_steadfast_active', true)) {
+            $providers[] = [
+                'code' => 'steadfast',
+                'name' => translate('Steadfast Courier (Bangladesh)'),
+                'sandbox' => false,
+            ];
+        }
+        if ($this->liveFlag('shipping_provider_redx_active', false)) {
+            $providers[] = [
+                'code' => 'redx',
+                'name' => translate('RedX Delivery (Bangladesh)'),
+                'sandbox' => false,
+            ];
+        }
+        if ($this->liveFlag('shipping_provider_dhl_active', true)) {
+            $providers[] = [
+                'code' => 'dhl',
+                'name' => translate('DHL Express (International)'),
+                'sandbox' => $this->liveFlag('shipping_provider_dhl_sandbox', true),
+            ];
+        }
+        if ($this->liveFlag('shipping_provider_local_ksa_active', true)) {
+            $providers[] = [
+                'code' => 'local_ksa',
+                'name' => $this->settingValue('LOCAL_KSA_DELIVERY_LABEL', 'Standard Express Delivery'),
+                'sandbox' => false,
+            ];
+        }
+        return $providers;
+    }
+
+    protected function getAvailablePaymentMethods(): array
+    {
+        $methods = [];
+        if ($this->liveFlag('sslcommerz_payment', true)) {
+            $methods[] = [
+                'code' => 'sslcommerz',
+                'name' => translate('SSLCommerz (Bangladesh Cards & MFS)'),
+                'description' => translate('Instant online payment via Visa, Mastercard, bKash, Nagad & Rocket'),
+                'type' => 'online',
+                'sandbox' => $this->liveFlag('sslcommerz_sandbox', true),
+                'badges' => ['Bangladesh', 'VISA', 'Mastercard'],
+            ];
+        }
+        if ($this->liveFlag('bkash', true)) {
+            $methods[] = [
+                'code' => 'bkash',
+                'name' => translate('bKash (Bangladesh)'),
+                'description' => translate('Pay instantly with your bKash mobile wallet'),
+                'type' => 'online',
+                'sandbox' => $this->liveFlag('bkash_sandbox', true),
+                'badges' => ['bKash', 'BDT'],
+            ];
+        }
+        if ($this->liveFlag('nagad', true)) {
+            $methods[] = [
+                'code' => 'nagad',
+                'name' => translate('Nagad (Bangladesh)'),
+                'description' => translate('Pay quickly using your Nagad account'),
+                'type' => 'online',
+                'sandbox' => $this->liveFlag('nagad_sandbox', true),
+                'badges' => ['Nagad', 'BDT'],
+            ];
+        }
+        if ($this->liveFlag('bank_transfer_payment', true)) {
+            $bankName = $this->settingValue('SAUDI_BANK_NAME', 'BRAC Bank — Bangladesh');
+            $beneficiary = $this->settingValue('SAUDI_BANK_BENEFICIARY', 'MarketHub Commerce Ltd.');
+            $iban = $this->settingValue('SAUDI_BANK_IBAN', 'BRAKBDDH / Routing 060261726');
+            $account = $this->settingValue('SAUDI_BANK_ACCOUNT_NUMBER', '');
+            $methods[] = [
+                'code' => 'bank_transfer',
+                'name' => translate('Bank Transfer (BEFTN / SWIFT)'),
+                'description' => "{$bankName} • {$beneficiary} • {$iban}",
+                'type' => 'offline',
+                'badges' => ['BEFTN', 'SWIFT', 'B2B'],
+                'bank_details' => [
+                    'bank_name' => $bankName,
+                    'beneficiary' => $beneficiary,
+                    'iban' => $iban,
+                    'account_number' => $account,
+                ],
+            ];
+        }
+        if ($this->liveFlag('cash_payment', true)) {
+            $methods[] = [
+                'code' => 'cash_on_delivery',
+                'name' => translate('Cash on Delivery (COD)'),
+                'description' => translate('Pay in cash upon doorstep delivery across Bangladesh'),
+                'type' => 'cod',
+                'badges' => ['BDT', 'Pay on Delivery'],
+            ];
+        }
+        if ($this->liveFlag('stripe_payment', true)) {
+            $methods[] = [
+                'code' => 'stripe',
+                'name' => translate('Stripe (International Cards)'),
+                'description' => translate('Pay securely worldwide with Visa, Mastercard, or Amex'),
+                'type' => 'online',
+                'badges' => ['Global', 'Visa', 'Mastercard'],
+            ];
+        }
+        if ($this->liveFlag('paypal_payment', true)) {
+            $methods[] = [
+                'code' => 'paypal',
+                'name' => translate('PayPal Express (International)'),
+                'description' => translate('Pay globally with your PayPal account'),
+                'type' => 'online',
+                'sandbox' => $this->liveFlag('paypal_sandbox', true),
+                'badges' => ['Global', 'PayPal'],
+            ];
+        }
+        if ($this->liveFlag('offline_payment', false) || addon_is_activated('offline_payment')) {
+            $methods[] = [
+                'code' => 'offline_payment',
+                'name' => translate('Offline / Cheque Payment'),
+                'description' => translate('Manual offline payment with transaction reference'),
+                'type' => 'offline',
+            ];
+        }
+        if (empty($methods)) {
+            $methods[] = [
+                'code' => 'cash_on_delivery',
+                'name' => translate('Cash on Delivery'),
+                'description' => translate('Pay upon delivery'),
+                'type' => 'cod',
+            ];
+        }
+        return array_map(function ($m) {
+            $m['label'] = $m['name'];
+            return $m;
+        }, $methods);
+    }
+}

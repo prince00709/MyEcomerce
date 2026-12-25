@@ -1,0 +1,158 @@
+"use client";
+
+import { create } from "zustand";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { notify } from "@/lib/toast";
+import type { ApiResponse, CartPayload } from "@/types";
+
+interface CartStoreState {
+  cart: CartPayload | null;
+  isLoading: boolean;
+  isMutating: boolean;
+  isDrawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
+  fetchCart: () => Promise<void>;
+  addItem: (productId: number, quantity?: number, variant?: string, openAfter?: boolean) => Promise<boolean>;
+  updateItem: (cartItemId: number, quantity: number) => Promise<boolean>;
+  removeItem: (cartItemId: number) => Promise<boolean>;
+  clearCart: () => Promise<boolean>;
+  applyCoupon: (code: string) => Promise<boolean>;
+  removeCoupon: () => Promise<boolean>;
+  getProductCartItem: (productId: number) => CartPayload["items"][number] | undefined;
+}
+
+export const useCartStore = create<CartStoreState>((set, get) => ({
+  cart: null,
+  isLoading: false,
+  isMutating: false,
+  isDrawerOpen: false,
+
+  openDrawer: () => set({ isDrawerOpen: true }),
+  closeDrawer: () => set({ isDrawerOpen: false }),
+
+  fetchCart: async () => {
+    set({ isLoading: true });
+    try {
+      const res = await apiClient.get<ApiResponse<CartPayload>>("/cart");
+      if (res.data.success) {
+        set({ cart: res.data.data });
+      }
+    } catch {
+      // handled silently on bootstrap
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  addItem: async (productId, quantity = 1, variant = "", openAfter = false) => {
+    set({ isMutating: true });
+    try {
+      const res = await apiClient.post<ApiResponse<CartPayload>>("/cart/items", {
+        product_id: productId,
+        quantity,
+        variant,
+      });
+      if (res.data.success) {
+        set({ cart: res.data.data, isDrawerOpen: openAfter ? true : get().isDrawerOpen });
+        notify.success(res.data.message || "Added to cart");
+        return true;
+      }
+      return false;
+    } catch (err) {
+      notify.error(getApiErrorMessage(err, "Could not add item to cart"));
+      return false;
+    } finally {
+      set({ isMutating: false });
+    }
+  },
+
+  updateItem: async (cartItemId, quantity) => {
+    set({ isMutating: true });
+    try {
+      const res = await apiClient.patch<ApiResponse<CartPayload>>(`/cart/items/${cartItemId}`, {
+        quantity,
+      });
+      if (res.data.success) {
+        set({ cart: res.data.data });
+        return true;
+      }
+      return false;
+    } catch (err) {
+      notify.error(getApiErrorMessage(err, "Could not update quantity"));
+      return false;
+    } finally {
+      set({ isMutating: false });
+    }
+  },
+
+  removeItem: async (cartItemId) => {
+    set({ isMutating: true });
+    try {
+      const res = await apiClient.delete<ApiResponse<CartPayload>>(`/cart/items/${cartItemId}`);
+      if (res.data.success) {
+        set({ cart: res.data.data });
+        notify.info(res.data.message || "Item removed from cart");
+        return true;
+      }
+      return false;
+    } catch (err) {
+      notify.error(getApiErrorMessage(err, "Could not remove item"));
+      return false;
+    } finally {
+      set({ isMutating: false });
+    }
+  },
+
+  clearCart: async () => {
+    set({ isMutating: true });
+    try {
+      const res = await apiClient.delete<ApiResponse<CartPayload>>("/cart/clear");
+      if (res.data.success) {
+        set({ cart: res.data.data });
+        notify.info(res.data.message || "Cart cleared");
+        return true;
+      }
+      return false;
+    } finally {
+      set({ isMutating: false });
+    }
+  },
+
+  applyCoupon: async (code) => {
+    set({ isMutating: true });
+    try {
+      const res = await apiClient.post<ApiResponse<CartPayload>>("/cart/coupon", { code });
+      if (res.data.success) {
+        set({ cart: res.data.data });
+        notify.success(res.data.message || "Coupon applied");
+        return true;
+      }
+      return false;
+    } catch (err) {
+      notify.error(getApiErrorMessage(err, "Invalid coupon code"));
+      return false;
+    } finally {
+      set({ isMutating: false });
+    }
+  },
+
+  removeCoupon: async () => {
+    set({ isMutating: true });
+    try {
+      const res = await apiClient.delete<ApiResponse<CartPayload>>("/cart/coupon");
+      if (res.data.success) {
+        set({ cart: res.data.data });
+        notify.info("Coupon removed");
+        return true;
+      }
+      return false;
+    } finally {
+      set({ isMutating: false });
+    }
+  },
+
+  getProductCartItem: (productId) => {
+    return get().cart?.items.find((i) => i.product_id === productId);
+  },
+}));

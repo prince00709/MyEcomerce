@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Mail\ContactMailManager;
+use App\Models\Contact;
+use App\Models\User;
+use App\Rules\Recaptcha;
+use Illuminate\Validation\Rule;
+use Illuminate\Http\Request;
+use Mail;
+
+class ContactController extends Controller
+{
+    public function __construct()
+    {
+        // Staff Permission Check
+        $this->middleware(['permission:view_all_contacts'])->only('index');
+        $this->middleware(['permission:reply_to_contact'])->only('reply_modal');
+    }
+
+    public function index()
+    {
+        $contacts = Contact::orderBy('id', 'desc')->paginate(20);
+        return view('backend.support.contact.contacts', compact('contacts'));
+    }
+
+    public function query_modal(Request $request)
+    {
+        $contact = Contact::findOrFail($request->id);
+        return view('backend.support.contact.query_modal', compact('contact'));
+    }
+
+    public function reply_modal(Request $request)
+    {
+        $contact = Contact::findOrFail($request->id);
+        return view('backend.support.contact.reply_modal', compact('contact'));
+    }
+
+    public function reply(Request $request)
+    {
+        $contact = Contact::findOrFail($request->contact_id);
+        $admin = get_admin();
+
+        $array['name'] = $admin->name;
+        $array['email'] = $admin->email;
+        $array['phone'] = $admin->phone;
+        $array['content'] = str_replace("\n", "<br>", $request->reply);
+        $array['subject'] = translate('Query Contact Reply');
+        $array['from'] = $admin->email;
+
+        try {
+            Mail::to($contact->email)->queue(new ContactMailManager($array));
+            $contact->update([
+                'reply' => $request->reply,
+            ]);
+        } catch (\Exception $e) {
+            flash(translate('Something Went wrong'))->error();
+            return back();
+        }
+        flash(translate('Reply has been sent successfully'))->success();
+        return back();
+    }
+
+    public function contact(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:191',
+            'subject' => 'nullable|string|max:150',
+            'content' => 'required|string|max:5000',
+            'g-recaptcha-response' => [
+                Rule::when(get_setting('google_recaptcha') == 1 && get_setting('recaptcha_contact_form') == 1, ['required', new Recaptcha()], ['sometimes'])
+            ],
+        ]);
+        $admin = get_admin();
+
+        $subject = $request->filled('subject')
+            ? str_replace(["\r", "\n"], ' ', $request->subject)
+            : translate('Query Contact');
+
+        $array['name'] = $request->name;
+        $array['email'] = $request->email;
+        $array['phone'] = $request->phone;
+        $array['content'] = str_replace("\n", "<br>", $request->content);
+        $array['subject'] = $subject;
+        $array['from'] = $request->email;
+
+        try {
+            Mail::to($admin->email)->queue(new ContactMailManager($array));
+            Contact::insert([
+                'name' => $request->name,
+                'email' => $request->email,
+                'subject' => $request->filled('subject') ? $subject : null,
+                'phone' => $request->phone,
+                'content' => $request->content,
+            ]);
+        } catch (\Exception $e) {
+            flash(translate('Something Went wrong'))->error();
+            return back();
+        }
+        flash(translate('Query has been sent successfully'))->success();
+        return back();
+    }
+}

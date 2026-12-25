@@ -1,0 +1,272 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Traits\ApiResponseTrait;
+use App\Models\Addon;
+use App\Models\Blog;
+use App\Models\BusinessSetting;
+use App\Models\Carrier;
+use App\Models\Country;
+use App\Models\Coupon;
+use App\Models\Currency;
+use App\Models\FlashDeal;
+use App\Models\Language;
+use App\Models\Page;
+use App\Models\Subscriber;
+use App\Models\Tax;
+use App\Models\User;
+use App\Services\HomepageService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class AdminSettingsController extends Controller
+{
+    use ApiResponseTrait;
+
+    protected const ALLOWED_SETTING_KEYS = [
+        // General & Branding
+        'website_name', 'site_motto', 'contact_phone', 'contact_email', 'contact_address',
+        'base_color', 'base_hov_color', 'secondary_base_color', 'meta_title', 'meta_description',
+        'frontend_copyright_text', 'vendor_system_activation', 'guest_checkout_activation',
+        'wallet_system', 'coupon_system', 'conversation_system', 'product_query_activation',
+        'email_verification', 'pickup_point', 'classified_product', 'shipping_type',
+        'cash_payment', 'myfatoorah', 'tap_payment', 'stripe_payment', 'paypal_payment',
+        'maintenance_mode', 'default_country_code', 'default_phone_code',
+        'facebook_link', 'twitter_link', 'instagram_link', 'youtube_link', 'linkedin_link',
+        // Languages & Currency & Tax
+        'DEFAULT_LANGUAGE',
+        'system_default_currency', 'symbol_format', 'decimal_separator', 'no_of_decimals',
+        'vat_percentage', 'tax_included_in_price',
+        // SMTP Settings
+        'mail_driver', 'mail_host', 'mail_port', 'mail_username', 'mail_password',
+        'mail_encryption', 'mail_from_address', 'mail_from_name',
+        // Order Configuration
+        'minimum_order_amount_check', 'minimum_order_amount', 'order_prefix', 'auto_cancel_unpaid_hours',
+        // File System & Cache
+        'FILESYSTEM_DRIVER', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION',
+        'AWS_BUCKET', 'AWS_URL', 'CACHE_DRIVER', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_PASSWORD', 'SESSION_DRIVER',
+        // Social Media Logins
+        'google_login', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET',
+        'facebook_login', 'FACEBOOK_CLIENT_ID', 'FACEBOOK_CLIENT_SECRET',
+        'twitter_login', 'TWITTER_CLIENT_ID', 'TWITTER_CLIENT_SECRET',
+        'apple_login', 'SIGN_IN_WITH_APPLE_LOGIN', 'SIGN_IN_WITH_APPLE_REDIRECT',
+        'SIGN_IN_WITH_APPLE_CLIENT_ID', 'SIGN_IN_WITH_APPLE_CLIENT_SECRET',
+        // Facebook Integrations
+        'facebook_chat', 'FACEBOOK_PAGE_ID',
+        'facebook_comment', 'FACEBOOK_APP_ID',
+        'facebook_pixel', 'FACEBOOK_PIXEL_ID',
+        // Google Integrations
+        'google_analytics', 'TRACKING_ID',
+        'google_recaptcha', 'CAPTCHA_KEY', 'RECAPTCHA_SECRET_KEY',
+        'recaptcha_customer_register', 'recaptcha_customer_login', 'recaptcha_seller_register',
+        'google_map', 'MAP_API_KEY',
+        'google_firebase', 'FCM_SERVER_KEY',
+    ];
+
+    public function settings()
+    {
+        $values = BusinessSetting::whereIn('type', self::ALLOWED_SETTING_KEYS)->pluck('value', 'type');
+
+        return $this->successResponse([
+            'settings' => $values,
+            'currencies' => Currency::orderBy('code')->get(),
+            'languages' => Language::orderBy('name')->get(),
+            'taxes' => Tax::orderBy('id')->get(),
+            'addons' => Addon::all(),
+            'system' => [
+                'php_version' => PHP_VERSION,
+                'laravel_version' => app()->version(),
+                'cache_driver' => config('cache.default'),
+                'filesystem_driver' => config('filesystems.default'),
+                'mail_mailer' => config('mail.default'),
+                'app_url' => config('app.url'),
+            ],
+        ]);
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'settings' => ['required', 'array'],
+        ]);
+
+        $invalidKeys = array_values(array_diff(array_keys($validated['settings']), self::ALLOWED_SETTING_KEYS));
+        if (!empty($invalidKeys)) {
+            return $this->errorResponse(
+                translate('Unsupported setting keys: ') . implode(', ', $invalidKeys),
+                422
+            );
+        }
+
+        foreach ($validated['settings'] as $key => $val) {
+            BusinessSetting::updateOrCreate(
+                ['type' => $key],
+                ['value' => is_bool($val) ? ($val ? '1' : '0') : (string) $val]
+            );
+        }
+
+        Cache::forget('business_settings');
+        Cache::forget('addons');
+        Cache::forget('api_v1_bootstrap_languages');
+        Cache::forget('api_v1_bootstrap_currencies_v2');
+        HomepageService::clearCache();
+
+        return $this->successResponse(null, translate('Settings saved successfully.'));
+    }
+
+    public function marketing()
+    {
+        return $this->successResponse([
+            'flash_deals' => FlashDeal::latest()->get(),
+            'coupons' => Coupon::latest()->get(),
+            'subscribers' => Subscriber::latest()->limit(100)->get(),
+            'blogs' => Blog::with('category')->latest()->limit(50)->get(),
+            'pages' => Page::orderBy('id')->get(['id', 'title', 'slug', 'type', 'updated_at']),
+        ]);
+    }
+
+    public function storePage(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255'],
+            'content' => ['nullable', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $page = new Page();
+        $page->type = 'custom_page';
+        $page->title = $validated['title'];
+        $page->slug = $validated['slug'] ? Str::slug($validated['slug']) : Str::slug($validated['title']);
+        $page->content = $validated['content'] ?? '';
+        $page->meta_title = $validated['meta_title'] ?? $validated['title'];
+        $page->meta_description = $validated['meta_description'] ?? '';
+        $page->save();
+
+        return $this->successResponse($page, translate('Page created.'), 201);
+    }
+
+    public function shipping()
+    {
+        return $this->successResponse([
+            'shipping_type' => get_setting('shipping_type', 'product_wise_shipping'),
+            'countries' => Country::orderByDesc('status')->orderBy('name')->limit(60)->get(['id', 'code', 'name', 'status']),
+            'carriers' => Carrier::orderBy('name')->get(),
+        ]);
+    }
+
+    public function rolesAndStaff()
+    {
+        return $this->successResponse([
+            'roles' => Role::with('permissions')->get()->map(fn ($r) => [
+                'id' => $r->id,
+                'name' => $r->name,
+                'permissions' => $r->permissions->pluck('name')->values(),
+            ]),
+            'permissions' => Permission::pluck('name')->values(),
+            'staff' => User::with('roles')->whereIn('user_type', ['admin', 'staff'])->get()->map(fn ($u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'phone' => $u->phone,
+                'user_type' => $u->user_type,
+                'roles' => $u->getRoleNames()->values(),
+            ]),
+        ]);
+    }
+
+    public function clearCache()
+    {
+        Artisan::call('cache:clear');
+        HomepageService::clearCache();
+        return $this->successResponse(null, translate('Application cache cleared successfully.'));
+    }
+
+    public function testSmtp(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                'This is a test email from SpareGate Admin SMTP Configuration.',
+                function ($message) use ($validated) {
+                    $message->to($validated['email'])
+                        ->subject('SpareGate SMTP Test Email');
+                }
+            );
+
+            return $this->successResponse(null, translate('Test email sent successfully to ') . $validated['email']);
+        } catch (\Throwable $e) {
+            return $this->errorResponse(translate('SMTP test failed: ') . $e->getMessage(), 422);
+        }
+    }
+
+    public function updateCurrency(Request $request, int $id)
+    {
+        $currency = Currency::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'symbol' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'max:10'],
+            'exchange_rate' => ['required', 'numeric', 'min:0.0001'],
+        ]);
+
+        $currency->update($validated);
+        Cache::forget('api_v1_bootstrap_currencies_v2');
+
+        return $this->successResponse($currency, translate('Currency updated successfully.'));
+    }
+
+    public function updateTax(Request $request, int $id)
+    {
+        $tax = Tax::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+        ]);
+
+        $tax->update($validated);
+
+        return $this->successResponse($tax, translate('Tax updated successfully.'));
+    }
+
+    public function updateLanguage(Request $request, int $id)
+    {
+        $language = Language::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'max:100'],
+            'code' => ['sometimes', 'string', 'max:10'],
+            'app_lang_code' => ['nullable', 'string', 'max:15'],
+            'rtl' => ['sometimes', 'boolean'],
+        ]);
+
+        $language->fill($validated);
+        $language->save();
+        Cache::forget('api_v1_bootstrap_languages');
+
+        return $this->successResponse($language, translate('Language updated successfully.'));
+    }
+
+    public function deleteLanguage(int $id)
+    {
+        $language = Language::findOrFail($id);
+        $defaultCode = get_setting('DEFAULT_LANGUAGE', 'en');
+
+        if ($language->code === $defaultCode || in_array($language->code, ['en', 'sa'], true)) {
+            return $this->errorResponse(translate('Default or core system languages cannot be deleted.'), 422);
+        }
+
+        $language->delete();
+        Cache::forget('api_v1_bootstrap_languages');
+
+        return $this->successResponse(null, translate('Language deleted successfully.'));
+    }
+}

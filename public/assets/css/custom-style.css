@@ -1,0 +1,19 @@
+/*your custom css goes here*/
+
+/* Bootstrap 5 utility missing from this build — used for struck-through base prices
+   (bundle listing cards, bundle details price breakdown & totals). */
+.text-decoration-line-through {
+    text-decoration: line-through !important;
+}
+
+
+/* Stop the mobile browser's native pull-to-refresh from reloading the page on
+   over-scroll at the top. A fast/aborted pull was triggering Chrome's
+   "Can't open this page" (ERR_FAILED) error screen. `contain` keeps internal
+   scroll containers (carousels, side-cart, modals) working — it only stops the
+   over-scroll from chaining up to the browser. */
+html,
+body {
+    overscroll-behavior-y: contain;
+}
+
