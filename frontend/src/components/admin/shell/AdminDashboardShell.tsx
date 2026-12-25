@@ -22,6 +22,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Moon,
   Package,
   Palette,
   ScrollText,
@@ -31,6 +32,8 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
+  Sun,
+  Sunset,
   Users,
   X,
 } from "lucide-react";
@@ -191,9 +194,20 @@ function AdminRailItem({
 }
 
 function greetingForHour(hour: number, isArabic: boolean) {
-  if (hour < 12) return isArabic ? "صباح الخير" : "Good morning";
-  if (hour < 17) return isArabic ? "مساء الخير" : "Good afternoon";
-  return isArabic ? "مساء الخير" : "Good evening";
+  if (hour >= 5 && hour < 12) return isArabic ? "صباح الخير" : "Good morning";
+  if (hour >= 12 && hour < 17) return isArabic ? "مساء الخير" : "Good afternoon";
+  if (hour >= 17 && hour < 21) return isArabic ? "مساء الخير" : "Good evening";
+  return isArabic ? "مساء الخير" : "Good night";
+}
+
+function getDhakaHour(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Dhaka",
+    hour: "numeric",
+    hour12: false,
+  }).formatToParts(date);
+  const raw = Number(parts.find((p) => p.type === "hour")?.value ?? date.getHours());
+  return raw === 24 ? 0 : raw;
 }
 
 function overlayHost() {
@@ -236,7 +250,13 @@ export function AdminDashboardShell({
   const [mode, setMode] = useState<AdminMode>("light");
   const [style, setStyle] = useState<AdminStyle>("light");
   const [hoverKey, setHoverKey] = useState<string | null>(null);
-  const [clock, setClock] = useState<{ label: string; greeting: string } | null>(null);
+  const [clock, setClock] = useState<{
+    label: string;
+    time: string;
+    greetingPrefix: string;
+    adminName: string;
+    hour: number;
+  } | null>(null);
 
   const themeRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -330,16 +350,31 @@ export function AdminDashboardShell({
   }, [themeOpen]);
 
   useEffect(() => {
-    const now = new Date();
-    setClock({
-      label: now.toLocaleDateString(isArabic ? "ar-SA" : "en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }),
-      greeting: `${greetingForHour(now.getHours(), isArabic)}, ${user?.name || "Admin"}`,
-    });
+    const updateClock = () => {
+      const now = new Date();
+      const hour = getDhakaHour(now);
+      setClock({
+        label: now.toLocaleDateString(isArabic ? "ar-SA" : "en-GB", {
+          timeZone: "Asia/Dhaka",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+        time: now.toLocaleTimeString(isArabic ? "ar-SA" : "en-US", {
+          timeZone: "Asia/Dhaka",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        }),
+        greetingPrefix: greetingForHour(hour, isArabic),
+        adminName: user?.name || "Admin",
+        hour,
+      });
+    };
+    updateClock();
+    const timer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(timer);
   }, [isArabic, user?.name]);
 
   useEffect(() => {
@@ -900,12 +935,61 @@ export function AdminDashboardShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="admin-topbar flex flex-wrap items-end justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
-          <div className="min-w-0">
-            <div className="text-xs font-medium text-[var(--admin-muted)]">{clock?.label || "\u00a0"}</div>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--admin-ink)] sm:text-3xl">
-              {clock?.greeting || "\u00a0"}
-            </h1>
-          </div>
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            className="flex min-w-0 items-center gap-3.5"
+          >
+            {/* Left Animated Music Equalizer Bars (No Border Box) */}
+            <div aria-hidden="true" className="admin-eq-bars flex h-11 w-8 shrink-0 items-end justify-center gap-[5px] pb-1">
+              <span className="admin-eq-bar" style={{ height: "16px", animationDelay: "0s" }} />
+              <span className="admin-eq-bar" style={{ height: "26px", animationDelay: "0.18s" }} />
+              <span className="admin-eq-bar" style={{ height: "20px", animationDelay: "0.36s" }} />
+              <span className="admin-eq-bar" style={{ height: "28px", animationDelay: "0.52s" }} />
+            </div>
+
+            <div className="min-w-0">
+              <div className="admin-topbar-meta flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                <span className="admin-live-dot" aria-hidden="true" />
+                {clock ? (
+                  <>
+                    <span className="admin-greeting-icon inline-flex items-center" aria-hidden="true">
+                      {clock.hour >= 5 && clock.hour < 12 ? (
+                        <Sun className="h-3.5 w-3.5" />
+                      ) : clock.hour >= 12 && clock.hour < 18 ? (
+                        <Sunset className="h-3.5 w-3.5" />
+                      ) : (
+                        <Moon className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                    <span>{clock.label}</span>
+                    <span aria-hidden="true" className="opacity-45">•</span>
+                    <span className="font-mono text-[11px] font-medium tabular-nums opacity-85" suppressHydrationWarning>
+                      {clock.time}
+                    </span>
+                  </>
+                ) : (
+                  <span>{"\u00a0"}</span>
+                )}
+              </div>
+              <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-[var(--admin-ink)] sm:text-3xl">
+                {clock ? (
+                  <>
+                    <span className="admin-greeting-word">{clock.greetingPrefix},</span>{" "}
+                    <span
+                      className="admin-greeting-word admin-greeting-name-shimmer font-bold"
+                      style={{ animationDelay: "0.45s" }}
+                    >
+                      {clock.adminName}
+                    </span>
+                  </>
+                ) : (
+                  "\u00a0"
+                )}
+              </h1>
+            </div>
+          </motion.div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Top Search with instant dropdown */}

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Area,
   AreaChart,
@@ -37,6 +37,7 @@ import {
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { useAdminThemeColors } from "@/components/admin/AdminViewPrimitives";
+import { DashboardHeroMotionScene } from "@/components/admin/DashboardHeroMotionScene";
 import type { ApiResponse } from "@/types";
 
 interface AdminOverview {
@@ -237,6 +238,56 @@ function AnimatedValue({ value }: { value: string | number }) {
   return <>{Math.round(shown).toLocaleString("en-US")}</>;
 }
 
+function AnimatedHeroMetric({
+  value,
+  prefix = "",
+  suffix = "",
+  decimals = 0,
+  reduceMotion,
+}: {
+  value: number;
+  prefix?: string;
+  suffix?: string;
+  decimals?: number;
+  reduceMotion: boolean | null;
+}) {
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setDisplay(value);
+      return;
+    }
+    let rafId = 0;
+    const duration = 680;
+    const startVal = 0;
+    const startTs = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTs) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(startVal + (value - startVal) * eased);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [value, reduceMotion]);
+
+  const formatted =
+    decimals > 0
+      ? display.toFixed(decimals)
+      : Math.round(display).toLocaleString("en-US");
+
+  return (
+    <span className="tabular-nums">
+      {prefix}
+      {formatted}
+      {suffix}
+    </span>
+  );
+}
+
 export default function AdminDashboardPage() {
   const { user, isArabic } = useApp();
   const router = useRouter();
@@ -300,6 +351,7 @@ export default function AdminDashboardPage() {
   const totalChartOrders = revenueSeries.reduce((sum, row) => sum + Number(row.orders || 0), 0);
 
   const todayLabel = new Date().toLocaleDateString("en-GB", {
+    timeZone: "Asia/Dhaka",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -413,107 +465,191 @@ export default function AdminDashboardPage() {
     boxShadow: "0 12px 30px rgba(15, 17, 23, 0.16)",
   };
 
+  const liveOrders = Number(k.total_orders || totalChartOrders || 0);
+  const liveRevenue = Number(k.total_revenue || totalChartRevenue || 0);
+  const liveDelivered = Math.max(0, liveOrders - Number(k.pending_orders || 0));
+  const heroConversion = useDemo ? 4.8 : Number((liveOrders > 0 ? Math.min(14.5, (liveDelivered / Math.max(1, liveOrders)) * 6.5) : 0).toFixed(1));
+  const heroAvgOrder = useDemo ? 3640 : (liveOrders > 0 ? Math.round(liveRevenue / liveOrders) : 0);
+  const heroOnTime = useDemo ? 96.4 : Number((liveOrders > 0 ? Math.min(99.8, (liveDelivered / Math.max(1, liveOrders)) * 100) : 0).toFixed(1));
+
   return (
     <div className="space-y-6">
-      {/* HERO BANNER */}
-      <div className="admin-card-dark relative overflow-hidden p-5 md:p-6">
+      {/* LIVE ANIMATED HERO BANNER */}
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="admin-card-dark relative overflow-hidden p-5 pb-20 md:p-6 md:pb-20"
+      >
+        {/* GPU-composited live aurora mesh orbs, dot-grid & light sheen */}
+        <div aria-hidden="true" className="admin-hero-grid pointer-events-none absolute inset-0 opacity-60" />
         <div
-          className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full opacity-25 blur-3xl"
+          aria-hidden="true"
+          className="admin-hero-orb-1 pointer-events-none absolute -end-16 -top-20 h-64 w-64 rounded-full blur-3xl"
           style={{ background: theme.accent }}
         />
+        <div
+          aria-hidden="true"
+          className="admin-hero-orb-2 pointer-events-none absolute -bottom-24 start-1/4 h-56 w-56 rounded-full blur-3xl"
+          style={{ background: "#6366f1" }}
+        />
+        <div
+          aria-hidden="true"
+          className="admin-hero-orb-3 pointer-events-none absolute -top-12 start-1/2 h-44 w-44 rounded-full blur-3xl"
+          style={{ background: "#06b6d4" }}
+        />
+        <div
+          aria-hidden="true"
+          className="admin-hero-sheen pointer-events-none absolute inset-y-0 start-0 w-1/3"
+          style={{
+            background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%)",
+          }}
+        />
+
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/85">
-              <Sparkles className="h-3.5 w-3.5" style={{ color: theme.accent }} />
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.05 }}
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-sm"
+            >
+              <span className="admin-live-dot" aria-hidden="true" />
+              <Sparkles className="admin-hero-sparkle h-3.5 w-3.5" style={{ color: theme.accent }} />
               <span>{todayLabel}</span>
-            </div>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+            </motion.div>
+            <motion.h1
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl"
+            >
               {isArabic
                 ? `مرحباً بعودتك، ${user?.name || "المدير"}`
                 : `Welcome back, ${user?.name || "Super Admin"}`}
-            </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-white/75">
+            </motion.h1>
+            <motion.p
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.15 }}
+              className="mt-1.5 max-w-xl text-sm text-white/75"
+            >
               {isArabic
                 ? "نظرة شاملة على المبيعات، الطلبات، أداء البائعين وحركة المتجر المباشرة."
                 : "Executive pulse across revenue performance, fulfillment velocity, top marketplace categories, and wholesale demand."}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            </motion.p>
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.2 }}
+              className="mt-4 flex flex-wrap gap-2"
+            >
               <Link
                 href="/admin/products/create"
-                className="admin-btn admin-accent-btn rounded-full px-4 py-2 text-xs font-bold"
+                className="admin-btn admin-accent-btn rounded-full px-4 py-2 text-xs font-bold transition-transform hover:-translate-y-0.5"
               >
                 {isArabic ? "إضافة منتج" : "+ Add Product"}
               </Link>
               <Link
                 href="/admin/orders"
-                className="admin-btn rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15"
+                className="admin-btn rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
               >
                 {isArabic ? "عرض الطلبات" : "View Orders"}
               </Link>
               <Link
                 href="/admin/sparegate/b2b?tab=rfqs"
-                className="admin-btn rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15"
+                className="admin-btn rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
               >
                 {isArabic ? "طلبات عروض الأسعار" : "Quote Requests"}
               </Link>
               <Link
                 href="/admin/reports?tab=earnings"
-                className="admin-btn rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15"
+                className="admin-btn rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
               >
                 {isArabic ? "التقارير" : "Full Reports"}
               </Link>
-            </div>
+            </motion.div>
           </div>
 
-          {/* Right: Live vs Demo toggle + mini highlights */}
-          <div className="flex flex-col items-start gap-3 lg:items-end">
-            <div className="inline-flex items-center gap-1 rounded-full bg-white/10 p-1 text-[11px] font-semibold">
+          {/* Right: Spring Live vs Demo toggle + live count-up mini highlights */}
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, delay: 0.16 }}
+            className="flex flex-col items-start gap-3 lg:items-end"
+          >
+            <div className="relative inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/10 p-1 text-[11px] font-semibold backdrop-blur-sm">
               <button
                 type="button"
                 onClick={() => setDemoOverride("demo")}
-                className={`cursor-pointer rounded-full px-3 py-1 transition ${
-                  useDemo
-                    ? "bg-[var(--admin-accent)] text-[var(--admin-accent-ink)] font-bold"
-                    : "text-white/75 hover:text-white"
+                className={`relative z-10 cursor-pointer rounded-full px-3 py-1 transition-colors ${
+                  useDemo ? "font-bold text-[var(--admin-accent-ink)]" : "text-white/75 hover:text-white"
                 }`}
               >
+                {useDemo && (
+                  <motion.span
+                    layoutId="hero-mode-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 -z-10 rounded-full bg-[var(--admin-accent)] shadow-sm"
+                  />
+                )}
                 {isArabic ? "بيانات تجريبية" : "Demo Preview"}
               </button>
               <button
                 type="button"
                 onClick={() => setDemoOverride("live")}
-                className={`cursor-pointer rounded-full px-3 py-1 transition ${
-                  !useDemo
-                    ? "bg-[var(--admin-accent)] text-[var(--admin-accent-ink)] font-bold"
-                    : "text-white/75 hover:text-white"
+                className={`relative z-10 cursor-pointer rounded-full px-3 py-1 transition-colors ${
+                  !useDemo ? "font-bold text-[var(--admin-accent-ink)]" : "text-white/75 hover:text-white"
                 }`}
               >
+                {!useDemo && (
+                  <motion.span
+                    layoutId="hero-mode-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 -z-10 rounded-full bg-[var(--admin-accent)] shadow-sm"
+                  />
+                )}
                 {isArabic ? "بيانات مباشرة" : "Live Data"}
               </button>
             </div>
             <div className="grid grid-cols-3 gap-2 text-start">
-              <div className="rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm">
+              <div className="admin-hero-kpi-card rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm">
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
                   {isArabic ? "التحويل" : "Conversion"}
                 </div>
-                <div className="mt-0.5 text-sm font-bold text-white">4.8%</div>
+                <div className="mt-0.5 text-sm font-bold text-white">
+                  <AnimatedHeroMetric value={heroConversion} suffix="%" decimals={1} reduceMotion={reduceMotion} />
+                </div>
               </div>
-              <div className="rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm">
+              <div
+                className="admin-hero-kpi-card rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm"
+                style={{ animationDelay: "1.2s" }}
+              >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
                   {isArabic ? "متوسط الطلب" : "Avg Order"}
                 </div>
-                <div className="mt-0.5 text-sm font-bold text-white">৳3,640</div>
+                <div className="mt-0.5 text-sm font-bold text-white">
+                  <AnimatedHeroMetric value={heroAvgOrder} prefix="৳" reduceMotion={reduceMotion} />
+                </div>
               </div>
-              <div className="rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm">
+              <div
+                className="admin-hero-kpi-card rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm"
+                style={{ animationDelay: "2.4s" }}
+              >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
                   {isArabic ? "التوصيل" : "On-Time"}
                 </div>
-                <div className="mt-0.5 text-sm font-bold text-emerald-300">96.4%</div>
+                <div className="mt-0.5 text-sm font-bold text-emerald-300">
+                  <AnimatedHeroMetric value={heroOnTime} suffix="%" decimals={1} reduceMotion={reduceMotion} />
+                </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
-      </div>
+
+        {/* Bottom Animated Scene (Delivery Truck Skyline & Live Pulse Wave) */}
+        <DashboardHeroMotionScene accent={theme.accent} />
+      </motion.div>
 
       {/* PRIMARY ANALYTICS ROW: Revenue & Orders Composed Chart + Order Lifecycle Donut */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
