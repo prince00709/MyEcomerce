@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Warranty extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
     protected $with = ['warranty_translations'];
     

@@ -397,14 +397,8 @@ export function AdminDashboardShell({
     if (top !== flyout.top || left !== flyout.left) setFlyout({ ...flyout, top, left });
   }, [flyout]);
 
-  useEffect(() => {
-    const main = mainRef.current;
-    if (!main || reduceMotion) return;
-    const cards = Array.from(main.querySelectorAll<HTMLElement>(".admin-card, .admin-card-dark"));
-    cards.forEach((card, index) => {
-      card.style.animationDelay = `${Math.min(index, 10) * 28}ms`;
-    });
-  }, [pathname, reduceMotion, children]);
+  // Card entrance timing is handled purely via CSS to avoid mutating
+  // SSR-streamed Suspense nodes during React hydration.
 
   const setSidebarPinned = (next: boolean) => {
     setPinned(next);
@@ -1067,7 +1061,10 @@ export function AdminDashboardShell({
             search={search}
             isArabic={isArabic}
           />
-          <div key={pathname} className="admin-page-enter">
+          <div
+            key={`${pathname}?tab=${searchParams.get("tab") ?? ""}&section=${searchParams.get("section") ?? ""}`}
+            className="admin-page-enter"
+          >
             {children}
           </div>
         </main>

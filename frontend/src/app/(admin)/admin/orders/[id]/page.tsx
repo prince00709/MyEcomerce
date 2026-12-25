@@ -560,7 +560,7 @@ export default function AdminOrderDetailPage() {
           </div>
           {/* Print-Only Footer */}
           <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 mt-8 text-[10px] text-slate-400">
-            <span>Thank you for your business with Sparegate.</span>
+            <span>Thank you for your business with MarketHub.</span>
             <span>Printed on {new Date().toLocaleDateString()}</span>
           </div>
         </div>

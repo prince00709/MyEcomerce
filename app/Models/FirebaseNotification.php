@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class FirebaseNotification extends Model
 {
+    protected $guarded = ['id'];
    
 
     //

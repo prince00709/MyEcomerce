@@ -8,6 +8,7 @@ use App;
 
 class City extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     public function getTranslation($field = '', $lang = false){

@@ -414,7 +414,6 @@ export default function HeaderMenuPage() {
                   { key: "show_shop_by_brand" as const, label: isArabic ? "تسوق بالماركة" : "Shop by Brand", icon: Award },
                   { key: "show_quick_order" as const, label: isArabic ? "طلب سريع" : "Quick Order", icon: FileSpreadsheet },
                   { key: "show_rfq" as const, label: "RFQ", icon: FileText },
-                  { key: "show_select_vehicle" as const, label: isArabic ? "اختر مركبتك" : "Select Vehicle", icon: Car },
                 ] as const
               ).map((btn) => {
                 const Icon = btn.icon;

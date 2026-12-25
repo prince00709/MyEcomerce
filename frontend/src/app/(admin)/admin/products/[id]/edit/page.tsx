@@ -10,7 +10,7 @@ export default function AdminEditProductPage() {
     <div className="space-y-5 pb-10">
       <AdminPageHeader
         title="Edit product"
-        subtitle="Update catalog details, pricing, stock, media, and vehicle fitment."
+        subtitle="Update catalog details, pricing, stock, media, and SEO details."
       />
       <AdminFormCard className="admin-product-editor-wrap p-3 sm:p-5">
         <ProductEditorForm mode="edit" scope="admin" productId={params.id} />

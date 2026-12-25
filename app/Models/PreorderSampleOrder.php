@@ -8,5 +8,6 @@ use App\Traits\PreventDemoModeChanges;
 
 class PreorderSampleOrder extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory,PreventDemoModeChanges;
 }

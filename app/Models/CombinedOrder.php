@@ -7,6 +7,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class CombinedOrder extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     public function orders(){

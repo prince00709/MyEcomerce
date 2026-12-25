@@ -7,6 +7,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class CouponUsage extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     //

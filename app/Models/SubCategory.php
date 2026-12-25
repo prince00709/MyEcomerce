@@ -26,6 +26,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class SubCategory extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
 

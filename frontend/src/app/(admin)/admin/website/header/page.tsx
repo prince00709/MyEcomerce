@@ -603,15 +603,9 @@ export default function HeaderSettingsPage() {
             />
             <WebsiteToggleRow
               label={isArabic ? "أيقونة المقارنة" : "Show Compare Icon"}
-              description={isArabic ? "إظهار زر مقارنة قطع الغيار" : "Display parts comparison shortcut"}
+              description={isArabic ? "إظهار زر مقارنة المنتجات" : "Display product comparison shortcut"}
               checked={form.show_compare_icon}
               onChange={(v) => setForm({ ...form, show_compare_icon: v })}
-            />
-            <WebsiteToggleRow
-              label={isArabic ? "محدد المركبة في الهيدر" : "Show Vehicle Fitment Pill"}
-              description={isArabic ? "إظهار السيارة المختارة في شريط الهيدر" : "Display active vehicle badge in header"}
-              checked={form.show_vehicle_selector}
-              onChange={(v) => setForm({ ...form, show_vehicle_selector: v })}
             />
           </div>
         </div>

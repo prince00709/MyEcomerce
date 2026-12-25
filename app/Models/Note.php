@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class Note extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
     protected $with = ['note_translations'];
 

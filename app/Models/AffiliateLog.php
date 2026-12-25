@@ -7,6 +7,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class AffiliateLog extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     public function user()

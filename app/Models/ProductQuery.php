@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class ProductQuery extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory,PreventDemoModeChanges;
 
     public function product(){

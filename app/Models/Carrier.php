@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class Carrier extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory, PreventDemoModeChanges;
 
 

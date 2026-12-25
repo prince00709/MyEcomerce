@@ -8,5 +8,6 @@ use App\Traits\PreventDemoModeChanges;
 
 class PreorderDiscount extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory,PreventDemoModeChanges;
 }

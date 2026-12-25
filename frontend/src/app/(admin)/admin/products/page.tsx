@@ -546,7 +546,7 @@ export default function AdminProductsPage() {
                   setPage(1);
                 }
               }}
-              placeholder={isArabic ? "اكتب واضغط Enter..." : "Search name, OEM, SKU & Enter"}
+              placeholder={isArabic ? "اكتب واضغط Enter..." : "Search name, SKU & Enter"}
               className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-7 text-xs font-medium text-[var(--sg-ink)] focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
             />
             {searchInput && (
@@ -662,7 +662,7 @@ export default function AdminProductsPage() {
                               <button
                                 type="button"
                                 onClick={() => copyCode(code)}
-                                title="Click to copy OEM / SKU"
+                                title="Click to copy SKU"
                                 className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 cursor-pointer"
                               >
                                 {copiedCode === code ? (
@@ -988,8 +988,8 @@ export default function AdminProductsPage() {
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase text-[var(--sg-muted)]">
               <tr>
                 <th className="px-3 py-2 text-start">ID</th>
-                <th className="px-3 py-2 text-start">Part Name</th>
-                <th className="px-3 py-2 text-start">OEM</th>
+                <th className="px-3 py-2 text-start">Product Name</th>
+                <th className="px-3 py-2 text-start">SKU</th>
                 <th className="px-3 py-2 text-start">Brand</th>
                 <th className="px-3 py-2 text-end">Price</th>
                 <th className="px-3 py-2 text-end">Stock</th>
@@ -1006,7 +1006,7 @@ export default function AdminProductsPage() {
                       {p.name}
                     </Link>
                   </td>
-                  <td className="px-3 py-1.5 font-mono text-[var(--sg-muted)]">{p.oem_number || "—"}</td>
+                  <td className="px-3 py-1.5 font-mono text-[var(--sg-muted)]">{p.sku || p.oem_number || "—"}</td>
                   <td className="px-3 py-1.5 text-[var(--sg-ink)]">{p.brand || "—"}</td>
                   <td className="px-3 py-1.5 text-end font-black tabular-nums">{p.unit_price_formatted}</td>
                   <td className="px-3 py-1.5 text-end font-bold tabular-nums">{p.current_stock}</td>

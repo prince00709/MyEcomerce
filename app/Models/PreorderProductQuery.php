@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class PreorderProductQuery extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory,PreventDemoModeChanges;
 
     public function preorderProduct(){

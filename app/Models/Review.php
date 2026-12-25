@@ -7,6 +7,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class Review extends Model
 {
+    protected $guarded = ['id'];
   use PreventDemoModeChanges;
 
   public function user(){

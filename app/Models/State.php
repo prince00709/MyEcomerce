@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class State extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory,PreventDemoModeChanges;
 
 

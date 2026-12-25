@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BlogCategory extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     use SoftDeletes;

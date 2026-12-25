@@ -8,6 +8,7 @@ use App;
 
 class Page extends Model
 {
+    protected $guarded = ['id'];
   use PreventDemoModeChanges;
 
   public function getTranslation($field = '', $lang = false){

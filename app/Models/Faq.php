@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Faq extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory;
     protected $with = ['faq_translations'];
     

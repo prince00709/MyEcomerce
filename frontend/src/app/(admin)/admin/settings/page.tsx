@@ -1010,7 +1010,7 @@ function AdminSettingsHubInner() {
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">Mail Username</label>
                       <Input
-                        placeholder="noreply@sparegate.sa"
+                        placeholder="noreply@markethub.com"
                         value={settings.mail_username || ""}
                         onChange={(e) => setField("mail_username", e.target.value)}
                       />
@@ -1026,7 +1026,7 @@ function AdminSettingsHubInner() {
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">Mail From Address</label>
                       <Input
-                        placeholder="noreply@sparegate.sa"
+                        placeholder="noreply@markethub.com"
                         value={settings.mail_from_address || ""}
                         onChange={(e) => setField("mail_from_address", e.target.value)}
                       />
@@ -1034,7 +1034,7 @@ function AdminSettingsHubInner() {
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">Mail From Name</label>
                       <Input
-                        placeholder="SpareGate Auto Parts"
+                        placeholder="MarketHub"
                         value={settings.mail_from_name || ""}
                         onChange={(e) => setField("mail_from_name", e.target.value)}
                       />
@@ -1072,7 +1072,7 @@ function AdminSettingsHubInner() {
                 <CardContent className="space-y-3">
                   <Input
                     type="email"
-                    placeholder="admin@sparegate.sa"
+                    placeholder="admin@markethub.com"
                     value={testEmail}
                     onChange={(e) => setTestEmail(e.target.value)}
                   />
@@ -1247,7 +1247,7 @@ function AdminSettingsHubInner() {
                       <div className="sm:col-span-2">
                         <label className="mb-1 block text-xs font-bold text-slate-700">AWS CDN / Public URL</label>
                         <Input
-                          placeholder="https://cdn.sparegate.sa"
+                          placeholder="https://cdn.markethub.com"
                           value={settings.AWS_URL || ""}
                           onChange={(e) => setField("AWS_URL", e.target.value)}
                         />
@@ -1279,7 +1279,7 @@ function AdminSettingsHubInner() {
                       Cache & Session Configuration
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Configure file or Redis caching for high-traffic catalog & fitment lookups.
+                      Configure file or Redis caching for high-traffic catalog and search lookups.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">

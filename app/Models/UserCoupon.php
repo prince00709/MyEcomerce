@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class UserCoupon extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory, PreventDemoModeChanges;
     public $timestamps = false;
 

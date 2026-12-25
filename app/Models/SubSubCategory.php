@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class SubSubCategory extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     protected static function boot()

@@ -93,7 +93,7 @@ const SCOPE_CONFIG: Record<
   in_house: {
     titleEn: "In House Wholesale Products",
     titleAr: "منتجات جملة المتجر",
-    subtitleEn: "Wholesale B2B catalog managed directly by Sparegate admin",
+    subtitleEn: "Wholesale B2B catalog managed directly by admin",
     subtitleAr: "كتالوج الجملة المُدار مباشرة من إدارة سبيرجيت",
     addedBy: "admin",
   },
@@ -476,7 +476,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search wholesale product name, OEM, SKU..."
+              placeholder="Search wholesale product name, SKU..."
               className="h-9 w-full rounded-xl border border-slate-200 ps-9 pe-3 text-xs focus:border-[var(--sg-red)] focus:outline-none"
             />
           </div>

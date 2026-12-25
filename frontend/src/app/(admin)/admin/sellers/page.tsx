@@ -1905,12 +1905,12 @@ export default function AdminSellersPage() {
                 type="button"
                 onClick={() => {
                   setFormFields(SPAREGATE_KYC_PRESET);
-                  notify.info("Loaded SpareGate Auto Parts KYC preset — click Save to persist");
+                  notify.info("Loaded Standard Seller KYC preset — click Save to persist");
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Load SpareGate KYC Preset
+                Load Standard KYC Preset
               </button>
             </div>
 
@@ -1962,7 +1962,7 @@ export default function AdminSellersPage() {
                 <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-slate-400 space-y-2">
                   <div>No verification fields configured yet.</div>
                   <div className="text-[11px]">
-                    Click a field type above or use <strong>Load SpareGate KYC Preset</strong>.
+                    Click a field type above or use <strong>Load Standard KYC Preset</strong>.
                   </div>
                 </div>
               ) : (

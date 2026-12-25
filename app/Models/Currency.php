@@ -9,5 +9,11 @@ class Currency extends Model
 {
     use PreventDemoModeChanges;
 
-    //
+    protected $fillable = [
+        'name',
+        'symbol',
+        'exchange_rate',
+        'status',
+        'code',
+    ];
 }

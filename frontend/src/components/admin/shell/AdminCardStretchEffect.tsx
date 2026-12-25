@@ -133,17 +133,28 @@ export default function AdminCardStretchEffect() {
 
     const currentMain = () => document.querySelector<HTMLElement>(".admin-portal main");
 
+    let refreshRaf = 0;
     const refresh = () => {
+      refreshRaf = 0;
       const main = currentMain();
       if (!main) return;
       markFollowTargets(main);
       paintActionButtons(main);
       paintCancelButtons();
     };
-    refresh();
+    const scheduleRefresh = () => {
+      if (refreshRaf) return;
+      refreshRaf = window.requestAnimationFrame(refresh);
+    };
 
-    const observer = new MutationObserver(() => refresh());
-    observer.observe(document.body, { childList: true, subtree: true });
+    const observer = new MutationObserver(() => scheduleRefresh());
+
+    // Defer initial DOM decoration & observation slightly so nested <Suspense>
+    // routes finish React hydration cleanly with zero attribute mismatch warnings.
+    const initTimer = window.setTimeout(() => {
+      scheduleRefresh();
+      observer.observe(document.body, { childList: true, subtree: true });
+    }, 350);
 
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const coarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
@@ -179,6 +190,8 @@ export default function AdminCardStretchEffect() {
 
     if (reducedMotion || coarsePointer) {
       return () => {
+        window.clearTimeout(initTimer);
+        if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
         observer.disconnect();
         document.removeEventListener("input", onInput);
       };
@@ -227,10 +240,11 @@ export default function AdminCardStretchEffect() {
       const nx = Math.max(-1, Math.min(1, (px - 0.5) * 2));
       const ny = Math.max(-1, Math.min(1, (py - 0.5) * 2));
 
-      // Prevent tall/wide surfaces (permission matrices, large tables, long forms)
-      // from swinging away from the cursor under 3D perspective rotation.
-      const isTallOrWide = rect.height > 520 || rect.width > 900;
+      // Scale elastic pointer-follow gently by surface size so ALL cards and
+      // tables visibly move with the cursor while tall surfaces stay steady
+      // enough that buttons never swing away from the pointer.
       const isCompact = rect.width <= 560 && rect.height <= 360;
+      const isVeryTall = rect.height > 640;
 
       let tx = "0.00";
       let ty = "0.00";
@@ -246,11 +260,18 @@ export default function AdminCardStretchEffect() {
         sy = (1 + (Math.abs(ny) * 0.02 - Math.abs(nx) * 0.008)).toFixed(4);
         rx = (-ny * 2.4).toFixed(2);
         ry = (nx * 2.4).toFixed(2);
-      } else if (!isTallOrWide) {
-        tx = (nx * 2.8).toFixed(2);
-        ty = (ny * 2.8).toFixed(2);
-        rx = (-ny * 0.65).toFixed(2);
-        ry = (nx * 0.65).toFixed(2);
+      } else if (isVeryTall) {
+        tx = (nx * 4.0).toFixed(2);
+        ty = (ny * 3.0).toFixed(2);
+        rx = (-ny * 0.35).toFixed(2);
+        ry = (nx * 0.45).toFixed(2);
+      } else {
+        tx = (nx * 5.5).toFixed(2);
+        ty = (ny * 4.5).toFixed(2);
+        sx = (1 + (Math.abs(nx) * 0.006 - Math.abs(ny) * 0.003)).toFixed(4);
+        sy = (1 + (Math.abs(ny) * 0.006 - Math.abs(nx) * 0.003)).toFixed(4);
+        rx = (-ny * 1.1).toFixed(2);
+        ry = (nx * 1.1).toFixed(2);
       }
 
       activeCard.classList.add("is-stretching");
@@ -287,6 +308,8 @@ export default function AdminCardStretchEffect() {
     document.addEventListener("mouseleave", onLeaveWindow);
 
     return () => {
+      window.clearTimeout(initTimer);
+      if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
       observer.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       resetCard(activeCard);

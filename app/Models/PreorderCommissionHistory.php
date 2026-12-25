@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class PreorderCommissionHistory extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges,PreventDemoModeChanges;
 
     public function preorder(){

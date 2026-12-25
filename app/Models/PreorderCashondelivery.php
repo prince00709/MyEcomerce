@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class PreorderCashondelivery extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory,PreventDemoModeChanges;
 
     public function note()

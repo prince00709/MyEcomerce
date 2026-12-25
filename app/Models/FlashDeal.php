@@ -8,6 +8,7 @@ use App;
 
 class FlashDeal extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     protected $with = ['flash_deal_translations'];

@@ -9,6 +9,7 @@ use App;
 
 class District extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory;
 
     public function division() {

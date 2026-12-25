@@ -8,6 +8,7 @@ use App;
 
 class Element extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     protected $with = ['element_translations'];

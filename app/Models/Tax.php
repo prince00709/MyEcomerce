@@ -9,6 +9,11 @@ class Tax extends Model
 {
     use PreventDemoModeChanges;
 
+    protected $fillable = [
+        'name',
+        'tax_status',
+    ];
+
     public function product_taxes() {
         return $this->hasMany(ProductTax::class);
     }

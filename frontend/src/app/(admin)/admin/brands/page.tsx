@@ -209,7 +209,7 @@ export default function AdminBrandsPage() {
         subtitle={
           isArabic
             ? "إدارة ماركات قطع الغيار المعتمدة والشعارات وربطها بالمنتجات"
-            : "Manage OEM and aftermarket manufacturers with official brand logos, SEO metadata, and featured placement"
+            : "Manage storefront brands with official brand logos, SEO metadata, and featured placement"
         }
         badge={`${stats.total} ${isArabic ? "ماركة" : "brands"}`}
         actions={

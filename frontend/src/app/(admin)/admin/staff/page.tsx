@@ -91,7 +91,7 @@ function groupForPermission(raw: string): string {
     return "Setup & Configurations";
   }
   if (/order|invoice|refund|pickup|delivery/.test(lower)) return "Orders & Fulfillment";
-  if (/product|categor|brand|attribute|review|wholesale|vehicle|meta_catalog/.test(lower)) return "Catalog & Products";
+  if (/product|categor|brand|attribute|review|wholesale|meta_catalog/.test(lower)) return "Catalog & Products";
   if (/customer|b2b|rfq|support|ticket|conversation|quer/.test(lower)) return "Customers, B2B & Support";
   if (/seller|vendor|payout|commission|verification/.test(lower)) return "Sellers & Vendors";
   if (/market|coupon|flash|newsletter|blog|banner|subscriber|affiliate|club_point/.test(lower)) return "Marketing & Content";
@@ -892,7 +892,7 @@ function AdminStaffInner() {
                   type="email"
                   value={staffForm.email}
                   onChange={(e) => setStaffForm((f) => ({ ...f, email: e.target.value }))}
-                  placeholder="staff@sparegate.sa"
+                  placeholder="staff@markethub.com"
                 />
               </label>
               <label className="block space-y-1.5">

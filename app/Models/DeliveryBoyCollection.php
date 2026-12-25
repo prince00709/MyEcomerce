@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class DeliveryBoyCollection extends Model
 {
+    protected $guarded = ['id'];
 
     use HasFactory, PreventDemoModeChanges;
 

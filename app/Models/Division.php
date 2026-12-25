@@ -9,6 +9,7 @@ use App;
 
 class Division extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory;
     use PreventDemoModeChanges;
 

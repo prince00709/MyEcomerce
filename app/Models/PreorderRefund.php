@@ -8,6 +8,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class PreorderRefund extends Model
 {
+    protected $guarded = ['id'];
     use HasFactory,PreventDemoModeChanges;
     
     public function note()

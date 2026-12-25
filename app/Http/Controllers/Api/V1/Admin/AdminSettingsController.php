@@ -183,7 +183,6 @@ class AdminSettingsController extends Controller
         'manage_brands',
         'manage_attributes',
         'manage_product_reviews',
-        'manage_vehicle_fitment',
         'bulk_import_export_products',
         'manage_meta_catalog',
         // Customers, B2B & Support
@@ -275,10 +274,10 @@ class AdminSettingsController extends Controller
 
         try {
             \Illuminate\Support\Facades\Mail::raw(
-                'This is a test email from SpareGate Admin SMTP Configuration.',
+                'This is a test email from MarketHub Admin SMTP Configuration.',
                 function ($message) use ($validated) {
                     $message->to($validated['email'])
-                        ->subject('SpareGate SMTP Test Email');
+                        ->subject('MarketHub SMTP Test Email');
                 }
             );
 

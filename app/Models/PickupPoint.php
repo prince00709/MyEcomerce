@@ -8,6 +8,7 @@ use App;
 
 class PickupPoint extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     protected $with = ['pickup_point_translations'];

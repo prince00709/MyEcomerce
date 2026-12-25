@@ -7,6 +7,7 @@ use App\Traits\PreventDemoModeChanges;
 
 class Wallet extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     public function user(){

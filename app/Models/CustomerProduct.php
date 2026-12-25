@@ -8,6 +8,7 @@ use App;
 
 class CustomerProduct extends Model
 {
+    protected $guarded = ['id'];
     use PreventDemoModeChanges;
 
     protected $with = ['customer_product_translations'];
