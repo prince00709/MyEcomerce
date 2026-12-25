@@ -63,7 +63,6 @@ interface CheckoutSummaryData {
   shipping_cost_admin?: number;
   has_state?: boolean;
   guest_checkout_enabled: boolean;
-  wallet_balance?: number;
 }
 
 function formatSar(amount: number) {

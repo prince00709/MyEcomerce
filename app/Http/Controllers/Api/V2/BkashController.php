@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\V2;
 use App\Models\CombinedOrder;
 use App\Models\Order;
 use App\Models\User;
-use App\Models\Wallet;
 use Illuminate\Http\Request;
 use phpDocumentor\Reflection\Types\This;
 

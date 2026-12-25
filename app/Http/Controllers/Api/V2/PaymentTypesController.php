@@ -310,21 +310,7 @@ class PaymentTypesController
             } */
         }
 
-        // you cannot recharge wallet by wallet or cash payment
-        if ($mode != 'wallet' && $mode != 'seller_package' && $list != "offline") {
-            if (get_setting('wallet_system') == 1) {
-                $payment_type = array();
-                $payment_type['payment_type'] = 'wallet_system';
-                $payment_type['payment_type_key'] = 'wallet';
-                $payment_type['image'] = static_asset('assets/img/cards/wallet.png');
-                $payment_type['name'] = "Wallet";
-                $payment_type['title'] = translate("Wallet Payment");
-                $payment_type['offline_payment_id'] = 0;
-                $payment_type['details'] = "";
-
-                $payment_types[] = $payment_type;
-            }
-
+        if ($mode != 'seller_package' && $list != "offline") {
             $haveDigitalProduct = false;
             $cash_on_delivery = false;
 

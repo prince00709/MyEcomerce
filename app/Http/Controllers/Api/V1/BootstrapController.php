@@ -315,7 +315,6 @@ class BootstrapController extends Controller
             'feature_flags' => [
                 'vendor_system' => (bool) get_setting('vendor_system_activation', 1),
                 'guest_checkout' => (bool) get_setting('guest_checkout_activation', 1),
-                'wallet_system' => (bool) get_setting('wallet_system', 0),
                 'coupon_system' => (bool) get_setting('coupon_system', 0),
                 'conversation_system' => (bool) get_setting('conversation_system', 1),
                 'product_query' => (bool) get_setting('product_query_activation', 1),

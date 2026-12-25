@@ -304,6 +304,13 @@ function AdminSettingsHubInner() {
   const isOn = (key: string) => settings[key] === "1" || settings[key] === "true";
 
   const saveKeys = async (keys: string[]) => {
+    const ok = await confirmAction({
+      title: "Save these settings?",
+      text: "The updated configuration will be applied to your store.",
+      confirmButtonText: "Save changes",
+      icon: "question",
+    });
+    if (!ok) return;
     setSaving(true);
     try {
       const payload: Record<string, string> = {};
@@ -510,6 +517,13 @@ function AdminSettingsHubInner() {
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
+                        const ok = await confirmAction({
+                          title: `Add ${newCurr.name || "currency"}?`,
+                          text: `Currency ${newCurr.code || ""} will be added with an exchange rate of ${newCurr.exchange_rate || 1}.`,
+                          confirmButtonText: "Add currency",
+                          icon: "question",
+                        });
+                        if (!ok) return;
                         try {
                           await apiClient.post("/admin/currencies", {
                             ...newCurr,
@@ -732,6 +746,13 @@ function AdminSettingsHubInner() {
                                   <Button
                                     size="sm"
                                     onClick={async () => {
+                                      const ok = await confirmAction({
+                                        title: `Update ${c.name} exchange rate?`,
+                                        text: `The new rate will be ${Number(editCurrRate) || c.exchange_rate}.`,
+                                        confirmButtonText: "Update rate",
+                                        icon: "question",
+                                      });
+                                      if (!ok) return;
                                       try {
                                         await apiClient.put(`/admin/currencies/${c.id}`, {
                                           name: c.name,
@@ -769,6 +790,16 @@ function AdminSettingsHubInner() {
                                 aria-label={`Toggle ${c.name} status`}
                                 disabled={togglingCurrId === c.id}
                                 onClick={async () => {
+                                  const ok = await confirmAction({
+                                    title: active ? `Deactivate ${c.name}?` : `Activate ${c.name}?`,
+                                    text: active
+                                      ? `${c.name} will be hidden from the storefront.`
+                                      : `${c.name} will be available on the storefront.`,
+                                    confirmButtonText: active ? "Deactivate" : "Activate",
+                                    icon: active ? "warning" : "question",
+                                    danger: active,
+                                  });
+                                  if (!ok) return;
                                   setTogglingCurrId(c.id);
                                   try {
                                     const res = await apiClient.post(`/admin/currencies/${c.id}/toggle`);
@@ -891,6 +922,13 @@ function AdminSettingsHubInner() {
                     onSubmit={async (e) => {
                       e.preventDefault();
                       if (!newTaxName.trim()) return;
+                      const ok = await confirmAction({
+                        title: `Add tax "${newTaxName.trim()}"?`,
+                        text: "This tax class will be available for product configuration.",
+                        confirmButtonText: "Add tax",
+                        icon: "question",
+                      });
+                      if (!ok) return;
                       try {
                         await apiClient.post("/admin/taxes", { name: newTaxName.trim() });
                         setNewTaxName("");
@@ -926,6 +964,16 @@ function AdminSettingsHubInner() {
                             <button
                               type="button"
                               onClick={async () => {
+                                const ok = await confirmAction({
+                                  title: tax.tax_status ? `Disable "${tax.name}"?` : `Enable "${tax.name}"?`,
+                                  text: tax.tax_status
+                                    ? "This tax class will be disabled for new product configuration."
+                                    : "This tax class will be active for new product configuration.",
+                                  confirmButtonText: tax.tax_status ? "Disable" : "Enable",
+                                  icon: tax.tax_status ? "warning" : "question",
+                                  danger: Boolean(tax.tax_status),
+                                });
+                                if (!ok) return;
                                 try {
                                   await apiClient.post(`/admin/taxes/${tax.id}/toggle`);
                                   await notifySuccess("Tax status updated.");
@@ -1113,6 +1161,13 @@ function AdminSettingsHubInner() {
                     type="button"
                     disabled={testingSmtp || !testEmail.trim()}
                     onClick={async () => {
+                      const ok = await confirmAction({
+                        title: "Send test email?",
+                        text: `A test email will be sent to ${testEmail.trim()}.`,
+                        confirmButtonText: "Send test email",
+                        icon: "question",
+                      });
+                      if (!ok) return;
                       setTestingSmtp(true);
                       try {
                         const r = await apiClient.post("/admin/settings/test-smtp", { email: testEmail.trim() });

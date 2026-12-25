@@ -24,7 +24,6 @@ import {
   ShoppingBag,
   Trash2,
   User,
-  Wallet,
   X,
 } from "lucide-react";
 import {
@@ -66,8 +65,6 @@ interface AdminCustomerRow {
   orders_count: number;
   total_spent: number;
   total_spent_formatted: string;
-  balance: number;
-  balance_formatted: string;
   banned: boolean;
   verified: boolean;
   created_at_formatted?: string;
@@ -131,7 +128,6 @@ interface CustomerFormState {
   commercial_registration_no: string;
   vat_number: string;
   b2b_status: "pending" | "approved" | "rejected";
-  balance: string;
   address: string;
   city: string;
   country: string;
@@ -147,7 +143,6 @@ const EMPTY_FORM: CustomerFormState = {
   commercial_registration_no: "",
   vat_number: "",
   b2b_status: "approved",
-  balance: "0",
   address: "",
   city: "",
   country: "Saudi Arabia",
@@ -235,7 +230,6 @@ export default function AdminCustomersPage() {
       commercial_registration_no: c.commercial_registration_no || "",
       vat_number: c.vat_number || "",
       b2b_status: (c.b2b_status as "pending" | "approved" | "rejected") || "approved",
-      balance: String(c.balance ?? 0),
       address: c.address || "",
       city: c.city || "",
       country: c.country || "Saudi Arabia",
@@ -263,7 +257,6 @@ export default function AdminCustomersPage() {
             : null,
         vat_number: form.account_type === "business" ? form.vat_number.trim() || null : null,
         b2b_status: form.account_type === "business" ? form.b2b_status : null,
-        balance: Number(form.balance) || 0,
         address: form.address.trim() || null,
         city: form.city.trim() || null,
         country: form.country.trim() || null,
@@ -492,7 +485,6 @@ export default function AdminCustomersPage() {
                   <th className="px-4 py-3.5">Contact</th>
                   <th className="px-4 py-3.5">Account Type</th>
                   <th className="px-4 py-3.5">Orders &amp; Spend</th>
-                  <th className="px-4 py-3.5">Wallet Balance</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
@@ -587,10 +579,6 @@ export default function AdminCustomersPage() {
                       <div className="text-[11px] tabular-nums text-slate-500">
                         {c.total_spent_formatted}
                       </div>
-                    </td>
-
-                    <td className="px-4 py-3.5 font-extrabold tabular-nums text-slate-900">
-                      {c.balance_formatted}
                     </td>
 
                     <td className="px-4 py-3.5">
@@ -758,7 +746,7 @@ export default function AdminCustomersPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-center">
                 <div>
                   <div className="text-[10px] text-slate-400">Orders</div>
                   <div className="font-extrabold text-slate-900">{c.orders_count}</div>
@@ -766,10 +754,6 @@ export default function AdminCustomersPage() {
                 <div>
                   <div className="text-[10px] text-slate-400">Spent</div>
                   <div className="font-extrabold text-slate-900">{c.total_spent_formatted}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-slate-400">Wallet</div>
-                  <div className="font-extrabold text-slate-900">{c.balance_formatted}</div>
                 </div>
               </div>
 
@@ -856,7 +840,7 @@ export default function AdminCustomersPage() {
                 </h2>
                 <p className="text-[11px] text-slate-500">
                   {editingCustomer
-                    ? "Update contact info, B2B credentials, or wallet balance"
+                    ? "Update contact info or B2B credentials"
                     : "Create a new retail or B2B wholesale customer account"}
                 </p>
               </div>
@@ -1001,17 +985,6 @@ export default function AdminCustomersPage() {
               )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-bold text-slate-700">Wallet Balance (SAR)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    value={form.balance}
-                    onChange={(e) => setForm((f) => ({ ...f, balance: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-slate-200 px-3 font-bold tabular-nums focus:border-[var(--sg-red)] focus:outline-none"
-                  />
-                </div>
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">City</label>
                   <input
@@ -1185,14 +1158,6 @@ export default function AdminCustomersPage() {
                       </div>
                       <div className="mt-1 text-base font-extrabold tabular-nums text-slate-900">
                         {customerDetail.total_spent_formatted}
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-200/80 p-3">
-                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-400">
-                        <Wallet className="h-3 w-3" /> Wallet
-                      </div>
-                      <div className="mt-1 text-base font-extrabold tabular-nums text-emerald-700">
-                        {customerDetail.balance_formatted}
                       </div>
                     </div>
                   </div>

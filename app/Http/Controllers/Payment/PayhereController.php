@@ -6,7 +6,6 @@ use App\Http\Controllers\Api\V2\Seller\SellerPackageController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\CheckoutController;
 use App\Models\User;
-use App\Models\Wallet;
 use App\Models\CombinedOrder;
 use App\Utility\PayhereUtility;
 use App\Models\CustomerPackage;

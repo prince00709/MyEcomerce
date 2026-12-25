@@ -7,7 +7,6 @@ use App\Http\Resources\V2\RefundRequestCollection;
 use App\Models\OrderDetail;
 use App\Models\RefundRequest;
 use App\Models\User;
-use App\Models\Wallet;
 use Illuminate\Http\Request;
 
 class RefundRequestController extends Controller

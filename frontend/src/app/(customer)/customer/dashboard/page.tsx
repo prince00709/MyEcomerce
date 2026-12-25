@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, FileText, Heart, Package, ShoppingCart, Wallet } from "lucide-react";
+import { Building2, FileText, Heart, Package, ShoppingCart } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { CustomerDashboardSkeleton } from "@/components/skeletons";
@@ -16,7 +16,6 @@ interface CustomerDashboardData {
     wishlist_count: number;
     cart_count: number;
     rfq_count: number;
-    wallet_balance_formatted: string;
     total_spent_formatted: string;
   };
   recent_orders: Array<{
@@ -50,7 +49,6 @@ export default function CustomerDashboardPage() {
     { label: isArabic ? "إجمالي الطلبات" : "Total Orders", value: data.stats?.orders_count ?? 0, icon: Package, href: "/customer/orders" },
     { label: isArabic ? "المفضلة" : "Saved Parts", value: data.stats?.wishlist_count ?? 0, icon: Heart, href: "/customer/wishlist" },
     { label: isArabic ? "طلبات التسعير" : "My RFQs", value: data.stats?.rfq_count ?? 0, icon: FileText, href: "/customer/rfqs" },
-    { label: isArabic ? "رصيد المحفظة" : "Wallet Balance", value: data.stats?.wallet_balance_formatted ?? "SAR 0.00", icon: Wallet, href: "/customer/wallet" },
   ];
 
   return (
@@ -73,7 +71,7 @@ export default function CustomerDashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => {
           const Icon = c.icon;
           return (

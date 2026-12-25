@@ -8,23 +8,24 @@ import {
   Banknote,
   Building2,
   CheckCircle2,
-  Coins,
   CreditCard,
   ExternalLink,
   Eye,
   EyeOff,
   Globe,
   Landmark,
-  Percent,
+  Pencil,
   RefreshCw,
   Save,
-  Search,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ShadcnBadge } from "@/components/ui/shadcn-badge";
+import { SubTabs, type SubTabItem } from "@/components/ui/SubTabs";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input, Select } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
@@ -48,13 +49,11 @@ interface PaymentsPayload {
   gateways: Record<string, string>;
   ksa_methods: PaymentMethodCardData[];
   other_methods: PaymentMethodCardData[];
-  currencies: Array<{ id: number; name: string; symbol: string; code: string; exchange_rate: number; status: number }>;
-  taxes: Array<{ id: number; name: string; tax_status: number }>;
   manual_payment_methods: Array<{ id: number; type: string; heading: string; description: string }>;
 }
 
-type PaymentTab = "methods" | "other" | "offline" | "currencies" | "vat";
-const VALID_TABS: PaymentTab[] = ["methods", "other", "offline", "currencies", "vat"];
+type PaymentTab = "methods" | "offline";
+const VALID_TABS: PaymentTab[] = ["methods", "offline"];
 
 function ToggleSwitch({
   checked,
@@ -166,14 +165,83 @@ function MethodIcon({ method }: { method: PaymentMethodCardData }) {
   return <span className="text-xs font-black text-white">{method.abbr || method.key.slice(0, 2).toUpperCase()}</span>;
 }
 
+const GATEWAY_LOGOS: Record<string, string> = {
+  sslcommerz: "/payment-logos/sslcommerz.svg",
+  bkash: "/payment-logos/bkash.svg",
+  nagad: "/payment-logos/nagad.svg",
+  bank_transfer: "/payment-logos/bank-transfer.svg",
+  cash_payment: "/payment-logos/cod.svg",
+  stripe: "/payment-logos/stripe.svg",
+  paypal: "/payment-logos/paypal.svg",
+};
+
+const GATEWAY_STYLE: Record<
+  string,
+  { headerBg: string; badgeBg: string; btnBg: string; saveLabel: string }
+> = {
+  sslcommerz: {
+    headerBg: "rgba(15, 76, 129, 0.09)",
+    badgeBg: "linear-gradient(135deg, #0F4C81, #1E88E5)",
+    btnBg: "linear-gradient(90deg, #0F4C81, #1E88E5)",
+    saveLabel: "Save SSLCommerz",
+  },
+  bkash: {
+    headerBg: "rgba(226, 19, 110, 0.08)",
+    badgeBg: "linear-gradient(135deg, #E2136E, #FF5CA1)",
+    btnBg: "linear-gradient(90deg, #E2136E, #FF5CA1)",
+    saveLabel: "Save bKash",
+  },
+  nagad: {
+    headerBg: "rgba(247, 148, 29, 0.10)",
+    badgeBg: "linear-gradient(135deg, #F7941D, #E2136E)",
+    btnBg: "linear-gradient(90deg, #F7941D, #E2136E)",
+    saveLabel: "Save Nagad",
+  },
+  bank_transfer: {
+    headerBg: "rgba(29, 78, 216, 0.08)",
+    badgeBg: "linear-gradient(135deg, #1D4ED8, #3B82F6)",
+    btnBg: "linear-gradient(90deg, #1D4ED8, #3B82F6)",
+    saveLabel: "Save Bank Transfer",
+  },
+  cash_payment: {
+    headerBg: "rgba(22, 163, 74, 0.08)",
+    badgeBg: "linear-gradient(135deg, #16A34A, #4ADE80)",
+    btnBg: "linear-gradient(90deg, #16A34A, #4ADE80)",
+    saveLabel: "Save COD",
+  },
+  stripe: {
+    headerBg: "rgba(99, 91, 255, 0.09)",
+    badgeBg: "linear-gradient(135deg, #635BFF, #8B7CFF)",
+    btnBg: "linear-gradient(90deg, #635BFF, #8B7CFF)",
+    saveLabel: "Save Stripe",
+  },
+  paypal: {
+    headerBg: "rgba(0, 48, 135, 0.08)",
+    badgeBg: "linear-gradient(135deg, #003087, #009CDE)",
+    btnBg: "linear-gradient(90deg, #003087, #009CDE)",
+    saveLabel: "Save PayPal",
+  },
+  offline_payment: {
+    headerBg: "rgba(51, 65, 85, 0.08)",
+    badgeBg: "linear-gradient(135deg, #334155, #64748B)",
+    btnBg: "linear-gradient(90deg, #334155, #64748B)",
+    saveLabel: "Save Offline",
+  },
+};
+
 function PaymentMethodCard({
   method,
   onToggle,
   onSaveCredentials,
 }: {
   method: PaymentMethodCardData;
-  onToggle: (key: string, next: boolean) => Promise<void>;
-  onSaveCredentials: (key: string, credentials: Record<string, string>, sandbox?: boolean) => Promise<void>;
+  onToggle: (key: string, next: boolean, title?: string) => Promise<void>;
+  onSaveCredentials: (
+    key: string,
+    credentials: Record<string, string>,
+    sandbox?: boolean,
+    title?: string,
+  ) => Promise<void>;
 }) {
   const [formCreds, setFormCreds] = useState<Record<string, string>>(method.credentials || {});
   const [sandbox, setSandbox] = useState<boolean>(method.sandbox);
@@ -186,13 +254,31 @@ function PaymentMethodCard({
     setSandbox(method.sandbox);
   }, [method]);
 
+  const theme =
+    GATEWAY_STYLE[method.key] || {
+      headerBg: "rgba(100, 116, 139, 0.08)",
+      badgeBg: method.color || "#475569",
+      btnBg: method.color || "#475569",
+      saveLabel: "Save Settings",
+    };
+
   const credentialKeys = Object.keys(formCreds);
   const hasForm = credentialKeys.length > 0 || method.supports_sandbox;
 
   const handleToggle = async (next: boolean) => {
+    const ok = await confirmAction({
+      title: next ? `Enable ${method.title}?` : `Disable ${method.title}?`,
+      text: next
+        ? "This payment method will be shown on the checkout page."
+        : "This payment method will be hidden from the checkout page.",
+      confirmButtonText: next ? "Enable" : "Disable",
+      icon: next ? "question" : "warning",
+      danger: !next,
+    });
+    if (!ok) return;
     setToggling(true);
     try {
-      await onToggle(method.key, next);
+      await onToggle(method.key, next, method.title);
     } finally {
       setToggling(false);
     }
@@ -200,85 +286,114 @@ function PaymentMethodCard({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const ok = await confirmAction({
+      title: `Save ${method.title} settings?`,
+      text: method.supports_sandbox
+        ? `Credentials will be updated. Sandbox Mode will be ${sandbox ? "ON" : "OFF"}.`
+        : "The payment credentials will be updated.",
+      confirmButtonText: "Save changes",
+      icon: "question",
+    });
+    if (!ok) return;
     setSaving(true);
     try {
-      await onSaveCredentials(method.key, formCreds, method.supports_sandbox ? sandbox : undefined);
+      await onSaveCredentials(
+        method.key,
+        formCreds,
+        method.supports_sandbox ? sandbox : undefined,
+        method.title,
+      );
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div
-      className={`flex flex-col justify-between rounded-2xl border bg-white shadow-2xs transition ${
-        method.active ? "border-[var(--sg-border)]" : "border-[var(--sg-border)]/70 opacity-90"
-      }`}
-    >
-      {/* Card Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-[var(--sg-border)] px-5 py-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-2xs"
-            style={{ backgroundColor: method.color }}
-          >
-            <MethodIcon method={method} />
-          </div>
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-black text-[var(--sg-black)]">{method.title}</h3>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              {method.badges.map((b) => (
-                <span
-                  key={b}
-                  className="inline-flex rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600"
-                >
-                  {b}
-                </span>
-              ))}
-              {method.active ? (
-                <span className="inline-flex rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                  Active on Checkout
-                </span>
-              ) : (
-                <span className="inline-flex rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">
-                  Hidden
-                </span>
-              )}
-              {method.supports_sandbox && sandbox && (
-                <span className="inline-flex rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700">
-                  Sandbox
-                </span>
-              )}
+    <Card className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+      <CardHeader
+        className="border-b border-black/5 pb-3.5"
+        style={{ background: `linear-gradient(135deg, ${theme.headerBg} 0%, transparent 100%)` }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {GATEWAY_LOGOS[method.key] ? (
+              <span className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-black/5 bg-white px-2.5 shadow-sm">
+                <img
+                  src={GATEWAY_LOGOS[method.key]}
+                  alt={`${method.title} logo`}
+                  className="h-6 w-auto max-w-[104px] object-contain"
+                />
+              </span>
+            ) : (
+              <span
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm"
+                style={{ background: theme.badgeBg }}
+              >
+                <MethodIcon method={method} />
+              </span>
+            )}
+            <div className="min-w-0">
+              <CardTitle className="text-sm font-black text-[var(--admin-ink)]">{method.title}</CardTitle>
+              <CardDescription className="text-[11px] text-[var(--admin-muted)]">
+                {method.badges.join(" · ")}
+              </CardDescription>
             </div>
           </div>
+          <ShadcnBadge variant={method.active ? "success" : "secondary"}>
+            {method.active ? "Enabled" : "Disabled"}
+          </ShadcnBadge>
         </div>
-        <ToggleSwitch checked={method.active} disabled={toggling} onChange={handleToggle} label={`Enable ${method.title}`} />
-      </div>
+      </CardHeader>
+      <CardContent className="space-y-3 pt-5">
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-3">
+          <div>
+            <p className="text-xs font-bold text-[var(--admin-ink)]">Activation Status</p>
+            <p className="text-[11px] text-[var(--admin-muted)]">
+              {method.active ? "Visible on checkout" : "Hidden on checkout"}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={method.active}
+            aria-label={method.active ? `Disable ${method.title}` : `Enable ${method.title}`}
+            disabled={toggling}
+            onClick={() => void handleToggle(!method.active)}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+              method.active ? "bg-emerald-600" : "bg-slate-300"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                method.active ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
 
-      {/* Card Body */}
-      <div className="p-5 flex-1 flex flex-col justify-between">
         {hasForm ? (
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          <form onSubmit={handleSubmit} className="space-y-3">
             {credentialKeys.map((fieldKey) => {
               const meta = FIELD_META[fieldKey] || { label: fieldKey.replace(/_/g, " "), placeholder: "" };
               const isSecret = Boolean(meta.secret);
               const isShown = Boolean(visibleSecrets[fieldKey]);
               return (
-                <div key={fieldKey} className="grid gap-1.5 sm:grid-cols-12 sm:items-center">
-                  <label className="text-xs font-bold text-[var(--sg-ink)] sm:col-span-4">{meta.label}</label>
-                  <div className="relative sm:col-span-8">
+                <div key={fieldKey}>
+                  <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{meta.label}</label>
+                  <div className="relative">
                     <input
                       type={isSecret && !isShown ? "password" : "text"}
                       required={meta.required}
                       value={formCreds[fieldKey] ?? ""}
                       onChange={(e) => setFormCreds((prev) => ({ ...prev, [fieldKey]: e.target.value }))}
                       placeholder={meta.placeholder}
-                      className="h-10 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)]/50 px-3 pe-9 text-xs font-medium text-[var(--sg-black)] outline-none transition focus:border-[var(--sg-black)] focus:bg-white"
+                      className="h-10 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/50 px-3 pe-9 text-xs font-medium text-[var(--admin-ink)] outline-none transition focus:border-[var(--admin-accent-strong)] focus:bg-[var(--admin-card)]"
                     />
                     {isSecret && (
                       <button
                         type="button"
                         onClick={() => setVisibleSecrets((prev) => ({ ...prev, [fieldKey]: !prev[fieldKey] }))}
-                        className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--sg-muted)] hover:text-[var(--sg-black)] cursor-pointer"
+                        className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
                         title={isShown ? "Hide secret" : "Show secret"}
                       >
                         {isShown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -290,42 +405,58 @@ function PaymentMethodCard({
             })}
 
             {method.supports_sandbox && (
-              <div className="grid gap-1.5 pt-1 sm:grid-cols-12 sm:items-start">
-                <label className="text-xs font-bold text-[var(--sg-ink)] sm:col-span-4 pt-1">Sandbox Mode</label>
-                <div className="sm:col-span-8 space-y-1">
-                  <ToggleSwitch checked={sandbox} onChange={setSandbox} label={`${method.title} Sandbox Mode`} />
-                  {method.sandbox_hint && (
-                    <p className="text-[11px] leading-relaxed text-[var(--sg-muted)]">{method.sandbox_hint}</p>
-                  )}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-3">
+                  <div>
+                    <p className="text-xs font-bold text-[var(--admin-ink)]">Sandbox Mode</p>
+                    {method.sandbox_hint && (
+                      <p className="text-[11px] text-[var(--admin-muted)]">{method.sandbox_hint}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={sandbox}
+                    aria-label={`${method.title} Sandbox Mode`}
+                    onClick={() => setSandbox((s) => !s)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                      sandbox ? "bg-amber-500" : "bg-slate-300"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                        sandbox ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
                 </div>
               </div>
             )}
 
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#009EF7] px-4 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#0086D1] disabled:opacity-50 cursor-pointer"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span>{saving ? "Saving..." : "Save"}</span>
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              style={{ background: theme.btnBg }}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {saving ? "Saving..." : theme.saveLabel}
+            </button>
           </form>
         ) : (
-          <div className="space-y-2 text-xs leading-relaxed text-[var(--sg-muted)]">
-            <p>
+          <>
+            <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-3 text-[11px] leading-relaxed text-[var(--admin-muted)]">
               {method.sandbox_hint ||
                 "Toggle the switch above to immediately enable or hide this payment method on the storefront checkout page."}
-            </p>
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--sg-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--sg-ink)]">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              <span>No API credentials required — controlled directly via toggle</span>
             </div>
-          </div>
+            <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--admin-bg)] px-2.5 py-2 text-[11px] font-bold text-[var(--admin-ink)]">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              <span>No API credentials required</span>
+            </div>
+          </>
         )}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -337,10 +468,9 @@ function AdminPaymentsContent() {
   const rawTab = (searchParams.get("tab") || "methods") as PaymentTab;
   const activeTab: PaymentTab = VALID_TABS.includes(rawTab) ? rawTab : "methods";
 
-  const [taxName, setTaxName] = useState("");
-  const [currency, setCurrency] = useState({ name: "", symbol: "", code: "", exchange_rate: "1" });
-  const [currencySearch, setCurrencySearch] = useState("");
   const [manual, setManual] = useState({ type: "bank_payment", heading: "", description: "" });
+  const [editingManualId, setEditingManualId] = useState<number | null>(null);
+  const [methodsGroup, setMethodsGroup] = useState<"local" | "international">("local");
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-payments"],
@@ -353,55 +483,86 @@ function AdminPaymentsContent() {
     router.replace(`/admin/payments?${params.toString()}`, { scroll: false });
   };
 
-  const handleToggleMethod = async (key: string, active: boolean) => {
+  const handleToggleMethod = async (key: string, active: boolean, title?: string) => {
+    const name = title || key.replace(/_/g, " ");
     try {
       await apiClient.post("/admin/payments/toggle", { key, active });
-      notify.success(`${key.replace(/_/g, " ")} ${active ? "enabled" : "disabled"}.`);
+      await notifySuccess(
+        active ? "Payment method enabled" : "Payment method disabled",
+        active ? `${name} is now visible on checkout.` : `${name} is hidden from checkout.`,
+      );
       qc.invalidateQueries({ queryKey: ["admin-payments"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     }
   };
 
-  const handleSaveCredentials = async (key: string, credentials: Record<string, string>, sandbox?: boolean) => {
+  const handleSaveCredentials = async (
+    key: string,
+    credentials: Record<string, string>,
+    sandbox?: boolean,
+    title?: string,
+  ) => {
+    const name = title || key.replace(/_/g, " ");
     try {
       await apiClient.post("/admin/payments/credentials", { key, credentials, sandbox });
-      notify.success("Payment credentials updated successfully.");
+      await notifySuccess("Credentials saved", `${name} settings were updated successfully.`);
       qc.invalidateQueries({ queryKey: ["admin-payments"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+
+  const resetManualForm = () => {
+    setManual({ type: "bank_payment", heading: "", description: "" });
+    setEditingManualId(null);
+  };
+
+  const handleManualSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const isEdit = editingManualId !== null;
+    const ok = await confirmAction({
+      title: isEdit ? "Update manual payment method?" : "Add manual payment method?",
+      text: isEdit
+        ? `"${manual.heading}" will be updated with the new details.`
+        : `"${manual.heading}" will be added to the offline payment list.`,
+      confirmButtonText: isEdit ? "Update method" : "Add method",
+      icon: "question",
+    });
+    if (!ok) return;
+    try {
+      if (isEdit) {
+        await apiClient.put(`/admin/manual-payments/${editingManualId}`, manual);
+        await notifySuccess("Manual payment method updated", `${manual.heading} was updated successfully.`);
+      } else {
+        await apiClient.post("/admin/manual-payments", manual);
+        await notifySuccess("Manual payment method added", `${manual.heading} is now in the offline payment list.`);
+      }
+      resetManualForm();
+      qc.invalidateQueries({ queryKey: ["admin-payments"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
     }
   };
 
   if (isLoading || !data) return <TableSkeleton rows={6} cols={4} />;
 
-  const activeKsaCount = (data.ksa_methods || []).filter((m) => m.active).length;
+  const internationalMethods = (data.other_methods || []).filter(
+    (m) => m.key !== "offline_payment" && m.key !== "wallet_system"
+  );
+  const onlineGateways = [...(data.ksa_methods || []), ...internationalMethods];
+  const activeGatewayCount = onlineGateways.filter((m) => m.active).length;
+  const totalGatewayCount = onlineGateways.length;
   const sandboxCount = [...(data.ksa_methods || []), ...(data.other_methods || [])].filter(
     (m) => m.supports_sandbox && m.sandbox,
   ).length;
-  const activeCurrencies = (data.currencies || []).filter((c) => c.status).length;
-  const activeTaxes = (data.taxes || []).filter((t) => t.tax_status).length;
-
-  const filteredCurrencies = (data.currencies || []).filter((c) => {
-    const q = currencySearch.trim().toLowerCase();
-    if (!q) return true;
-    return c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
-  });
-
-  const tabs: Array<{ key: PaymentTab; label: string; icon: React.ReactNode }> = [
-    { key: "methods", label: "Payment Methods", icon: <CreditCard className="h-3.5 w-3.5" /> },
-    { key: "other", label: "Other Gateways", icon: <Globe className="h-3.5 w-3.5" /> },
-    { key: "offline", label: "Offline Payment System", icon: <Building2 className="h-3.5 w-3.5" /> },
-    { key: "currencies", label: "Currencies", icon: <Coins className="h-3.5 w-3.5" /> },
-    { key: "vat", label: "VAT & Taxes", icon: <Percent className="h-3.5 w-3.5" /> },
-  ];
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Bangladesh & International Payment Methods"
         subtitle="Enable/disable payment methods, configure API credentials, and toggle Sandbox Mode for testing. Inactive payment methods are automatically hidden on the checkout page."
-        badge={`${activeKsaCount}/${data.ksa_methods?.length || 5} Active`}
+        badge={`${activeGatewayCount}/${totalGatewayCount} Active`}
         actions={
           <>
             <button
@@ -426,293 +587,187 @@ function AdminPaymentsContent() {
 
       <StatStrip
         items={[
-          { label: "Active Gateways", value: `${activeKsaCount} / ${data.ksa_methods?.length || 5}`, tone: "success" },
+          { label: "Active Gateways", value: `${activeGatewayCount} / ${totalGatewayCount}`, tone: "success" },
           { label: "Gateways in Sandbox", value: sandboxCount, tone: sandboxCount > 0 ? "warning" : "default" },
-          { label: "Active Currencies", value: activeCurrencies, hint: `${data.currencies?.length || 0} total` },
-          { label: "Active VAT / Taxes", value: activeTaxes, hint: `${data.taxes?.length || 0} configured` },
         ]}
       />
 
       {/* In-page tab bar superseded by shared AdminModuleTabs */}
 
-      {/* Tab 1: KSA Primary Payment Methods */}
-      {activeTab === "methods" && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {(data.ksa_methods || []).map((method) => (
-            <PaymentMethodCard
-              key={method.key}
-              method={method}
-              onToggle={handleToggleMethod}
-              onSaveCredentials={handleSaveCredentials}
+      {/* Tab 1: All online gateways with Local / International sub-tabs */}
+      {activeTab === "methods" && (() => {
+        const international = internationalMethods;
+        const groupTabs: SubTabItem[] = [
+          { id: "local", label: "Local Gateways", badge: (data.ksa_methods || []).length },
+          { id: "international", label: "International / General", badge: international.length },
+        ];
+        const shown = methodsGroup === "local" ? data.ksa_methods || [] : international;
+        return (
+          <div className="space-y-4">
+            <SubTabs
+              items={groupTabs}
+              activeId={methodsGroup}
+              onChange={(id) => setMethodsGroup(id === "international" ? "international" : "local")}
+              ariaLabel="Payment gateway groups"
             />
-          ))}
-        </div>
-      )}
-
-      {/* Tab 2: Other International Gateways */}
-      {activeTab === "other" && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {(data.other_methods || []).map((method) => (
-            <PaymentMethodCard
-              key={method.key}
-              method={method}
-              onToggle={handleToggleMethod}
-              onSaveCredentials={handleSaveCredentials}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Tab 3: Offline / Manual Payment System */}
-      {activeTab === "offline" && (
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-2xs space-y-5">
-          <div>
-            <h2 className="text-sm font-black text-[var(--sg-black)]">Offline / Manual Bank Methods</h2>
-            <p className="text-xs text-[var(--sg-muted)]">
-              Add additional bank transfer, cheque, or custom offline instructions for B2B & corporate buyers.
-            </p>
+            <div className="grid gap-5 lg:grid-cols-3">
+              {shown.map((method) => (
+                <PaymentMethodCard
+                  key={method.key}
+                  method={method}
+                  onToggle={handleToggleMethod}
+                  onSaveCredentials={handleSaveCredentials}
+                />
+              ))}
+            </div>
           </div>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                await apiClient.post("/admin/manual-payments", manual);
-                setManual({ type: "bank_payment", heading: "", description: "" });
-                notify.success("Manual payment method added.");
-                qc.invalidateQueries({ queryKey: ["admin-payments"] });
-              } catch (err) {
-                notify.error(getApiErrorMessage(err));
-              }
-            }}
-            className="grid gap-3 sm:grid-cols-12"
-          >
-            <div className="sm:col-span-3">
-              <Select value={manual.type} onChange={(e) => setManual({ ...manual, type: e.target.value })}>
-                <option value="bank_payment">Bank Transfer</option>
-                <option value="custom_payment">Custom Offline</option>
-                <option value="check_payment">Cheque</option>
-              </Select>
-            </div>
-            <div className="sm:col-span-4">
-              <Input
-                required
-                value={manual.heading}
-                onChange={(e) => setManual({ ...manual, heading: e.target.value })}
-                placeholder="Method Heading (e.g. SNB Corporate IBAN)"
-              />
-            </div>
-            <div className="sm:col-span-4">
-              <Input
-                value={manual.description}
-                onChange={(e) => setManual({ ...manual, description: e.target.value })}
-                placeholder="Bank account details / transfer instructions"
-              />
-            </div>
-            <div className="sm:col-span-1 flex items-center">
-              <Button type="submit" size="sm" className="w-full">
-                Add
-              </Button>
-            </div>
-          </form>
+        );
+      })()}
 
-          <div className="space-y-2.5">
-            {(data.manual_payment_methods || []).map((m) => (
-              <div
-                key={m.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--sg-border)] p-4 text-xs"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-[var(--sg-black)]">{m.heading}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
-                      {m.type.replace(/_/g, " ")}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[var(--sg-muted)]">{m.description || "No instructions provided."}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await apiClient.delete(`/admin/manual-payments/${m.id}`);
-                    notify.success("Manual payment method deleted.");
-                    qc.invalidateQueries({ queryKey: ["admin-payments"] });
-                  }}
-                  className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+      {/* Tab 2: Offline Payments (manual methods) */}
+      {activeTab === "offline" && (() => {
+        const offlineGateway = (data.other_methods || []).find((m) => m.key === "offline_payment");
+        const offlineEnabled = Boolean(offlineGateway?.active);
+        return (
+          <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-2xs space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-black text-[var(--sg-black)]">Offline / Manual Payment Methods</h2>
+                <p className="text-xs text-[var(--sg-muted)]">
+                  Bank accounts, bKash/Nagad manual payments, cheques, and custom offline instructions. Shown on checkout when offline payment is enabled.
+                </p>
               </div>
-            ))}
-            {(data.manual_payment_methods || []).length === 0 && (
-              <p className="py-8 text-center text-xs text-[var(--sg-muted)]">No custom manual payment methods yet.</p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Tab 4: Currencies */}
-      {activeTab === "currencies" && (
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-2xs space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-black text-[var(--sg-black)]">Store Currencies ({data.currencies?.length || 0})</h2>
-              <p className="text-xs text-[var(--sg-muted)]">Manage BDT (Bangladesh default) and international display currencies (USD, EUR, GBP) & exchange rates.</p>
-            </div>
-            <div className="relative w-64">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--sg-muted)]" />
-              <input
-                type="text"
-                value={currencySearch}
-                onChange={(e) => setCurrencySearch(e.target.value)}
-                placeholder="Search currency..."
-                className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-3 text-xs outline-none focus:border-[var(--sg-black)]"
-              />
-            </div>
-          </div>
-
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                await apiClient.post("/admin/currencies", { ...currency, exchange_rate: Number(currency.exchange_rate) });
-                setCurrency({ name: "", symbol: "", code: "", exchange_rate: "1" });
-                notify.success("Currency added.");
-                qc.invalidateQueries({ queryKey: ["admin-payments"] });
-              } catch (err) {
-                notify.error(getApiErrorMessage(err));
-              }
-            }}
-            className="grid gap-2 sm:grid-cols-12"
-          >
-            <Input
-              required
-              value={currency.name}
-              onChange={(e) => setCurrency({ ...currency, name: e.target.value })}
-              placeholder="Currency Name (e.g. UAE Dirham)"
-              className="sm:col-span-4"
-            />
-            <Input
-              required
-              value={currency.code}
-              onChange={(e) => setCurrency({ ...currency, code: e.target.value })}
-              placeholder="Code (AED)"
-              className="sm:col-span-2"
-            />
-            <Input
-              required
-              value={currency.symbol}
-              onChange={(e) => setCurrency({ ...currency, symbol: e.target.value })}
-              placeholder="Symbol"
-              className="sm:col-span-2"
-            />
-            <Input
-              required
-              type="number"
-              step="0.0001"
-              value={currency.exchange_rate}
-              onChange={(e) => setCurrency({ ...currency, exchange_rate: e.target.value })}
-              placeholder="Rate"
-              className="sm:col-span-2"
-            />
-            <div className="sm:col-span-2">
-              <Button type="submit" size="sm" className="w-full">
-                Add Currency
-              </Button>
-            </div>
-          </form>
-
-          <div className="divide-y divide-[var(--sg-border)]">
-            {filteredCurrencies.map((c) => (
-              <div key={c.id} className="flex items-center justify-between py-3 text-xs">
-                <div>
-                  <span className="font-extrabold text-[var(--sg-black)]">
-                    {c.code} ({c.symbol})
-                  </span>
-                  <span className="ms-2 text-[var(--sg-muted)]">{c.name}</span>
-                  <span className="ms-3 rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600">
-                    Rate: {c.exchange_rate}
-                  </span>
-                </div>
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--sg-border)] px-3 py-2">
+                <span className="text-xs font-bold text-[var(--sg-ink)]">Offline Payment</span>
                 <ToggleSwitch
-                  checked={Boolean(c.status)}
-                  label={`Toggle ${c.code}`}
-                  onChange={async () => {
-                    await apiClient.post(`/admin/currencies/${c.id}/toggle`);
-                    notify.success(`${c.code} status updated.`);
-                    qc.invalidateQueries({ queryKey: ["admin-payments"] });
+                  checked={offlineEnabled}
+                  label="Enable offline payment"
+                  onChange={async (next) => {
+                    const ok = await confirmAction({
+                      title: next ? "Enable offline payment?" : "Disable offline payment?",
+                      text: next
+                        ? "Manual payment methods will be shown on checkout."
+                        : "Manual payment methods will stay saved but hidden from checkout.",
+                      confirmButtonText: next ? "Enable" : "Disable",
+                      icon: next ? "question" : "warning",
+                      danger: !next,
+                    });
+                    if (ok) await handleToggleMethod("offline_payment", next, "Offline payment");
                   }}
                 />
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Tab 5: VAT & Taxes */}
-      {activeTab === "vat" && (
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-2xs space-y-5">
-          <div>
-            <h2 className="text-sm font-black text-[var(--sg-black)]">VAT & Tax Rules ({data.taxes?.length || 0})</h2>
-            <p className="text-xs text-[var(--sg-muted)]">Configure ZATCA-ready 15% VAT and product tax labels.</p>
-          </div>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                await apiClient.post("/admin/taxes", { name: taxName });
-                setTaxName("");
-                notify.success("Tax added.");
-                qc.invalidateQueries({ queryKey: ["admin-payments"] });
-              } catch (err) {
-                notify.error(getApiErrorMessage(err));
-              }
-            }}
-            className="flex gap-2"
-          >
-            <Input
-              required
-              value={taxName}
-              onChange={(e) => setTaxName(e.target.value)}
-              placeholder="Tax name (e.g. Standard VAT 15%)"
-            />
-            <Button type="submit" size="sm">
-              Add Tax
-            </Button>
-          </form>
-          <div className="space-y-2.5">
-            {(data.taxes || []).map((t) => (
-              <div
-                key={t.id}
-                className="flex items-center justify-between rounded-xl border border-[var(--sg-border)] p-4 text-xs"
-              >
-                <span className="font-extrabold text-[var(--sg-black)]">{t.name}</span>
-                <div className="flex items-center gap-3">
-                  <ToggleSwitch
-                    checked={Boolean(t.tax_status)}
-                    label={`Toggle ${t.name}`}
-                    onChange={async () => {
-                      await apiClient.post(`/admin/taxes/${t.id}/toggle`);
-                      notify.success(`${t.name} status updated.`);
-                      qc.invalidateQueries({ queryKey: ["admin-payments"] });
-                    }}
-                  />
+            </div>
+            {!offlineEnabled && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
+                Offline payment is disabled. Manual methods below stay saved but are hidden from checkout.
+              </p>
+            )}
+            <form onSubmit={handleManualSubmit} className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <Select value={manual.type} onChange={(e) => setManual({ ...manual, type: e.target.value })}>
+                  <option value="bank_payment">Bank Account / Transfer</option>
+                  <option value="custom_payment">bKash / Nagad / Custom</option>
+                  <option value="check_payment">Cheque</option>
+                </Select>
+              </div>
+              <div className="sm:col-span-4">
+                <Input
+                  required
+                  value={manual.heading}
+                  onChange={(e) => setManual({ ...manual, heading: e.target.value })}
+                  placeholder="Method Heading (e.g. BRAC Bank — B2B)"
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <Input
+                  value={manual.description}
+                  onChange={(e) => setManual({ ...manual, description: e.target.value })}
+                  placeholder="Account number / transfer instructions"
+                />
+              </div>
+              <div className="flex items-center gap-2 sm:col-span-1">
+                <Button type="submit" size="sm" className="w-full">
+                  {editingManualId !== null ? "Save" : "Add"}
+                </Button>
+              </div>
+              {editingManualId !== null && (
+                <div className="sm:col-span-12">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await apiClient.delete(`/admin/taxes/${t.id}`);
-                      notify.success("Tax deleted.");
-                      qc.invalidateQueries({ queryKey: ["admin-payments"] });
-                    }}
-                    className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                    onClick={resetManualForm}
+                    className="text-xs font-semibold text-[var(--sg-muted)] hover:text-[var(--sg-black)] cursor-pointer"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    Cancel edit
                   </button>
                 </div>
-              </div>
-            ))}
+              )}
+            </form>
+
+            <div className="space-y-2.5">
+              {(data.manual_payment_methods || []).map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--sg-border)] p-4 text-xs"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-extrabold text-[var(--sg-black)]">{m.heading}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+                        {m.type.replace(/_/g, " ")}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[var(--sg-muted)]">{m.description || "No instructions provided."}</div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      title="Edit method"
+                      aria-label={`Edit ${m.heading}`}
+                      onClick={() => {
+                        setEditingManualId(m.id);
+                        setManual({ type: m.type, heading: m.heading, description: m.description || "" });
+                      }}
+                      className="rounded-lg p-1.5 text-[var(--sg-ink)] hover:bg-slate-100 cursor-pointer"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Delete method"
+                      aria-label={`Delete ${m.heading}`}
+                      onClick={async () => {
+                        const ok = await confirmAction({
+                          title: "Delete manual payment method?",
+                          text: `"${m.heading}" will be removed from the offline payment list. This cannot be undone.`,
+                          confirmButtonText: "Delete method",
+                          icon: "warning",
+                          danger: true,
+                        });
+                        if (!ok) return;
+                        try {
+                          await apiClient.delete(`/admin/manual-payments/${m.id}`);
+                          if (editingManualId === m.id) resetManualForm();
+                          await notifySuccess("Manual payment method deleted", `${m.heading} was removed.`);
+                          qc.invalidateQueries({ queryKey: ["admin-payments"] });
+                        } catch (err) {
+                          await notifyError(getApiErrorMessage(err));
+                        }
+                      }}
+                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {(data.manual_payment_methods || []).length === 0 && (
+                <p className="py-8 text-center text-xs text-[var(--sg-muted)]">No custom manual payment methods yet.</p>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
+
     </div>
   );
 }

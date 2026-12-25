@@ -83,7 +83,6 @@ function formatPaymentMethod(raw: string): string {
   if (!raw) return "Cash on Delivery";
   if (raw === "cash_on_delivery") return "Cash on Delivery";
   if (raw === "bank_transfer") return "Bank Transfer";
-  if (raw === "wallet") return "Wallet";
   return raw.replace(/_/g, " ");
 }
 

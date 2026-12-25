@@ -1047,12 +1047,6 @@ export default function AdminB2BPage() {
                     {viewingAccount.orders_count}
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 p-3">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Wallet</div>
-                  <div className="mt-1 text-base font-extrabold text-emerald-700">
-                    {viewingAccount.balance_formatted || "SAR 0.00"}
-                  </div>
-                </div>
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2">

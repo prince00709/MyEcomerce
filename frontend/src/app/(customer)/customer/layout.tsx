@@ -16,7 +16,6 @@ import {
   Star,
   Store,
   User,
-  Wallet,
 } from "lucide-react";
 import { DashboardShell, type DashboardNavItem } from "@/components/layout/DashboardShell";
 import { useApp } from "@/providers/AppProviders";
@@ -27,7 +26,6 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   const navItems: DashboardNavItem[] = [
     { href: "/customer/dashboard", label: isArabic ? "لوحة التحكم" : "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
     { href: "/customer/orders", label: isArabic ? "طلباتي" : "My Orders", icon: <Package className="h-4 w-4" /> },
-    { href: "/customer/wallet", label: isArabic ? "المحفظة" : "My Wallet", icon: <Wallet className="h-4 w-4" /> },
     { href: "/customer/refunds", label: isArabic ? "المرتجعات والاسترداد" : "Refunds & Returns", icon: <RotateCcw className="h-4 w-4" /> },
     { href: "/customer/addresses", label: isArabic ? "العناوين" : "Addresses", icon: <MapPin className="h-4 w-4" /> },
     { href: "/customer/wishlist", label: isArabic ? "المفضلة" : "Wishlist", icon: <Heart className="h-4 w-4" /> },

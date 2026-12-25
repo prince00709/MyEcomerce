@@ -10,7 +10,6 @@ use App\Models\RefundRequest;
 use App\Models\OrderDetail;
 use App\Models\Product;
 use App\Models\Shop;
-use App\Models\Wallet;
 use App\Models\User;
 use App\Utility\EmailUtility;
 use Artisan;
@@ -236,16 +235,6 @@ class RefundRequestController extends Controller
             }
         }
 
-        $wallet = new Wallet;
-        $wallet->user_id = $refund->user_id;
-        $wallet->amount = $refund_amount;
-        $wallet->payment_method = 'Refund';
-        $wallet->payment_details = 'Product Money Refund';
-        $wallet->save();
-
-        $user = User::findOrFail($refund->user_id);
-        $user->balance += $refund_amount;
-        $user->save();
         if (Auth::user()->user_type == 'admin' || Auth::user()->user_type == 'staff') {
             $refund->admin_approval = 1;
             $refund->refund_status = 1;

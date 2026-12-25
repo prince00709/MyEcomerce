@@ -21,7 +21,6 @@ use App\Models\State;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
-use App\Models\Wallet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -214,69 +213,8 @@ class ExtendedPortalController extends Controller
     }
 
     /* =====================================================================
-     * CUSTOMER EXTENDED PORTAL (WALLET, REFUNDS, FOLLOWED SELLERS, AFFILIATE, THREADS)
+     * CUSTOMER EXTENDED PORTAL (REFUNDS, FOLLOWED SELLERS, AFFILIATE, THREADS)
      * ===================================================================== */
-
-    public function customerWallet(Request $request)
-    {
-        $user = $request->user();
-        $transactions = Wallet::where('user_id', $user->id)
-            ->latest()
-            ->limit(50)
-            ->get()
-            ->map(fn ($w) => [
-                'id' => $w->id,
-                'amount' => (float) $w->amount,
-                'amount_formatted' => single_price((float) $w->amount),
-                'payment_method' => $w->payment_method ?: 'Offline',
-                'payment_details' => $w->payment_details,
-                'approval' => (bool) $w->approval,
-                'offline_payment' => (bool) $w->offline_payment,
-                'created_at' => optional($w->created_at)->format('Y-m-d H:i'),
-            ])
-            ->values();
-
-        $manualMethods = Schema::hasTable('manual_payment_methods')
-            ? DB::table('manual_payment_methods')->get(['id', 'type', 'heading', 'description'])
-            : collect();
-
-        return $this->successResponse([
-            'balance' => (float) ($user->balance ?? 0),
-            'balance_formatted' => single_price((float) ($user->balance ?? 0)),
-            'transactions' => $transactions,
-            'manual_payment_methods' => $manualMethods,
-        ]);
-    }
-
-    public function rechargeWallet(Request $request)
-    {
-        $validated = $request->validate([
-            'amount' => ['required', 'numeric', 'min:1'],
-            'payment_method' => ['required', 'string', 'max:100'],
-            'payment_details' => ['nullable', 'string', 'max:500'],
-            'offline_payment' => ['nullable', 'boolean'],
-        ]);
-
-        $isOffline = $request->boolean('offline_payment', true);
-        $wallet = new Wallet();
-        $wallet->user_id = $request->user()->id;
-        $wallet->amount = $validated['amount'];
-        $wallet->payment_method = $validated['payment_method'];
-        $wallet->payment_details = $validated['payment_details'] ?? '';
-        $wallet->offline_payment = $isOffline ? 1 : 0;
-        $wallet->approval = $isOffline ? 0 : 1;
-        $wallet->save();
-
-        if (!$isOffline) {
-            $user = $request->user();
-            $user->balance = (float) ($user->balance ?? 0) + (float) $validated['amount'];
-            $user->save();
-        }
-
-        return $this->successResponse($wallet, $isOffline
-            ? translate('Offline wallet recharge request submitted for admin approval.')
-            : translate('Wallet recharged successfully.'), 201);
-    }
 
     public function customerRefunds(Request $request)
     {

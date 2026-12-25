@@ -50,6 +50,16 @@ export default function AdminUploadsPage() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ok = await confirmAction({
+      title: `Upload "${file.name}"?`,
+      text: `${formatBytes(file.size)} image will be added to the global media library.`,
+      confirmButtonText: "Upload image",
+      icon: "question",
+    });
+    if (!ok) {
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     try {
       const fd = new FormData();
@@ -68,8 +78,9 @@ export default function AdminUploadsPage() {
   const handleDelete = async (f: AdminUpload) => {
     const ok = await confirmAction({
       title: `Delete "${f.name}"?`,
-      text: "This image will be permanently removed from the media library.",
-      confirmButtonText: "Delete",
+      text: "This image will be permanently removed from the media library. This cannot be undone.",
+      confirmButtonText: "Delete image",
+      icon: "warning",
       danger: true,
     });
     if (!ok) return;

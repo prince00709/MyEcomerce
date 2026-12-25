@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -233,6 +234,20 @@ function AdminStaffInner() {
       await notifyError("Please select a role first (create one in Staff Permissions if none exist).");
       return;
     }
+    const selectedRoleName = roles.find((r) => String(r.id) === staffForm.role_id)?.name || "selected role";
+    const ok = await confirmAction({
+      title:
+        staffForm.id === null
+          ? `Add "${staffForm.name.trim() || "staff member"}"?`
+          : `Update "${staffForm.name.trim() || "staff member"}"?`,
+      text:
+        staffForm.id === null
+          ? `${staffForm.email.trim()} will get admin panel access as ${selectedRoleName}.`
+          : `${staffForm.email.trim()} details and role (${selectedRoleName}) will be updated.`,
+      confirmButtonText: staffForm.id === null ? "Add staff" : "Save changes",
+      icon: "question",
+    });
+    if (!ok) return;
     setSavingStaff(true);
     try {
       const payload: Record<string, unknown> = {
@@ -295,6 +310,19 @@ function AdminStaffInner() {
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleForm.name.trim()) return;
+    const ok = await confirmAction({
+      title:
+        roleForm.id === null
+          ? `Create role "${roleForm.name.trim()}"?`
+          : `Rename role to "${roleForm.name.trim()}"?`,
+      text:
+        roleForm.id === null
+          ? "You can configure its permissions after the role is created."
+          : "Staff assigned to this role will see the new name immediately.",
+      confirmButtonText: roleForm.id === null ? "Create role" : "Save name",
+      icon: "question",
+    });
+    if (!ok) return;
     setSavingRole(true);
     try {
       if (roleForm.id === null) {
@@ -360,6 +388,13 @@ function AdminStaffInner() {
 
   const handleSavePermissions = async () => {
     if (!selectedRole) return;
+    const ok = await confirmAction({
+      title: `Save permissions for "${selectedRole.name}"?`,
+      text: `${draftPerms.length} permission${draftPerms.length === 1 ? "" : "s"} will be enabled for every staff member with this role.`,
+      confirmButtonText: "Save permissions",
+      icon: "question",
+    });
+    if (!ok) return;
     setSavingPerms(true);
     try {
       await apiClient.put(`/admin/roles/${selectedRole.id}`, {
@@ -841,7 +876,9 @@ function AdminStaffInner() {
       </section>
 
       {/* Add / Edit Staff Modal */}
-      {staffModalOpen && (
+      {staffModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
           onMouseDown={(e) => {
@@ -952,11 +989,14 @@ function AdminStaffInner() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.querySelector(".admin-portal") || document.body
       )}
 
       {/* Add / Rename Role Modal */}
-      {roleModalOpen && (
+      {roleModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
           onMouseDown={(e) => {
@@ -1018,7 +1058,8 @@ function AdminStaffInner() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.querySelector(".admin-portal") || document.body
       )}
     </div>
   );

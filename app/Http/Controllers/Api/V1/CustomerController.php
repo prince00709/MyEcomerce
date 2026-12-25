@@ -55,7 +55,6 @@ class CustomerController extends Controller
         $wishlistCount = Wishlist::where('user_id', $user->id)->count();
         $cartCount = Cart::where('user_id', $user->id)->count();
         $rfqCount = RfqRequest::where('user_id', $user->id)->count();
-        $walletBalance = (float) ($user->balance ?? 0);
 
         return $this->successResponse([
             'counters' => [
@@ -76,8 +75,6 @@ class CustomerController extends Controller
                 'wishlist_count' => $wishlistCount,
                 'cart_count' => $cartCount,
                 'rfq_count' => $rfqCount,
-                'wallet_balance' => $walletBalance,
-                'wallet_balance_formatted' => single_price($walletBalance),
                 'total_spent' => round($totalSpent, 2),
                 'total_spent_formatted' => single_price($totalSpent),
             ],

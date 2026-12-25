@@ -78,7 +78,6 @@ class CheckoutController extends Controller
             'flat_rate_shipping_cost' => (float) $this->settingValue('flat_rate_shipping_cost', '0'),
             'shipping_cost_admin' => (float) $this->settingValue('shipping_cost_admin', '0'),
             'has_state' => $this->liveFlag('has_state', true),
-            'wallet_balance' => (float) ($user?->balance ?? 0),
         ], 'Checkout summary retrieved');
     }
 

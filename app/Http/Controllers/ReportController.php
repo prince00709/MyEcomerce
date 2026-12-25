@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\CommissionHistory;
-use App\Models\Wallet;
 use App\Models\User;
 use App\Models\Search;
 use App\Models\Shop;
@@ -22,7 +21,6 @@ class ReportController extends Controller
         $this->middleware(['permission:product_wishlist_report'])->only('wish_report');
         $this->middleware(['permission:user_search_report'])->only('user_search_report');
         $this->middleware(['permission:commission_history_report'])->only('commission_history');
-        $this->middleware(['permission:wallet_transaction_report'])->only('wallet_transaction_history');
     }
 
     public function stock_report(Request $request)
@@ -110,36 +108,6 @@ class ReportController extends Controller
             return view('seller.reports.commission_history_report', compact('commission_history', 'seller_id', 'date_range'));
         }
         return view('backend.reports.commission_history_report', compact('commission_history', 'seller_id', 'date_range'));
-    }
-
-    public function wallet_transaction_history(Request $request)
-    {
-        $user_id = null;
-        $date_range = null;
-
-        if ($request->user_id) {
-            $user_id = $request->user_id;
-        }
-
-        $users_with_wallet = User::whereIn('id', function ($query) {
-            $query->select('user_id')->from(with(new Wallet)->getTable());
-        })->get();
-
-        $wallet_history = Wallet::orderBy('created_at', 'desc');
-
-        if ($request->date_range) {
-            $date_range = $request->date_range;
-            $date_range1 = explode(" / ", $request->date_range);
-            $wallet_history = $wallet_history->where('created_at', '>=', $date_range1[0]);
-            $wallet_history = $wallet_history->where('created_at', '<=', $date_range1[1]);
-        }
-        if ($user_id) {
-            $wallet_history = $wallet_history->where('user_id', '=', $user_id);
-        }
-
-        $wallets = $wallet_history->paginate(10);
-
-        return view('backend.reports.wallet_history_report', compact('wallets', 'users_with_wallet', 'user_id', 'date_range'));
     }
 
 }

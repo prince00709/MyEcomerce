@@ -19,7 +19,6 @@ use App\Models\Search;
 use App\Models\SellerPackagePayment;
 use App\Models\Shop;
 use App\Models\User;
-use App\Models\Wallet;
 use App\Models\Wishlist;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -986,81 +985,6 @@ class AdminReportController extends Controller
                 'total_seller_earning_formatted' => single_price($totalSeller),
                 'effective_rate_pct' => $effectiveRate,
             ],
-            'data' => $rows,
-            'meta' => $this->paginationMeta($paginated),
-        ]);
-    }
-
-    /**
-     * Wallet Transaction History Report.
-     */
-    public function walletHistory(Request $request)
-    {
-        $perPage = min(max((int) $request->input('per_page', 15), 5), 100);
-        $query = Wallet::with('user:id,name,email');
-
-        if ($request->filled('user_id')) {
-            $query->where('user_id', (int) $request->user_id);
-        }
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
-        if ($request->filled('approval') && $request->approval !== 'all') {
-            if ($request->approval === 'approved') {
-                $query->where(function ($q) {
-                    $q->where('offline_payment', 0)->orWhere('approval', 1);
-                });
-            } elseif ($request->approval === 'pending') {
-                $query->where('offline_payment', 1)->where('approval', 0);
-            }
-        }
-        if ($request->filled('search')) {
-            $s = trim((string) $request->search);
-            $query->where(function ($q) use ($s) {
-                $q->where('payment_method', 'like', "%{$s}%")
-                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%"));
-            });
-        }
-
-        $summary = (clone $query)->selectRaw('
-            COUNT(*) as total_txns,
-            COALESCE(SUM(amount), 0) as total_amount,
-            SUM(CASE WHEN offline_payment = 1 AND approval = 0 THEN 1 ELSE 0 END) as pending_count,
-            COUNT(DISTINCT user_id) as unique_users
-        ')->first();
-
-        $paginated = $query->orderByDesc('created_at')->paginate($perPage);
-
-        $rows = collect($paginated->items())->map(fn ($w) => [
-            'id' => (int) $w->id,
-            'user_id' => $w->user_id ? (int) $w->user_id : null,
-            'customer_name' => $w->user?->name ?? 'User Not Found',
-            'customer_email' => $w->user?->email ?? '',
-            'amount' => round((float) $w->amount, 2),
-            'amount_formatted' => single_price((float) $w->amount),
-            'payment_method' => ucfirst(str_replace('_', ' ', (string) ($w->payment_method ?: 'wallet'))),
-            'offline_payment' => (bool) $w->offline_payment,
-            'approval' => (bool) $w->approval,
-            'created_at' => $w->created_at ? $w->created_at->format('Y-m-d H:i') : '—',
-        ]);
-
-        $walletUsers = User::whereIn('id', Wallet::select('user_id')->distinct())
-            ->orderBy('name')
-            ->get(['id', 'name', 'email'])
-            ->map(fn ($u) => ['id' => (int) $u->id, 'name' => $u->name]);
-
-        return $this->successResponse([
-            'summary' => [
-                'total_txns' => (int) ($summary->total_txns ?? 0),
-                'total_amount' => round((float) ($summary->total_amount ?? 0), 2),
-                'total_amount_formatted' => single_price((float) ($summary->total_amount ?? 0)),
-                'pending_count' => (int) ($summary->pending_count ?? 0),
-                'unique_users' => (int) ($summary->unique_users ?? 0),
-            ],
-            'wallet_users' => $walletUsers,
             'data' => $rows,
             'meta' => $this->paginationMeta($paginated),
         ]);

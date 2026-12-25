@@ -7,7 +7,6 @@ use App\Models\BusinessSetting;
 use App\Models\ClubPointDetail;
 use App\Models\ClubPoint;
 use App\Models\Product;
-use App\Models\Wallet;
 use App\Models\Order;
 use Artisan;
 use Auth;
@@ -131,41 +130,4 @@ class ClubPointController extends Controller
         return view('club_points.club_point_details', compact('club_point_details'));
     }
 
-    public function convert_point_into_wallet(Request $request)
-    {
-        $club_point = ClubPoint::findOrFail($request->el);
-		if($club_point->convert_status == 0) {
-
-            $amount = 0;
-            foreach ($club_point->club_point_details as $club_point_detail) {
-                if($club_point_detail->refunded == 0){
-                    $club_point_detail->converted_amount = floatval($club_point_detail->point / get_setting('club_point_convert_rate'));
-                    $club_point_detail->save();
-                    $amount += $club_point_detail->converted_amount;
-                } 
-            }
-
-            // Wallet history
-			$wallet = new Wallet;
-			$wallet->user_id = Auth::user()->id;
-			$wallet->amount = $amount;
-			$wallet->payment_method = 'Club Point Convert';
-			$wallet->payment_details = 'Club Point Convert';
-			$wallet->save();
-
-            // converted money from the club point, add to the user balance
-			$user = Auth::user();
-			$user->balance = $user->balance + $amount;
-			$user->save();
-
-			$club_point->convert_status = 1;
-		}
-		
-        if ($club_point->save()) {
-            return 1;
-        }
-        else {
-            return 0;
-        }
-    }
 }

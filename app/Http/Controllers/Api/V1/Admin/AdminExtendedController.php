@@ -678,8 +678,6 @@ class AdminExtendedController extends Controller
                 'customer_group_id' => $u->customer_group_id,
                 'customer_group' => $u->customerGroup?->name,
                 'orders_count' => (int) ($u->orders_count ?? 0),
-                'balance' => (float) ($u->balance ?? 0),
-                'balance_formatted' => single_price((float) ($u->balance ?? 0)),
                 'banned' => (bool) ($u->banned ?? false),
                 'city' => $u->city ?? null,
                 'address' => $u->address ?? null,
@@ -1163,7 +1161,7 @@ class AdminExtendedController extends Controller
     public function paymentsOverview()
     {
         $gatewayKeys = [
-            'cash_payment', 'wallet_system', 'stripe_payment', 'paypal_payment',
+            'cash_payment', 'stripe_payment', 'paypal_payment',
             'myfatoorah', 'tap_payment', 'bank_transfer_payment', 'paytm_payment', 'offline_payment',
         ];
         $gateways = BusinessSetting::whereIn('type', $gatewayKeys)->pluck('value', 'type');
@@ -1283,19 +1281,6 @@ class AdminExtendedController extends Controller
                 ],
             ],
             [
-                'key' => 'wallet_system',
-                'setting_key' => 'wallet_system',
-                'pm_name' => null,
-                'abbr' => 'W',
-                'title' => 'Customer Wallet Balance',
-                'badges' => ['SAR Wallet', 'Instant'],
-                'color' => '#0F766E',
-                'active' => $this->isPaymentActive('wallet_system', null, true),
-                'sandbox' => false,
-                'supports_sandbox' => false,
-                'credentials' => [],
-            ],
-            [
                 'key' => 'offline_payment',
                 'setting_key' => 'offline_payment',
                 'pm_name' => null,
@@ -1327,7 +1312,7 @@ class AdminExtendedController extends Controller
     public function togglePaymentMethod(Request $request)
     {
         $validated = $request->validate([
-            'key' => ['required', 'in:sslcommerz,bkash,nagad,bank_transfer,cash_payment,stripe,paypal,wallet_system,offline_payment'],
+            'key' => ['required', 'in:sslcommerz,bkash,nagad,bank_transfer,cash_payment,stripe,paypal,offline_payment'],
             'active' => ['required', 'boolean'],
         ]);
 
@@ -1339,7 +1324,6 @@ class AdminExtendedController extends Controller
             'cash_payment' => ['setting' => 'cash_payment', 'pm' => null],
             'stripe' => ['setting' => 'stripe_payment', 'pm' => 'stripe'],
             'paypal' => ['setting' => 'paypal_payment', 'pm' => 'paypal'],
-            'wallet_system' => ['setting' => 'wallet_system', 'pm' => null],
             'offline_payment' => ['setting' => 'offline_payment', 'pm' => null],
         ];
 
@@ -1481,6 +1465,28 @@ class AdminExtendedController extends Controller
             'updated_at' => now(),
         ]);
         return $this->successResponse(['id' => $id], translate('Manual payment method added.'), 201);
+    }
+
+    public function updateManualPayment(int $id, Request $request)
+    {
+        if (!Schema::hasTable('manual_payment_methods')) {
+            return $this->errorResponse(translate('Manual payment methods table missing.'), 400);
+        }
+        $validated = $request->validate([
+            'type' => ['required', 'in:custom_payment,bank_payment,check_payment'],
+            'heading' => ['required', 'string', 'max:191'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $updated = DB::table('manual_payment_methods')->where('id', $id)->update([
+            'type' => $validated['type'],
+            'heading' => $validated['heading'],
+            'description' => $validated['description'] ?? '',
+            'updated_at' => now(),
+        ]);
+        if (!$updated) {
+            return $this->errorResponse(translate('Manual payment method not found.'), 404);
+        }
+        return $this->successResponse(['id' => $id], translate('Manual payment method updated.'));
     }
 
     public function deleteManualPayment(int $id)
@@ -2029,10 +2035,7 @@ class AdminExtendedController extends Controller
                 'admin_seen' => 1,
                 'updated_at' => now(),
             ]);
-            if ($refund->user_id) {
-                User::where('id', $refund->user_id)->increment('balance', (float) $refund->refund_amount);
-            }
-            return $this->successResponse(null, translate('Refund approved and credited to customer wallet.'));
+            return $this->successResponse(null, translate('Refund approved.'));
         }
 
         DB::table('refund_requests')->where('id', $id)->update([

@@ -14,7 +14,6 @@ use App\Models\Order;
 use App\Models\Coupon;
 use App\Models\Seller;
 use App\Models\Upload;
-use App\Models\Wallet;
 use App\Models\Carrier;
 use App\Models\Country;
 use App\Models\Division;
@@ -1666,23 +1665,6 @@ if (!function_exists('order_re_payment_done')) {
     }
 }
 
-//for api - Order Re Payment Done
-if (!function_exists('wallet_payment_done')) {
-    function wallet_payment_done($user_id, $amount, $payment_method, $payment_details)
-    {
-        $user = \App\Models\User::find($user_id);
-        $user->balance = $user->balance + $amount;
-        $user->save();
-
-        $wallet = new Wallet;
-        $wallet->user_id = $user->id;
-        $wallet->amount = $amount;
-        $wallet->payment_method = $payment_method;
-        $wallet->payment_details = $payment_details;
-        $wallet->save();
-    }
-}
-
 // if (!function_exists('purchase_payment_done')) {
 //     function purchase_payment_done($user_id, $package_id)
 //     {
@@ -2669,15 +2651,6 @@ if (!function_exists('get_single_seller_package')) {
     {
         $seller_package_query = SellerPackage::query();
         return $seller_package_query->find($package_id);
-    }
-}
-
-// Get user last wallet recharge
-if (!function_exists('get_user_last_wallet_recharge')) {
-    function get_user_last_wallet_recharge()
-    {
-        $recharge_query = Wallet::query();
-        return $recharge_query->where('user_id', Auth::user()->id)->orderBy('id', 'desc')->first();
     }
 }
 

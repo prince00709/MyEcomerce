@@ -349,10 +349,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
           icon: ico(CreditCard),
           children: [
             { id: "pay-methods", href: "/admin/payments?tab=methods", label: isArabic ? "طرق الدفع" : "Payment Methods", group: 1 },
-            { id: "pay-other", href: "/admin/payments?tab=other", label: isArabic ? "بوابات دولية أخرى" : "Other Gateways", group: 2 },
-            { id: "pay-offline", href: "/admin/payments?tab=offline", label: isArabic ? "الدفع اليدوي والبنكي" : "Offline Payment System", group: 3 },
-            { id: "pay-curr", href: "/admin/payments?tab=currencies", label: isArabic ? "العملات" : "Currencies", group: 4 },
-            { id: "pay-vat", href: "/admin/payments?tab=vat", label: isArabic ? "ضريبة القيمة المضافة" : "VAT & Tax", group: 5 },
+            { id: "pay-offline", href: "/admin/payments?tab=offline", label: isArabic ? "المدفوعات اليدوية" : "Offline Payments", group: 2 },
           ],
         },
         {

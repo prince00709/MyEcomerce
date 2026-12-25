@@ -9,7 +9,6 @@ use App\Utility\NagadUtility;
 use App\Models\CombinedOrder;
 use App\Models\Order;
 use App\Models\User;
-use App\Models\Wallet;
 use Illuminate\Http\Request;
 
 class NagadController

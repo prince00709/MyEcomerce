@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info, Languages, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -184,15 +185,19 @@ export default function AdminLanguagesPage() {
       notifyError(`A language with code “${code}” already exists.`, "Duplicate code");
       return;
     }
-    if (form.id !== null && form.rtl !== originalRtl) {
-      const ok = await confirmAction({
-        title: form.rtl ? `Switch ${name} to RTL?` : `Switch ${name} to LTR?`,
-        text: "This changes the text direction for this language in the storefront and admin panel.",
-        confirmButtonText: "Change direction",
-        icon: "question",
-      });
-      if (!ok) return;
-    }
+    const isEdit = form.id !== null;
+    const rtlChanged = isEdit && form.rtl !== originalRtl;
+    const ok = await confirmAction({
+      title: isEdit ? `Save changes to ${name}?` : `Add language "${name}"?`,
+      text: isEdit
+        ? rtlChanged
+          ? `Details will be updated and text direction will switch to ${form.rtl ? "RTL" : "LTR"}.`
+          : `Language details for "${name}" (${code}) will be updated.`
+        : `"${name}" (${code}) will be added to the available languages.`,
+      confirmButtonText: isEdit ? "Save changes" : "Add language",
+      icon: "question",
+    });
+    if (!ok) return;
     if (form.id !== null && !form.active) {
       const current = languages.find((row) => row.id === form.id);
       if (current && isDefault(current)) {
@@ -618,7 +623,9 @@ export default function AdminLanguagesPage() {
         </div>
       </section>
 
-      {modalOpen && (
+      {modalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
           onMouseDown={(e) => {
@@ -730,7 +737,8 @@ export default function AdminLanguagesPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.querySelector(".admin-portal") || document.body
       )}
     </div>
   );

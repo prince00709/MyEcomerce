@@ -339,8 +339,6 @@ class AdminOperationsController extends Controller
                 'orders_count' => $g['orders_count'],
                 'total_spent' => $g['total_spent'],
                 'total_spent_formatted' => single_price($g['total_spent']),
-                'balance' => 0.0,
-                'balance_formatted' => single_price(0),
                 'banned' => false,
                 'verified' => false,
                 'created_at' => date('c', $g['created_at_ts']),
@@ -418,7 +416,6 @@ class AdminOperationsController extends Controller
 
         $items = $users->getCollection()->map(function ($u) use ($intelligence, $ordersByUser) {
             $totalSpent = (float) ($u->orders_sum_grand_total ?? 0);
-            $balance = (float) ($u->balance ?? 0);
             $summary = $intelligence->summarizeRegisteredCustomer($u, $ordersByUser->get($u->id, collect()));
             return [
                 'id' => $u->id,
@@ -439,8 +436,6 @@ class AdminOperationsController extends Controller
                 'orders_count' => (int) $u->orders_count,
                 'total_spent' => $totalSpent,
                 'total_spent_formatted' => single_price($totalSpent),
-                'balance' => $balance,
-                'balance_formatted' => single_price($balance),
                 'banned' => (bool) $u->banned,
                 'verified' => !empty($u->email_verified_at),
                 'created_at' => optional($u->created_at)->toIso8601String(),
@@ -534,7 +529,6 @@ class AdminOperationsController extends Controller
             })->values();
 
         $totalSpent = (float) ($u->orders_sum_grand_total ?? 0);
-        $balance = (float) ($u->balance ?? 0);
         $paidOrders = Order::where('user_id', $u->id)->where('payment_status', 'paid')->count();
         $pendingOrders = Order::where('user_id', $u->id)->where('delivery_status', 'pending')->count();
         $intelligence = app(CustomerIntelligenceService::class)->analyzeRegisteredCustomer($u);
@@ -559,8 +553,6 @@ class AdminOperationsController extends Controller
             'pending_orders_count' => (int) $pendingOrders,
             'total_spent' => $totalSpent,
             'total_spent_formatted' => single_price($totalSpent),
-            'balance' => $balance,
-            'balance_formatted' => single_price($balance),
             'banned' => (bool) $u->banned,
             'verified' => !empty($u->email_verified_at),
             'created_at_formatted' => optional($u->created_at)->format('d M Y, h:i A'),
@@ -591,7 +583,6 @@ class AdminOperationsController extends Controller
             'vat_number' => ['nullable', 'string', 'max:120'],
             'b2b_status' => ['nullable', 'in:pending,approved,rejected'],
             'customer_group_id' => ['nullable', 'integer'],
-            'balance' => ['nullable', 'numeric', 'min:0'],
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:120'],
             'country' => ['nullable', 'string', 'max:120'],
@@ -615,7 +606,6 @@ class AdminOperationsController extends Controller
                 ? ($validated['b2b_status'] ?? 'approved')
                 : null,
             'customer_group_id' => $validated['customer_group_id'] ?? null,
-            'balance' => (float) ($validated['balance'] ?? 0),
             'address' => $validated['address'] ?? null,
             'city' => $validated['city'] ?? null,
             'country' => $validated['country'] ?? null,
@@ -644,7 +634,6 @@ class AdminOperationsController extends Controller
             'vat_number' => ['nullable', 'string', 'max:120'],
             'b2b_status' => ['nullable', 'in:pending,approved,rejected'],
             'customer_group_id' => ['nullable', 'integer'],
-            'balance' => ['nullable', 'numeric', 'min:0'],
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:120'],
             'country' => ['nullable', 'string', 'max:120'],
@@ -666,7 +655,6 @@ class AdminOperationsController extends Controller
                 ? ($validated['b2b_status'] ?? $user->b2b_status ?? 'approved')
                 : null,
             'customer_group_id' => $validated['customer_group_id'] ?? null,
-            'balance' => isset($validated['balance']) ? (float) $validated['balance'] : (float) ($user->balance ?? 0),
             'address' => $validated['address'] ?? null,
             'city' => $validated['city'] ?? null,
             'country' => $validated['country'] ?? null,

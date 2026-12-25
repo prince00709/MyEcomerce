@@ -178,11 +178,6 @@ class ManualPaymentMethodController extends Controller
         return redirect()->route('home');
     }
 
-    public function offline_recharge_modal(Request $request)
-    {
-        return view('frontend.user.wallet.offline_recharge_modal');
-    }
-
     public function offline_customer_package_purchase_modal(Request $request)
     {
         $package_id =  $request->package_id;

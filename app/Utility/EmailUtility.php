@@ -73,28 +73,6 @@ class EmailUtility
     }
 
 
-    // Customer wallet recharge to Admin & Customer
-    public static function wallet_recharge_email($emailIdentifier, $user, $amount, $payment_method){
-        $admin = get_admin();
-        $emailSendTo = $user->email;
-        $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
-
-        $emailSubject = $emailTemplate->subject;
-        $emailSubject = str_replace('[[amount]]', $amount, $emailSubject);
-
-        $emailBody = $emailTemplate->default_text;
-        $email_or_phone = $user->email != null ? $user->email : $user->phone;
-        $emailBody = str_replace('[[payment_method]]', $payment_method, $emailBody);
-        $emailBody = str_replace('[[amount]]', $amount, $emailBody);
-        $emailBody = str_replace('[[date]]', date('d-m-Y', strtotime($user->created_at)), $emailBody);
-        $emailBody = str_replace('[[admin_email]]', $admin->email, $emailBody);
-        $emailBody = str_replace('[[customer_name]]', $user->name, $emailBody);
-        $array['subject'] = $emailSubject;
-        $array['content'] = $emailBody;
-
-        Mail::to($emailSendTo)->queue(new MailManager($array));
-    }
-    
     // Seller registration email to Admin & Seller
     public static function selelr_registration_email($emailIdentifier, $user, $password = null){
         $admin = get_admin();

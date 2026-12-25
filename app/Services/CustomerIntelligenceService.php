@@ -61,16 +61,12 @@ class CustomerIntelligenceService
             ? DB::table('tickets')->where('user_id', $user->id)->orderByDesc('id')->get()
             : collect();
 
-        $wallets = Schema::hasTable('wallets')
-            ? DB::table('wallets')->where('user_id', $user->id)->orderByDesc('id')->get()
-            : collect();
-
         $reviewsCount = Schema::hasTable('reviews')
             ? (int) DB::table('reviews')->where('user_id', $user->id)->count()
             : 0;
 
         $fraud = $this->evaluateRegisteredFraud($user, $orders, $refunds);
-        $lifecycle = $this->buildRegisteredLifecycle($user, $orders, $refunds, $rfqs, $tickets, $wallets, $reviewsCount);
+        $lifecycle = $this->buildRegisteredLifecycle($user, $orders, $refunds, $rfqs, $tickets, $reviewsCount);
 
         return [
             'lifecycle' => $lifecycle,
@@ -168,7 +164,6 @@ class CustomerIntelligenceService
         Collection $refunds,
         Collection $rfqs,
         Collection $tickets,
-        Collection $wallets,
         int $reviewsCount
     ): array {
         $stage = $this->resolveLifecycleStage($user, $orders, false);
@@ -324,20 +319,6 @@ class CustomerIntelligenceService
             ];
         }
 
-        foreach ($wallets->take(8) as $w) {
-            $ts = !empty($w->created_at) ? Carbon::parse($w->created_at)->timestamp : time();
-            $events[] = [
-                'id' => 'wallet-' . $w->id,
-                'type' => 'wallet',
-                'tone' => 'emerald',
-                'title' => 'Wallet Transaction — ' . single_price((float) ($w->amount ?? 0)),
-                'description' => ucfirst(str_replace('_', ' ', (string) ($w->payment_method ?? 'wallet'))),
-                'timestamp' => $ts,
-                'date_formatted' => date('d M Y, h:i A', $ts),
-                'order_encrypted_id' => null,
-            ];
-        }
-
         foreach ($tickets->take(8) as $t) {
             $ts = !empty($t->created_at) ? Carbon::parse($t->created_at)->timestamp : time();
             $events[] = [
@@ -385,7 +366,6 @@ class CustomerIntelligenceService
                 'refund_requests_count' => $refunds->count(),
                 'rfqs_count' => $rfqs->count(),
                 'tickets_count' => $tickets->count(),
-                'wallet_tx_count' => $wallets->count(),
                 'reviews_count' => $reviewsCount,
             ],
             'timeline' => array_slice($events, 0, 30),

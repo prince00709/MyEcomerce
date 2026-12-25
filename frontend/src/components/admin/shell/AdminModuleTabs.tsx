@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import {
   pillIsCurrent,
   type AdminNavMain,
@@ -107,26 +106,8 @@ export function AdminModuleTabs({
     };
   }, [activeRow1Id, row1Items, isArabic, pathname, search]);
 
-  // Row 1 overflow (keeps the primary bar unchanged)
-  const [row1MoreOpen, setRow1MoreOpen] = useState(false);
-  const row1MoreRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    setRow1MoreOpen(false);
-  }, [pathname, search]);
-  useEffect(() => {
-    if (!row1MoreOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (row1MoreRef.current && !row1MoreRef.current.contains(e.target as Node)) {
-        setRow1MoreOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [row1MoreOpen]);
-
-  const row1Primary = row1Items.length > 5 ? row1Items.slice(0, 5) : row1Items;
-  const row1Overflow = row1Items.length > 5 ? row1Items.slice(5) : [];
-  const row1OverflowActive = row1Overflow.some((i) => i.active);
+  // Row 1 shows every primary tab directly (no "More" overflow menu).
+  const row1Primary = row1Items;
 
   // Row 2: secondary tabs rendered with the shared pill SubTabs component
   const subTabItems: SubTabItem[] = useMemo(
@@ -179,45 +160,6 @@ export function AdminModuleTabs({
               )}
             </Link>
           ))}
-          {row1Overflow.length > 0 && (
-            <div ref={row1MoreRef} className="relative z-20">
-              <button
-                type="button"
-                onClick={() => setRow1MoreOpen((o) => !o)}
-                aria-expanded={row1MoreOpen}
-                className={`admin-floating-tab inline-flex items-center gap-1.5 rounded-[16px] px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                  row1OverflowActive ? "is-active" : ""
-                }`}
-              >
-                <span>{isArabic ? "المزيد" : "More"}</span>
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${row1MoreOpen ? "rotate-180" : ""}`} />
-              </button>
-              {row1MoreOpen && (
-                <div className="admin-more-popover absolute end-0 top-full z-[85] mt-2 min-w-52 rounded-2xl p-1.5">
-                  {row1Overflow.map((item) => (
-                    <Link
-                      key={item.id}
-                      href={item.href}
-                      onClick={() => setRow1MoreOpen(false)}
-                      className={`admin-more-popover-item flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${
-                        item.active ? "is-active" : ""
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        {item.icon}
-                        <span>{item.label}</span>
-                      </span>
-                      {item.badge !== undefined && item.badge > 0 && (
-                        <span className="rounded-full bg-[var(--admin-warn)] px-2 py-0.5 text-[10px] font-bold text-white">
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 

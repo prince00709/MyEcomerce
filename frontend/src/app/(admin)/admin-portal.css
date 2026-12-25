@@ -361,8 +361,7 @@ html[dir="rtl"] .admin-portal {
 
 .admin-page-enter {
   position: relative;
-  animation: admin-page-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: admin-page-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Pure-CSS staggered section cascade on every route & tab switch (zero hydration risk) */
@@ -1127,7 +1126,7 @@ html[data-admin-style="glass"] .admin-portal {
 .admin-portal[data-admin-style="glass"] .admin-flyout,
 .admin-portal[data-admin-style="glass"] .bg-white,
 .admin-portal[data-admin-style="glass"] header input,
-.admin-portal[data-admin-style="glass"] header button,
+.admin-portal[data-admin-style="glass"] header button:not(.admin-theme-swatch):not(.admin-accent-btn),
 .admin-portal[data-admin-style="glass"] .fixed.inset-0 > div:not(.absolute),
 .admin-portal[data-admin-style="glass"] .fixed.inset-0 > aside {
   background: rgba(255, 255, 255, var(--admin-glass-alpha, 0.62)) !important;

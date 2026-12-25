@@ -198,9 +198,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:customer,seller,admin,staff'])->
     Route::get('/notifications', [CustomerController::class, 'notifications']);
     Route::post('/notifications/read-all', [CustomerController::class, 'markNotificationsRead']);
 
-    // Extended Customer Modules (Wallet, Refunds, Followed Sellers, Affiliate)
-    Route::get('/wallet', [ExtendedPortalController::class, 'customerWallet']);
-    Route::post('/wallet/recharge', [ExtendedPortalController::class, 'rechargeWallet']);
+    // Extended Customer Modules (Refunds, Followed Sellers, Affiliate)
     Route::get('/refunds', [ExtendedPortalController::class, 'customerRefunds']);
     Route::post('/refunds', [ExtendedPortalController::class, 'storeCustomerRefund']);
     Route::get('/followed-sellers', [ExtendedPortalController::class, 'followedSellers']);
@@ -281,7 +279,6 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::get('/reports/wishlist', [AdminReportController::class, 'wishlistReport']);
     Route::get('/reports/user-searches', [AdminReportController::class, 'userSearches']);
     Route::get('/reports/commission-history', [AdminReportController::class, 'commissionHistory']);
-    Route::get('/reports/wallet-history', [AdminReportController::class, 'walletHistory']);
     Route::get('/reports/orders-analytics', [AdminReportController::class, 'ordersAnalytics']);
 
     Route::get('/products', [AdminCatalogController::class, 'products']);
@@ -470,6 +467,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::post('/taxes/{id}/toggle', [AdminExtendedController::class, 'toggleTax']);
     Route::delete('/taxes/{id}', [AdminExtendedController::class, 'deleteTax']);
     Route::post('/manual-payments', [AdminExtendedController::class, 'storeManualPayment']);
+    Route::put('/manual-payments/{id}', [AdminExtendedController::class, 'updateManualPayment']);
     Route::delete('/manual-payments/{id}', [AdminExtendedController::class, 'deleteManualPayment']);
 
     Route::get('/support', [AdminExtendedController::class, 'supportOverview']);

@@ -122,11 +122,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(OrderDetail::class, "seller_id");
     }
 
-    public function wallets()
-    {
-        return $this->hasMany(Wallet::class)->orderBy('created_at', 'desc');
-    }
-
     public function club_point()
     {
         return $this->hasOne(ClubPoint::class);

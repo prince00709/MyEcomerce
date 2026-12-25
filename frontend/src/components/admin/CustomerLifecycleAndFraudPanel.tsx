@@ -19,7 +19,6 @@ import {
   ShoppingBag,
   Sparkles,
   UserPlus,
-  Wallet,
 } from "lucide-react";
 
 export interface CustomerLifecycleStage {
@@ -63,7 +62,6 @@ export interface CustomerLifecycleData {
     refund_requests_count: number;
     rfqs_count: number;
     tickets_count: number;
-    wallet_tx_count: number;
     reviews_count: number;
   };
   timeline: CustomerTimelineEvent[];
@@ -124,8 +122,6 @@ function getTimelineIcon(type: string) {
       return <RotateCcw className="h-3.5 w-3.5" />;
     case "rfq":
       return <FileText className="h-3.5 w-3.5" />;
-    case "wallet":
-      return <Wallet className="h-3.5 w-3.5" />;
     case "ticket":
       return <LifeBuoy className="h-3.5 w-3.5" />;
     case "blocked":

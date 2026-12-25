@@ -9,7 +9,6 @@ use App\Http\Controllers\SSLCommerz;
 use App\Models\CombinedOrder;
 use App\Models\Order;
 use App\Models\User;
-use App\Models\Wallet;
 use Illuminate\Http\Request;
 # IF BROWSE FROM LOCAL HOST, KEEP true
 if (!defined("SSLCZ_IS_LOCAL_HOST")) {

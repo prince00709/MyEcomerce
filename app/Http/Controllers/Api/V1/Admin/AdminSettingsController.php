@@ -34,7 +34,7 @@ class AdminSettingsController extends Controller
         'website_name', 'site_motto', 'contact_phone', 'contact_email', 'contact_address',
         'base_color', 'base_hov_color', 'secondary_base_color', 'meta_title', 'meta_description',
         'frontend_copyright_text', 'vendor_system_activation', 'guest_checkout_activation',
-        'wallet_system', 'coupon_system', 'conversation_system', 'product_query_activation',
+        'coupon_system', 'conversation_system', 'product_query_activation',
         'email_verification', 'pickup_point', 'classified_product', 'shipping_type',
         'cash_payment', 'myfatoorah', 'tap_payment', 'stripe_payment', 'paypal_payment',
         'maintenance_mode', 'default_country_code', 'default_phone_code',

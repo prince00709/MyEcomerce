@@ -20,12 +20,6 @@ class OrderService{
         $order->delivery_status = $request->status;
         $order->save();
 
-        if ($request->status == 'cancelled' && $order->payment_type == 'wallet') {
-            $user = User::where('id', $order->user_id)->first();
-            $user->balance += $order->grand_total;
-            $user->save();
-        }
-
         foreach ($order->orderDetails as $key => $orderDetail) {
 
             $orderDetail->delivery_status = $request->status;
