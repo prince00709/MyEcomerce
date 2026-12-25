@@ -6,19 +6,31 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  BarChart3,
+  Bookmark,
   Bot,
+  Box,
   Check,
   ChevronLeft,
   ChevronRight,
+  Coins,
   ExternalLink,
+  FileText,
   Globe,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   Palette,
+  ScrollText,
   Search,
+  Server,
+  ShieldCheck,
   ShoppingBag,
+  SlidersHorizontal,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -26,6 +38,7 @@ import { useApp } from "@/providers/AppProviders";
 import AdminCardStretchEffect from "./AdminCardStretchEffect";
 import AdminSelectEnhancer from "./AdminSelectEnhancer";
 import {
+  pillIsCurrent,
   resolveNavContext,
   type AdminNavModule,
   type AdminNavPill,
@@ -46,6 +59,37 @@ import { LiquidSidebar } from "@/components/admin/shell/LiquidSidebar";
 import { AdminCursor } from "@/components/admin/shell/AdminCursor";
 import { AdminMoreSheet } from "@/components/admin/shell/AdminMoreSheet";
 import { AdminModuleTabs } from "@/components/admin/shell/AdminModuleTabs";
+
+const FLYOUT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "ai-dashboard": LayoutDashboard,
+  "ai-conv": MessageSquare,
+  "ai-reports": FileText,
+  "ai-rep-hist": History,
+  "ai-rep-tpl": Bookmark,
+  "ai-providers": Server,
+  "ai-models": Box,
+  "ai-features": SlidersHorizontal,
+  "ai-prompts": Sparkles,
+  "ai-usage": BarChart3,
+  "ai-logs": ScrollText,
+  "ai-costs": Coins,
+  "ai-safety": ShieldCheck,
+};
+
+function flyoutGroupLabel(group: number | undefined, isArabic: boolean) {
+  switch (group) {
+    case 2:
+      return isArabic ? "التقارير" : "Reports";
+    case 3:
+      return isArabic ? "الإعدادات" : "Configuration";
+    case 4:
+      return isArabic ? "المراقبة" : "Monitoring";
+    case 5:
+      return isArabic ? "الحوكمة" : "Governance";
+    default:
+      return isArabic ? "نظرة عامة" : "Overview";
+  }
+}
 
 function AdminRailItem({
   mod,
@@ -202,7 +246,7 @@ export function AdminDashboardShell({
   const [indicator, setIndicator] = useState({ top: 8, left: 18, size: 32, visible: true });
 
   const sidebarModules = useMemo(() => registry.filter((m) => m.inSidebar), [registry]);
-  const activeContext = useMemo(
+    const activeContext = useMemo(
     () => resolveNavContext(pathname, search, registry),
     [pathname, search, registry]
   );
@@ -335,7 +379,7 @@ export function AdminDashboardShell({
     return hits.slice(0, 14);
   }, [registry, navSearch, isArabic]);
 
-  const activeRailId = isAiActive ? "" : activeContext.module.id;
+  const activeRailId = activeContext.module.id;
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -473,15 +517,16 @@ export function AdminDashboardShell({
     const rect = target.getBoundingClientRect();
     const toggle = document.querySelector(".admin-rail-toggle")?.getBoundingClientRect();
     const rtl = document.documentElement.dir === "rtl";
+    const width = mod.id === "ai" ? 344 : 280;
     const anchor = rtl
       ? Math.min(rect.left, toggle?.left ?? rect.left)
       : Math.max(rect.right, toggle?.right ?? rect.right);
-    const left = rtl ? anchor - 280 : anchor + 14;
+    const left = rtl ? anchor - width : anchor + 14;
     setTooltip(null);
     setFlyout({
       mod,
       top: Math.min(Math.max(12, rect.top), window.innerHeight - 300),
-      left: Math.min(Math.max(12, left), window.innerWidth - 280),
+      left: Math.min(Math.max(12, left), window.innerWidth - width - 12),
     });
   };
 
@@ -769,40 +814,72 @@ export function AdminDashboardShell({
         createPortal(
           <div
             ref={flyoutRef}
-            className="admin-flyout fixed z-[80] w-68 rounded-[20px] border border-[var(--admin-line)] bg-[var(--admin-card)] p-2 shadow-[0_16px_36px_rgba(23,23,28,0.14)]"
-            style={{ top: flyout.top, left: flyout.left }}
+            className="admin-flyout admin-flyout-shell fixed z-[80] rounded-[24px] border border-[var(--admin-line)] bg-[var(--admin-card)]"
+            style={{ top: flyout.top, left: flyout.left, width: flyout.mod.id === "ai" ? 344 : 280 }}
             onMouseLeave={() => setFlyout(null)}
           >
-            <div className="px-3 py-2 text-xs font-bold text-[var(--admin-ink)]">{flyout.mod.label}</div>
-            <div className="admin-nav-scroll max-h-80 overflow-y-auto">
-              {flyout.mod.mains.map((m) => (
-                <div key={m.id} className="mb-1.5">
-                  {flyout.mod.mains.length > 1 && (
-                    <div className="px-3 pt-1.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--admin-muted)]">
-                      {m.label}
-                    </div>
-                  )}
-                  {m.children.map((child: AdminNavPill) => (
+            <div className="admin-flyout-head flex items-center gap-3 px-4 py-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]">
+                {flyout.mod.icon}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13.5px] font-bold leading-tight text-[var(--admin-ink)]">
+                  {flyout.mod.label}
+                </div>
+                <div className="mt-0.5 text-[10.5px] font-medium text-[var(--admin-muted)]">
+                  {isArabic
+                    ? `${flyout.mod.mains.reduce((n, m) => n + m.children.length, 0)} صفحة`
+                    : `${flyout.mod.mains.reduce((n, m) => n + m.children.length, 0)} pages`}
+                </div>
+              </div>
+            </div>
+            <div className="admin-flyout-scroll px-2 pb-2">
+              {flyout.mod.mains.map((m) => {
+                const groups = Array.from(new Set(m.children.map((c) => c.group ?? 1)));
+                const grouped = flyout.mod.mains.length === 1 && groups.length > 1;
+                const renderLink = (child: AdminNavPill) => {
+                  const Icon = FLYOUT_ICONS[child.id] || Bot;
+                  const active = pillIsCurrent(child, pathname, search);
+                  return (
                     <Link
                       key={child.id}
                       href={child.href}
-                      className={`admin-row admin-menu-hit admin-tab flex items-center justify-between rounded-[14px] px-3 py-2 text-xs font-semibold text-[var(--admin-ink)] ${
-                        hoverKey === child.id ? "is-hover" : ""
-                      }`}
-                      onMouseEnter={() => setHoverKey(child.id)}
-                      onMouseLeave={() => setHoverKey(null)}
+                      className={`admin-flyout-link${active ? " is-active" : ""}`}
                       onClick={() => setFlyout(null)}
                     >
-                      <span>{child.label}</span>
+                      <span className="admin-flyout-ic">
+                        <Icon className="h-[15px] w-[15px]" />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">{child.label}</span>
                       {child.badge !== undefined && Number(child.badge) > 0 && (
-                        <span className="rounded-full bg-[var(--admin-warn)] px-1.5 py-0.5 text-[10px] text-white tabular-nums">
+                        <span className="rounded-full bg-[var(--admin-warn)] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                           {child.badge}
                         </span>
                       )}
+                      {active && <span className="admin-flyout-active-dot" aria-hidden />}
                     </Link>
-                  ))}
-                </div>
-              ))}
+                  );
+                };
+                return (
+                  <div key={m.id} className="mb-1 last:mb-0">
+                    {flyout.mod.mains.length > 1 && (
+                      <div className="admin-flyout-group">{m.label}</div>
+                    )}
+                    {grouped ? (
+                      groups.map((g) => (
+                        <div key={g} className="mb-1.5 last:mb-0">
+                          <div className="admin-flyout-group">{flyoutGroupLabel(g, isArabic)}</div>
+                          <div className="space-y-0.5">
+                            {m.children.filter((c) => (c.group ?? 1) === g).map(renderLink)}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="space-y-0.5">{m.children.map(renderLink)}</div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>,
           overlayHost()
