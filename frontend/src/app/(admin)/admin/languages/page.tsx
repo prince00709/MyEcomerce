@@ -360,10 +360,10 @@ export default function AdminLanguagesPage() {
   };
 
   const cards = [
-    { label: "Active", value: summary.active, hint: "Enabled languages", tone: "var(--admin-dark)" },
-    { label: "Default", value: summary.defaultName, hint: "Fallback language", tone: "var(--admin-warning)" },
-    { label: "LTR", value: summary.ltr, hint: "Left to right", tone: "var(--admin-success)" },
-    { label: "RTL", value: summary.rtl, hint: "Right to left", tone: "var(--admin-accent-strong)" },
+    { label: "Active", value: summary.active, hint: "Enabled languages", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+    { label: "Default", value: summary.defaultName, hint: "Fallback language", tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
+    { label: "LTR", value: summary.ltr, hint: "Left to right", tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
+    { label: "RTL", value: summary.rtl, hint: "Right to left", tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
   ];
 
   return (
@@ -382,13 +382,33 @@ export default function AdminLanguagesPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.label} className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 py-3 shadow-[var(--admin-shadow)]">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-muted)]">
-              <span className="h-2 w-2 rounded-full" style={{ background: card.tone }} />
-              {card.label}
+          <div
+            key={card.label}
+            className="admin-card admin-follow relative overflow-hidden rounded-2xl border px-4 py-3.5 shadow-[var(--admin-shadow)]"
+            style={{
+              background: `linear-gradient(145deg, ${card.bg} 0%, var(--admin-card) 72%)`,
+              borderColor: card.border,
+            }}
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -top-6 -end-6 h-20 w-20 rounded-full opacity-20 blur-2xl"
+              style={{ background: card.tone }}
+            />
+            <div className="relative flex items-start gap-3">
+              <span
+                aria-hidden
+                className="mt-0.5 h-10 w-1 shrink-0 rounded-full"
+                style={{ background: card.tone }}
+              />
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: card.tone }}>
+                  {card.label}
+                </div>
+                <div className="mt-1 truncate text-2xl font-black text-[var(--admin-ink)]">{card.value}</div>
+                <div className="mt-0.5 text-xs text-[var(--admin-muted)]">{card.hint}</div>
+              </div>
             </div>
-            <div className="mt-2 truncate text-2xl font-bold text-[var(--admin-ink)]">{card.value}</div>
-            <div className="mt-0.5 text-xs text-[var(--admin-muted)]">{card.hint}</div>
           </div>
         ))}
       </div>
@@ -448,7 +468,7 @@ export default function AdminLanguagesPage() {
           <p className="mt-1 text-sm text-[var(--admin-muted)]">No language matches “{query.trim() || filter}”.</p>
         </div>
       ) : (
-        <section className="admin-card admin-table-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+        <section className="admin-card admin-table-card admin-follow overflow-hidden rounded-2xl border border-sky-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-start text-sm">
               <thead>

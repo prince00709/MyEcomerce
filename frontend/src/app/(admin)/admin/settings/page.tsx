@@ -412,16 +412,22 @@ function AdminSettingsHubInner() {
                 ))}
               </div>
               <div className="grid gap-5 lg:grid-cols-12">
-                <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-6">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-black text-slate-950">
-                      System Default Currency & Formatting
-                    </CardTitle>
+                <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-emerald-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-6">
+                  <CardHeader
+                    className="border-b border-emerald-100/80 pb-3.5"
+                    style={{ background: "linear-gradient(135deg, rgba(5, 150, 105, 0.11) 0%, rgba(13, 148, 136, 0.03) 65%, transparent 100%)" }}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-emerald-500 to-teal-500" />
+                      <CardTitle className="text-sm font-black text-slate-950">
+                        System Default Currency & Formatting
+                      </CardTitle>
+                    </div>
                     <CardDescription className="text-xs text-slate-500">
                       Configure the primary currency and how prices are displayed across the storefront.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-3">
+                  <CardContent className="space-y-3 pt-5">
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">Default Currency</label>
                       <select
@@ -500,7 +506,7 @@ function AdminSettingsHubInner() {
                       Add a supported currency with its exchange rate relative to the system base currency.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pt-5">
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
@@ -555,8 +561,11 @@ function AdminSettingsHubInner() {
                 </Card>
               </div>
 
-              <Card className="admin-card admin-table-card admin-follow border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)] overflow-hidden">
-                <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+              <Card className="admin-card admin-table-card admin-follow border-cyan-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] overflow-hidden">
+                <CardHeader
+                  className="flex flex-col gap-3 border-b border-cyan-100/80 pb-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  style={{ background: "linear-gradient(135deg, rgba(2, 132, 199, 0.09) 0%, rgba(5, 150, 105, 0.03) 65%, transparent 100%)" }}
+                >
                   <div>
                     <CardTitle className="text-sm font-black text-[var(--admin-ink)]">All Currencies</CardTitle>
                     <CardDescription className="text-xs text-[var(--admin-muted)]">
@@ -824,14 +833,20 @@ function AdminSettingsHubInner() {
           {/* 2. VAT & TAX */}
           {activeTab === "tax" && (
             <div className="grid gap-5 lg:grid-cols-12">
-              <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-5">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-black text-slate-950">Default VAT Configuration</CardTitle>
+              <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-indigo-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-5">
+                <CardHeader
+                  className="border-b border-indigo-100/80 pb-3.5"
+                  style={{ background: "linear-gradient(135deg, rgba(79, 70, 229, 0.11) 0%, rgba(37, 99, 235, 0.03) 65%, transparent 100%)" }}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-indigo-600 to-blue-500" />
+                    <CardTitle className="text-sm font-black text-slate-950">Default VAT Configuration</CardTitle>
+                  </div>
                   <CardDescription className="text-xs text-slate-500">
                     Configure KSA 15% VAT rate and tax-inclusive pricing behavior.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-3 pt-5">
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-700">Default VAT Percentage (%)</label>
                     <Input
@@ -858,14 +873,20 @@ function AdminSettingsHubInner() {
                 </CardContent>
               </Card>
 
-              <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-7">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-black text-slate-950">Tax Types & Rules</CardTitle>
+              <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-amber-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-7">
+                <CardHeader
+                  className="border-b border-amber-100/80 pb-3.5"
+                  style={{ background: "linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(234, 88, 12, 0.03) 65%, transparent 100%)" }}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-amber-500 to-orange-500" />
+                    <CardTitle className="text-sm font-black text-slate-950">Tax Types & Rules</CardTitle>
+                  </div>
                   <CardDescription className="text-xs text-slate-500">
                     Add or toggle tax classes assignable to products.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-4 pt-5">
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -958,14 +979,20 @@ function AdminSettingsHubInner() {
           {/* 3. SMTP SETTINGS */}
           {activeTab === "smtp" && (
             <div className="grid gap-5 lg:grid-cols-12">
-              <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-8">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-black text-slate-950">SMTP Mail Configuration</CardTitle>
+              <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-sky-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-8">
+                <CardHeader
+                  className="border-b border-sky-100/80 pb-3.5"
+                  style={{ background: "linear-gradient(135deg, rgba(2, 132, 199, 0.11) 0%, rgba(79, 70, 229, 0.03) 65%, transparent 100%)" }}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-sky-500 to-indigo-600" />
+                    <CardTitle className="text-sm font-black text-slate-950">SMTP Mail Configuration</CardTitle>
+                  </div>
                   <CardDescription className="text-xs text-slate-500">
                     Configure outgoing transactional email server credentials for orders, RFQs, and OTPs.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-4 pt-5">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">Mail Driver</label>
@@ -1062,14 +1089,20 @@ function AdminSettingsHubInner() {
                 </CardContent>
               </Card>
 
-              <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-4">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-black text-slate-950">Send Test Email</CardTitle>
+              <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-emerald-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-4">
+                <CardHeader
+                  className="border-b border-emerald-100/80 pb-3.5"
+                  style={{ background: "linear-gradient(135deg, rgba(5, 150, 105, 0.11) 0%, rgba(13, 148, 136, 0.03) 65%, transparent 100%)" }}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-emerald-500 to-teal-500" />
+                    <CardTitle className="text-sm font-black text-slate-950">Send Test Email</CardTitle>
+                  </div>
                   <CardDescription className="text-xs text-slate-500">
                     Verify your active mail configuration by sending a test message.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-3 pt-5">
                   <Input
                     type="email"
                     placeholder="admin@markethub.com"
@@ -1102,14 +1135,20 @@ function AdminSettingsHubInner() {
 
           {/* 4. ORDER CONFIGURATION */}
           {activeTab === "order-configuration" && (
-            <Card className="max-w-3xl border-slate-200 bg-white shadow-2xs">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-black text-slate-950">Order Configuration</CardTitle>
+            <Card className="admin-card admin-follow max-w-3xl overflow-hidden rounded-2xl border-orange-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+              <CardHeader
+                className="border-b border-orange-100/80 pb-3.5"
+                style={{ background: "linear-gradient(135deg, rgba(234, 88, 12, 0.11) 0%, rgba(245, 158, 11, 0.03) 65%, transparent 100%)" }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-orange-500 to-amber-500" />
+                  <CardTitle className="text-sm font-black text-slate-950">Order Configuration</CardTitle>
+                </div>
                 <CardDescription className="text-xs text-slate-500">
                   Control minimum order thresholds, guest checkout, and order numbering rules.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 pt-5">
                 <ToggleSwitch
                   checked={isOn("minimum_order_amount_check")}
                   onChange={(v) => setField("minimum_order_amount_check", v ? "1" : "0")}
@@ -1193,16 +1232,22 @@ function AdminSettingsHubInner() {
               </div>
 
               <div className="grid gap-5 lg:grid-cols-12">
-                <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-7">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-black text-slate-950">
-                      S3 File System Configuration
-                    </CardTitle>
+                <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-cyan-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-7">
+                  <CardHeader
+                    className="border-b border-cyan-100/80 pb-3.5"
+                    style={{ background: "linear-gradient(135deg, rgba(8, 145, 178, 0.11) 0%, rgba(2, 132, 199, 0.03) 65%, transparent 100%)" }}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-cyan-500 to-sky-600" />
+                      <CardTitle className="text-sm font-black text-slate-950">
+                        S3 File System Configuration
+                      </CardTitle>
+                    </div>
                     <CardDescription className="text-xs text-slate-500">
                       Switch between local public storage and Amazon S3 / S3-compatible object storage.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-3">
+                  <CardContent className="space-y-3 pt-5">
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">Filesystem Driver</label>
                       <select
@@ -1273,16 +1318,22 @@ function AdminSettingsHubInner() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-5">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-black text-slate-950">
-                      Cache & Session Configuration
-                    </CardTitle>
+                <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-rose-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-5">
+                  <CardHeader
+                    className="border-b border-rose-100/80 pb-3.5"
+                    style={{ background: "linear-gradient(135deg, rgba(225, 29, 72, 0.11) 0%, rgba(220, 38, 38, 0.03) 65%, transparent 100%)" }}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-rose-500 to-red-600" />
+                      <CardTitle className="text-sm font-black text-slate-950">
+                        Cache & Session Configuration
+                      </CardTitle>
+                    </div>
                     <CardDescription className="text-xs text-slate-500">
                       Configure file or Redis caching for high-traffic catalog and search lookups.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-3">
+                  <CardContent className="space-y-3 pt-5">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-xs font-bold text-slate-700">Cache Driver</label>
@@ -1447,8 +1498,7 @@ function AdminSettingsHubInner() {
                   key={provider.id}
                   className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]"
                 >
-                  <div className="h-1.5 w-full" style={{ background: provider.topBar }} />
-                  <CardHeader className="pb-3.5" style={{ background: provider.headerBg }}>
+                  <CardHeader className="border-b border-black/5 pb-3.5" style={{ background: `linear-gradient(135deg, ${provider.headerBg} 0%, transparent 100%)` }}>
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <span
@@ -1467,7 +1517,7 @@ function AdminSettingsHubInner() {
                       </ShadcnBadge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3 pt-4">
+                  <CardContent className="space-y-3 pt-5">
                     <ToggleSwitch
                       checked={isOn(provider.toggleKey)}
                       onChange={(v) => setField(provider.toggleKey, v ? "1" : "0")}
@@ -1579,8 +1629,7 @@ function AdminSettingsHubInner() {
                   key={fb.id}
                   className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]"
                 >
-                  <div className="h-1.5 w-full" style={{ background: fb.topBar }} />
-                  <CardHeader className="pb-3.5" style={{ background: fb.headerBg }}>
+                  <CardHeader className="border-b border-black/5 pb-3.5" style={{ background: `linear-gradient(135deg, ${fb.headerBg} 0%, transparent 100%)` }}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
                         <span
@@ -1596,7 +1645,7 @@ function AdminSettingsHubInner() {
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3 pt-4">
+                  <CardContent className="space-y-3 pt-5">
                     <ToggleSwitch
                       checked={isOn(fb.toggleKey)}
                       onChange={(v) => setField(fb.toggleKey, v ? "1" : "0")}
@@ -1630,8 +1679,7 @@ function AdminSettingsHubInner() {
           {activeTab === "google" && (
             <div className="grid gap-5 lg:grid-cols-2">
               <Card className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
-                <div className="h-1.5 w-full" style={{ background: "linear-gradient(90deg, #E37400 0%, #F9AB00 100%)" }} />
-                <CardHeader className="pb-3.5" style={{ background: "rgba(249, 171, 0, 0.08)" }}>
+                <CardHeader className="border-b border-amber-100/80 pb-3.5" style={{ background: "linear-gradient(135deg, rgba(249, 171, 0, 0.12) 0%, transparent 100%)" }}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E37400] shadow-sm">
@@ -1653,7 +1701,7 @@ function AdminSettingsHubInner() {
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3 pt-4">
+                <CardContent className="space-y-3 pt-5">
                   <ToggleSwitch
                     checked={isOn("google_analytics")}
                     onChange={(v) => setField("google_analytics", v ? "1" : "0")}
@@ -1680,8 +1728,7 @@ function AdminSettingsHubInner() {
               </Card>
 
               <Card className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
-                <div className="h-1.5 w-full" style={{ background: "linear-gradient(90deg, #4285F4 0%, #1A73E8 100%)" }} />
-                <CardHeader className="pb-3.5" style={{ background: "rgba(66, 133, 244, 0.08)" }}>
+                <CardHeader className="border-b border-blue-100/80 pb-3.5" style={{ background: "linear-gradient(135deg, rgba(66, 133, 244, 0.11) 0%, transparent 100%)" }}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4285F4] shadow-sm">
@@ -1699,7 +1746,7 @@ function AdminSettingsHubInner() {
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3 pt-4">
+                <CardContent className="space-y-3 pt-5">
                   <ToggleSwitch
                     checked={isOn("google_recaptcha")}
                     onChange={(v) => setField("google_recaptcha", v ? "1" : "0")}
@@ -1763,8 +1810,7 @@ function AdminSettingsHubInner() {
               </Card>
 
               <Card className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
-                <div className="h-1.5 w-full" style={{ background: "linear-gradient(90deg, #34A853 0%, #4285F4 60%, #FBBC05 100%)" }} />
-                <CardHeader className="pb-3.5" style={{ background: "rgba(52, 168, 83, 0.08)" }}>
+                <CardHeader className="border-b border-emerald-100/80 pb-3.5" style={{ background: "linear-gradient(135deg, rgba(52, 168, 83, 0.11) 0%, transparent 100%)" }}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#34A853] shadow-sm">
@@ -1784,7 +1830,7 @@ function AdminSettingsHubInner() {
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3 pt-4">
+                <CardContent className="space-y-3 pt-5">
                   <ToggleSwitch
                     checked={isOn("google_map")}
                     onChange={(v) => setField("google_map", v ? "1" : "0")}
@@ -1810,8 +1856,7 @@ function AdminSettingsHubInner() {
               </Card>
 
               <Card className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
-                <div className="h-1.5 w-full" style={{ background: "linear-gradient(90deg, #FFCA28 0%, #F57C00 100%)" }} />
-                <CardHeader className="pb-3.5" style={{ background: "rgba(255, 202, 40, 0.1)" }}>
+                <CardHeader className="border-b border-orange-100/80 pb-3.5" style={{ background: "linear-gradient(135deg, rgba(255, 202, 40, 0.14) 0%, transparent 100%)" }}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F57C00] shadow-sm">
@@ -1831,7 +1876,7 @@ function AdminSettingsHubInner() {
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3 pt-4">
+                <CardContent className="space-y-3 pt-5">
                   <ToggleSwitch
                     checked={isOn("google_firebase")}
                     onChange={(v) => setField("google_firebase", v ? "1" : "0")}
@@ -1860,14 +1905,20 @@ function AdminSettingsHubInner() {
 
           {/* 9. GENERAL CONFIGURATION */}
           {activeTab === "general" && (
-            <Card className="max-w-3xl border-slate-200 bg-white shadow-2xs">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-black text-slate-950">General Business Settings</CardTitle>
+            <Card className="admin-card admin-follow max-w-3xl overflow-hidden rounded-2xl border-violet-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+              <CardHeader
+                className="border-b border-violet-100/80 pb-3.5"
+                style={{ background: "linear-gradient(135deg, rgba(124, 58, 237, 0.11) 0%, rgba(79, 70, 229, 0.03) 65%, transparent 100%)" }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-violet-600 to-indigo-500" />
+                  <CardTitle className="text-sm font-black text-slate-950">General Business Settings</CardTitle>
+                </div>
                 <CardDescription className="text-xs text-slate-500">
                   Core identity, contact metadata, and storefront maintenance mode.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 pt-5">
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[
                     { key: "website_name", label: "Website Name" },
