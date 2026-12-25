@@ -151,7 +151,7 @@ export default function AdminSellerViewPage() {
     payment_details: "",
   });
 
-  const { data: seller, isLoading } = useQuery<SellerDetailPayload>({
+  const { data: seller, isLoading, isError, refetch } = useQuery<SellerDetailPayload>({
     queryKey: ["admin-seller-detail", sellerId],
     enabled: Number.isFinite(sellerId) && sellerId > 0,
     queryFn: async () => {
@@ -208,7 +208,23 @@ export default function AdminSellerViewPage() {
     onError: (err) => notify.error(getApiErrorMessage(err)),
   });
 
-  if (isLoading || !seller) return <TableSkeleton rows={6} />;
+  if (isLoading) return <TableSkeleton rows={6} />;
+  if (isError || !seller) {
+    return (
+      <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] px-6 py-12 text-center">
+        <h2 className="text-base font-bold text-[var(--admin-ink)]">Could not load this seller</h2>
+        <p className="mt-1 text-sm text-[var(--admin-muted)]">The seller record did not load. Retry, or return to the seller list.</p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <button type="button" onClick={() => void refetch()} className="admin-accent-btn inline-flex h-9 items-center rounded-full px-4 text-xs font-bold">
+            Retry
+          </button>
+          <Link href="/admin/sellers" className="inline-flex h-9 items-center rounded-full border border-[var(--admin-line)] px-4 text-xs font-bold text-[var(--admin-ink)]">
+            Back to sellers
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const initials = (seller.name || "S")
     .split(/\s+/)

@@ -43,7 +43,7 @@ export default function AdminMarketingPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 space-y-3">
+        <div className="space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
           <h2 className="text-sm font-extrabold">Active Coupons ({coupons.length})</h2>
           <form
             onSubmit={async (e) => {
@@ -70,8 +70,8 @@ export default function AdminMarketingPage() {
             </div>
           </form>
           {coupons.map((c) => (
-            <div key={c.id} className="flex items-center justify-between border-b border-[var(--sg-border)] pb-2 text-xs">
-              <span className="font-mono font-bold text-[var(--sg-red)]">{c.code}</span>
+            <div key={c.id} className="flex items-center justify-between border-b border-[var(--admin-line)] pb-2 text-xs">
+              <span className="font-mono font-bold text-[var(--admin-ink)]">{c.code}</span>
               <div className="flex items-center gap-2">
                 <span>{c.discount} ({c.discount_type})</span>
                 <button
@@ -89,7 +89,7 @@ export default function AdminMarketingPage() {
           ))}
         </div>
 
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 space-y-3">
+        <div className="space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
           <h2 className="text-sm font-extrabold">CMS Pages ({pages.length})</h2>
           <form
             onSubmit={async (e) => {
@@ -112,17 +112,17 @@ export default function AdminMarketingPage() {
             </div>
           </form>
           {pages.map((p) => (
-            <div key={p.id} className="flex justify-between border-b border-[var(--sg-border)] pb-2 text-xs">
-              <span className="font-bold">{p.title}</span>
-              <span className="font-mono text-[var(--sg-muted)]">/{p.slug}</span>
+            <div key={p.id} className="flex justify-between border-b border-[var(--admin-line)] pb-2 text-xs">
+              <span className="font-bold text-[var(--admin-ink)]">{p.title}</span>
+              <span className="font-mono text-[var(--admin-muted)]">/{p.slug}</span>
             </div>
           ))}
         </div>
 
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 space-y-3">
+        <div className="space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
           <h2 className="text-sm font-extrabold">Newsletter Subscribers ({subscribers.length})</h2>
           {subscribers.slice(0, 20).map((s) => (
-            <div key={s.id} className="truncate border-b border-[var(--sg-border)] pb-2 text-xs">
+            <div key={s.id} className="truncate border-b border-[var(--admin-line)] pb-2 text-xs text-[var(--admin-ink)]">
               {s.email}
             </div>
           ))}

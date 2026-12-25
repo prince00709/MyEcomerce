@@ -10,5 +10,11 @@ class Language extends Model
 {
   use PreventDemoModeChanges;
 
-  //
+  protected $fillable = [
+    'name',
+    'code',
+    'app_lang_code',
+    'rtl',
+    'status',
+  ];
 }

@@ -49,6 +49,30 @@ export function useAdminThemeColors() {
   return colors;
 }
 
+export function AdminQueryError({
+  title,
+  message,
+  onRetry,
+}: {
+  title: string;
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] px-6 py-12 text-center">
+      <h2 className="text-base font-bold text-[var(--admin-ink)]">{title}</h2>
+      <p className="mt-1 text-sm text-[var(--admin-muted)]">{message}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="admin-accent-btn mt-4 inline-flex h-9 items-center rounded-full px-4 text-xs font-bold"
+      >
+        Retry
+      </button>
+    </div>
+  );
+}
+
 export function AdminPageHeader({
   title,
   subtitle,

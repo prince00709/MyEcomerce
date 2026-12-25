@@ -86,7 +86,7 @@ export default function AdminOrderDetailPage() {
   const [trackingCode, setTrackingCode] = useState("");
   const [trackingDirty, setTrackingDirty] = useState(false);
 
-  const { data: order, isLoading, isError } = useQuery({
+  const { data: order, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-order-detail", rawId],
     enabled: Boolean(rawId),
     queryFn: async () =>
@@ -132,18 +132,27 @@ export default function AdminOrderDetailPage() {
 
   if (isError || !order) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-        <h2 className="text-base font-extrabold text-slate-900">Order not found</h2>
-        <p className="mt-1 text-xs text-slate-500">
+      <div className="rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-10 text-center">
+        <h2 className="text-base font-extrabold text-[var(--admin-ink)]">Order not found</h2>
+        <p className="mt-1 text-xs text-[var(--admin-muted)]">
           The order link may be invalid or the order was deleted.
         </p>
-        <Link
-          href="/admin/orders"
-          className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to All Orders
-        </Link>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="admin-accent-btn inline-flex h-9 items-center rounded-full px-4 text-xs font-bold"
+          >
+            Retry
+          </button>
+          <Link
+            href="/admin/orders"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--admin-line)] px-4 text-xs font-bold text-[var(--admin-ink)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to All Orders
+          </Link>
+        </div>
       </div>
     );
   }

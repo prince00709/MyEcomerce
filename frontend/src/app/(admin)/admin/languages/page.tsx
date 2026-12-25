@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Globe } from "lucide-react";
+import { Info, Languages, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
-import { TableSkeleton } from "@/components/skeletons";
-import { Badge, Button, Input } from "@/components/ui/primitives";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
+import { Input } from "@/components/ui/primitives";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
 
@@ -14,77 +13,705 @@ interface LangRow {
   id: number;
   name: string;
   code: string;
-  rtl: number;
+  rtl: number | boolean;
   status: number;
+}
+
+interface SettingsLite {
+  settings?: Record<string, string>;
+}
+
+interface FormState {
+  id: number | null;
+  name: string;
+  code: string;
+  rtl: boolean;
+  active: boolean;
+}
+
+type StatusFilter = "all" | "active" | "inactive";
+
+const CORE_LANGUAGES = ["en", "sa"];
+const AVATAR_TONES = [
+  "var(--admin-accent-strong)",
+  "var(--admin-warning)",
+  "var(--admin-success)",
+  "var(--admin-danger)",
+  "var(--admin-dark)",
+];
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = (parts[0]?.[0] || "") + (parts[1]?.[0] || "");
+  return (letters || name.slice(0, 2) || "?").toUpperCase();
+}
+
+function toneFor(name: string) {
+  const sum = Array.from(name).reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  return AVATAR_TONES[sum % AVATAR_TONES.length];
+}
+
+function LanguagesTableSkeleton() {
+  return (
+    <div className="admin-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+      <div className="flex items-center gap-4 border-b border-[var(--admin-line)] px-5 py-4">
+        <div className="h-3.5 w-32 animate-pulse rounded bg-[var(--admin-line)]" />
+        <div className="h-3.5 w-14 animate-pulse rounded bg-[var(--admin-line)]" />
+        <div className="h-3.5 w-20 animate-pulse rounded bg-[var(--admin-line)]" />
+        <div className="h-3.5 w-16 animate-pulse rounded bg-[var(--admin-line)]" />
+        <div className="ms-auto h-3.5 w-20 animate-pulse rounded bg-[var(--admin-line)]" />
+      </div>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 border-b border-[var(--admin-line)] px-5 py-4 last:border-b-0">
+          <div className="flex flex-1 items-center gap-3">
+            <div className="h-9 w-9 animate-pulse rounded-xl bg-[var(--admin-line)]" />
+            <div className="space-y-1.5">
+              <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--admin-line)]" />
+              <div className="h-2.5 w-16 animate-pulse rounded bg-[var(--admin-line)]" />
+            </div>
+          </div>
+          <div className="h-6 w-12 animate-pulse rounded-md bg-[var(--admin-line)]" />
+          <div className="h-5 w-16 animate-pulse rounded-full bg-[var(--admin-line)]" />
+          <div className="h-5 w-16 animate-pulse rounded-full bg-[var(--admin-line)]" />
+          <div className="ms-auto flex gap-1.5">
+            <div className="h-8 w-8 animate-pulse rounded-lg bg-[var(--admin-line)]" />
+            <div className="h-8 w-8 animate-pulse rounded-lg bg-[var(--admin-line)]" />
+            <div className="h-8 w-8 animate-pulse rounded-lg bg-[var(--admin-line)]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function AdminLanguagesPage() {
   const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [rtl, setRtl] = useState(false);
 
-  const { data: languages = [], isLoading } = useQuery({
+  const [modalOpen, setModalOpen] = useState(false);
+  const [form, setForm] = useState<FormState>({ id: null, name: "", code: "", rtl: false, active: true });
+  const [originalRtl, setOriginalRtl] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<StatusFilter>("all");
+
+  const languagesQuery = useQuery({
     queryKey: ["admin-languages"],
     queryFn: async () => (await apiClient.get<ApiResponse<LangRow[]>>("/admin/languages")).data.data || [],
   });
+  const languages = languagesQuery.data || [];
 
-  if (isLoading) return <TableSkeleton rows={5} cols={4} />;
+  const settingsQuery = useQuery({
+    queryKey: ["admin-settings-languages"],
+    queryFn: async () => (await apiClient.get<ApiResponse<SettingsLite>>("/admin/settings")).data.data,
+    retry: false,
+  });
+
+  const defaultCode = (settingsQuery.data?.settings?.DEFAULT_LANGUAGE || "en").toLowerCase();
+  const isDefault = (l: LangRow) => l.code.toLowerCase() === defaultCode;
+
+  const summary = useMemo(() => {
+    const active = languages.filter((l) => Boolean(l.status)).length;
+    const rtl = languages.filter((l) => Boolean(l.rtl)).length;
+    const def = languages.find((l) => isDefault(l));
+    return {
+      active,
+      rtl,
+      ltr: languages.length - rtl,
+      defaultName: def?.name || defaultCode.toUpperCase(),
+    };
+  }, [languages, defaultCode]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return languages.filter((l) => {
+      const matchesQuery = !q || l.name.toLowerCase().includes(q) || l.code.toLowerCase().includes(q);
+      const active = Boolean(l.status);
+      const matchesFilter = filter === "all" || (filter === "active" ? active : !active);
+      return matchesQuery && matchesFilter;
+    });
+  }, [languages, query, filter]);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) setModalOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [modalOpen, saving]);
+
+  const updateRowCache = (id: number, patch: Partial<LangRow>) => {
+    qc.setQueryData<LangRow[]>(["admin-languages"], (prev) =>
+      (prev || []).map((row) => (row.id === id ? { ...row, ...patch } : row))
+    );
+  };
+
+  const openCreate = () => {
+    setForm({ id: null, name: "", code: "", rtl: false, active: true });
+    setOriginalRtl(false);
+    setModalOpen(true);
+  };
+
+  const openEdit = (l: LangRow) => {
+    setForm({ id: l.id, name: l.name, code: l.code, rtl: Boolean(l.rtl), active: Boolean(l.status) });
+    setOriginalRtl(Boolean(l.rtl));
+    setModalOpen(true);
+  };
+
+  const syncActive = async (id: number, wantActive: boolean, currentActive: boolean) => {
+    if (wantActive === currentActive) return;
+    const res = await apiClient.post<ApiResponse<LangRow>>(
+      `/admin/languages/${id}/toggle`,
+      {},
+      { silentError: true } as object
+    );
+    updateRowCache(id, { status: res.data.data?.status ?? (wantActive ? 1 : 0) });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = form.name.trim();
+    const code = form.code.trim().toLowerCase();
+    if (!name || !code) {
+      notifyError("Enter a language name and an ISO code.", "Missing information");
+      return;
+    }
+    const duplicate = languages.some(
+      (row) => row.code.toLowerCase() === code && row.id !== form.id
+    );
+    if (duplicate) {
+      notifyError(`A language with code “${code}” already exists.`, "Duplicate code");
+      return;
+    }
+    if (form.id !== null && form.rtl !== originalRtl) {
+      const ok = await confirmAction({
+        title: form.rtl ? `Switch ${name} to RTL?` : `Switch ${name} to LTR?`,
+        text: "This changes the text direction for this language in the storefront and admin panel.",
+        confirmButtonText: "Change direction",
+        icon: "question",
+      });
+      if (!ok) return;
+    }
+    if (form.id !== null && !form.active) {
+      const current = languages.find((row) => row.id === form.id);
+      if (current && isDefault(current)) {
+        notifyError(
+          "The default language cannot be disabled. Set another language as default first.",
+          "Cannot disable default language"
+        );
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      if (form.id === null) {
+        const res = await apiClient.post<ApiResponse<LangRow>>(
+          "/admin/languages",
+          { name, code, rtl: form.rtl },
+          { silentError: true } as object
+        );
+        const created = res.data.data;
+        if (created) {
+          qc.setQueryData<LangRow[]>(["admin-languages"], (prev) => [
+            created,
+            ...(prev || []).filter((row) => row.id !== created.id),
+          ]);
+          if (!form.active && created.status) {
+            await syncActive(created.id, false, true);
+          }
+        }
+        qc.invalidateQueries({ queryKey: ["admin-languages"] });
+        notifySuccess(res.data.message || "Language added.");
+      } else {
+        const current = languages.find((row) => row.id === form.id);
+        const res = await apiClient.put<ApiResponse<LangRow>>(
+          `/admin/languages/${form.id}`,
+          { name, code, rtl: form.rtl },
+          { silentError: true } as object
+        );
+        const updated = res.data.data;
+        updateRowCache(form.id, {
+          name: updated?.name ?? name,
+          code: updated?.code ?? code,
+          rtl: updated?.rtl ?? (form.rtl ? 1 : 0),
+        });
+        if (current && Boolean(current.status) !== form.active) {
+          await syncActive(form.id, form.active, Boolean(current.status));
+        }
+        qc.invalidateQueries({ queryKey: ["admin-languages"] });
+        notifySuccess(res.data.message || "Language updated.");
+      }
+      setModalOpen(false);
+    } catch (err) {
+      qc.invalidateQueries({ queryKey: ["admin-languages"] });
+      notifyError(
+        getApiErrorMessage(err),
+        form.id === null ? "Could not add language" : "Could not update language"
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggle = async (l: LangRow) => {
+    const enabling = !l.status;
+    if (!enabling && isDefault(l)) {
+      notifyError(
+        "The default language cannot be disabled. Set another language as default first.",
+        "Cannot disable default language"
+      );
+      return;
+    }
+    const ok = await confirmAction({
+      title: enabling ? `Enable ${l.name}?` : `Disable ${l.name}?`,
+      text: enabling
+        ? "Users will be able to select this language in the storefront and admin panel."
+        : "Users will no longer be able to select this language.",
+      confirmButtonText: enabling ? "Enable" : "Disable",
+      icon: "question",
+      danger: !enabling,
+    });
+    if (!ok) return;
+    setBusyId(l.id);
+    try {
+      const res = await apiClient.post<ApiResponse<LangRow>>(
+        `/admin/languages/${l.id}/toggle`,
+        {},
+        { silentError: true } as object
+      );
+      const next = res.data.data;
+      updateRowCache(l.id, { status: next?.status ?? (enabling ? 1 : 0) });
+      qc.invalidateQueries({ queryKey: ["admin-languages"] });
+      notifySuccess(enabling ? `${l.name} enabled.` : `${l.name} disabled.`);
+    } catch (err) {
+      notifyError(getApiErrorMessage(err), "Could not update status");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSetDefault = async (l: LangRow) => {
+    if (isDefault(l)) {
+      notifyError(`${l.name} is already the default language.`, "Already default");
+      return;
+    }
+    const ok = await confirmAction({
+      title: `Set ${l.name} as default?`,
+      text: "New visitors and fallback texts will use this language.",
+      confirmButtonText: "Set as default",
+      icon: "question",
+    });
+    if (!ok) return;
+    setBusyId(l.id);
+    try {
+      const res = await apiClient.put<ApiResponse<null>>(
+        "/admin/settings",
+        { settings: { DEFAULT_LANGUAGE: l.code } },
+        { silentError: true } as object
+      );
+      qc.setQueryData<SettingsLite>(["admin-settings-languages"], (prev) => ({
+        ...(prev || {}),
+        settings: { ...(prev?.settings || {}), DEFAULT_LANGUAGE: l.code },
+      }));
+      qc.invalidateQueries({ queryKey: ["admin-settings-languages"] });
+      qc.invalidateQueries({ queryKey: ["admin-settings"] });
+      notifySuccess(res.data.message || `${l.name} is now the default language.`);
+    } catch (err) {
+      notifyError(getApiErrorMessage(err), "Could not set default language");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (l: LangRow) => {
+    const code = l.code.toLowerCase();
+    if (isDefault(l)) {
+      notifyError("The default language cannot be deleted. Set another language as default first.", "Cannot delete default language");
+      return;
+    }
+    if (CORE_LANGUAGES.includes(code)) {
+      notifyError(`${l.name} is a core system language and cannot be deleted.`, "Cannot delete core language");
+      return;
+    }
+    const ok = await confirmAction({
+      title: `Delete ${l.name}?`,
+      text: "This action cannot be undone.",
+      confirmButtonText: "Delete",
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
+    setBusyId(l.id);
+    try {
+      const res = await apiClient.delete<ApiResponse<null>>(
+        `/admin/languages/${l.id}`,
+        { silentError: true } as object
+      );
+      qc.setQueryData<LangRow[]>(["admin-languages"], (prev) => (prev || []).filter((row) => row.id !== l.id));
+      qc.invalidateQueries({ queryKey: ["admin-languages"] });
+      notifySuccess(res.data.message || "Language deleted.");
+    } catch (err) {
+      notifyError(getApiErrorMessage(err), "Could not delete language");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const cards = [
+    { label: "Active", value: summary.active, hint: "Enabled languages", tone: "var(--admin-dark)" },
+    { label: "Default", value: summary.defaultName, hint: "Fallback language", tone: "var(--admin-warning)" },
+    { label: "LTR", value: summary.ltr, hint: "Left to right", tone: "var(--admin-success)" },
+    { label: "RTL", value: summary.rtl, hint: "Right to left", tone: "var(--admin-accent-strong)" },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 pb-10">
       <AdminPageHeader
         title="Languages & RTL Configuration"
-        subtitle="Configure storefront and admin locales and RTL direction."
+        subtitle="Manage the languages available in the storefront and admin panel, and control right-to-left (RTL) direction."
         badge={languages.length}
+        actions={
+          <button type="button" onClick={openCreate} className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold">
+            <Plus className="h-3.5 w-3.5" />
+            Add language
+          </button>
+        }
       />
 
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          try {
-            await apiClient.post("/admin/languages", { name, code, rtl });
-            setName("");
-            setCode("");
-            setRtl(false);
-            notify.success("Language added.");
-            qc.invalidateQueries({ queryKey: ["admin-languages"] });
-          } catch (err) {
-            notify.error(getApiErrorMessage(err));
-          }
-        }}
-        className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--sg-border)] bg-white p-5"
-      >
-        <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Language Name" className="flex-1" />
-        <Input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="ISO Code (e.g. fr)" className="w-32" />
-        <label className="inline-flex items-center gap-1.5 text-xs font-bold">
-          <input type="checkbox" checked={rtl} onChange={(e) => setRtl(e.target.checked)} /> RTL
-        </label>
-        <Button type="submit" size="sm">Add Language</Button>
-      </form>
-
-      <div className="rounded-2xl border border-[var(--sg-border)] bg-white divide-y divide-[var(--sg-border)]">
-        {languages.map((l) => (
-          <div key={l.id} className="flex items-center justify-between p-4 text-sm">
-            <div>
-              <span className="font-bold">{l.name}</span>
-              <span className="ms-2 font-mono text-xs text-[var(--sg-muted)]">({l.code})</span>
-              {l.rtl ? <Badge className="ms-2">RTL</Badge> : null}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {cards.map((card) => (
+          <div key={card.label} className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 py-3 shadow-[var(--admin-shadow)]">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-muted)]">
+              <span className="h-2 w-2 rounded-full" style={{ background: card.tone }} />
+              {card.label}
             </div>
-            <Button
-              size="sm"
-              variant={l.status ? "primary" : "outline"}
-              onClick={async () => {
-                await apiClient.post(`/admin/languages/${l.id}/toggle`);
-                notify.success("Language status updated.");
-                qc.invalidateQueries({ queryKey: ["admin-languages"] });
-              }}
-            >
-              {l.status ? "Enabled" : "Disabled"}
-            </Button>
+            <div className="mt-2 truncate text-2xl font-bold text-[var(--admin-ink)]">{card.value}</div>
+            <div className="mt-0.5 text-xs text-[var(--admin-muted)]">{card.hint}</div>
           </div>
         ))}
       </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="relative block w-full sm:max-w-xs">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name or code"
+            aria-label="Search languages"
+            className="h-11 w-full rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] ps-9 pe-4 text-sm text-[var(--admin-ink)] outline-none"
+          />
+        </label>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter languages">
+          {(["all", "active", "inactive"] as StatusFilter[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFilter(id)}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold capitalize ${
+                filter === id
+                  ? "border-transparent bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
+                  : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)]"
+              }`}
+            >
+              {id}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {languagesQuery.isLoading ? (
+        <LanguagesTableSkeleton />
+      ) : languagesQuery.isError ? (
+        <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] px-6 py-12 text-center">
+          <h3 className="text-base font-bold text-[var(--admin-ink)]">Could not load languages</h3>
+          <p className="mt-1 text-sm text-[var(--admin-muted)]">{getApiErrorMessage(languagesQuery.error, "Please try again.")}</p>
+          <button type="button" onClick={() => void languagesQuery.refetch()} className="admin-accent-btn mt-4 inline-flex h-9 items-center rounded-full px-4 text-xs font-bold">
+            Retry
+          </button>
+        </div>
+      ) : languages.length === 0 ? (
+        <div className="admin-card admin-follow rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] px-6 py-14 text-center">
+          <Languages className="mx-auto h-6 w-6 text-[var(--admin-muted)]" />
+          <h3 className="mt-3 text-base font-bold text-[var(--admin-ink)]">No languages yet</h3>
+          <p className="mt-1 text-sm text-[var(--admin-muted)]">Add your first language to make the storefront available in more locales.</p>
+          <button type="button" onClick={openCreate} className="admin-accent-btn mt-4 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold">
+            <Plus className="h-3.5 w-3.5" />
+            Add language
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="admin-card admin-follow rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] px-6 py-12 text-center">
+          <h3 className="text-base font-bold text-[var(--admin-ink)]">No search results</h3>
+          <p className="mt-1 text-sm text-[var(--admin-muted)]">No language matches “{query.trim() || filter}”.</p>
+        </div>
+      ) : (
+        <section className="admin-card admin-table-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-start text-sm">
+              <thead>
+                <tr className="border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/40 text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-muted)]">
+                  <th scope="col" className="px-5 py-3 text-start font-semibold">Language</th>
+                  <th scope="col" className="px-3 py-3 text-start font-semibold">Code</th>
+                  <th scope="col" className="px-3 py-3 text-start font-semibold">Default</th>
+                  <th scope="col" className="px-3 py-3 text-start font-semibold">Status</th>
+                  <th scope="col" className="px-5 py-3 text-end font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-line)]">
+                {filtered.map((l) => {
+                  const active = Boolean(l.status);
+                  const busy = busyId === l.id;
+                  return (
+                    <tr key={l.id} className="transition-colors hover:bg-[var(--admin-bg)]/40">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                            style={{ background: toneFor(l.name) }}
+                          >
+                            {initials(l.name)}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold text-[var(--admin-ink)]">{l.name}</div>
+                            <div className="text-[11px] text-[var(--admin-muted)]">
+                              {l.rtl ? "Right-to-left (RTL)" : "Left-to-right (LTR)"}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <span className="admin-mono inline-flex rounded-md border border-[var(--admin-accent-strong)]/30 bg-[var(--admin-accent-soft)] px-2 py-0.5 text-xs font-semibold uppercase text-[var(--admin-accent-strong)]">
+                          {l.code}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        {isDefault(l) ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--admin-warning-border)] bg-[var(--admin-warning-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-warning)]">
+                            <Star className="h-3 w-3 fill-current" />
+                            Default
+                          </span>
+                        ) : (
+                          <span className="text-xs text-[var(--admin-muted)]">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={active}
+                          aria-label={active ? `Disable ${l.name}` : `Enable ${l.name}`}
+                          title={active ? "Click to disable" : "Click to enable"}
+                          disabled={busy}
+                          onClick={() => void handleToggle(l)}
+                          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+                            active ? "bg-[var(--admin-success)]" : "bg-[var(--admin-line)]"
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                              active ? "translate-x-[18px] rtl:-translate-x-[18px]" : "translate-x-[3px] rtl:-translate-x-[3px]"
+                            }`}
+                          />
+                        </button>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleSetDefault(l)}
+                            disabled={busy || isDefault(l)}
+                            title={isDefault(l) ? "Default language" : "Set as default"}
+                            aria-label={isDefault(l) ? `${l.name} is the default language` : `Set ${l.name} as default`}
+                            className="admin-action admin-action-star"
+                          >
+                            <Star className={`h-3.5 w-3.5 ${isDefault(l) ? "fill-current" : ""}`} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(l)}
+                            disabled={busy}
+                            title="Edit language"
+                            aria-label={`Edit ${l.name}`}
+                            className="admin-action admin-action-edit"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(l)}
+                            disabled={busy}
+                            title="Delete language"
+                            aria-label={`Delete ${l.name}`}
+                            className="admin-action admin-action-delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      <section className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 shadow-[var(--admin-shadow)]">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]">
+            <Info className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-bold text-[var(--admin-ink)]">Configuration Guidelines</h2>
+            <p className="text-xs text-[var(--admin-muted)]">Keep storefront locales, RTL layouts, and fallback rules consistent.</p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">ISO Language Codes</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Use unique 2-letter lowercase codes such as <span className="font-mono font-semibold text-[var(--admin-ink)]">en</span>, <span className="font-mono font-semibold text-[var(--admin-ink)]">bd</span>, or <span className="font-mono font-semibold text-[var(--admin-ink)]">sa</span>.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Default Fallback</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              The default language is used when a translation is missing. Assign another default before disabling or deleting it.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">RTL Direction</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Enable RTL for Arabic, Urdu, or Hebrew so navigation, alignment, and drawers mirror automatically.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Visibility & Core Locales</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Inactive languages stay hidden from switchers. Core locales (<span className="font-mono font-semibold text-[var(--admin-ink)]">en</span>, <span className="font-mono font-semibold text-[var(--admin-ink)]">sa</span>) are protected from deletion.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="language-modal-title"
+            className="admin-card admin-follow w-full max-w-md rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-line)] px-5 py-4">
+              <div>
+                <h2 id="language-modal-title" className="text-base font-bold text-[var(--admin-ink)]">
+                  {form.id === null ? "Add language" : "Edit language"}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
+                  {form.id === null
+                    ? "Create a new locale for the storefront and admin panel."
+                    : "Update the name, ISO code, direction, or status."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !saving && setModalOpen(false)}
+                aria-label="Close dialog"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--admin-muted)] transition hover:bg-[var(--admin-line)]/60 hover:text-[var(--admin-ink)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4 px-5 py-5">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">Language name</span>
+                <Input
+                  required
+                  autoFocus
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="e.g. French"
+                  maxLength={100}
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">ISO code</span>
+                <Input
+                  required
+                  value={form.code}
+                  onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
+                  placeholder="e.g. fr"
+                  maxLength={10}
+                  className="admin-mono"
+                />
+              </label>
+              <fieldset className="space-y-2">
+                <legend className="text-xs font-semibold text-[var(--admin-ink)]">Direction</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { rtl: false, label: "LTR" },
+                    { rtl: true, label: "RTL" },
+                  ].map((option) => (
+                    <label
+                      key={option.label}
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                        form.rtl === option.rtl
+                          ? "border-transparent bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
+                          : "border-[var(--admin-line)] text-[var(--admin-ink)]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="direction"
+                        checked={form.rtl === option.rtl}
+                        onChange={() => setForm((f) => ({ ...f, rtl: option.rtl }))}
+                        className="sr-only"
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--admin-line)] px-3 py-3">
+                <span>
+                  <span className="block text-xs font-semibold text-[var(--admin-ink)]">Active</span>
+                  <span className="block text-[11px] text-[var(--admin-muted)]">Inactive languages stay hidden from the language switcher.</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
+                  className="h-4 w-4"
+                />
+              </label>
+
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--admin-line)] pt-4">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setModalOpen(false)}
+                  className="admin-cancel-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving} className="admin-accent-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-bold disabled:opacity-50">
+                  {saving ? "Saving..." : form.id === null ? "Add language" : "Save changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

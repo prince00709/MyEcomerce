@@ -2,16 +2,154 @@
 
 import { useEffect } from "react";
 
+const FOLLOW_SELECTOR =
+  '.admin-portal main .admin-card, .admin-portal main .admin-card-dark, .admin-portal main .admin-table-card, .admin-portal main .admin-follow, .admin-portal [role="dialog"].admin-follow';
+
+const ACTION_TONES = ["view", "edit", "copy", "star", "delete", "success", "warn", "login"] as const;
+
+function actionTone(el: HTMLElement): (typeof ACTION_TONES)[number] | null {
+  const label = `${el.getAttribute("title") || ""} ${el.getAttribute("aria-label") || ""} ${el.textContent || ""}`.toLowerCase();
+  const icon = el.querySelector("svg")?.getAttribute("class") || "";
+
+  if (/delete|remove|trash/.test(label) || /lucide-trash/.test(icon)) return "delete";
+  if (/edit|pencil/.test(label) || /lucide-pencil|lucide-edit|lucide-square-pen/.test(icon)) return "edit";
+  if (/view|details/.test(label) || /lucide-eye/.test(icon)) return "view";
+  if (/duplicate|download|invoice/.test(label) || /lucide-copy|lucide-download/.test(icon)) return "copy";
+  if (/\bcopy\b/.test(label) && !/click to copy|oem|sku/.test(label)) return "copy";
+  if (/default|star|feature/.test(label) || /lucide-star/.test(icon)) return "star";
+  if (/publish|approve|unblock|activate|restore/.test(label) || /lucide-check|lucide-shield-check/.test(icon)) return "success";
+  if (/block|ban|hide|reminder|warn/.test(label) || /lucide-ban|lucide-bell/.test(icon)) return "warn";
+  if (/login as|log in as|impersonat/.test(label) || /lucide-log-in/.test(icon)) return "login";
+  return null;
+}
+
+function paintActionButtons(main: HTMLElement) {
+  main.querySelectorAll<HTMLElement>("button, a").forEach((el) => {
+    if (el.closest(".fixed, [role='dialog'], thead, .admin-seg-control, .admin-module-tabs-bar")) return;
+    if (el.getAttribute("role") === "switch") return;
+    if (el.classList.contains("admin-accent-btn") || el.classList.contains("admin-seg-btn")) return;
+
+    const clearAction = () => {
+      el.classList.remove("admin-action", "admin-action-label");
+      ACTION_TONES.forEach((name) => el.classList.remove(`admin-action-${name}`));
+    };
+
+    const tone = actionTone(el);
+    const rect = el.getBoundingClientRect();
+    const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+    const iconOnly = text.length === 0;
+    const inTable = Boolean(el.closest("table"));
+    const compact = rect.height > 0 && rect.height <= 40 && rect.width <= 140;
+    const rowAction = Boolean(tone) && (inTable || iconOnly) && (compact || el.className.includes("h-8") || el.className.includes("h-7")) && (iconOnly || text.length <= 18);
+
+    if (!rowAction || !tone) {
+      if (el.classList.contains("admin-action") || el.classList.contains("admin-action-label")) clearAction();
+      return;
+    }
+
+    ACTION_TONES.forEach((name) => el.classList.remove(`admin-action-${name}`));
+    el.classList.add(iconOnly ? "admin-action" : "admin-action-label", `admin-action-${tone}`);
+    if (!iconOnly) el.classList.remove("admin-action");
+    else el.classList.remove("admin-action-label");
+  });
+}
+
+function isRedOrDestructive(el: HTMLElement): boolean {
+  const text = (el.textContent || "").toLowerCase();
+  if (/\b(delete|remove|destroy|ban|block|reject|trash)\b/.test(text)) return true;
+  const cls = el.className?.toString() || "";
+  if (/bg-(red|rose)|admin-action-delete|danger/.test(cls)) return true;
+  const bg = getComputedStyle(el).backgroundColor;
+  const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (match) {
+    const [, r, g, b] = match.map(Number);
+    if (r > 170 && g < 90 && b < 110) return true;
+  }
+  return false;
+}
+
+function paintCancelButtons() {
+  const portal = document.querySelector<HTMLElement>(".admin-portal");
+  if (!portal) return;
+  portal.querySelectorAll<HTMLElement>("button, a").forEach((el) => {
+    if (el.closest(".admin-module-tabs-bar, .admin-seg-control, thead")) return;
+    const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (!/^(cancel|إلغاء)$/i.test(text)) return;
+
+    const group = el.parentElement;
+    const siblings = group
+      ? Array.from(group.querySelectorAll<HTMLElement>("button, a")).filter((node) => node !== el)
+      : [];
+    const hasRedSibling = siblings.some((node) => isRedOrDestructive(node));
+
+    if (hasRedSibling) {
+      el.classList.remove("admin-cancel-btn");
+      el.classList.add("admin-cancel-btn-neutral");
+    } else {
+      el.classList.remove("admin-cancel-btn-neutral");
+      el.classList.add("admin-cancel-btn");
+    }
+  });
+}
+
+function markFollowTargets(main: HTMLElement) {
+  main.querySelectorAll<HTMLElement>(".admin-card, .admin-card-dark, .admin-table-card").forEach((el) => {
+    if (!el.closest(".fixed")) el.classList.add("admin-follow");
+  });
+
+  main.querySelectorAll("table").forEach((table) => {
+    if (table.closest(".fixed")) return;
+    let wrap: HTMLElement | null = table.parentElement;
+    while (wrap && wrap !== main) {
+      const radius = parseFloat(getComputedStyle(wrap).borderRadius) || 0;
+      if (radius >= 12 && wrap.clientHeight >= 80) {
+        wrap.classList.add("admin-follow", "admin-card");
+        return;
+      }
+      wrap = wrap.parentElement;
+    }
+    (table.parentElement || table).classList.add("admin-follow", "admin-card");
+  });
+
+  main.querySelectorAll<HTMLElement>(".rounded-2xl, .rounded-xl").forEach((el) => {
+    if (el.closest(".fixed, [role='dialog']")) return;
+    if (el.matches("input, button, a, label, select")) return;
+    if (el.clientWidth < 120 || el.clientHeight < 56) return;
+    el.classList.add("admin-follow");
+  });
+
+  document.querySelectorAll<HTMLElement>('.admin-portal [role="dialog"]').forEach((dialog) => {
+    dialog.classList.add("admin-follow");
+  });
+}
+
 /**
- * Global mouse-following elastic stretch & pointer-glow effect for all
- * `.admin-card` and `.admin-card-dark` surfaces across every admin page.
+ * Pointer-follow stretch for admin cards and tables, plus one colorful
+ * action-button treatment across admin pages.
  */
 export default function AdminCardStretchEffect() {
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    const currentMain = () => document.querySelector<HTMLElement>(".admin-portal main");
+
+    const refresh = () => {
+      const main = currentMain();
+      if (!main) return;
+      markFollowTargets(main);
+      paintActionButtons(main);
+      paintCancelButtons();
+    };
+    refresh();
+
+    const observer = new MutationObserver(() => refresh());
+    observer.observe(document.body, { childList: true, subtree: true });
+
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const coarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
-    if (reducedMotion || coarsePointer) return;
+    if (reducedMotion || coarsePointer) {
+      return () => observer.disconnect();
+    }
 
     let activeCard: HTMLElement | null = null;
     let rafId = 0;
@@ -36,13 +174,14 @@ export default function AdminCardStretchEffect() {
       if (!e) return;
 
       const target = e.target instanceof Element ? e.target : null;
-      const card = target?.closest<HTMLElement>(
-        ".admin-portal main .admin-card, .admin-portal main .admin-card-dark"
-      );
+      const main = currentMain();
+      const portal = document.querySelector<HTMLElement>(".admin-portal");
+      const card = target?.closest<HTMLElement>(FOLLOW_SELECTOR);
 
       if (card !== activeCard) {
         resetCard(activeCard);
-        activeCard = card || null;
+        const inScope = Boolean(card && (main?.contains(card) || (card.matches('[role="dialog"]') && portal?.contains(card))));
+        activeCard = inScope && card ? card : null;
       }
 
       if (!activeCard) return;
@@ -55,7 +194,6 @@ export default function AdminCardStretchEffect() {
       const nx = Math.max(-1, Math.min(1, (px - 0.5) * 2));
       const ny = Math.max(-1, Math.min(1, (py - 0.5) * 2));
 
-      // Scale stretch amplitude down slightly on very large table cards so text stays crisp
       const sizeDamp = rect.width > 760 || rect.height > 440 ? 0.45 : 1;
 
       const tx = (nx * 9 * sizeDamp).toFixed(2);
@@ -99,6 +237,7 @@ export default function AdminCardStretchEffect() {
     document.addEventListener("mouseleave", onLeaveWindow);
 
     return () => {
+      observer.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       resetCard(activeCard);
       document.removeEventListener("pointermove", onPointerMove);

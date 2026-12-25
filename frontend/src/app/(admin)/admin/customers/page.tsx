@@ -36,6 +36,7 @@ import {
 } from "@/components/admin/CustomerLifecycleAndFraudPanel";
 import {
   AdminPageHeader,
+  AdminQueryError,
   StatStrip,
   ViewModeSwitcher,
   type AdminViewMode,
@@ -188,7 +189,7 @@ export default function AdminCustomersPage() {
     return p;
   }, [page, search, typeFilter, statusFilter]);
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["admin-customers", queryParams],
     queryFn: async () =>
       (await apiClient.get<PaginatedCustomers>("/admin/customers", { params: queryParams })).data,
@@ -349,6 +350,15 @@ export default function AdminCustomersPage() {
   };
 
   if (isLoading) return <TableSkeleton rows={6} />;
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load customers"
+        message={getApiErrorMessage(error, "The customer list did not load. Retry to fetch the current accounts.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5 pb-16">

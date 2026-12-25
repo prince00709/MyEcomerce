@@ -9,6 +9,7 @@ import {
   type AdminNavPill,
   type ResolvedNavContext,
 } from "@/config/admin-nav-registry";
+import { SubTabs, type SubTabItem } from "@/components/ui/SubTabs";
 
 interface TopTabItem {
   id: string;
@@ -106,78 +107,7 @@ export function AdminModuleTabs({
     };
   }, [activeRow1Id, row1Items, isArabic, pathname, search]);
 
-  // Row 2 overflow calculation (NO scrollbar — extra pills move under "More")
-  const pillsWrapRef = useRef<HTMLDivElement>(null);
-  const [visibleCount, setVisibleCount] = useState<number>(6);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setMoreOpen(false);
-  }, [pathname, search, main.id]);
-
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
-        setMoreOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [moreOpen]);
-
-  useLayoutEffect(() => {
-    if (!showRow2) return;
-    const calc = () => {
-      const wrap = pillsWrapRef.current;
-      if (!wrap) return;
-      const avail = wrap.clientWidth;
-      if (avail <= 0) return;
-      // Reserve ~112px for the "More" button when needed
-      const budget = avail - 116;
-      let used = 0;
-      let count = 0;
-      for (let i = 0; i < allPills.length; i++) {
-        const est = Math.min(220, Math.max(88, allPills[i].label.length * 7.6 + 44 + (allPills[i].badge ? 26 : 0)));
-        if (used + est > budget && count >= 2) break;
-        used += est + 8;
-        count++;
-      }
-      // If all fit without needing "More", show all
-      const totalEst = allPills.reduce(
-        (sum, p) => sum + Math.min(220, Math.max(88, p.label.length * 7.6 + 44 + (p.badge ? 26 : 0))) + 8,
-        0
-      );
-      if (totalEst <= avail) {
-        setVisibleCount(allPills.length);
-      } else {
-        setVisibleCount(Math.max(2, Math.min(allPills.length, count)));
-      }
-    };
-    calc();
-    const ro = new ResizeObserver(calc);
-    if (pillsWrapRef.current) ro.observe(pillsWrapRef.current);
-    window.addEventListener("resize", calc);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", calc);
-    };
-  }, [showRow2, allPills, isArabic]);
-
-  // Ensure active pill is promoted into visible list or highlighted in More
-  const { visiblePills, overflowPills, overflowHasActive } = useMemo(() => {
-    if (!showRow2) return { visiblePills: [] as AdminNavPill[], overflowPills: [] as AdminNavPill[], overflowHasActive: false };
-    if (visibleCount >= allPills.length) {
-      return { visiblePills: allPills, overflowPills: [], overflowHasActive: false };
-    }
-    const vis = allPills.slice(0, visibleCount);
-    const over = allPills.slice(visibleCount);
-    const activeInOver = over.some((p) => pillIsCurrent(p, pathname, search) || p.id === activePill?.id);
-    return { visiblePills: vis, overflowPills: over, overflowHasActive: activeInOver };
-  }, [showRow2, allPills, visibleCount, pathname, search, activePill]);
-
-  // Also cap Row 1 if there are many mains (e.g. Settings has 7 mains) on narrow widths
+  // Row 1 overflow (keeps the primary bar unchanged)
   const [row1MoreOpen, setRow1MoreOpen] = useState(false);
   const row1MoreRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -197,6 +127,20 @@ export function AdminModuleTabs({
   const row1Primary = row1Items.length > 5 ? row1Items.slice(0, 5) : row1Items;
   const row1Overflow = row1Items.length > 5 ? row1Items.slice(5) : [];
   const row1OverflowActive = row1Overflow.some((i) => i.active);
+
+  // Row 2: secondary tabs rendered with the shared pill SubTabs component
+  const subTabItems: SubTabItem[] = useMemo(
+    () =>
+      allPills.map((p: AdminNavPill) => ({
+        id: p.id,
+        label: p.label,
+        href: p.href,
+        badge: p.badge,
+        active: pillIsCurrent(p, pathname, search) || p.id === activePill?.id,
+      })),
+    [allPills, pathname, search, activePill]
+  );
+  const activeSubTabId = subTabItems.find((i) => i.active)?.id ?? null;
 
   return (
     <div className="admin-module-tabs mb-5 flex flex-col gap-2.5 print:hidden" role="navigation" aria-label={module.label}>
@@ -264,7 +208,7 @@ export function AdminModuleTabs({
                         <span>{item.label}</span>
                       </span>
                       {item.badge !== undefined && item.badge > 0 && (
-                        <span className="rounded-full bg-[var(--admin-warn)] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="rounded-full bg-[var(--admin-warn)] px-2 py-0.5 text-[10px] font-bold text-white">
                           {item.badge}
                         </span>
                       )}
@@ -277,79 +221,9 @@ export function AdminModuleTabs({
         </div>
       </div>
 
-      {/* Row 2: Preset-shaded sub-page pills — NO horizontal scrollbar, overflow under "More" */}
+      {/* Row 2: Secondary tabs (underline style, horizontally scrollable) */}
       {showRow2 && (
-        <div ref={pillsWrapRef} className="admin-subpills-row flex items-center gap-2">
-          {visiblePills.map((p) => {
-            const active = pillIsCurrent(p, pathname, search) || p.id === activePill?.id;
-            const grp = p.group || 1;
-            return (
-              <Link
-                key={p.id}
-                href={p.href}
-                aria-current={active ? "page" : undefined}
-                className={`admin-subpill admin-grp-${grp} inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
-                  active ? "is-active" : ""
-                }`}
-              >
-                <span className="admin-subpill-dot" aria-hidden />
-                <span>{p.label}</span>
-                {p.badge !== undefined && p.badge > 0 && (
-                  <span className="admin-subpill-badge rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
-                    {p.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-
-          {overflowPills.length > 0 && (
-            <div ref={moreRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setMoreOpen((o) => !o)}
-                aria-expanded={moreOpen}
-                className={`admin-subpill-more inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                  overflowHasActive ? "is-active" : ""
-                }`}
-              >
-                <span>
-                  {isArabic ? `المزيد (${overflowPills.length})` : `More (${overflowPills.length})`}
-                </span>
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {moreOpen && (
-                <div className="admin-more-popover absolute end-0 top-full z-[85] mt-2 min-w-56 rounded-2xl p-1.5">
-                  {overflowPills.map((p) => {
-                    const active = pillIsCurrent(p, pathname, search) || p.id === activePill?.id;
-                    const grp = p.group || 1;
-                    return (
-                      <Link
-                        key={p.id}
-                        href={p.href}
-                        onClick={() => setMoreOpen(false)}
-                        className={`admin-more-popover-item admin-grp-item-${grp} flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${
-                          active ? "is-active" : ""
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <span className={`admin-subpill-dot admin-grp-dot-${grp}`} aria-hidden />
-                          <span>{p.label}</span>
-                        </span>
-                        {p.badge !== undefined && p.badge > 0 && (
-                          <span className="rounded-full bg-[var(--admin-warn)] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            {p.badge}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <SubTabs items={subTabItems} activeId={activeSubTabId} ariaLabel={module.label} />
       )}
     </div>
   );

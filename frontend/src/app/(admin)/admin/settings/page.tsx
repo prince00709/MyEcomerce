@@ -28,6 +28,7 @@ import { notify } from "@/lib/toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
 import { Button, Input } from "@/components/ui/primitives";
+import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
 
 type TabId =
@@ -154,9 +155,16 @@ function AdminSettingsHubInner() {
   const searchParams = useSearchParams();
   const qc = useQueryClient();
 
-  const rawTabParam = searchParams.get("tab") || "currency";
+  const rawTab = searchParams.get("tab");
+  const rawTabParam = rawTab || "currency";
   const mappedTab = (rawTabParam === "system" ? "file-system" : rawTabParam) as TabId;
   const activeTab: TabId = TABS.some((t) => t.id === mappedTab) ? mappedTab : "currency";
+
+  useEffect(() => {
+    if (!rawTab) {
+      router.replace("/admin/languages");
+    }
+  }, [rawTab, router]);
 
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -173,7 +181,7 @@ function AdminSettingsHubInner() {
   const [testEmail, setTestEmail] = useState("");
   const [testingSmtp, setTestingSmtp] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-settings"],
     queryFn: async () =>
       (await apiClient.get<ApiResponse<SettingsPayload>>("/admin/settings")).data.data,
@@ -221,40 +229,38 @@ function AdminSettingsHubInner() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 text-white">
-            <Settings className="h-5 w-5" />
-          </span>
-          <div>
-            <h1 className="text-lg font-black text-slate-950">Setup & Configurations</h1>
-            <p className="text-xs font-medium text-slate-500">
-              Manage currencies, VAT & tax, SMTP mail, order rules, storage/cache, and third-party logins.
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={async () => {
-            try {
-              const r = await apiClient.post("/admin/system/clear-cache");
-              notify.success(r.data.message);
-            } catch (err) {
-              notify.error(getApiErrorMessage(err));
-            }
-          }}
-        >
-          <RefreshCw className="h-4 w-4" />
-          Clear Cache
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="Setup & Configurations"
+        subtitle="Manage currencies, VAT & tax, SMTP mail, order rules, storage/cache, and third-party logins."
+        actions={
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const r = await apiClient.post("/admin/system/clear-cache");
+                notify.success(r.data.message);
+              } catch (err) {
+                notify.error(getApiErrorMessage(err));
+              }
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--admin-line)] px-3 text-xs font-semibold text-[var(--admin-ink)]"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Clear Cache
+          </button>
+        }
+      />
 
       {/* In-page tab bar superseded by shared AdminModuleTabs */}
 
-      {isLoading && !data ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+      {isError ? (
+        <AdminQueryError
+          title="Could not load settings"
+          message={getApiErrorMessage(error, "Settings did not load. Retry to fetch the current configuration.")}
+          onRetry={() => void refetch()}
+        />
+      ) : isLoading && !data ? (
+        <div className="h-64 animate-pulse rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)]" />
       ) : (
         <>
           {/* 1. CURRENCY */}

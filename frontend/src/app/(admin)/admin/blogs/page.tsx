@@ -7,7 +7,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input, Select, Textarea } from "@/components/ui/primitives";
-import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
 
 interface BlogsPayload {
@@ -20,12 +20,21 @@ export default function AdminBlogsPage() {
   const [catName, setCatName] = useState("");
   const [form, setForm] = useState({ title: "", category_id: "", short_description: "", description: "" });
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-blogs"],
     queryFn: async () => (await apiClient.get<ApiResponse<BlogsPayload>>("/admin/blogs")).data.data,
   });
 
   if (isLoading) return <TableSkeleton rows={5} cols={4} />;
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load blog posts"
+        message={getApiErrorMessage(error, "Blog posts did not load. Retry to fetch the current articles.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -99,7 +108,9 @@ export default function AdminBlogsPage() {
                   notify.success("Article deleted.");
                   qc.invalidateQueries({ queryKey: ["admin-blogs"] });
                 }}
-                className="text-red-600 cursor-pointer"
+                className="admin-action admin-action-delete"
+                title="Delete article"
+                aria-label="Delete article"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

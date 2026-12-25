@@ -22,6 +22,7 @@ import {
 import { toast } from "react-toastify";
 import {
   AdminPageHeader,
+  AdminQueryError,
   AdminSegmentedFilter,
   StatStrip,
   ViewModeSwitcher,
@@ -168,7 +169,7 @@ export default function AdminProductsPage() {
     quickTab === "pending" ? "0" : approval || undefined;
   const effectiveStockStatus = quickTab === "low_stock" ? "low" : undefined;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
       "admin-products",
       search,
@@ -371,6 +372,16 @@ export default function AdminProductsPage() {
     for (let i = start; i <= end; i++) pages.push(i);
     return pages;
   }, [meta]);
+
+  if (isError) {
+    return (
+      <AdminQueryError
+        title={isArabic ? "تعذر تحميل المنتجات" : "Could not load products"}
+        message={getApiErrorMessage(error, isArabic ? "أعد المحاولة لتحميل المنتجات." : "The product list did not load. Retry to fetch the current catalog.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5 pb-16">

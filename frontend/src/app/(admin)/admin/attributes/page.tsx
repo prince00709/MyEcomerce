@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Palette, Sliders, Trash2 } from "lucide-react";
+import { Palette, Trash2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input } from "@/components/ui/primitives";
+import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
 
 interface AttributesPayload {
@@ -21,7 +22,7 @@ export default function AdminAttributesPage() {
   const [colorName, setColorName] = useState("");
   const [colorCode, setColorCode] = useState("#CC0000");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-attributes"],
     queryFn: async () => (await apiClient.get<ApiResponse<AttributesPayload>>("/admin/attributes")).data.data,
   });
@@ -64,23 +65,33 @@ export default function AdminAttributesPage() {
   };
 
   if (isLoading) return <TableSkeleton rows={5} cols={3} />;
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load attributes"
+        message={getApiErrorMessage(error, "Attributes and colors did not load. Retry to fetch the current catalog options.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <h1 className="flex items-center gap-2 text-xl font-extrabold">
-        <Sliders className="h-5 w-5 text-[var(--sg-red)]" /> Product Attributes & Colors
-      </h1>
+    <div className="space-y-6 pb-10">
+      <AdminPageHeader
+        title="Attributes & colors"
+        subtitle="Manage product attributes, values, and color swatches used by the catalog."
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-          <h2 className="text-sm font-extrabold">Attributes ({data?.attributes?.length || 0})</h2>
+        <div className="space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6">
+          <h2 className="text-sm font-extrabold text-[var(--admin-ink)]">Attributes ({data?.attributes?.length || 0})</h2>
           <form onSubmit={addAttribute} className="flex gap-2">
             <Input required value={attrName} onChange={(e) => setAttrName(e.target.value)} placeholder="New attribute (e.g. Viscosity, Size, Voltage)" />
             <Button type="submit" size="sm">Add</Button>
           </form>
           <div className="space-y-3">
             {(data?.attributes || []).map((a) => (
-              <div key={a.id} className="rounded-xl border border-[var(--sg-border)] p-4 space-y-2.5">
+              <div key={a.id} className="space-y-2.5 rounded-xl border border-[var(--admin-line)] p-4">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm">{a.name}</span>
                   <button
@@ -90,14 +101,16 @@ export default function AdminAttributesPage() {
                       notify.success("Attribute deleted.");
                       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
                     }}
-                    className="text-red-600 cursor-pointer"
+                    className="admin-action admin-action-delete"
+                    title="Delete attribute"
+                    aria-label="Delete attribute"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {a.values.map((v) => (
-                    <span key={v.id} className="rounded-full bg-[var(--sg-surface)] px-2.5 py-0.5 text-xs font-semibold">
+                    <span key={v.id} className="rounded-full bg-[var(--admin-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--admin-ink)]">
                       {v.value}
                     </span>
                   ))}
@@ -116,18 +129,18 @@ export default function AdminAttributesPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-          <h2 className="flex items-center gap-2 text-sm font-extrabold">
-            <Palette className="h-4 w-4 text-[var(--sg-red)]" /> Colors ({data?.colors?.length || 0})
+        <div className="space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--admin-ink)]">
+            <Palette className="h-4 w-4" /> Colors ({data?.colors?.length || 0})
           </h2>
           <form onSubmit={addColor} className="flex gap-2">
             <Input required value={colorName} onChange={(e) => setColorName(e.target.value)} placeholder="Color name" />
-            <input type="color" value={colorCode} onChange={(e) => setColorCode(e.target.value)} className="h-10 w-12 rounded-lg border border-[var(--sg-border)] p-1" />
+            <input type="color" value={colorCode} onChange={(e) => setColorCode(e.target.value)} className="h-10 w-12 rounded-lg border border-[var(--admin-line)] p-1" />
             <Button type="submit" size="sm">Add</Button>
           </form>
           <div className="grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
             {(data?.colors || []).map((c) => (
-              <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--sg-border)] p-2 text-xs">
+              <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--admin-line)] p-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="h-4 w-4 shrink-0 rounded-full border border-black/15" style={{ backgroundColor: c.code }} />
                   <span className="truncate font-semibold">{c.name}</span>
@@ -139,7 +152,9 @@ export default function AdminAttributesPage() {
                     notify.success("Color removed.");
                     qc.invalidateQueries({ queryKey: ["admin-attributes"] });
                   }}
-                  className="text-red-600 cursor-pointer"
+                  className="admin-action admin-action-delete"
+                  title="Delete color"
+                  aria-label="Delete color"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

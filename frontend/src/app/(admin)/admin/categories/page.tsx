@@ -20,6 +20,7 @@ import {
 import { toast } from "react-toastify";
 import {
   AdminPageHeader,
+  AdminQueryError,
   StatStrip,
   ViewModeSwitcher,
   type AdminViewMode,
@@ -116,7 +117,7 @@ export default function AdminCategoriesPage() {
   const effectiveScope = scopeTab === "root" || scopeTab === "sub" ? scopeTab : undefined;
   const effectiveFeatured = scopeTab === "featured" ? "1" : undefined;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-categories", search, effectiveScope, effectiveFeatured, page, perPage],
     queryFn: async () =>
       (
@@ -292,6 +293,16 @@ export default function AdminCategoriesPage() {
     for (let i = start; i <= end; i++) pages.push(i);
     return pages;
   }, [meta]);
+
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load categories"
+        message={getApiErrorMessage(error, "The category list did not load. Retry to fetch the current categories.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5 pb-12">

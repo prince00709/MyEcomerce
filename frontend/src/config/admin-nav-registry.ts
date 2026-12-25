@@ -157,6 +157,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
             { id: "prod-brands", href: "/admin/brands", label: isArabic ? "الماركات" : "Brand", group: 2 },
             { id: "prod-attributes", href: "/admin/attributes", label: isArabic ? "الخصائص والألوان" : "Attributes & Colors", group: 2 },
             { id: "prod-reviews", href: "/admin/reviews", label: isArabic ? "تقييمات المنتجات" : "Product Reviews", group: 4 },
+            { id: "prod-vehicles", href: "/admin/vehicles", label: isArabic ? "توافق المركبات" : "Vehicle Fitment", group: 4 },
             { id: "prod-import", href: "/admin/products/bulk-import", label: isArabic ? "استيراد جماعي" : "Bulk Import", group: 5 },
             { id: "prod-export", href: "/admin/products/bulk-export", label: isArabic ? "تصدير جماعي" : "Bulk Export", group: 5 },
             { id: "prod-meta", href: "/admin/meta-catalog", label: isArabic ? "كتالوج ميتا" : "Meta Catalog Feed", group: 5 },
@@ -319,14 +320,14 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
     },
     {
       id: "settings",
-      href: "/admin/settings",
+      href: "/admin/languages",
       label: isArabic ? "الإعدادات" : "Settings",
       icon: ico(Settings),
       inSidebar: true,
       mains: [
         {
           id: "setup-main",
-          href: "/admin/settings?tab=currency",
+          href: "/admin/languages",
           label: isArabic ? "الإعدادات والتهيئة" : "Setup & Configurations",
           icon: ico(Settings),
           children: [

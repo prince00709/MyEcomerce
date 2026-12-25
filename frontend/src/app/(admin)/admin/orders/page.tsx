@@ -25,6 +25,7 @@ import {
 import {
   AdminBulkBar,
   AdminPageHeader,
+  AdminQueryError,
   AdminSegmentedFilter,
   AdminTableCard,
   StatStrip,
@@ -131,7 +132,7 @@ export default function AdminOrdersPage() {
     return p;
   }, [sourceParam, deliveryFilter, paymentFilter, dateFrom, dateTo, appliedSearch, page]);
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["admin-orders", queryParams],
     queryFn: async () =>
       (await apiClient.get<PaginatedOrders>("/admin/orders", { params: queryParams })).data,
@@ -265,6 +266,15 @@ export default function AdminOrdersPage() {
       : "All Orders";
 
   if (isLoading) return <TableSkeleton rows={6} />;
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load orders"
+        message={getApiErrorMessage(error, "The order list did not load. Retry to fetch the current orders.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5 pb-16">

@@ -25,6 +25,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import { flattenCategoryTree, type ProductMetaResponse } from "@/components/forms/product-editor/types";
+import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 
 export type WholesaleScope = "all" | "in_house" | "seller";
 
@@ -171,7 +172,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
     return params;
   }, [cfg.addedBy, search, categoryId, sellerUserId, scope, sortBy, quickFilter, page]);
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["admin-wholesale-products", scope, queryParams],
     queryFn: async () =>
       (await apiClient.get<PaginatedProducts>("/admin/products", { params: queryParams })).data,
@@ -294,20 +295,18 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
 
   return (
     <div className="space-y-5 pb-20">
+      <AdminPageHeader
+        title={isArabic ? cfg.titleAr : cfg.titleEn}
+        subtitle={isArabic ? cfg.subtitleAr : cfg.subtitleEn}
+        badge="B2B Wholesale"
+      />
+
       {/* Header + Scope Tabs */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
+      <div className="space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-extrabold text-slate-900">
-                {isArabic ? cfg.titleAr : cfg.titleEn}
-              </h1>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
-                B2B Wholesale
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {isArabic ? cfg.subtitleAr : cfg.subtitleEn}
+            <p className="text-xs text-[var(--admin-muted)]">
+              {isArabic ? "بدّل طريقة العرض أو أضف منتج جملة جديد." : "Switch the view or add a new wholesale product."}
             </p>
           </div>
 
@@ -341,7 +340,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
 
             <Link
               href="/admin/wholesale-product/create"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-4 text-xs font-extrabold text-white shadow-2xs transition hover:opacity-95"
+              className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold"
             >
               <Plus className="h-4 w-4" />
               {isArabic ? "إضافة منتج جملة" : "Add New Wholesale Product"}
@@ -536,7 +535,13 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
       </div>
 
       {/* Content */}
-      {isLoading ? (
+      {isError ? (
+        <AdminQueryError
+          title="Could not load wholesale products"
+          message={getApiErrorMessage(error, "The wholesale list did not load. Retry to fetch the current products.")}
+          onRetry={() => void refetch()}
+        />
+      ) : isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((n) => (
             <div key={n} className="h-16 animate-pulse rounded-2xl bg-white" />

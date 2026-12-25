@@ -1060,14 +1060,16 @@ export function AdminDashboardShell({
           </div>
         </header>
 
-        <main key={pathname} ref={mainRef} className="admin-page-enter flex-1 px-4 pt-3 pb-28 sm:px-6 lg:pb-8">
+        <main ref={mainRef} className="flex-1 px-4 pt-3 pb-28 sm:px-6 lg:pb-8">
           <AdminModuleTabs
             context={activeContext}
             pathname={pathname}
             search={search}
             isArabic={isArabic}
           />
-          {children}
+          <div key={pathname} className="admin-page-enter">
+            {children}
+          </div>
         </main>
       </div>
 

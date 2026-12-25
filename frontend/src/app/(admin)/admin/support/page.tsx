@@ -7,7 +7,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Badge, Button, Input } from "@/components/ui/primitives";
-import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
+import { AdminPageHeader, AdminQueryError, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
 
 interface SupportPayload {
@@ -21,12 +21,21 @@ export default function AdminSupportPage() {
   const [ticketReplies, setTicketReplies] = useState<Record<number, string>>({});
   const [queryReplies, setQueryReplies] = useState<Record<number, string>>({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-support"],
     queryFn: async () => (await apiClient.get<ApiResponse<SupportPayload>>("/admin/support")).data.data,
   });
 
   if (isLoading) return <TableSkeleton rows={6} cols={4} />;
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load support"
+        message={getApiErrorMessage(error, "Support tickets did not load. Retry to fetch the current queue.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

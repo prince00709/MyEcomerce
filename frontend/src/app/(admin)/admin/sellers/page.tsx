@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import {
   AdminPageHeader,
+  AdminQueryError,
   StatStrip,
   ViewModeSwitcher,
   type AdminViewMode,
@@ -332,7 +333,7 @@ export default function AdminSellersPage() {
   };
 
   // Queries
-  const { data: sellers = [], isLoading } = useQuery<AdminSellerRow[]>({
+  const { data: sellers = [], isLoading, isError, error, refetch } = useQuery<AdminSellerRow[]>({
     queryKey: [
       "admin-sellers",
       activeTab === "applied" ? "applied" : "all",
@@ -637,6 +638,16 @@ export default function AdminSellersPage() {
 
   if (isLoading && (activeTab === "all" || activeTab === "applied")) {
     return <TableSkeleton rows={6} />;
+  }
+
+  if (isError && (activeTab === "all" || activeTab === "applied")) {
+    return (
+      <AdminQueryError
+        title="Could not load sellers"
+        message={getApiErrorMessage(error, "The seller list did not load. Retry to fetch the current shops.")}
+        onRetry={() => void refetch()}
+      />
+    );
   }
 
   return (

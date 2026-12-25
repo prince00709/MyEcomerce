@@ -16,6 +16,7 @@ import {
 import { toast } from "react-toastify";
 import {
   AdminPageHeader,
+  AdminQueryError,
   StatStrip,
   ViewModeSwitcher,
   type AdminViewMode,
@@ -73,7 +74,7 @@ export default function AdminBrandsPage() {
   const [editing, setEditing] = useState<AdminBrandRow | null>(null);
   const [form, setForm] = useState<BrandFormState>(EMPTY_FORM);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-brands", search, tab === "top" ? "1" : "", page, perPage],
     queryFn: async () =>
       (
@@ -190,6 +191,16 @@ export default function AdminBrandsPage() {
   }, [rawItems, meta?.total]);
 
   const hasActiveFilters = Boolean(search || tab !== "all");
+
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load brands"
+        message={getApiErrorMessage(error, "The brand list did not load. Retry to fetch the current brands.")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5 pb-12">
