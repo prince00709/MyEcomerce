@@ -19,6 +19,28 @@ import {
   Zap,
 } from "lucide-react";
 import { SparegateProductCard } from "@/components/product/SparegateProductCard";
+import { ProductCard3DDemo } from "@/components/product/ProductCard3DDemo";
+import {
+  FlyTowardsYouSection,
+  PageTurnDeckSection,
+} from "@/components/storefront/HomepageCinematicScrollSections";
+import { ShopByCategorySection } from "@/components/storefront/ShopByCategorySection";
+import {
+  AnimatedSectionHeader,
+  CategoryClipSection,
+  CategoryRippleTile,
+  CoordinatedPillarItem,
+  CurtainClipReveal,
+  DepthBlurTestimonialItem,
+  DiagonalWaveItem,
+  HeroParallaxStage,
+  MaskedWordReveal,
+  PerspectiveUnfoldItem,
+  ScrollProgressHairline,
+  ScrubbedDriftSection,
+  ShowcaseStageElevation,
+  SplitConvergenceBanners,
+} from "@/components/storefront/HomepageScrollChoreography";
 import {
   DEMO_BRANDS,
   DEMO_GARAGES,
@@ -105,48 +127,52 @@ function extractSectionsData(
 
 function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
   return (
-    <div className="sg-container mt-10 space-y-8">
-      {/* Dual Promotional & B2B Banners */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Link
-          href="/flash-deals"
-          className="rounded-2xl bg-gradient-to-r from-[var(--sg-red)] to-[#991B1B] p-6 text-white flex items-center justify-between gap-4 hover:opacity-95 transition"
-        >
-          <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-white/80">
-              {isArabic ? "عروض الموسم" : "SEASONAL TECH & FASHION DEALS"}
+    <div className="sg-container mt-10 space-y-8 overflow-x-clip">
+      {/* 7. Dual Promotional Banners: Opposing Split-Screen Convergence */}
+      <SplitConvergenceBanners
+        leftCard={
+          <Link
+            href="/flash-deals"
+            className="rounded-2xl bg-gradient-to-r from-[var(--sg-red)] to-[#991B1B] p-6 text-white flex items-center justify-between gap-4 hover:opacity-95 transition h-full"
+          >
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-wider text-white/80">
+                {isArabic ? "عروض الموسم" : "SEASONAL TECH & FASHION DEALS"}
+              </span>
+              <h3 className="mt-1 text-xl font-black">
+                {isArabic ? "خصم حتى 40% على الإلكترونيات والأزياء" : "Up to 40% Off Electronics & Fashion"}
+              </h3>
+              <p className="mt-1 text-xs text-white/85">Apple • Samsung • Sony • Nike • Dyson</p>
+            </div>
+            <span className="shrink-0 rounded-xl bg-white px-4 py-2 text-xs font-black text-[var(--sg-red)]">
+              {isArabic ? "تسوق الآن" : "Shop Deals"}
             </span>
-            <h3 className="mt-1 text-xl font-black">
-              {isArabic ? "خصم حتى 40% على الإلكترونيات والأزياء" : "Up to 40% Off Electronics & Fashion"}
-            </h3>
-            <p className="mt-1 text-xs text-white/85">Apple • Samsung • Sony • Nike • Dyson</p>
-          </div>
-          <span className="shrink-0 rounded-xl bg-white px-4 py-2 text-xs font-black text-[var(--sg-red)]">
-            {isArabic ? "تسوق الآن" : "Shop Deals"}
-          </span>
-        </Link>
-        <Link
-          href="/search"
-          className="rounded-2xl bg-[#111111] p-6 text-white flex items-center justify-between gap-4 hover:bg-slate-900 transition"
-        >
-          <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">
-              {isArabic ? "شحن محلي ودولي" : "BANGLADESH & WORLDWIDE DELIVERY"}
+          </Link>
+        }
+        rightCard={
+          <Link
+            href="/search"
+            className="rounded-2xl bg-[#111111] p-6 text-white flex items-center justify-between gap-4 hover:bg-slate-900 transition h-full"
+          >
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">
+                {isArabic ? "شحن محلي ودولي" : "BANGLADESH & WORLDWIDE DELIVERY"}
+              </span>
+              <h3 className="mt-1 text-xl font-black">
+                {isArabic ? "توصيل سريع في بنغلاديش وحول العالم" : "Express Delivery Across 64 Districts & Global"}
+              </h3>
+              <p className="mt-1 text-xs text-white/75">
+                {isArabic ? "ادفع عبر bKash أو Nagad أو البطاقات الدولية" : "Pay with bKash, Nagad, SSLCommerz, Stripe or PayPal"}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-xl bg-[var(--sg-red)] px-4 py-2 text-xs font-black text-white">
+              {isArabic ? "تصفح المتجر" : "Explore Now"}
             </span>
-            <h3 className="mt-1 text-xl font-black">
-              {isArabic ? "توصيل سريع في بنغلاديش وحول العالم" : "Express Delivery Across 64 Districts & Global"}
-            </h3>
-            <p className="mt-1 text-xs text-white/75">
-              {isArabic ? "ادفع عبر bKash أو Nagad أو البطاقات الدولية" : "Pay with bKash, Nagad, SSLCommerz, Stripe or PayPal"}
-            </p>
-          </div>
-          <span className="shrink-0 rounded-xl bg-[var(--sg-red)] px-4 py-2 text-xs font-black text-white">
-            {isArabic ? "تصفح المتجر" : "Explore Now"}
-          </span>
-        </Link>
-      </div>
+          </Link>
+        }
+      />
 
-      {/* Marketplace Trust Highlights */}
+      {/* 8. Why Shop with MarketHub: Coordinated 3-Pillar Lift */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -182,26 +208,28 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
               title: isArabic ? "منتجات أصلية ودفع مرن" : "Authentic Brands & Flexible Payments",
               desc: isArabic ? "bKash و Nagad و SSLCommerz و Stripe و PayPal و COD" : "bKash, Nagad, SSLCommerz, Cash on Delivery, Stripe & PayPal",
             },
-          ].map((item) => (
-            <div key={item.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
-                  <MapPin className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                  {item.badge}
-                </span>
-                <span className="inline-flex items-center gap-1 font-bold text-amber-600">
-                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  {item.rating}
-                </span>
+          ].map((item, idx) => (
+            <CoordinatedPillarItem key={item.id} index={idx}>
+              <div className="h-full rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--sg-red)]" />
+                    {item.badge}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-amber-600">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {item.rating}
+                  </span>
+                </div>
+                <h3 className="mt-2 text-sm font-extrabold text-slate-900">{item.title}</h3>
+                <p className="mt-1 text-xs text-slate-500">{item.desc}</p>
               </div>
-              <h3 className="mt-2 text-sm font-extrabold text-slate-900">{item.title}</h3>
-              <p className="mt-1 text-xs text-slate-500">{item.desc}</p>
-            </div>
+            </CoordinatedPillarItem>
           ))}
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* 9. Testimonials: Soft Depth-Blur Focus Reveal */}
       <section>
         <div className="mb-4 flex items-center gap-2">
           <Quote className="h-4 w-4 text-[var(--sg-red)]" />
@@ -232,47 +260,51 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
               author: "Liam Chen",
               role: "International Buyer · Singapore",
             },
-          ].map((t) => (
-            <div key={t.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="flex gap-0.5 text-amber-400">
-                {Array.from({ length: t.rating }).map((_, idx) => (
-                  <Star key={idx} className="h-3.5 w-3.5 fill-amber-400" />
-                ))}
+          ].map((t, idx) => (
+            <DepthBlurTestimonialItem key={t.id} index={idx}>
+              <div className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="flex gap-0.5 text-amber-400">
+                  {Array.from({ length: t.rating }).map((_, starIdx) => (
+                    <Star key={starIdx} className="h-3.5 w-3.5 fill-amber-400" />
+                  ))}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                  &ldquo;{t.quote}&rdquo;
+                </p>
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-extrabold text-slate-900">{t.author}</p>
+                  <p className="text-[11px] text-slate-500">{t.role}</p>
+                </div>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                &ldquo;{t.quote}&rdquo;
-              </p>
-              <div className="mt-4 border-t border-slate-100 pt-3">
-                <p className="text-xs font-extrabold text-slate-900">{t.author}</p>
-                <p className="text-[11px] text-slate-500">{t.role}</p>
-              </div>
-            </div>
+            </DepthBlurTestimonialItem>
           ))}
         </div>
       </section>
 
-      {/* Newsletter Band */}
-      <section className="rounded-2xl bg-[#111111] p-6 text-white flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--sg-red)]">
-            <Mail className="h-5 w-5 text-white" />
+      {/* 10. Newsletter Band: Cinematic Vertical Curtain Reveal into Footer */}
+      <CurtainClipReveal>
+        <section className="rounded-2xl bg-[#111111] p-6 text-white flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--sg-red)]">
+              <Mail className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h3 className="text-sm font-black">
+                {isArabic ? "اشترك في نشرة العروض والمنتجات الجديدة" : "Subscribe for Exclusive Deals & New Arrivals"}
+              </h3>
+              <p className="text-xs text-white/70">
+                {isArabic ? "عروض أسبوعية حصرية وتنبيهات التخفيضات" : "Weekly flash deals and curated brand drops across Bangladesh & worldwide."}
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-sm font-black">
-              {isArabic ? "اشترك في نشرة العروض والمنتجات الجديدة" : "Subscribe for Exclusive Deals & New Arrivals"}
-            </h3>
-            <p className="text-xs text-white/70">
-              {isArabic ? "عروض أسبوعية حصرية وتنبيهات التخفيضات" : "Weekly flash deals and curated brand drops across Bangladesh & worldwide."}
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/contact"
-          className="rounded-xl bg-[var(--sg-red)] px-5 py-2.5 text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)]"
-        >
-          {isArabic ? "اشترك الآن" : "Subscribe Now"}
-        </Link>
-      </section>
+          <Link
+            href="/contact"
+            className="rounded-xl bg-[var(--sg-red)] px-5 py-2.5 text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)]"
+          >
+            {isArabic ? "اشترك الآن" : "Subscribe Now"}
+          </Link>
+        </section>
+      </CurtainClipReveal>
     </div>
   );
 }
@@ -446,198 +478,198 @@ export function DynamicHomepageTemplate({
   // ===========================================================================
   if (template === "metro") {
     return (
-      <div className="bg-white pb-16" data-homepage-layout="metro">
+      <div className="bg-white pb-16 overflow-x-clip" data-homepage-layout="metro">
+        <ScrollProgressHairline />
         {showPreviewBar && <PreviewNoticeBar template="metro" isArabic={isArabic} />}
         <div className="sg-container pt-6 space-y-10">
-          {/* Bento 3-Col Image & Video Hero */}
-          <div className="grid gap-4 lg:grid-cols-12">
-            {/* Left: Main Editorial Image Hero */}
-            <div className="group relative overflow-hidden rounded-3xl bg-zinc-950 text-white lg:col-span-8 min-h-[380px] flex flex-col justify-between p-8 sm:p-10">
-              <img
-                src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1600&q=85"
-                alt="MarketHub Curated Marketplace"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-zinc-950/95 via-zinc-950/75 to-zinc-950/25" />
+          {/* 1. Bento 3-Col Image & Video Hero with Scrubbed Parallax & Masked Word Reveal */}
+          <HeroParallaxStage
+            leftBgImage="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1600&q=85"
+            leftBgAlt="MarketHub Curated Marketplace"
+            leftContent={
+              <>
+                <div className="relative z-10 max-w-xl space-y-3">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-zinc-950">
+                    {isArabic ? "سوق متعدد البائعين" : "BANGLADESH & GLOBAL MARKETPLACE"}
+                  </span>
+                  <MaskedWordReveal
+                    text={
+                      isArabic
+                        ? "تسوق أحدث الإلكترونيات والأزياء والمنزل"
+                        : "Discover Electronics, Fashion & Everyday Essentials"
+                    }
+                    className="text-3xl sm:text-5xl font-black leading-[1.08] tracking-tight"
+                  />
+                  <p className="text-sm sm:text-base text-zinc-200/90 max-w-lg">
+                    {isArabic
+                      ? "منتجات أصلية من بائعين موثوقين مع توصيل سريع في بنغلاديش وشحن دولي."
+                      : "Curated brands and verified sellers with fast doorstep delivery across Bangladesh and worldwide shipping."}
+                  </p>
+                </div>
 
-              <div className="relative z-10 max-w-xl space-y-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-zinc-950">
-                  {isArabic ? "سوق متعدد البائعين" : "BANGLADESH & GLOBAL MARKETPLACE"}
-                </span>
-                <h1 className="text-3xl sm:text-5xl font-black leading-[1.08] tracking-tight">
-                  {isArabic
-                    ? "تسوق أحدث الإلكترونيات والأزياء والمنزل"
-                    : "Discover Electronics, Fashion & Everyday Essentials"}
-                </h1>
-                <p className="text-sm sm:text-base text-zinc-200/90 max-w-lg">
-                  {isArabic
-                    ? "منتجات أصلية من بائعين موثوقين مع توصيل سريع في بنغلاديش وشحن دولي."
-                    : "Curated brands and verified sellers with fast doorstep delivery across Bangladesh and worldwide shipping."}
-                </p>
-              </div>
-
-              <div className="relative z-10 mt-7 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/search"
-                  className="rounded-full bg-amber-400 px-6 py-3 text-xs font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:bg-amber-300"
-                >
-                  {isArabic ? "تسوق الآن" : "Explore Catalog"}
-                </Link>
+                <div className="relative z-10 mt-7 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/search"
+                    className="rounded-full bg-amber-400 px-6 py-3 text-xs font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:bg-amber-300"
+                  >
+                    {isArabic ? "تسوق الآن" : "Explore Catalog"}
+                  </Link>
+                  <Link
+                    href="/flash-deals"
+                    className="rounded-full border border-white/30 bg-white/10 px-6 py-3 text-xs font-black uppercase tracking-wider text-white backdrop-blur-md transition hover:bg-white/20"
+                  >
+                    {isArabic ? "عروض اليوم" : "Today's Flash Deals"}
+                  </Link>
+                </div>
+              </>
+            }
+            rightContent={
+              <>
+                {/* Top: Cinematic Video Showcase Card */}
                 <Link
                   href="/flash-deals"
-                  className="rounded-full border border-white/30 bg-white/10 px-6 py-3 text-xs font-black uppercase tracking-wider text-white backdrop-blur-md transition hover:bg-white/20"
+                  className="group relative overflow-hidden rounded-3xl bg-zinc-900 p-6 text-white flex flex-col justify-between min-h-[180px]"
                 >
-                  {isArabic ? "عروض اليوم" : "Today's Flash Deals"}
-                </Link>
-              </div>
-            </div>
-
-            {/* Right: Video Showcase + Image Promo Stack */}
-            <div className="lg:col-span-4 grid grid-rows-2 gap-4">
-              {/* Top: Cinematic Video Showcase Card */}
-              <Link
-                href="/flash-deals"
-                className="group relative overflow-hidden rounded-3xl bg-zinc-900 p-6 text-white flex flex-col justify-between min-h-[180px]"
-              >
-                <video
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  poster="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-105"
-                >
-                  <source
-                    src="https://cdn.coverr.co/videos/coverr-typing-on-a-laptop-1575/1080p.mp4"
-                    type="video/mp4"
-                  />
-                </video>
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-zinc-950/20" />
-                <span className="relative z-10 inline-flex w-fit items-center gap-1.5 rounded-full bg-rose-500 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                  {isArabic ? "فيديو العروض" : "LIVE SHOWCASE · FLASH DEALS"}
-                </span>
-                <div className="relative z-10">
-                  <h2 className="text-xl font-black leading-tight">
-                    {isArabic ? "عروض التقنية والصوتيات" : "Tech & Audio Flash Offers"}
-                  </h2>
-                  <p className="mt-1 text-xs text-white/80">
-                    {isArabic ? "خصومات تصل إلى 40% على أفضل الماركات" : "Up to 40% off Sony, Apple, Bose & more"}
-                  </p>
-                </div>
-              </Link>
-
-              {/* Bottom: Editorial Image Promo Card */}
-              <Link
-                href="/categories"
-                className="group relative overflow-hidden rounded-3xl bg-zinc-900 p-6 text-white flex flex-col justify-between min-h-[180px]"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80"
-                  alt="New Season Fashion & Home"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-65 transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent" />
-                <span className="relative z-10 inline-flex w-fit rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-950">
-                  {isArabic ? "وصل حديثاً" : "NEW SEASON DROPS"}
-                </span>
-                <div className="relative z-10">
-                  <h2 className="text-xl font-black leading-tight">
-                    {isArabic ? "الأزياء والمنزل العصري" : "Fashion, Sneakers & Home"}
-                  </h2>
-                  <p className="mt-1 text-xs text-white/85">
-                    {isArabic ? "تصفح المجموعات المختارة بعناية" : "Shop Nike, Adidas, Zara & Dyson"}
-                  </p>
-                </div>
-              </Link>
-            </div>
-          </div>
-
-          {/* Metro Category Tiles */}
-          {categories.length > 0 && (
-            <section>
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-base font-black uppercase tracking-wider text-zinc-950">
-                  {isArabic ? "تصفح الأقسام" : "Shop by Category"}
-                </h2>
-                <Link href="/categories" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-                  {isArabic ? "كل الأقسام" : "All Categories"}
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
-                {categories.slice(0, 6).map((cat) => (
-                  <Link
-                    key={cat.id}
-                    href={`/category/${cat.slug}`}
-                    className="border border-zinc-200 bg-zinc-50 p-4 text-center transition hover:border-zinc-950 hover:bg-white"
+                  <video
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    poster="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-105"
                   >
-                    <p className="text-xs font-extrabold text-zinc-900 truncate">{cat.name}</p>
-                    <p className="mt-1 text-[10px] font-semibold text-zinc-500">
-                      {cat.products_count ?? 0} {isArabic ? "منتج" : "items"}
+                    <source
+                      src="https://cdn.coverr.co/videos/coverr-typing-on-a-laptop-1575/1080p.mp4"
+                      type="video/mp4"
+                    />
+                  </video>
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-zinc-950/20" />
+                  <span className="relative z-10 inline-flex w-fit items-center gap-1.5 rounded-full bg-rose-500 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                    {isArabic ? "فيديو العروض" : "LIVE SHOWCASE · FLASH DEALS"}
+                  </span>
+                  <div className="relative z-10">
+                    <h2 className="text-xl font-black leading-tight">
+                      {isArabic ? "عروض التقنية والصوتيات" : "Tech & Audio Flash Offers"}
+                    </h2>
+                    <p className="mt-1 text-xs text-white/80">
+                      {isArabic ? "خصومات تصل إلى 40% على أفضل الماركات" : "Up to 40% off Sony, Apple, Bose & more"}
                     </p>
-                  </Link>
-                ))}
-              </div>
-            </section>
+                  </div>
+                </Link>
+
+                {/* Bottom: Editorial Image Promo Card */}
+                <Link
+                  href="/categories"
+                  className="group relative overflow-hidden rounded-3xl bg-zinc-900 p-6 text-white flex flex-col justify-between min-h-[180px]"
+                >
+                  <img
+                    src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80"
+                    alt="New Season Fashion & Home"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-65 transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent" />
+                  <span className="relative z-10 inline-flex w-fit rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-950">
+                    {isArabic ? "وصل حديثاً" : "NEW SEASON DROPS"}
+                  </span>
+                  <div className="relative z-10">
+                    <h2 className="text-xl font-black leading-tight">
+                      {isArabic ? "الأزياء والمنزل العصري" : "Fashion, Sneakers & Home"}
+                    </h2>
+                    <p className="mt-1 text-xs text-white/85">
+                      {isArabic ? "تصفح المجموعات المختارة بعناية" : "Shop Nike, Adidas, Zara & Dyson"}
+                    </p>
+                  </div>
+                </Link>
+              </>
+            }
+          />
+
+          {/* 2. Shop by Category: Interactive Same-Page Animated Category-Wise Product Showcase */}
+          {categories.length > 0 && (
+            <ShopByCategorySection categories={categories} isArabic={isArabic} />
           )}
 
-          {/* High-Density 5-Col Product Grid: Featured Products */}
+          {/* 3. Featured Products: Animated Header Line Draw + Diagonal Wave Stagger */}
           {featuredProducts.length > 0 && (
             <section>
-              <div className="mb-4 flex items-center justify-between border-b-2 border-zinc-950 pb-2">
-                <h2 className="text-base font-black uppercase tracking-wider text-zinc-950">
-                  {isArabic ? "المنتجات المميزة" : "Featured Products"}
-                </h2>
-                <Link href="/search" className="text-xs font-bold text-[var(--sg-red)]">
-                  {isArabic ? "عرض الكل" : "View All"}
-                </Link>
-              </div>
+              <AnimatedSectionHeader
+                title={isArabic ? "المنتجات المميزة" : "Featured Products"}
+                action={
+                  <Link href="/search" className="text-xs font-bold text-[var(--sg-red)]">
+                    {isArabic ? "عرض الكل" : "View All"}
+                  </Link>
+                }
+              />
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                {featuredProducts.slice(0, 10).map((p) => (
-                  <SparegateProductCard key={p.id} product={p} />
+                {featuredProducts.slice(0, 10).map((p, idx) => (
+                  <DiagonalWaveItem key={p.id} index={idx}>
+                    <SparegateProductCard product={p} />
+                  </DiagonalWaveItem>
                 ))}
               </div>
             </section>
           )}
 
-          {/* Product Section 2: Trending & Best Sellers */}
+          {/* 4. Trending & Best Sellers: Scroll-Linked Horizontal Momentum Drift */}
           {featuredProducts.length > 5 && (
-            <section>
-              <div className="mb-4 flex items-center justify-between border-b-2 border-zinc-950 pb-2">
-                <h2 className="text-base font-black uppercase tracking-wider text-zinc-950">
-                  {isArabic ? "الأكثر مبيعاً" : "Trending & Best Sellers"}
-                </h2>
-                <Link href="/flash-deals" className="text-xs font-bold text-[var(--sg-red)]">
-                  {isArabic ? "عروض اليوم" : "Shop Flash Deals"}
-                </Link>
-              </div>
+            <ScrubbedDriftSection>
+              <AnimatedSectionHeader
+                title={isArabic ? "الأكثر مبيعاً" : "Trending & Best Sellers"}
+                action={
+                  <Link href="/flash-deals" className="text-xs font-bold text-[var(--sg-red)]">
+                    {isArabic ? "عروض اليوم" : "Shop Flash Deals"}
+                  </Link>
+                }
+              />
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
                 {featuredProducts.slice(5, 15).map((p) => (
                   <SparegateProductCard key={`trend-${p.id}`} product={p} />
                 ))}
               </div>
-            </section>
+            </ScrubbedDriftSection>
           )}
 
-          {/* Product Section 3: New Arrivals */}
+          {/* 5. New Arrivals: 3D Perspective Unfold */}
           {featuredProducts.length > 10 && (
             <section>
-              <div className="mb-4 flex items-center justify-between border-b-2 border-zinc-950 pb-2">
-                <h2 className="text-base font-black uppercase tracking-wider text-zinc-950">
-                  {isArabic ? "وصل حديثاً" : "New Arrivals"}
-                </h2>
-                <Link href="/search?sort=newest" className="text-xs font-bold text-[var(--sg-red)]">
-                  {isArabic ? "اكتشف المزيد" : "Explore More"}
-                </Link>
-              </div>
+              <AnimatedSectionHeader
+                title={isArabic ? "وصل حديثاً" : "New Arrivals"}
+                action={
+                  <Link href="/search?sort=newest" className="text-xs font-bold text-[var(--sg-red)]">
+                    {isArabic ? "اكتشف المزيد" : "Explore More"}
+                  </Link>
+                }
+              />
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                {featuredProducts.slice(10, 20).map((p) => (
-                  <SparegateProductCard key={`new-${p.id}`} product={p} />
+                {featuredProducts.slice(10, 20).map((p, idx) => (
+                  <PerspectiveUnfoldItem key={`new-${p.id}`} index={idx}>
+                    <SparegateProductCard product={p} />
+                  </PerspectiveUnfoldItem>
                 ))}
               </div>
             </section>
           )}
         </div>
+
+        {/* Cinematic Sticky Z-Space Fly-Toward-You Section */}
+        <div className="mt-12">
+          <FlyTowardsYouSection />
+        </div>
+
+        {/* 6. 3D Product Showcase: Scroll-Scrubbed Stage Elevation */}
+        <ShowcaseStageElevation className="mt-0">
+          <ProductCard3DDemo
+            catalogProducts={[...featuredProducts, ...bestSelling, ...newArrivals]}
+            defaultTheme="dark"
+            defaultImageStyle="pop-out"
+            title={isArabic ? "عرض ثلاثي الأبعاد للمنتجات" : "3D Product Showcase"}
+          />
+        </ShowcaseStageElevation>
+
+        {/* Cinematic Sticky Page-Turn Editorial Deck */}
+        <PageTurnDeckSection />
+
         <StorefrontSharedLowerSections isArabic={isArabic} />
       </div>
     );

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" fill="none">
+  <defs>
+    <linearGradient id="bandGrad" x1="60" y1="40" x2="300" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5B6278"/>
+      <stop offset="40%" stop-color="#272B38"/>
+      <stop offset="100%" stop-color="#11131B"/>
+    </linearGradient>
+    <linearGradient id="cupGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A5168"/>
+      <stop offset="50%" stop-color="#1F2330"/>
+      <stop offset="100%" stop-color="#0C0E14"/>
+    </linearGradient>
+    <linearGradient id="cushionGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#353A4A"/>
+      <stop offset="100%" stop-color="#0F1118"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F1D59B"/>
+      <stop offset="100%" stop-color="#A68245"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-8 180 185)">
+    <!-- Headband Outer Arch -->
+    <path d="M74 205C68 112 114 42 180 42C246 42 292 112 286 205" stroke="url(#bandGrad)" stroke-width="26" stroke-linecap="round"/>
+    <!-- Headband Specular Highlight -->
+    <path d="M84 185C84 108 122 50 180 50C238 50 276 108 276 185" stroke="#9AA3C2" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+    <!-- Gold Hinge Accents -->
+    <rect x="66" y="182" width="12" height="28" rx="6" fill="url(#goldAccent)"/>
+    <rect x="282" y="182" width="12" height="28" rx="6" fill="url(#goldAccent)"/>
+
+    <!-- Left Earcup -->
+    <g transform="rotate(-12 96 250)">
+      <ellipse cx="90" cy="248" rx="34" ry="62" fill="url(#cupGrad)" stroke="#707894" stroke-opacity="0.5" stroke-width="1.5"/>
+      <ellipse cx="110" cy="248" rx="22" ry="56" fill="url(#cushionGrad)" stroke="#484F66" stroke-width="1.2"/>
+      <ellipse cx="112" cy="248" rx="11" ry="38" fill="#090A0F"/>
+    </g>
+
+    <!-- Right Earcup -->
+    <g transform="rotate(12 264 250)">
+      <ellipse cx="270" cy="248" rx="34" ry="62" fill="url(#cupGrad)" stroke="#707894" stroke-opacity="0.5" stroke-width="1.5"/>
+      <ellipse cx="250" cy="248" rx="22" ry="56" fill="url(#cushionGrad)" stroke="#484F66" stroke-width="1.2"/>
+      <ellipse cx="248" cy="248" rx="11" ry="38" fill="#090A0F"/>
+    </g>
+  </g>
+</svg>

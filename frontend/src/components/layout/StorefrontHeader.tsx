@@ -360,6 +360,7 @@ export function StorefrontHeader({
               </Link>
               <Link
                 href="/cart"
+                data-cart-target="true"
                 className="relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-white hover:bg-white/10"
               >
                 <ShoppingCart className="h-4 w-4" style={{ color: napaAccent }} />
@@ -1052,6 +1053,7 @@ export function StorefrontHeader({
               {/* Cart Button */}
               <button
                 type="button"
+                data-cart-target="true"
                 onClick={openDrawer}
                 className="relative inline-flex h-10 items-center gap-2 rounded-lg bg-[#111111] px-3.5 text-xs font-bold text-white hover:bg-[#262930] cursor-pointer"
                 aria-label="Open Cart"

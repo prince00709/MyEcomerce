@@ -24,6 +24,12 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
+import {
+  AddToCartButton,
+  type AddToCartButtonRadius,
+  type AddToCartButtonSize,
+  type AddToCartButtonStyle,
+} from "@/components/product/AddToCartButton";
 import type { ApiResponse } from "@/types";
 
 interface AppearanceForm {
@@ -56,6 +62,11 @@ interface AppearanceForm {
   website_popup_title: string;
   website_popup_content: string;
   custom_css: string;
+  add_to_cart_style: AddToCartButtonStyle;
+  add_to_cart_color: string;
+  add_to_cart_text_color: string;
+  add_to_cart_radius: AddToCartButtonRadius;
+  add_to_cart_size: AddToCartButtonSize;
   header_script: string;
   footer_script: string;
 }
@@ -90,6 +101,11 @@ const DEFAULT_FORM: AppearanceForm = {
   website_popup_title: "",
   website_popup_content: "",
   custom_css: "",
+  add_to_cart_style: "3d-raised",
+  add_to_cart_color: "#C9321F",
+  add_to_cart_text_color: "#FFFFFF",
+  add_to_cart_radius: "rounded",
+  add_to_cart_size: "md",
   header_script: "",
   footer_script: "",
 };
@@ -122,7 +138,7 @@ const WATERMARK_POS_CLASSES: Record<AppearanceForm["watermark_position"], string
 };
 
 export default function AppearanceSettingsPage() {
-  const { isArabic } = useApp();
+  const { isArabic, refreshBootstrap } = useApp();
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState<AppearanceForm>(DEFAULT_FORM);
@@ -130,6 +146,7 @@ export default function AppearanceSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<ImageFieldKey | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("theme");
+  const [previewCartQty, setPreviewCartQty] = useState(0);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-website-appearance"],
@@ -208,6 +225,7 @@ export default function AppearanceSettingsPage() {
       await apiClient.put("/admin/website/appearance", { settings: form });
       setSavedSnapshot(form);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-appearance"] });
+      await refreshBootstrap();
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
       notify.success(isArabic ? "تم حفظ إعدادات المظهر بنجاح" : "Appearance settings saved successfully.");
     } catch (err) {
@@ -472,16 +490,179 @@ export default function AppearanceSettingsPage() {
                       Sec. Hover
                     </span>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                    <span style={{ color: form.base_color }} className="text-[10px] font-extrabold uppercase tracking-wider">
-                      OEM GENUINE PART
-                    </span>
-                    <p className="mt-0.5 text-xs font-extrabold text-slate-900">Bosch Front Ceramic Brake Pad Set</p>
-                    <p className="mt-1 text-sm font-black" style={{ color: form.base_color }}>
-                      285.00 SAR
-                    </p>
+                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+                    <div>
+                      <span style={{ color: form.base_color }} className="text-[10px] font-extrabold uppercase tracking-wider">
+                        MARKETHUB FEATURED
+                      </span>
+                      <p className="mt-0.5 text-xs font-extrabold text-slate-900">Samsung Galaxy S25 Ultra 512GB 5G</p>
+                      <p className="mt-1 text-sm font-black" style={{ color: form.base_color }}>
+                        ৳142,000
+                      </p>
+                    </div>
+                    <AddToCartButton
+                      quantity={previewCartQty}
+                      inStock
+                      label="Add to cart"
+                      styleOverride={form.add_to_cart_style}
+                      colorOverride={form.add_to_cart_color}
+                      textColorOverride={form.add_to_cart_text_color}
+                      radiusOverride={form.add_to_cart_radius}
+                      sizeOverride={form.add_to_cart_size}
+                      onAdd={() => setPreviewCartQty(1)}
+                      onIncrement={() => setPreviewCartQty((q) => q + 1)}
+                      onDecrement={() => setPreviewCartQty((q) => Math.max(0, q - 1))}
+                    />
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Dynamic Add to Cart Button Designer */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-950">
+                  Add to Cart Button Style (Dynamic Across Storefront)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Choose a button preset, accent color, text color, and corner radius — click Save to apply live across every product card.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <label className="text-[11px] font-bold text-slate-600">Button Color</label>
+                  <input
+                    type="color"
+                    value={form.add_to_cart_color}
+                    onChange={(e) => setForm({ ...form, add_to_cart_color: e.target.value })}
+                    className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                  />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.add_to_cart_color}
+                    onChange={(e) => setForm({ ...form, add_to_cart_color: e.target.value })}
+                    className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold uppercase"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-[11px] font-bold text-slate-600">Text Color</label>
+                  <input
+                    type="color"
+                    value={form.add_to_cart_text_color}
+                    onChange={(e) => setForm({ ...form, add_to_cart_text_color: e.target.value })}
+                    className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                  />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.add_to_cart_text_color}
+                    onChange={(e) => setForm({ ...form, add_to_cart_text_color: e.target.value })}
+                    className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold uppercase"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {(
+                [
+                  { id: "3d-raised", label: "3D Tactile Push", desc: "Bevel highlight + 3D press" },
+                  { id: "glass-pill", label: "Apple Liquid Glass", desc: "Frosted sheen + specular rim" },
+                  { id: "neon-gradient", label: "Aurora Gradient", desc: "Rich dual-tone glow CTA" },
+                  { id: "minimal-outline", label: "Editorial Crisp", desc: "Clean architectural border" },
+                  { id: "dark-luxury", label: "Obsidian Pro", desc: "Metallic dark + accent rim" },
+                ] as const
+              ).map((preset) => {
+                const active = form.add_to_cart_style === preset.id;
+                return (
+                  <div
+                    key={preset.id}
+                    onClick={() => setForm({ ...form, add_to_cart_style: preset.id })}
+                    className={`cursor-pointer rounded-xl border p-3.5 transition ${
+                      active
+                        ? "border-slate-950 bg-slate-50 ring-2 ring-slate-950/10"
+                        : "border-slate-200 bg-white hover:border-slate-400"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="text-xs font-extrabold text-slate-900">{preset.label}</span>
+                      {active && (
+                        <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mb-3">{preset.desc}</p>
+                    <div className="pointer-events-none">
+                      <AddToCartButton
+                        quantity={0}
+                        inStock
+                        label="Add to cart"
+                        styleOverride={preset.id}
+                        colorOverride={form.add_to_cart_color}
+                        textColorOverride={form.add_to_cart_text_color}
+                        radiusOverride={form.add_to_cart_radius}
+                      sizeOverride={form.add_to_cart_size}
+                        onAdd={() => {}}
+                        onIncrement={() => {}}
+                        onDecrement={() => {}}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-slate-600 mr-1">Corner Radius:</span>
+                {(
+                  [
+                    { id: "rounded", label: "Rounded (14px)" },
+                    { id: "pill", label: "Full Pill" },
+                    { id: "sharp", label: "Sharp (6px)" },
+                  ] as const
+                ).map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setForm({ ...form, add_to_cart_radius: r.id })}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      form.add_to_cart_radius === r.id
+                        ? "border-slate-950 bg-slate-950 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-slate-600 mr-1">Button Size:</span>
+                {(
+                  [
+                    { id: "sm", label: "Compact (36px)" },
+                    { id: "md", label: "Standard (44px)" },
+                    { id: "lg", label: "Large (52px)" },
+                  ] as const
+                ).map((szOpt) => (
+                  <button
+                    key={szOpt.id}
+                    type="button"
+                    onClick={() => setForm({ ...form, add_to_cart_size: szOpt.id })}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      form.add_to_cart_size === szOpt.id
+                        ? "border-slate-950 bg-slate-950 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+                    }`}
+                  >
+                    {szOpt.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

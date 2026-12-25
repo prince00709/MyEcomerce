@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 380" fill="none">
+  <defs>
+    <linearGradient id="bodyGrad" x1="85" y1="35" x2="275" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9CA3C8"/>
+      <stop offset="28%" stop-color="#D8DCF2"/>
+      <stop offset="52%" stop-color="#F7F8FC"/>
+      <stop offset="78%" stop-color="#9BA2C6"/>
+      <stop offset="100%" stop-color="#5B6182"/>
+    </linearGradient>
+    <linearGradient id="edgeGrad" x1="160" y1="30" x2="285" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#434861"/>
+      <stop offset="50%" stop-color="#7D83A3"/>
+      <stop offset="100%" stop-color="#1E2130"/>
+    </linearGradient>
+    <linearGradient id="camPlate" x1="168" y1="36" x2="235" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4F2EA"/>
+      <stop offset="55%" stop-color="#D9D5C7"/>
+      <stop offset="100%" stop-color="#A8A394"/>
+    </linearGradient>
+    <radialGradient id="lensGlass" cx="40%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#4E689A"/>
+      <stop offset="45%" stop-color="#181E2E"/>
+      <stop offset="100%" stop-color="#07090F"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(24 180 190)">
+    <!-- Metallic Side Frame Thickness -->
+    <rect x="104" y="34" width="166" height="314" rx="22" fill="url(#edgeGrad)"/>
+    <!-- Main Titanium Back Glass -->
+    <rect x="96" y="30" width="164" height="312" rx="20" fill="url(#bodyGrad)" stroke="#EEF0FA" stroke-width="1.5"/>
+    <!-- Subtle Specular Sheen -->
+    <path d="M116 32H182L130 340H104C99 340 96 336 96 330V48C96 38 104 32 116 32Z" fill="#FFFFFF" fill-opacity="0.16"/>
+    <!-- Camera Island -->
+    <rect x="108" y="42" width="58" height="122" rx="16" fill="url(#camPlate)" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.2"/>
+    <!-- 3 Pro Lenses -->
+    <circle cx="137" cy="68" r="14" fill="#171922" stroke="#9EA4BC" stroke-width="2.2"/>
+    <circle cx="137" cy="68" r="9.5" fill="url(#lensGlass)"/>
+    <circle cx="133.5" cy="64.5" r="2.5" fill="#9CC4FF" fill-opacity="0.8"/>
+
+    <circle cx="137" cy="103" r="14" fill="#171922" stroke="#9EA4BC" stroke-width="2.2"/>
+    <circle cx="137" cy="103" r="9.5" fill="url(#lensGlass)"/>
+    <circle cx="133.5" cy="99.5" r="2.5" fill="#9CC4FF" fill-opacity="0.8"/>
+
+    <circle cx="137" cy="138" r="14" fill="#171922" stroke="#9EA4BC" stroke-width="2.2"/>
+    <circle cx="137" cy="138" r="9.5" fill="url(#lensGlass)"/>
+    <circle cx="133.5" cy="134.5" r="2.5" fill="#9CC4FF" fill-opacity="0.8"/>
+
+    <!-- Laser AF & LED Flash -->
+    <circle cx="179" cy="68" r="6" fill="#2A2F42" stroke="#BCC2DA" stroke-width="1.2"/>
+    <circle cx="179" cy="92" r="4.5" fill="#FFF2D6" stroke="#C5B99F" stroke-width="1"/>
+    <circle cx="179" cy="116" r="5.5" fill="#1E2333" stroke="#9AA0B8" stroke-width="1.2"/>
+
+    <!-- Subtle Brand Wordmark -->
+    <text x="178" y="274" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="3.5" fill="#464D6B" fill-opacity="0.72">SAMSUNG</text>
+  </g>
+</svg>

@@ -830,6 +830,11 @@ class AdminWebsiteSetupController extends Controller
                 'website_popup_title' => 'Welcome to Sparegate B2B',
                 'website_popup_content' => (string) (get_setting('website_popup_content', 'Register your workshop or business account to unlock wholesale tiered pricing.') ?? ''),
                 'custom_css' => '',
+                'add_to_cart_style' => '3d-raised',
+                'add_to_cart_color' => '#C9321F',
+                'add_to_cart_text_color' => '#FFFFFF',
+                'add_to_cart_radius' => 'rounded',
+                'add_to_cart_size' => 'md',
                 'header_script' => (string) (get_setting('header_script', '') ?? ''),
                 'footer_script' => (string) (get_setting('footer_script', '') ?? ''),
             ], $savedExtra),
@@ -869,6 +874,11 @@ class AdminWebsiteSetupController extends Controller
             'settings.website_popup_title' => ['nullable', 'string', 'max:255'],
             'settings.website_popup_content' => ['nullable', 'string', 'max:1500'],
             'settings.custom_css' => ['nullable', 'string', 'max:10000'],
+            'settings.add_to_cart_style' => ['nullable', 'string', 'in:3d-raised,glass-pill,neon-gradient,minimal-outline,dark-luxury'],
+            'settings.add_to_cart_color' => ['nullable', 'string', 'max:20'],
+            'settings.add_to_cart_text_color' => ['nullable', 'string', 'max:20'],
+            'settings.add_to_cart_radius' => ['nullable', 'string', 'in:rounded,pill,sharp'],
+            'settings.add_to_cart_size' => ['nullable', 'string', 'in:sm,md,lg'],
             'settings.header_script' => ['nullable', 'string', 'max:10000'],
             'settings.footer_script' => ['nullable', 'string', 'max:10000'],
         ]);
@@ -907,6 +917,11 @@ class AdminWebsiteSetupController extends Controller
             'website_appearance_extra' => [
                 'website_popup_title' => $s['website_popup_title'] ?? '',
                 'custom_css' => $s['custom_css'] ?? '',
+                'add_to_cart_style' => $s['add_to_cart_style'] ?? '3d-raised',
+                'add_to_cart_color' => $s['add_to_cart_color'] ?? '#C9321F',
+                'add_to_cart_text_color' => $s['add_to_cart_text_color'] ?? '#FFFFFF',
+                'add_to_cart_radius' => $s['add_to_cart_radius'] ?? 'rounded',
+                'add_to_cart_size' => $s['add_to_cart_size'] ?? 'md',
             ],
         ]);
 

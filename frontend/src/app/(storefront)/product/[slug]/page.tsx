@@ -110,6 +110,7 @@ export default function ProductDetailPage() {
   const toggleWishlist = useAppStore((s) => s.toggleWishlist);
 
   const [activeImage, setActiveImage] = useState(0);
+  const mainImgRef = React.useRef<HTMLImageElement>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [qty, setQty] = useState(1);
   const [selectedColor, setSelectedColor] = useState<string>("");
@@ -252,7 +253,10 @@ export default function ProductDetailPage() {
 
   const handleAdd = async (buyNow = false) => {
     setAdding(true);
-    const ok = await addItem(product.id, qty, activeVariant || undefined, !buyNow);
+    const ok = await addItem(product.id, qty, activeVariant || undefined, !buyNow, {
+      image: gallery[activeImage] || product.thumbnail,
+      sourceEl: mainImgRef.current,
+    });
     setAdding(false);
     if (ok && buyNow) router.push("/checkout");
   };
@@ -343,6 +347,8 @@ export default function ProductDetailPage() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                ref={mainImgRef}
+                data-product-image="true"
                 src={gallery[activeImage] || product.thumbnail}
                 alt={product.name}
                 className="h-full w-full object-contain p-4 transition-transform duration-300 group-hover:scale-105"

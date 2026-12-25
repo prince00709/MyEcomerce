@@ -2,11 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2, Heart, Minus, Plus, RefreshCw, ShoppingCart } from "lucide-react";
+import { CheckCircle2, Heart, RefreshCw } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
 import { useCartStore } from "@/stores/useCartStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { toArabicDigits } from "@/lib/utils";
+import { AddToCartButton } from "@/components/product/AddToCartButton";
 import type { ProductCardItem } from "@/types";
 
 export function SparegateProductCard({ product }: { product: ProductCardItem }) {
@@ -16,6 +17,7 @@ export function SparegateProductCard({ product }: { product: ProductCardItem }) 
   const compareIds = useAppStore((s) => s.compareIds);
   const toggleCompare = useAppStore((s) => s.toggleCompare);
   const toggleWishlist = useAppStore((s) => s.toggleWishlist);
+  const imgRef = React.useRef<HTMLImageElement>(null);
 
   const isInCart = Boolean(cartItem && cartItem.quantity > 0);
   const isCompared = compareIds.includes(product.id);
@@ -32,6 +34,8 @@ export function SparegateProductCard({ product }: { product: ProductCardItem }) 
         <Link href={`/product/${product.slug}`} className="block h-full w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            ref={imgRef}
+            data-product-image="true"
             src={product.thumbnail}
             alt={product.name}
             loading="lazy"
@@ -94,7 +98,7 @@ export function SparegateProductCard({ product }: { product: ProductCardItem }) 
       <div className="flex flex-1 flex-col p-3.5">
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className="truncate font-bold text-[var(--sg-muted)]">
-            {product.brand?.name || "Sparegate OEM"}
+            {product.brand?.name || "MarketHub"}
           </span>
           {code && (
             <span className="shrink-0 rounded bg-[var(--sg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--sg-ink-2)]">
@@ -149,61 +153,43 @@ export function SparegateProductCard({ product }: { product: ProductCardItem }) 
             </div>
           ) : null}
 
-          {/* Add to Cart / Live Stepper */}
-          <div className="mt-3">
-            {!product.in_stock ? (
-              <button
-                type="button"
-                disabled
-                className="h-10 w-full rounded-lg border border-[var(--sg-border)] bg-[var(--sg-surface)] text-xs font-bold text-[var(--sg-muted)] cursor-not-allowed"
-              >
-                {t("Out of Stock", "غير متوفر")}
-              </button>
-            ) : product.variant_product ? (
+          {/* Dynamic Add to Cart Button / Live Stepper (Configured from Admin -> Website Appearance) */}
+          <div className="mt-3.5">
+            {product.variant_product && product.in_stock ? (
               <Link
                 href={`/product/${product.slug}`}
-                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#111111] text-xs font-bold text-white hover:bg-[#262930] transition"
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[14px] bg-[#141824] text-xs font-bold text-white shadow-[0_4px_0_#07090F,0_8px_16px_-4px_rgba(15,23,42,0.32)] transition-all duration-150 hover:bg-[#1E2436] active:translate-y-[3px] active:shadow-[0_1px_0_#07090F]"
               >
                 {t("Select Options", "اختر المواصفات")}
               </Link>
-            ) : isInCart && cartItem ? (
-              <div className="flex h-10 items-center justify-between rounded-lg border border-[var(--sg-red)] bg-[var(--sg-red)]/5 px-1">
-                <button
-                  type="button"
-                  disabled={isMutating}
-                  onClick={() =>
-                    cartItem.quantity <= product.min_qty
-                      ? removeItem(cartItem.id)
-                      : updateItem(cartItem.id, cartItem.quantity - 1)
-                  }
-                  className="flex h-8 w-8 items-center justify-center rounded-md bg-white text-[var(--sg-red)] shadow-xs hover:bg-[var(--sg-red)] hover:text-white transition cursor-pointer"
-                  aria-label="Decrease quantity"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <span className="text-xs font-extrabold text-[var(--sg-black)]">
-                  {toArabicDigits(cartItem.quantity, isArabic)}
-                </span>
-                <button
-                  type="button"
-                  disabled={isMutating || cartItem.quantity >= cartItem.max_qty}
-                  onClick={() => updateItem(cartItem.id, cartItem.quantity + 1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--sg-red)] text-white shadow-xs hover:bg-[var(--sg-red-dark)] transition cursor-pointer"
-                  aria-label="Increase quantity"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
             ) : (
-              <button
-                type="button"
-                disabled={isMutating}
-                onClick={() => addItem(product.id, product.min_qty)}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--sg-red)] text-xs font-bold text-white transition hover:bg-[var(--sg-red-dark)] active:scale-[0.985] cursor-pointer"
-              >
-                <ShoppingCart className="h-3.5 w-3.5" />
-                <span>{t("Add to Cart", "أضف للسلة")}</span>
-              </button>
+              <AddToCartButton
+                quantity={isInCart && cartItem ? cartItem.quantity : 0}
+                maxQty={cartItem?.max_qty ?? product.total_qty ?? 999}
+                inStock={Boolean(product.in_stock)}
+                isLoading={isMutating}
+                label={t("Add to Cart", "أضف للسلة")}
+                outOfStockLabel={t("Out of Stock", "غير متوفر")}
+                productName={product.name}
+                surface="light"
+                onAdd={() =>
+                  void addItem(product.id, product.min_qty || 1, "", true, {
+                    image: product.thumbnail,
+                    sourceEl: imgRef.current,
+                  })
+                }
+                onIncrement={() => {
+                  if (cartItem) void updateItem(cartItem.id, cartItem.quantity + 1);
+                }}
+                onDecrement={() => {
+                  if (!cartItem) return;
+                  if (cartItem.quantity <= (product.min_qty || 1)) {
+                    void removeItem(cartItem.id, { image: product.thumbnail });
+                  } else {
+                    void updateItem(cartItem.id, cartItem.quantity - 1);
+                  }
+                }}
+              />
             )}
           </div>
         </div>

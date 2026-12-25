@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" fill="none">
+  <defs>
+    <linearGradient id="caseShell" x1="80" y1="70" x2="270" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3C4257"/>
+      <stop offset="45%" stop-color="#1E2230"/>
+      <stop offset="100%" stop-color="#0E1018"/>
+    </linearGradient>
+    <linearGradient id="lidInner" x1="110" y1="55" x2="250" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58607C"/>
+      <stop offset="100%" stop-color="#222738"/>
+    </linearGradient>
+    <linearGradient id="budMetallic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F2F4FA"/>
+      <stop offset="50%" stop-color="#B9C1D9"/>
+      <stop offset="100%" stop-color="#5D647D"/>
+    </linearGradient>
+  </defs>
+  <!-- Open Charging Case -->
+  <g transform="rotate(-10 180 185)">
+    <!-- Open Lid -->
+    <rect x="86" y="54" width="188" height="118" rx="44" fill="url(#lidInner)" stroke="#7E87A8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <rect x="100" y="68" width="160" height="88" rx="34" fill="#131622"/>
+    <!-- Case Base -->
+    <rect x="78" y="142" width="204" height="156" rx="50" fill="url(#caseShell)" stroke="#68708D" stroke-opacity="0.45" stroke-width="1.5"/>
+    <!-- Inner Cradle -->
+    <rect x="96" y="154" width="168" height="72" rx="30" fill="#0B0D14"/>
+    <!-- LED Status Dot -->
+    <circle cx="180" cy="248" r="4" fill="#34D399"/>
+    <text x="180" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="800" letter-spacing="4" fill="#C4CBE0" fill-opacity="0.75">BOSE</text>
+
+    <!-- Left Earbud Floating Out -->
+    <g transform="translate(106 108) rotate(-18)">
+      <ellipse cx="32" cy="36" rx="28" ry="24" fill="#1A1E2B" stroke="#7E87A8" stroke-width="1.4"/>
+      <rect x="18" y="24" width="22" height="54" rx="11" fill="url(#budMetallic)"/>
+      <circle cx="29" cy="34" r="5" fill="#141824"/>
+      <ellipse cx="52" cy="36" rx="11" ry="15" fill="#2D3347"/>
+    </g>
+
+    <!-- Right Earbud Floating Out -->
+    <g transform="translate(184 96) rotate(14)">
+      <ellipse cx="34" cy="36" rx="28" ry="24" fill="#1A1E2B" stroke="#7E87A8" stroke-width="1.4"/>
+      <rect x="26" y="24" width="22" height="54" rx="11" fill="url(#budMetallic)"/>
+      <circle cx="37" cy="34" r="5" fill="#141824"/>
+      <ellipse cx="14" cy="36" rx="11" ry="15" fill="#2D3347"/>
+    </g>
+  </g>
+</svg>

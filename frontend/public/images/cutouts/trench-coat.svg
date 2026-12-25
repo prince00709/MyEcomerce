@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 380" fill="none">
+  <defs>
+    <linearGradient id="coatMain" x1="80" y1="40" x2="280" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D7AD68"/>
+      <stop offset="48%" stop-color="#B98A44"/>
+      <stop offset="100%" stop-color="#7B5624"/>
+    </linearGradient>
+    <linearGradient id="coatShadow" x1="120" y1="80" x2="240" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A6E31"/>
+      <stop offset="100%" stop-color="#5B3D16"/>
+    </linearGradient>
+    <linearGradient id="collarInner" x1="150" y1="30" x2="210" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3E2A11"/>
+      <stop offset="100%" stop-color="#1E1408"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-4 180 190)">
+    <!-- Inner Neckline -->
+    <path d="M144 46L180 104L216 46C202 38 158 38 144 46Z" fill="url(#collarInner)"/>
+    <!-- Left Sleeve -->
+    <path d="M126 66L66 196L94 210L138 122L126 66Z" fill="url(#coatShadow)" stroke="#E3BF7E" stroke-opacity="0.35"/>
+    <!-- Right Sleeve -->
+    <path d="M234 66L294 196L266 210L222 122L234 66Z" fill="url(#coatShadow)" stroke="#E3BF7E" stroke-opacity="0.35"/>
+    <!-- Main Coat Body -->
+    <path d="M126 64C132 52 142 46 146 46L180 112L214 46C218 46 228 52 234 64L258 326C258 334 252 340 242 340H118C108 340 102 334 102 326L126 64Z" fill="url(#coatMain)" stroke="#F0D29A" stroke-opacity="0.45" stroke-width="1.4"/>
+    <!-- Center Overlap Fold -->
+    <path d="M180 112L194 340H118C108 340 102 334 102 326L126 64L180 112Z" fill="#C79850" fill-opacity="0.45"/>
+    <!-- Left & Right Lapels -->
+    <path d="M146 46L122 108L168 128L180 112L146 46Z" fill="#E1B974" stroke="#F6DEAE" stroke-opacity="0.5"/>
+    <path d="M214 46L238 108L192 128L180 112L214 46Z" fill="#CE9F56" stroke="#F6DEAE" stroke-opacity="0.4"/>
+    <!-- Tailored Waist Belt -->
+    <rect x="114" y="182" width="132" height="22" rx="6" fill="#9A6C2E" stroke="#EBC98A" stroke-opacity="0.45"/>
+    <rect x="166" y="179" width="28" height="28" rx="6" fill="#6F4B1C" stroke="#EBC98A" stroke-width="2"/>
+    <!-- Belt Tie Tails -->
+    <path d="M178 204L154 274L172 280L192 204H178Z" fill="#B5843D"/>
+    <path d="M186 204L204 264L220 258L198 204H186Z" fill="#8C6126"/>
+    <!-- Double-Breasted Buttons -->
+    <circle cx="152" cy="144" r="5" fill="#462F12"/>
+    <circle cx="208" cy="144" r="5" fill="#462F12"/>
+    <circle cx="152" cy="230" r="5" fill="#462F12"/>
+    <circle cx="208" cy="230" r="5" fill="#462F12"/>
+  </g>
+</svg>

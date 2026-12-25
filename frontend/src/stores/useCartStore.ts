@@ -3,6 +3,11 @@
 import { create } from "zustand";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
+import {
+  triggerFlyOutOfCart,
+  triggerFlyToCart,
+  type CartFlyMeta,
+} from "@/lib/cart-fly-animation";
 import type { ApiResponse, CartPayload } from "@/types";
 
 interface CartStoreState {
@@ -13,9 +18,15 @@ interface CartStoreState {
   openDrawer: () => void;
   closeDrawer: () => void;
   fetchCart: () => Promise<void>;
-  addItem: (productId: number, quantity?: number, variant?: string, openAfter?: boolean) => Promise<boolean>;
+  addItem: (
+    productId: number,
+    quantity?: number,
+    variant?: string,
+    openAfter?: boolean,
+    flyMeta?: CartFlyMeta
+  ) => Promise<boolean>;
   updateItem: (cartItemId: number, quantity: number) => Promise<boolean>;
-  removeItem: (cartItemId: number) => Promise<boolean>;
+  removeItem: (cartItemId: number, flyMeta?: CartFlyMeta) => Promise<boolean>;
   clearCart: () => Promise<boolean>;
   applyCoupon: (code: string) => Promise<boolean>;
   removeCoupon: () => Promise<boolean>;
@@ -45,7 +56,11 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
     }
   },
 
-  addItem: async (productId, quantity = 1, variant = "", openAfter = false) => {
+  addItem: async (productId, quantity = 1, variant = "", openAfter = true, flyMeta) => {
+    // Launch the parabolic fly-to-cart animation immediately on click for 0ms perceived latency
+    const flyStart = typeof performance !== "undefined" ? performance.now() : 0;
+    const flyDuration = triggerFlyToCart(flyMeta);
+
     set({ isMutating: true });
     try {
       const res = await apiClient.post<ApiResponse<CartPayload>>("/cart/items", {
@@ -54,8 +69,21 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
         variant,
       });
       if (res.data.success) {
-        set({ cart: res.data.data, isDrawerOpen: openAfter ? true : get().isDrawerOpen });
+        set({ cart: res.data.data });
         notify.success(res.data.message || "Added to cart");
+
+        if (openAfter) {
+          const elapsed =
+            typeof performance !== "undefined" ? performance.now() - flyStart : flyDuration;
+          const remaining = Math.max(0, flyDuration - elapsed);
+          if (remaining > 40 && typeof window !== "undefined") {
+            window.setTimeout(() => {
+              set({ isDrawerOpen: true });
+            }, remaining);
+          } else {
+            set({ isDrawerOpen: true });
+          }
+        }
         return true;
       }
       return false;
@@ -75,6 +103,7 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       });
       if (res.data.success) {
         set({ cart: res.data.data });
+        notify.success(res.data.message || "Cart quantity updated");
         return true;
       }
       return false;
@@ -86,7 +115,15 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
     }
   },
 
-  removeItem: async (cartItemId) => {
+  removeItem: async (cartItemId, flyMeta) => {
+    // Capture item thumbnail before deletion so the reverse fly-out animation always shows the real product
+    const existing = get().cart?.items.find((i) => i.id === cartItemId);
+    triggerFlyOutOfCart({
+      image: flyMeta?.image || existing?.thumbnail,
+      sourceEl: flyMeta?.sourceEl,
+      sourceRect: flyMeta?.sourceRect,
+    });
+
     set({ isMutating: true });
     try {
       const res = await apiClient.delete<ApiResponse<CartPayload>>(`/cart/items/${cartItemId}`);
@@ -105,6 +142,11 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
   },
 
   clearCart: async () => {
+    const firstImg = get().cart?.items?.[0]?.thumbnail;
+    if (firstImg) {
+      triggerFlyOutOfCart({ image: firstImg });
+    }
+
     set({ isMutating: true });
     try {
       const res = await apiClient.delete<ApiResponse<CartPayload>>("/cart/clear");

@@ -119,11 +119,15 @@ function SidebarAccordion({
 function ProductListCard({ product, isArabic }: { product: ProductCardItem; isArabic: boolean }) {
   const addItem = useCartStore((s) => s.addItem);
   const [adding, setAdding] = useState(false);
+  const imgRef = React.useRef<HTMLImageElement>(null);
 
   const handleAdd = async () => {
     setAdding(true);
     try {
-      await addItem(product.id, Math.max(1, product.min_qty || 1), "", true);
+      await addItem(product.id, Math.max(1, product.min_qty || 1), "", true, {
+        image: product.thumbnail,
+        sourceEl: imgRef.current,
+      });
     } finally {
       setAdding(false);
     }
@@ -137,6 +141,8 @@ function ProductListCard({ product, isArabic }: { product: ProductCardItem; isAr
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
+          data-product-image="true"
           src={product.thumbnail}
           alt={product.name}
           className="h-full w-full object-cover transition duration-300 hover:scale-105"
