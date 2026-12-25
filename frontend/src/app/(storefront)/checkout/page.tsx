@@ -42,6 +42,14 @@ interface ActiveZoneOption {
   rate_formatted: string;
 }
 
+interface CheckoutAddressFieldsConfig {
+  country: boolean;
+  state: boolean;
+  city: boolean;
+  area: boolean;
+  postal_code: boolean;
+}
+
 interface CheckoutSummaryData {
   cart: CartPayload;
   addresses: Array<{
@@ -54,6 +62,7 @@ interface CheckoutSummaryData {
     phone?: string;
     set_default: boolean;
   }>;
+  countries?: Array<{ id: number; name: string; code?: string }>;
   default_country_id?: number | null;
   payment_methods: PaymentMethodOption[];
   shipping_providers?: ShippingProviderOption[];
@@ -62,6 +71,7 @@ interface CheckoutSummaryData {
   flat_rate_shipping_cost?: number;
   shipping_cost_admin?: number;
   has_state?: boolean;
+  checkout_address_fields?: CheckoutAddressFieldsConfig;
   guest_checkout_enabled: boolean;
 }
 
@@ -89,6 +99,7 @@ export default function CheckoutPage() {
   const [countryId, setCountryId] = useState("");
   const [stateId, setStateId] = useState("");
   const [cityId, setCityId] = useState("");
+  const [areaId, setAreaId] = useState("");
   const [guest, setGuest] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -105,28 +116,60 @@ export default function CheckoutPage() {
     },
   });
 
-  const { data: countries = [] } = useQuery({
+  const addrFields = useMemo<CheckoutAddressFieldsConfig>(() => {
+    const cf = summary?.checkout_address_fields;
+    return {
+      country: cf ? Boolean(cf.country) : true,
+      state: cf ? Boolean(cf.state) : summary?.has_state !== false,
+      city: cf ? Boolean(cf.city) : true,
+      area: cf ? Boolean(cf.area) : false,
+      postal_code: cf ? Boolean(cf.postal_code) : true,
+    };
+  }, [summary]);
+
+  const effectiveCountryId = countryId || (summary?.default_country_id ? String(summary.default_country_id) : "");
+
+  const { data: geoCountries = [] } = useQuery({
     queryKey: ["geo-countries"],
+    enabled: !summary?.countries?.length,
     queryFn: async () => {
       const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>("/geo/countries");
       return r.data.data || [];
     },
   });
 
+  const countries = summary?.countries?.length ? summary.countries : geoCountries;
+
   const { data: states = [] } = useQuery({
-    queryKey: ["geo-states", countryId],
-    enabled: Boolean(countryId) && summary?.has_state !== false,
+    queryKey: ["checkout-states", effectiveCountryId],
+    enabled: Boolean(effectiveCountryId) && addrFields.state,
     queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>(`/geo/countries/${countryId}/states`);
+      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>(
+        `/checkout/locations/states/${effectiveCountryId}`,
+      );
       return r.data.data || [];
     },
   });
 
   const { data: cities = [] } = useQuery({
-    queryKey: ["geo-cities", stateId],
-    enabled: Boolean(stateId),
+    queryKey: ["checkout-cities", addrFields.state ? "by-state" : "by-country", addrFields.state ? stateId : effectiveCountryId],
+    enabled: (addrFields.city || addrFields.area) && (addrFields.state ? Boolean(stateId) : Boolean(effectiveCountryId)),
     queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string; cost: number }>>>(`/geo/states/${stateId}/cities`);
+      const endpoint = addrFields.state
+        ? `/checkout/locations/cities/${stateId}`
+        : `/checkout/locations/cities-by-country/${effectiveCountryId}`;
+      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string; cost: number }>>>(endpoint);
+      return r.data.data || [];
+    },
+  });
+
+  const { data: areas = [] } = useQuery({
+    queryKey: ["checkout-areas", cityId],
+    enabled: addrFields.area && Boolean(cityId),
+    queryFn: async () => {
+      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string; cost: number }>>>(
+        `/checkout/locations/areas/${cityId}`,
+      );
       return r.data.data || [];
     },
   });
@@ -164,6 +207,10 @@ export default function CheckoutPage() {
       return Number(summary.shipping_cost_admin || 0) * sellerCount;
     }
     if (strategy === "area_wise_shipping") {
+      const selectedArea = areas.find((a) => String(a.id) === areaId);
+      if (selectedArea && Number(selectedArea.cost || 0) > 0) {
+        return Number(selectedArea.cost);
+      }
       const selectedCity = cities.find((c) => String(c.id) === cityId);
       return Number(selectedCity?.cost || 0);
     }
@@ -172,7 +219,7 @@ export default function CheckoutPage() {
       return Number(selectedZone?.rate || 0);
     }
     return Number(summary.cart.summary.shipping || 0);
-  }, [summary, cities, cityId, selectedZoneId]);
+  }, [summary, cities, cityId, areas, areaId, selectedZoneId]);
 
   const computedGrandTotal = useMemo(() => {
     if (!summary) return 0;
@@ -196,12 +243,15 @@ export default function CheckoutPage() {
       } else {
         payload.shipping_address = {
           ...guest,
-          country_id: countryId ? Number(countryId) : null,
-          state_id: stateId ? Number(stateId) : null,
-          city_id: cityId ? Number(cityId) : null,
-          country: countries.find((c) => String(c.id) === countryId)?.name || "Bangladesh",
-          state: states.find((s) => String(s.id) === stateId)?.name || "",
-          city: cities.find((c) => String(c.id) === cityId)?.name || "",
+          postal_code: addrFields.postal_code ? guest.postal_code : "",
+          country_id: effectiveCountryId ? Number(effectiveCountryId) : null,
+          state_id: addrFields.state && stateId ? Number(stateId) : null,
+          city_id: (addrFields.city || addrFields.area) && cityId ? Number(cityId) : null,
+          area_id: addrFields.area && areaId ? Number(areaId) : null,
+          country: countries.find((c) => String(c.id) === effectiveCountryId)?.name || "Bangladesh",
+          state: addrFields.state ? states.find((s) => String(s.id) === stateId)?.name || "" : "",
+          city: addrFields.city || addrFields.area ? cities.find((c) => String(c.id) === cityId)?.name || "" : "",
+          area: addrFields.area ? areas.find((a) => String(a.id) === areaId)?.name || "" : "",
         };
       }
 
@@ -256,7 +306,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const showStates = summary.has_state !== false;
+  const isAreaWise = summary.shipping_type === "area_wise_shipping";
   const providers = summary.shipping_providers || [];
   const zones = summary.active_zones || [];
 
@@ -331,37 +381,44 @@ export default function CheckoutPage() {
                     <label className="mb-1 block text-xs font-bold">{isArabic ? "البريد الإلكتروني" : "Email"}</label>
                     <Input type="email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} />
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold">{isArabic ? "الدولة *" : "Country *"}</label>
-                    <Select
-                      required
-                      value={countryId}
-                      onChange={(e) => {
-                        setCountryId(e.target.value);
-                        setStateId("");
-                        setCityId("");
-                      }}
-                    >
-                      <option value="">{isArabic ? "اختر الدولة" : "Select Country"}</option>
-                      {countries.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  {showStates && (
+                  {addrFields.country && (
                     <div>
-                      <label className="mb-1 block text-xs font-bold">{isArabic ? "المنطقة *" : "Region / State *"}</label>
+                      <label className="mb-1 block text-xs font-bold">{isArabic ? "الدولة *" : "Country *"}</label>
                       <Select
+                        required
+                        value={countryId}
+                        onChange={(e) => {
+                          setCountryId(e.target.value);
+                          setStateId("");
+                          setCityId("");
+                          setAreaId("");
+                        }}
+                      >
+                        <option value="">{isArabic ? "اختر الدولة" : "Select Country"}</option>
+                        {countries.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  )}
+                  {addrFields.state && (
+                    <div>
+                      <label className="mb-1 block text-xs font-bold">
+                        {isArabic ? "القسم / المنطقة *" : "Division / State *"}
+                      </label>
+                      <Select
+                        required
                         value={stateId}
-                        disabled={!countryId}
+                        disabled={!effectiveCountryId}
                         onChange={(e) => {
                           setStateId(e.target.value);
                           setCityId("");
+                          setAreaId("");
                         }}
                       >
-                        <option value="">{isArabic ? "اختر المنطقة" : "Select State"}</option>
+                        <option value="">{isArabic ? "اختر القسم / المنطقة" : "Select Division / State"}</option>
                         {states.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.name}
@@ -370,26 +427,77 @@ export default function CheckoutPage() {
                       </Select>
                     </div>
                   )}
-                  {showStates && (
+                  {(addrFields.city || addrFields.area) && (
                     <div>
-                      <label className="mb-1 block text-xs font-bold">{isArabic ? "المدينة" : "City"}</label>
-                      <Select value={cityId} disabled={!stateId} onChange={(e) => setCityId(e.target.value)}>
-                        <option value="">{isArabic ? "اختر المدينة" : "Select City"}</option>
+                      <label className="mb-1 block text-xs font-bold">
+                        {isArabic ? "المدينة / المحافظة" : "City / District"}
+                        {addrFields.city ? " *" : ""}
+                      </label>
+                      <Select
+                        required={addrFields.city}
+                        value={cityId}
+                        disabled={addrFields.state ? !stateId : !effectiveCountryId}
+                        onChange={(e) => {
+                          setCityId(e.target.value);
+                          setAreaId("");
+                        }}
+                      >
+                        <option value="">{isArabic ? "اختر المدينة / المحافظة" : "Select City / District"}</option>
                         {cities.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
+                            {isAreaWise && Number(c.cost || 0) > 0 ? ` (৳${Number(c.cost).toFixed(0)})` : ""}
                           </option>
                         ))}
                       </Select>
                     </div>
                   )}
-                  <div>
-                    <label className="mb-1 block text-xs font-bold">{isArabic ? "الرمز البريدي" : "Postal Code"}</label>
-                    <Input value={guest.postal_code} onChange={(e) => setGuest({ ...guest, postal_code: e.target.value })} />
-                  </div>
+                  {addrFields.area && (
+                    <div>
+                      <label className="mb-1 block text-xs font-bold">
+                        {isArabic ? "الحي / المنطقة الفرعية" : "Area / Thana"}
+                      </label>
+                      <Select value={areaId} disabled={!cityId} onChange={(e) => setAreaId(e.target.value)}>
+                        <option value="">
+                          {!cityId
+                            ? isArabic
+                              ? "اختر المدينة أولاً"
+                              : "Select City First"
+                            : areas.length === 0
+                              ? isArabic
+                                ? "لا توجد مناطق فرعية مسجلة"
+                                : "Standard City Delivery"
+                              : isArabic
+                                ? "اختر الحي / المنطقة"
+                                : "Select Area / Thana"}
+                        </option>
+                        {areas.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                            {isAreaWise && Number(a.cost || 0) > 0 ? ` (৳${Number(a.cost).toFixed(0)})` : ""}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  )}
+                  {addrFields.postal_code && (
+                    <div>
+                      <label className="mb-1 block text-xs font-bold">{isArabic ? "الرمز البريدي" : "Postal Code"}</label>
+                      <Input value={guest.postal_code} onChange={(e) => setGuest({ ...guest, postal_code: e.target.value })} />
+                    </div>
+                  )}
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-bold">{isArabic ? "العنوان التفصيلي *" : "Street Address *"}</label>
-                    <Input required value={guest.address} onChange={(e) => setGuest({ ...guest, address: e.target.value })} />
+                    <Input
+                      required
+                      value={guest.address}
+                      onChange={(e) => setGuest({ ...guest, address: e.target.value })}
+                      placeholder={
+                        isArabic
+                          ? "رقم المنزل، الشارع، أقرب معلم..."
+                          : "House, Road, Block / Full delivery address..."
+                      }
+                    />
                   </div>
                 </div>
               )}

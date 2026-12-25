@@ -133,9 +133,9 @@ export default function AdminCardStretchEffect() {
 
     const currentMain = () => document.querySelector<HTMLElement>(".admin-portal main");
 
-    let refreshRaf = 0;
+    let refreshTimer = 0;
     const refresh = () => {
-      refreshRaf = 0;
+      refreshTimer = 0;
       const main = currentMain();
       if (!main) return;
       markFollowTargets(main);
@@ -143,8 +143,8 @@ export default function AdminCardStretchEffect() {
       paintCancelButtons();
     };
     const scheduleRefresh = () => {
-      if (refreshRaf) return;
-      refreshRaf = window.requestAnimationFrame(refresh);
+      if (refreshTimer) return;
+      refreshTimer = window.setTimeout(refresh, 120);
     };
 
     const observer = new MutationObserver(() => scheduleRefresh());
@@ -191,7 +191,7 @@ export default function AdminCardStretchEffect() {
     if (reducedMotion || coarsePointer) {
       return () => {
         window.clearTimeout(initTimer);
-        if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
+        if (refreshTimer) window.clearTimeout(refreshTimer);
         observer.disconnect();
         document.removeEventListener("input", onInput);
       };
@@ -241,8 +241,11 @@ export default function AdminCardStretchEffect() {
       const ny = Math.max(-1, Math.min(1, (py - 0.5) * 2));
 
       // Scale elastic pointer-follow gently by surface size so ALL cards and
-      // tables visibly move with the cursor while tall surfaces stay steady
-      // enough that buttons never swing away from the pointer.
+      // tables visibly move with the cursor while massive scrollable tables
+      // (data-no-stretch or >30 rows) stay rock-steady without jitter.
+      const noStretch =
+        activeCard.hasAttribute("data-no-stretch") ||
+        activeCard.querySelectorAll("tbody tr").length > 30;
       const isCompact = rect.width <= 560 && rect.height <= 360;
       const isVeryTall = rect.height > 640;
 
@@ -253,7 +256,9 @@ export default function AdminCardStretchEffect() {
       let rx = "0.00";
       let ry = "0.00";
 
-      if (isCompact) {
+      if (noStretch) {
+        // Keep cursor glow & border highlight only — zero 3D jitter on large scrollable tables
+      } else if (isCompact) {
         tx = (nx * 7).toFixed(2);
         ty = (ny * 7).toFixed(2);
         sx = (1 + (Math.abs(nx) * 0.02 - Math.abs(ny) * 0.008)).toFixed(4);
@@ -309,7 +314,7 @@ export default function AdminCardStretchEffect() {
 
     return () => {
       window.clearTimeout(initTimer);
-      if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
+      if (refreshTimer) window.clearTimeout(refreshTimer);
       observer.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       resetCard(activeCard);

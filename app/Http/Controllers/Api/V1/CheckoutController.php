@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\Address;
+use App\Models\Area;
 use App\Models\BusinessSetting;
+use App\Models\Carrier;
 use App\Models\Cart;
 use App\Models\City;
 use App\Models\CombinedOrder;
@@ -15,12 +17,15 @@ use App\Models\CouponUsage;
 use App\Models\District;
 use App\Models\Order;
 use App\Models\OrderDetail;
+use App\Models\PickupPoint;
 use App\Models\Product;
+use App\Models\Shop;
 use App\Models\State;
 use App\Models\User;
 use App\Models\Zone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 
 class CheckoutController extends Controller
@@ -64,6 +69,41 @@ class CheckoutController extends Controller
                 'rate_formatted' => single_price((float) (optional($z->carrier_range_prices->first())->price ?? 0)),
             ])->values();
 
+        $activeCarriers = Carrier::with(['carrier_ranges.carrier_range_prices'])
+            ->where('status', 1)
+            ->orderBy('name')
+            ->get()
+            ->map(function (Carrier $c) {
+                $ranges = $c->carrier_ranges->sortBy('delimiter1')->values()->map(function ($r) {
+                    $prices = [];
+                    foreach ($r->carrier_range_prices as $p) {
+                        $prices[(string) $p->zone_id] = round((float) $p->price, 2);
+                    }
+                    return [
+                        'id' => (int) $r->id,
+                        'billing_type' => $r->billing_type ?: 'weight_based',
+                        'delimiter1' => (float) $r->delimiter1,
+                        'delimiter2' => (float) $r->delimiter2,
+                        'prices' => $prices,
+                    ];
+                })->values();
+
+                return [
+                    'id' => (int) $c->id,
+                    'name' => $c->name,
+                    'transit_time' => $c->transit_time,
+                    'free_shipping' => (bool) $c->free_shipping,
+                    'billing_type' => $ranges->first()['billing_type'] ?? 'weight_based',
+                    'ranges' => $ranges,
+                ];
+            })->values();
+
+        $activePickupPoints = PickupPoint::where('pick_up_status', 1)
+            ->orderBy('name')
+            ->get(['id', 'name', 'address', 'phone', 'cash_on_pickup_status']);
+
+        $fieldState = $this->liveFlag('checkout_field_state', $this->liveFlag('has_state', true));
+
         return $this->successResponse([
             'cart' => $cartController->buildCartPayload($request),
             'addresses' => $addresses,
@@ -73,25 +113,68 @@ class CheckoutController extends Controller
             'payment_methods' => $paymentMethods,
             'shipping_providers' => $shippingProviders,
             'active_zones' => $activeZones,
+            'active_carriers' => $activeCarriers,
+            'pickup_points' => $activePickupPoints,
             'guest_checkout_enabled' => (bool) get_setting('guest_checkout_activation', 1),
             'shipping_type' => $this->settingValue('shipping_type', 'product_wise_shipping'),
             'flat_rate_shipping_cost' => (float) $this->settingValue('flat_rate_shipping_cost', '0'),
             'shipping_cost_admin' => (float) $this->settingValue('shipping_cost_admin', '0'),
-            'has_state' => $this->liveFlag('has_state', true),
+            'has_state' => $fieldState,
+            'checkout_address_fields' => [
+                'country' => $this->liveFlag('checkout_field_country', true),
+                'state' => $fieldState,
+                'city' => $this->liveFlag('checkout_field_city', true),
+                'area' => $this->liveFlag('checkout_field_area', false),
+                'postal_code' => $this->liveFlag('checkout_field_postal_code', true),
+            ],
         ], 'Checkout summary retrieved');
     }
 
     public function states(int $countryId)
     {
-        return $this->successResponse(
-            State::where('country_id', $countryId)->where('status', 1)->orderBy('name')->get(['id', 'name'])
-        );
+        $active = State::where('country_id', $countryId)->where('status', 1)->orderBy('name')->get(['id', 'name']);
+        if ($active->isEmpty()) {
+            $active = State::where('country_id', $countryId)->orderBy('name')->get(['id', 'name']);
+        }
+        return $this->successResponse($active);
     }
 
     public function cities(int $stateId)
     {
+        $active = City::where('state_id', $stateId)->where('status', 1)->orderBy('name')->get(['id', 'name', 'cost']);
+        if ($active->isEmpty()) {
+            $active = City::where('state_id', $stateId)->orderBy('name')->get(['id', 'name', 'cost']);
+        }
+        return $this->successResponse($active);
+    }
+
+    public function citiesByCountry(int $countryId)
+    {
+        $stateIds = State::where('country_id', $countryId)->where('status', 1)->pluck('id');
+        if ($stateIds->isEmpty()) {
+            $stateIds = State::where('country_id', $countryId)->pluck('id');
+        }
+        $active = City::whereIn('state_id', $stateIds)
+            ->where('status', 1)
+            ->orderBy('name')
+            ->limit(500)
+            ->get(['id', 'name', 'cost', 'state_id']);
+        if ($active->isEmpty()) {
+            $active = City::whereIn('state_id', $stateIds)
+                ->orderBy('name')
+                ->limit(500)
+                ->get(['id', 'name', 'cost', 'state_id']);
+        }
+        return $this->successResponse($active);
+    }
+
+    public function areas(int $cityId)
+    {
+        if (!Schema::hasTable('areas')) {
+            return $this->successResponse([]);
+        }
         return $this->successResponse(
-            City::where('state_id', $stateId)->where('status', 1)->orderBy('name')->get(['id', 'name', 'cost'])
+            Area::where('city_id', $cityId)->where('status', 1)->orderBy('name')->get(['id', 'name', 'cost'])
         );
     }
 
@@ -129,9 +212,13 @@ class CheckoutController extends Controller
             'shipping_address.state' => ['nullable', 'string', 'max:120'],
             'shipping_address.city' => ['nullable', 'string', 'max:120'],
             'shipping_address.city_id' => ['nullable', 'integer'],
+            'shipping_address.area' => ['nullable', 'string', 'max:120'],
+            'shipping_address.area_id' => ['nullable', 'integer'],
             'shipping_address.postal_code' => ['nullable', 'string', 'max:40'],
             'shipping_provider' => ['nullable', 'string', 'max:60'],
             'zone_id' => ['nullable', 'integer'],
+            'carrier_id' => ['nullable', 'integer'],
+            'pickup_point_id' => ['nullable', 'integer'],
             'additional_info' => ['nullable', 'string', 'max:1000'],
             'offline_trx_id' => ['nullable', 'string', 'max:120'],
         ]);
@@ -147,6 +234,7 @@ class CheckoutController extends Controller
 
         // Resolve shipping address snapshot
         $resolvedCityId = null;
+        $resolvedAreaId = null;
         if (!empty($validated['address_id']) && $user) {
             $addr = Address::with(['country', 'state', 'city'])
                 ->where('id', $validated['address_id'])
@@ -160,12 +248,14 @@ class CheckoutController extends Controller
                 'country' => $addr->country?->name ?? 'Bangladesh',
                 'state' => $addr->state?->name ?? '',
                 'city' => $addr->city?->name ?? '',
+                'area' => '',
                 'postal_code' => $addr->postal_code ?? '',
                 'phone' => $addr->phone ?: $user->phone,
             ];
         } else {
             $sa = $validated['shipping_address'];
             $resolvedCityId = $sa['city_id'] ?? null;
+            $resolvedAreaId = $sa['area_id'] ?? null;
             $shippingSnapshot = [
                 'name' => $sa['name'],
                 'email' => $sa['email'] ?? '',
@@ -173,9 +263,13 @@ class CheckoutController extends Controller
                 'country' => $sa['country'] ?? 'Bangladesh',
                 'state' => $sa['state'] ?? '',
                 'city' => $sa['city'] ?? '',
+                'area' => $sa['area'] ?? '',
                 'postal_code' => $sa['postal_code'] ?? '',
                 'phone' => $sa['phone'],
             ];
+            if ($resolvedAreaId) {
+                $shippingSnapshot['area_id'] = (int) $resolvedAreaId;
+            }
         }
 
         if (!empty($validated['shipping_provider'])) {
@@ -190,7 +284,7 @@ class CheckoutController extends Controller
         }
 
         try {
-            $result = DB::transaction(function () use ($carts, $user, $tempUserId, $shippingSnapshot, $validated, $resolvedCityId) {
+            $result = DB::transaction(function () use ($carts, $user, $tempUserId, $shippingSnapshot, $validated, $resolvedCityId, $resolvedAreaId) {
                 $combinedOrder = new CombinedOrder();
                 $combinedOrder->user_id = $user?->id ?? 0;
                 $combinedOrder->shipping_address = json_encode($shippingSnapshot);
@@ -223,7 +317,17 @@ class CheckoutController extends Controller
                             'trx_id' => $validated['offline_trx_id'] ?? null,
                         ]);
                     }
-                    if (!empty($validated['shipping_provider'])) {
+                    $isPickup = false;
+                    if (!empty($validated['pickup_point_id'])) {
+                        $validHub = PickupPoint::where('id', (int) $validated['pickup_point_id'])
+                            ->where('pick_up_status', 1)
+                            ->first();
+                        if ($validHub) {
+                            $isPickup = true;
+                            $order->shipping_type = 'pickup_point';
+                            $order->pickup_point_id = $validHub->id;
+                        }
+                    } elseif (!empty($validated['shipping_provider'])) {
                         $order->shipping_type = $validated['shipping_provider'];
                     }
                     $order->save();
@@ -231,15 +335,44 @@ class CheckoutController extends Controller
                     $shippingStrategy = $this->settingValue('shipping_type', 'product_wise_shipping');
                     $flatRateFee = (float) $this->settingValue('flat_rate_shipping_cost', '0');
                     $adminSellerFee = (float) $this->settingValue('shipping_cost_admin', '0');
-                    $zoneFee = 0.0;
-                    if (!empty($validated['zone_id'])) {
-                        $zoneModel = Zone::with('carrier_range_prices')->find((int) $validated['zone_id']);
-                        $zoneFee = (float) (optional($zoneModel?->carrier_range_prices?->first())->price ?? 0);
+                    $sellerOwnFee = $adminSellerFee;
+                    if ($shippingStrategy === 'seller_wise_shipping') {
+                        $sellerShop = Shop::where('user_id', (int) $sellerId)->first();
+                        if ($sellerShop && isset($sellerShop->shipping_cost) && (float) $sellerShop->shipping_cost > 0) {
+                            $sellerOwnFee = (float) $sellerShop->shipping_cost;
+                        }
                     }
                     $cityFee = 0.0;
-                    if ($resolvedCityId) {
+                    if ($resolvedAreaId && Schema::hasTable('areas')) {
+                        $areaCost = (float) (Area::where('id', (int) $resolvedAreaId)->value('cost') ?? 0);
+                        if ($areaCost > 0) {
+                            $cityFee = $areaCost;
+                        }
+                    }
+                    if ($cityFee <= 0 && $resolvedCityId) {
                         $cityFee = (float) (City::where('id', (int) $resolvedCityId)->value('cost') ?? 0);
                     }
+
+                    // Pre-calculate seller group total weight & price for carrier_wise_shipping
+                    $sellerTotalWeight = 0.0;
+                    $sellerTotalPrice = 0.0;
+                    if (!$isPickup && $shippingStrategy === 'carrier_wise_shipping') {
+                        $sellerProducts = Product::whereIn('id', $sellerCarts->pluck('product_id')->all())->get()->keyBy('id');
+                        foreach ($sellerCarts as $ci) {
+                            $prod = $sellerProducts->get($ci->product_id);
+                            $qty = max(1, (int) $ci->quantity);
+                            $sellerTotalWeight += ((float) ($prod?->weight ?? 0)) * $qty;
+                            $sellerTotalPrice += ((float) ($ci->price ?? $prod?->unit_price ?? 0)) * $qty;
+                        }
+                    }
+                    $carrierZoneFee = $isPickup
+                        ? 0.0
+                        : $this->resolveCarrierFee(
+                            !empty($validated['carrier_id']) ? (int) $validated['carrier_id'] : null,
+                            !empty($validated['zone_id']) ? (int) $validated['zone_id'] : null,
+                            $sellerTotalWeight,
+                            $sellerTotalPrice
+                        );
 
                     $subtotal = 0.0;
                     $tax = 0.0;
@@ -292,13 +425,19 @@ class CheckoutController extends Controller
 
                         $lineSubtotal = round($unitPrice * $cartItem->quantity, 2);
                         $lineTax = round($unitTax * $cartItem->quantity, 2);
-                        $lineShipping = match ($shippingStrategy) {
-                            'flat_rate' => round(($flatRateFee / $sellerGroupCount) / $sellerItemCount, 2),
-                            'seller_wise_shipping' => round($adminSellerFee / $sellerItemCount, 2),
-                            'area_wise_shipping' => round($cityFee / $sellerItemCount, 2),
-                            'carrier_wise_shipping' => round($zoneFee / $sellerItemCount, 2),
-                            default => round((float) ($cartItem->shipping_cost ?? $product->shipping_cost ?? 0), 2),
-                        };
+                        $productWiseLineFee = ($product->shipping_type ?? '') === 'free'
+                            ? 0.0
+                            : (float) ($product->shipping_cost ?? 0) * (!empty($product->is_quantity_multiplied) ? max(1, (int) $cartItem->quantity) : 1);
+
+                        $lineShipping = $isPickup
+                            ? 0.0
+                            : match ($shippingStrategy) {
+                                'flat_rate' => round(($flatRateFee / $sellerGroupCount) / $sellerItemCount, 2),
+                                'seller_wise_shipping' => round($sellerOwnFee / $sellerItemCount, 2),
+                                'area_wise_shipping' => round($cityFee / $sellerItemCount, 2),
+                                'carrier_wise_shipping' => round($carrierZoneFee / $sellerItemCount, 2),
+                                default => round($productWiseLineFee, 2),
+                            };
                         $lineDiscount = round((float) ($cartItem->discount ?? 0), 2);
 
                         // Deduct inventory atomically
@@ -594,5 +733,58 @@ class CheckoutController extends Controller
             $m['label'] = $m['name'];
             return $m;
         }, $methods);
+    }
+
+    /**
+     * Resolve exact carrier-wise shipping fee using CarrierRange (weight_based or price_based)
+     * and CarrierRangePrice for the target delivery zone.
+     */
+    protected function resolveCarrierFee(?int $carrierId, ?int $zoneId, float $totalWeight, float $totalPrice): float
+    {
+        $carrierQuery = Carrier::with(['carrier_ranges.carrier_range_prices'])->where('status', 1);
+        $carrier = $carrierId
+            ? (clone $carrierQuery)->where('id', $carrierId)->first()
+            : $carrierQuery->orderBy('id')->first();
+
+        if (!$carrier) {
+            if ($zoneId) {
+                $zoneModel = Zone::with('carrier_range_prices')->find($zoneId);
+                return (float) (optional($zoneModel?->carrier_range_prices?->first())->price ?? 0);
+            }
+            return 0.0;
+        }
+
+        if ((int) $carrier->free_shipping === 1) {
+            return 0.0;
+        }
+
+        $ranges = $carrier->carrier_ranges->sortBy('delimiter1')->values();
+        if ($ranges->isEmpty()) {
+            if ($zoneId) {
+                $zoneModel = Zone::with('carrier_range_prices')->find($zoneId);
+                return (float) (optional($zoneModel?->carrier_range_prices?->first())->price ?? 0);
+            }
+            return 0.0;
+        }
+
+        $billingType = $ranges->first()->billing_type ?: 'weight_based';
+        $metric = $billingType === 'price_based' ? $totalPrice : $totalWeight;
+
+        $matchedRange = $ranges->first(function ($r) use ($metric) {
+            return $metric >= (float) $r->delimiter1 && $metric <= (float) $r->delimiter2;
+        });
+
+        if (!$matchedRange) {
+            $matchedRange = $metric > (float) $ranges->last()->delimiter2
+                ? $ranges->last()
+                : $ranges->first();
+        }
+
+        $priceRow = $zoneId
+            ? $matchedRange->carrier_range_prices->firstWhere('zone_id', $zoneId)
+            : null;
+        $priceRow = $priceRow ?? $matchedRange->carrier_range_prices->first();
+
+        return round((float) ($priceRow?->price ?? 0), 2);
     }
 }

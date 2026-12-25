@@ -11,6 +11,8 @@ use App\Models\Blog;
 use App\Models\BlogCategory;
 use App\Models\BusinessSetting;
 use App\Models\Carrier;
+use App\Models\CarrierRange;
+use App\Models\CarrierRangePrice;
 use App\Models\City;
 use App\Models\Color;
 use App\Models\Conversation;
@@ -958,16 +960,70 @@ class AdminExtendedController extends Controller
             ],
         ];
 
+        $carriers = Carrier::with(['carrier_ranges.carrier_range_prices'])
+            ->orderBy('name')
+            ->get()
+            ->map(function (Carrier $c) {
+                $ranges = $c->carrier_ranges->sortBy('delimiter1')->values()->map(function (CarrierRange $r) {
+                    $prices = [];
+                    foreach ($r->carrier_range_prices as $p) {
+                        $prices[(string) $p->zone_id] = round((float) $p->price, 2);
+                    }
+                    return [
+                        'id' => (int) $r->id,
+                        'billing_type' => $r->billing_type ?: 'weight_based',
+                        'delimiter1' => (float) $r->delimiter1,
+                        'delimiter2' => (float) $r->delimiter2,
+                        'prices' => $prices,
+                    ];
+                })->values();
+
+                $logoUrl = null;
+                if (!empty($c->logo)) {
+                    $logoUrl = is_numeric($c->logo) ? uploaded_asset((int) $c->logo) : (string) $c->logo;
+                }
+
+                return [
+                    'id' => (int) $c->id,
+                    'name' => $c->name,
+                    'logo' => $c->logo,
+                    'logo_url' => $logoUrl,
+                    'transit_time' => $c->transit_time,
+                    'free_shipping' => (int) $c->free_shipping,
+                    'status' => (int) $c->status,
+                    'billing_type' => $ranges->first()['billing_type'] ?? 'weight_based',
+                    'ranges' => $ranges,
+                ];
+            })->values();
+
+        $pickupPoints = PickupPoint::orderBy('name')->get()->map(fn (PickupPoint $p) => [
+            'id' => (int) $p->id,
+            'name' => $p->name,
+            'address' => $p->address,
+            'phone' => $p->phone,
+            'pick_up_status' => (int) ($p->pick_up_status ?? 1),
+            'cash_on_pickup_status' => (int) ($p->cash_on_pickup_status ?? 1),
+        ])->values();
+
+        $fieldState = $this->settingOrEnv('checkout_field_state', null, $this->settingOrEnv('has_state', null, '1')) === '1';
+
         return $this->successResponse([
             'shipping_type' => $this->settingOrEnv('shipping_type', null, 'product_wise_shipping'),
             'flat_rate_shipping_cost' => $this->settingOrEnv('flat_rate_shipping_cost', null, '0'),
             'shipping_cost_admin' => $this->settingOrEnv('shipping_cost_admin', null, '0'),
-            'has_state' => $this->settingOrEnv('has_state', null, '1') === '1',
+            'has_state' => $fieldState,
+            'checkout_address_fields' => [
+                'country' => $this->settingOrEnv('checkout_field_country', null, '1') === '1',
+                'state' => $fieldState,
+                'city' => $this->settingOrEnv('checkout_field_city', null, '1') === '1',
+                'area' => $this->settingOrEnv('checkout_field_area', null, '0') === '1',
+                'postal_code' => $this->settingOrEnv('checkout_field_postal_code', null, '1') === '1',
+            ],
             'ksa_providers' => $ksaProviders,
             'countries' => $countries,
-            'carriers' => Carrier::orderBy('name')->get(['id', 'name', 'transit_time', 'free_shipping', 'status']),
+            'carriers' => $carriers,
             'zones' => $zones,
-            'pickup_points' => PickupPoint::orderBy('name')->get(),
+            'pickup_points' => $pickupPoints,
         ]);
     }
 
@@ -1009,7 +1065,7 @@ class AdminExtendedController extends Controller
             }
         }
 
-        if (in_array($validated['provider'], ['smsa', 'aramex'], true) && array_key_exists('sandbox', $validated)) {
+        if (in_array($validated['provider'], ['pathao', 'dhl'], true) && array_key_exists('sandbox', $validated)) {
             $this->upsertSetting('shipping_provider_' . $validated['provider'] . '_sandbox', !empty($validated['sandbox']) ? '1' : '0');
         }
 
@@ -1017,7 +1073,7 @@ class AdminExtendedController extends Controller
 
         return $this->successResponse([
             'provider' => $validated['provider'],
-        ], translate('KSA shipping provider credentials saved.'));
+        ], translate('Shipping provider credentials saved.'));
     }
 
     public function updateShippingStrategy(Request $request)
@@ -1037,6 +1093,17 @@ class AdminExtendedController extends Controller
             'flat_rate_shipping_cost' => ['nullable', 'numeric', 'min:0'],
             'shipping_cost_admin' => ['nullable', 'numeric', 'min:0'],
             'has_state' => ['nullable', 'boolean'],
+            'checkout_field_country' => ['nullable', 'boolean'],
+            'checkout_field_state' => ['nullable', 'boolean'],
+            'checkout_field_city' => ['nullable', 'boolean'],
+            'checkout_field_area' => ['nullable', 'boolean'],
+            'checkout_field_postal_code' => ['nullable', 'boolean'],
+            'checkout_address_fields' => ['nullable', 'array'],
+            'checkout_address_fields.country' => ['nullable', 'boolean'],
+            'checkout_address_fields.state' => ['nullable', 'boolean'],
+            'checkout_address_fields.city' => ['nullable', 'boolean'],
+            'checkout_address_fields.area' => ['nullable', 'boolean'],
+            'checkout_address_fields.postal_code' => ['nullable', 'boolean'],
         ]);
 
         if (array_key_exists('flat_rate_shipping_cost', $validated)) {
@@ -1045,8 +1112,39 @@ class AdminExtendedController extends Controller
         if (array_key_exists('shipping_cost_admin', $validated)) {
             $this->upsertSetting('shipping_cost_admin', (string) $validated['shipping_cost_admin']);
         }
-        if (array_key_exists('has_state', $validated)) {
-            $this->upsertSetting('has_state', $validated['has_state'] ? '1' : '0');
+
+        $fields = $validated['checkout_address_fields'] ?? [];
+        $countryVal = array_key_exists('checkout_field_country', $validated)
+            ? $validated['checkout_field_country']
+            : ($fields['country'] ?? null);
+        $stateVal = array_key_exists('checkout_field_state', $validated)
+            ? $validated['checkout_field_state']
+            : ($fields['state'] ?? (array_key_exists('has_state', $validated) ? $validated['has_state'] : null));
+        $cityVal = array_key_exists('checkout_field_city', $validated)
+            ? $validated['checkout_field_city']
+            : ($fields['city'] ?? null);
+        $areaVal = array_key_exists('checkout_field_area', $validated)
+            ? $validated['checkout_field_area']
+            : ($fields['area'] ?? null);
+        $postalVal = array_key_exists('checkout_field_postal_code', $validated)
+            ? $validated['checkout_field_postal_code']
+            : ($fields['postal_code'] ?? null);
+
+        if ($countryVal !== null) {
+            $this->upsertSetting('checkout_field_country', $countryVal ? '1' : '0');
+        }
+        if ($stateVal !== null) {
+            $this->upsertSetting('has_state', $stateVal ? '1' : '0');
+            $this->upsertSetting('checkout_field_state', $stateVal ? '1' : '0');
+        }
+        if ($cityVal !== null) {
+            $this->upsertSetting('checkout_field_city', $cityVal ? '1' : '0');
+        }
+        if ($areaVal !== null) {
+            $this->upsertSetting('checkout_field_area', $areaVal ? '1' : '0');
+        }
+        if ($postalVal !== null) {
+            $this->upsertSetting('checkout_field_postal_code', $postalVal ? '1' : '0');
         }
 
         Cache::flush();
@@ -1077,41 +1175,208 @@ class AdminExtendedController extends Controller
         $country = Country::findOrFail($id);
         $country->status = $country->status ? 0 : 1;
         $country->save();
+        Cache::flush();
         return $this->successResponse($country, translate('Country status updated.'));
+    }
+
+    public function storeCountry(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'code' => ['required', 'string', 'min:2', 'max:5'],
+            'status' => ['nullable', 'boolean'],
+        ]);
+        $country = Country::create([
+            'name' => trim($validated['name']),
+            'code' => strtoupper(trim($validated['code'])),
+            'status' => array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1,
+        ]);
+        Cache::flush();
+        return $this->successResponse($country, translate('Country added.'), 201);
+    }
+
+    public function updateCountry(Request $request, int $id)
+    {
+        $country = Country::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'code' => ['required', 'string', 'min:2', 'max:5'],
+            'status' => ['nullable', 'boolean'],
+        ]);
+        $country->name = trim($validated['name']);
+        $country->code = strtoupper(trim($validated['code']));
+        if (array_key_exists('status', $validated)) {
+            $country->status = $validated['status'] ? 1 : 0;
+        }
+        $country->save();
+        Cache::flush();
+        return $this->successResponse($country, translate('Country updated.'));
+    }
+
+    public function bulkStatusCountries(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+            'status' => ['required', 'boolean'],
+        ]);
+        $status = $validated['status'] ? 1 : 0;
+        $affected = Country::whereIn('id', $validated['ids'])->update(['status' => $status]);
+        Cache::flush();
+        return $this->successResponse(
+            ['updated' => $affected, 'status' => $status],
+            translate($status ? 'Selected countries activated.' : 'Selected countries deactivated.')
+        );
+    }
+
+    protected function syncCarrierRanges(Carrier $carrier, array $validated): void
+    {
+        $carrier->carrier_ranges()->delete();
+        $carrier->carrier_range_prices()->delete();
+
+        if (!empty($validated['free_shipping'])) {
+            return;
+        }
+
+        $billingType = $validated['billing_type'] ?? 'weight_based';
+        $ranges = $validated['ranges'] ?? [];
+        foreach ($ranges as $range) {
+            $min = (float) ($range['delimiter1'] ?? 0);
+            $max = (float) ($range['delimiter2'] ?? 0);
+            if ($max < $min) {
+                continue;
+            }
+            $cr = CarrierRange::create([
+                'carrier_id' => $carrier->id,
+                'billing_type' => $billingType,
+                'delimiter1' => $min,
+                'delimiter2' => $max,
+            ]);
+            foreach (($range['prices'] ?? []) as $zoneId => $price) {
+                if ($price === '' || $price === null) {
+                    continue;
+                }
+                CarrierRangePrice::create([
+                    'carrier_id' => $carrier->id,
+                    'carrier_range_id' => $cr->id,
+                    'zone_id' => (int) $zoneId,
+                    'price' => max(0, (float) $price),
+                ]);
+            }
+        }
     }
 
     public function storeCarrier(Request $request)
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:191'],
+            'logo' => ['nullable'],
             'transit_time' => ['required', 'string', 'max:120'],
             'free_shipping' => ['nullable', 'boolean'],
+            'billing_type' => ['nullable', 'in:weight_based,price_based'],
+            'ranges' => ['nullable', 'array'],
+            'ranges.*.delimiter1' => ['required_with:ranges', 'numeric', 'min:0'],
+            'ranges.*.delimiter2' => ['required_with:ranges', 'numeric', 'min:0'],
+            'ranges.*.prices' => ['nullable', 'array'],
         ]);
-        $carrier = new Carrier();
-        $carrier->name = $validated['name'];
-        $carrier->transit_time = $validated['transit_time'];
-        $carrier->free_shipping = !empty($validated['free_shipping']) ? 1 : 0;
-        $carrier->status = 1;
-        $carrier->save();
+
+        $carrier = DB::transaction(function () use ($validated) {
+            $carrier = new Carrier();
+            $carrier->name = trim($validated['name']);
+            if (array_key_exists('logo', $validated) && $validated['logo'] !== '' && $validated['logo'] !== null) {
+                $carrier->logo = is_numeric($validated['logo']) ? (int) $validated['logo'] : (string) $validated['logo'];
+            }
+            $carrier->transit_time = trim($validated['transit_time']);
+            $carrier->free_shipping = !empty($validated['free_shipping']) ? 1 : 0;
+            $carrier->status = 1;
+            $carrier->save();
+
+            $this->syncCarrierRanges($carrier, $validated);
+            return $carrier->load('carrier_ranges.carrier_range_prices');
+        });
+
+        Cache::flush();
         return $this->successResponse($carrier, translate('Carrier created.'), 201);
+    }
+
+    public function updateCarrier(Request $request, int $id)
+    {
+        $carrier = Carrier::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'logo' => ['nullable'],
+            'transit_time' => ['required', 'string', 'max:120'],
+            'free_shipping' => ['nullable', 'boolean'],
+            'status' => ['nullable', 'boolean'],
+            'billing_type' => ['nullable', 'in:weight_based,price_based'],
+            'ranges' => ['nullable', 'array'],
+            'ranges.*.delimiter1' => ['required_with:ranges', 'numeric', 'min:0'],
+            'ranges.*.delimiter2' => ['required_with:ranges', 'numeric', 'min:0'],
+            'ranges.*.prices' => ['nullable', 'array'],
+        ]);
+
+        $carrier = DB::transaction(function () use ($carrier, $validated) {
+            $carrier->name = trim($validated['name']);
+            if (array_key_exists('logo', $validated)) {
+                $carrier->logo = ($validated['logo'] === '' || $validated['logo'] === null)
+                    ? null
+                    : (is_numeric($validated['logo']) ? (int) $validated['logo'] : (string) $validated['logo']);
+            }
+            $carrier->transit_time = trim($validated['transit_time']);
+            $carrier->free_shipping = !empty($validated['free_shipping']) ? 1 : 0;
+            if (array_key_exists('status', $validated)) {
+                $carrier->status = $validated['status'] ? 1 : 0;
+            }
+            $carrier->save();
+
+            if (array_key_exists('ranges', $validated) || !empty($validated['free_shipping'])) {
+                $this->syncCarrierRanges($carrier, $validated);
+            }
+            return $carrier->load('carrier_ranges.carrier_range_prices');
+        });
+
+        Cache::flush();
+        return $this->successResponse($carrier, translate('Carrier updated.'));
     }
 
     public function deleteCarrier(int $id)
     {
-        Carrier::findOrFail($id)->delete();
+        $carrier = Carrier::findOrFail($id);
+        $carrier->carrier_ranges()->delete();
+        $carrier->carrier_range_prices()->delete();
+        $carrier->delete();
+        Cache::flush();
         return $this->successResponse(null, translate('Carrier deleted.'));
     }
 
     public function storeZone(Request $request)
     {
         $validated = $request->validate(['name' => ['required', 'string', 'max:191']]);
-        $zone = Zone::create(['name' => $validated['name'], 'status' => 1]);
+        $zone = Zone::create(['name' => trim($validated['name']), 'status' => 1]);
+        Cache::flush();
         return $this->successResponse($zone, translate('Shipping zone created.'), 201);
+    }
+
+    public function updateZone(Request $request, int $id)
+    {
+        $zone = Zone::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'status' => ['nullable', 'boolean'],
+        ]);
+        $zone->name = trim($validated['name']);
+        if (array_key_exists('status', $validated)) {
+            $zone->status = $validated['status'] ? 1 : 0;
+        }
+        $zone->save();
+        Cache::flush();
+        return $this->successResponse($zone, translate('Shipping zone updated.'));
     }
 
     public function deleteZone(int $id)
     {
         Zone::findOrFail($id)->delete();
+        Cache::flush();
         return $this->successResponse(null, translate('Zone deleted.'));
     }
 
@@ -1121,21 +1386,61 @@ class AdminExtendedController extends Controller
             'name' => ['required', 'string', 'max:191'],
             'address' => ['required', 'string', 'max:500'],
             'phone' => ['required', 'string', 'max:40'],
+            'pick_up_status' => ['nullable', 'boolean'],
+            'cash_on_pickup_status' => ['nullable', 'boolean'],
         ]);
         $point = new PickupPoint();
-        $point->name = $validated['name'];
-        $point->address = $validated['address'];
-        $point->phone = $validated['phone'];
-        $point->pick_up_status = 1;
-        $point->cash_on_pickup_status = 1;
+        $point->name = trim($validated['name']);
+        $point->address = trim($validated['address']);
+        $point->phone = trim($validated['phone']);
+        $point->pick_up_status = array_key_exists('pick_up_status', $validated) ? ($validated['pick_up_status'] ? 1 : 0) : 1;
+        $point->cash_on_pickup_status = array_key_exists('cash_on_pickup_status', $validated) ? ($validated['cash_on_pickup_status'] ? 1 : 0) : 1;
         $point->staff_id = $request->user()->id;
         $point->save();
+        Cache::flush();
         return $this->successResponse($point, translate('Pickup point created.'), 201);
+    }
+
+    public function updatePickupPoint(Request $request, int $id)
+    {
+        $point = PickupPoint::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'address' => ['required', 'string', 'max:500'],
+            'phone' => ['required', 'string', 'max:40'],
+            'pick_up_status' => ['nullable', 'boolean'],
+            'cash_on_pickup_status' => ['nullable', 'boolean'],
+        ]);
+        $point->name = trim($validated['name']);
+        $point->address = trim($validated['address']);
+        $point->phone = trim($validated['phone']);
+        if (array_key_exists('pick_up_status', $validated)) {
+            $point->pick_up_status = $validated['pick_up_status'] ? 1 : 0;
+        }
+        if (array_key_exists('cash_on_pickup_status', $validated)) {
+            $point->cash_on_pickup_status = $validated['cash_on_pickup_status'] ? 1 : 0;
+        }
+        $point->save();
+        Cache::flush();
+        return $this->successResponse($point, translate('Pickup point updated.'));
+    }
+
+    public function togglePickupPoint(int $id)
+    {
+        $point = PickupPoint::findOrFail($id);
+        $point->pick_up_status = $point->pick_up_status ? 0 : 1;
+        $point->save();
+        Cache::flush();
+        return $this->successResponse(
+            ['id' => $point->id, 'pick_up_status' => (int) $point->pick_up_status],
+            translate('Pickup point status updated.')
+        );
     }
 
     public function deletePickupPoint(int $id)
     {
         PickupPoint::findOrFail($id)->delete();
+        Cache::flush();
         return $this->successResponse(null, translate('Pickup point deleted.'));
     }
 
