@@ -214,7 +214,7 @@ export function FlyTowardsYouSection() {
       aria-label="Immersive Full-Bleed Spotlight"
       className="relative h-[260vh] w-full"
     >
-      <div className="sticky top-0 h-[92vh] w-full overflow-hidden">
+      <div className="sticky top-0 h-screen w-full overflow-hidden">
         {/* Full-bleed edge-to-edge chapter layers */}
         <div className="relative h-full w-full">
           <FlyTowardsChapterCard index={0} chapter={FLY_CHAPTERS[0]} progress={smooth} range={[0.0, 0.08, 0.28, 0.38]} />
@@ -481,7 +481,7 @@ export function PageTurnDeckSection() {
       aria-label="Page-Turn Editorial Deck"
       className="relative h-[250vh] bg-[#F4F5F8]"
     >
-      <div className="sticky top-0 flex h-[92vh] w-full items-center justify-center overflow-hidden py-6">
+      <div className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden">
         <div
           className="sg-container relative h-[78vh] max-h-[600px] w-full"
           style={{ perspective: "1400px" }}

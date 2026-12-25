@@ -350,10 +350,14 @@ class CatalogController extends Controller
                 'products_count' => (int) ($categoryProductCounts[$c->id] ?? 0),
             ]);
 
-        $partTypeFacets = collect(['OEM', 'Aftermarket', 'Genuine'])->map(fn ($label) => [
-            'value' => $label,
+        $partTypeFacets = collect([
+            'Official' => 'Official Brand',
+            'Premium' => 'Premium',
+            'Best Value' => 'Best Value',
+        ])->map(fn ($label, $value) => [
+            'value' => $value,
             'label' => $label,
-            'count' => (int) ($scopedPartTypeCounts[strtolower($label)] ?? 0),
+            'count' => (int) ($scopedPartTypeCounts[strtolower($value)] ?? 0),
         ])->values();
 
         return $this->paginatedResponse(

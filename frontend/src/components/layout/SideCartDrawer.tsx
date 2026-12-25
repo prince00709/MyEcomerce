@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Minus, Plus, ShoppingCart, Tag, X } from "lucide-react";
+import { ChevronDown, Minus, Plus, ShoppingCart, Tag, Trash2, X } from "lucide-react";
 import { useCartStore } from "@/stores/useCartStore";
 import { useApp } from "@/providers/AppProviders";
 
@@ -12,9 +12,11 @@ export function SideCartDrawer() {
   const {
     cart,
     isDrawerOpen,
+    lastAddedProductId,
     closeDrawer,
     updateItem,
     removeItem,
+    clearCart,
     applyCoupon,
     removeCoupon,
     isMutating,
@@ -69,14 +71,28 @@ export function SideCartDrawer() {
                   {isArabic ? "سلتك" : "Your cart"} ({totalQty})
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={closeDrawer}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
-                aria-label="Close Cart"
-              >
-                <X className="h-4.5 w-4.5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isMutating}
+                    onClick={() => void clearCart()}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 cursor-pointer"
+                    aria-label="Clear all items from cart"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>{isArabic ? "مسح الكل" : "Clear all"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={closeDrawer}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                  aria-label="Close Cart"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
             </div>
 
             {/* Items List */}
@@ -113,7 +129,11 @@ export function SideCartDrawer() {
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         exit={{ opacity: 0, x: -48, scale: 0.9 }}
                         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                        className="flex gap-3.5 py-4 first:pt-0"
+                        className={`flex gap-3.5 py-4 first:pt-0 rounded-xl transition-colors duration-500 ${
+                          lastAddedProductId === item.product_id
+                            ? "bg-emerald-50/90 px-2.5 -mx-2.5 ring-1 ring-emerald-200"
+                            : ""
+                        }`}
                       >
                         {/* Thumbnail with top-left remove badge */}
                         <div className="relative h-16 w-16 shrink-0">

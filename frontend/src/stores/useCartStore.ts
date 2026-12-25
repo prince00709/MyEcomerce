@@ -15,6 +15,7 @@ interface CartStoreState {
   isLoading: boolean;
   isMutating: boolean;
   isDrawerOpen: boolean;
+  lastAddedProductId: number | null;
   openDrawer: () => void;
   closeDrawer: () => void;
   fetchCart: () => Promise<void>;
@@ -38,6 +39,7 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
   isLoading: false,
   isMutating: false,
   isDrawerOpen: false,
+  lastAddedProductId: null,
 
   openDrawer: () => set({ isDrawerOpen: true }),
   closeDrawer: () => set({ isDrawerOpen: false }),
@@ -69,7 +71,14 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
         variant,
       });
       if (res.data.success) {
-        set({ cart: res.data.data });
+        set({ cart: res.data.data, lastAddedProductId: productId });
+        if (typeof window !== "undefined") {
+          window.setTimeout(() => {
+            if (get().lastAddedProductId === productId) {
+              set({ lastAddedProductId: null });
+            }
+          }, 1800);
+        }
         notify.success(res.data.message || "Added to cart");
 
         if (openAfter) {

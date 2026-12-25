@@ -765,7 +765,7 @@ export default function ProductDetailPage() {
         {relatedProducts.length > 0 && (
           <div>
             <h2 className="mb-5 text-xl font-extrabold text-[var(--sg-black)]">
-              {isArabic ? "قطع غيار مشابهة" : "Related Spare Parts"}
+              {isArabic ? "منتجات مشابهة" : "Related Products"}
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {relatedProducts.map((p) => (

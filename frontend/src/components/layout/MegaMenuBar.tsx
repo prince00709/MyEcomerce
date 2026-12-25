@@ -66,7 +66,45 @@ export function MegaMenuBar({
   const [brandsOpen, setBrandsOpen] = useState(false);
   const [activeSubIndex, setActiveSubIndex] = useState<number>(0);
   const barRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const updateScrollButtons = () => {
+    const el = navRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    updateScrollButtons();
+    const el = navRef.current;
+    if (!el) return;
+
+    const handleNativeWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        e.preventDefault();
+        e.stopPropagation();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+
+    el.addEventListener("scroll", updateScrollButtons, { passive: true });
+    el.addEventListener("wheel", handleNativeWheel, { passive: false });
+    window.addEventListener("resize", updateScrollButtons);
+    return () => {
+      el.removeEventListener("scroll", updateScrollButtons);
+      el.removeEventListener("wheel", handleNativeWheel);
+      window.removeEventListener("resize", updateScrollButtons);
+    };
+  }, [categories]);
+
+  const scrollNavBy = (delta: number) => {
+    navRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+  };
 
   const DirChevron = isArabic ? ChevronLeft : ChevronRight;
 
@@ -130,8 +168,23 @@ export function MegaMenuBar({
     >
       <div className="sg-container">
         <div className="flex h-14 items-center justify-between gap-2">
-          {/* Primary Top-Level Category Pillars (White Sub-Header with Black Car Parts Pill & Red Icons) */}
-          <nav className="flex min-w-0 flex-1 items-center gap-0.5 xl:gap-1 overflow-x-auto no-scrollbar" aria-label="Main Categories">
+          {/* Primary Top-Level Category Pillars with Left/Right Scroll Arrows & Wheel Scroll */}
+          <div className="relative flex min-w-0 flex-1 items-center">
+            {canScrollLeft && (
+              <button
+                type="button"
+                onClick={() => scrollNavBy(-260)}
+                aria-label="Scroll categories left"
+                className="z-10 mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] shadow-xs transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            )}
+            <nav
+              ref={navRef}
+              className="flex min-w-0 flex-1 items-center gap-0.5 xl:gap-1 overflow-x-auto no-scrollbar scroll-smooth overscroll-contain"
+              aria-label="Main Categories"
+            >
             {categories.map((pillar, idx) => {
               const isOpen = activePillarIndex === idx;
               const isPrimaryPill = idx === 0 || pillar.slug === "car-parts";
@@ -214,6 +267,17 @@ export function MegaMenuBar({
               </Link>
             ))}
           </nav>
+            {canScrollRight && (
+              <button
+                type="button"
+                onClick={() => scrollNavBy(260)}
+                aria-label="Scroll categories right"
+                className="z-10 ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] shadow-xs transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
+          </div>
 
           {/* Guaranteed Non-Clipping Right Group: Shop by Brand + Quick Order + RFQ + Select Vehicle */}
           <div className="flex shrink-0 items-center gap-1.5">
@@ -365,7 +429,7 @@ export function MegaMenuBar({
                         onClick={() => setActivePillarIndex(null)}
                         className="inline-flex items-center gap-1 rounded-lg bg-[var(--sg-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--sg-red)] hover:bg-[var(--sg-red)] hover:text-white transition"
                       >
-                        <span>{isArabic ? "عرض جميع القطع" : "Shop All Parts"}</span>
+                        <span>{isArabic ? "عرض جميع المنتجات" : "Shop All Products"}</span>
                         <DirChevron className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -466,10 +530,10 @@ export function MegaMenuBar({
                               </div>
                               <div className="mt-0.5 text-[11px] text-[var(--sg-muted)]">
                                 {typeof leaf.products_count === "number" && leaf.products_count > 0
-                                  ? `${leaf.products_count} ${isArabic ? "قطعة" : "parts"}`
+                                  ? `${leaf.products_count} ${isArabic ? "منتج" : "items"}`
                                   : isArabic
-                                    ? "تصفح القطع"
-                                    : "Browse parts"}
+                                    ? "تصفح المنتجات"
+                                    : "Browse products"}
                               </div>
                             </div>
                           </Link>
@@ -537,7 +601,7 @@ export function MegaMenuBar({
                     {brand.name}
                   </span>
                   <span className="mt-0.5 text-[10px] font-semibold text-[var(--sg-muted)]">
-                    {brand.products_count ?? 0} {isArabic ? "قطعة" : "parts"}
+                    {brand.products_count ?? 0} {isArabic ? "منتج" : "items"}
                   </span>
                 </Link>
               ))}

@@ -51,7 +51,7 @@ export default function ComparePage() {
             }
             action={
               <Link href="/search">
-                <Button>{isArabic ? "تصفح القطع" : "Browse Parts"}</Button>
+                <Button>{isArabic ? "تصفح المنتجات" : "Browse Products"}</Button>
               </Link>
             }
           />

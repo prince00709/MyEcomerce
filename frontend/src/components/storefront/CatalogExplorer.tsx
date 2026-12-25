@@ -237,7 +237,23 @@ export function CatalogExplorer({
 }: CatalogExplorerProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isArabic } = useApp();
+  const { isArabic, bootstrap } = useApp();
+  const relatedScrollRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = relatedScrollRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        e.preventDefault();
+        e.stopPropagation();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  });
   const DirChevron = isArabic ? ChevronLeft : ChevronRight;
 
   const [keyword, setKeyword] = useState(searchParams.get("keyword") || "");
@@ -478,7 +494,7 @@ export function CatalogExplorer({
   if (minPrice || maxPrice) {
     activeChips.push({
       key: "price",
-      label: `${isArabic ? "السعر" : "Price"}: ${minPrice || priceBounds.min} – ${maxPrice || priceBounds.max} SAR`,
+      label: `${isArabic ? "السعر" : "Price"}: ${minPrice || priceBounds.min} – ${maxPrice || priceBounds.max} ${bootstrap?.currency?.code || "BDT"}`,
       onRemove: () => {
         setMinPrice("");
         setMaxPrice("");
@@ -585,12 +601,19 @@ export function CatalogExplorer({
       </SidebarAccordion>
 
       {/* 3. Interactive Price Range (Slider + Inputs + Presets) */}
-      <SidebarAccordion title={isArabic ? "نطاق السعر (BDT)" : "Price Range (BDT)"} defaultOpen={true}>
+      <SidebarAccordion
+        title={`${isArabic ? "نطاق السعر" : "Price Range"} (${bootstrap?.currency?.code || "BDT"})`}
+        defaultOpen={true}
+      >
         <div className="space-y-3">
           <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--sg-muted)]">
-            <span>{priceBounds.min} SAR</span>
+            <span>
+              {priceBounds.min} {bootstrap?.currency?.code || "BDT"}
+            </span>
             <span className="font-extrabold text-[var(--sg-red)]">
-              {isArabic ? `حتى ${currentMaxSlider} ر.س` : `Up to ${currentMaxSlider} SAR`}
+              {isArabic
+                ? `حتى ${currentMaxSlider} ${bootstrap?.currency?.symbol || "৳"}`
+                : `Up to ${currentMaxSlider} ${bootstrap?.currency?.code || "BDT"}`}
             </span>
           </div>
           <input
@@ -621,9 +644,13 @@ export function CatalogExplorer({
           </div>
           <div className="flex flex-wrap gap-1.5">
             {[
-              { label: isArabic ? "< 100 ر.س" : "Under 100", min: "", max: "100" },
-              { label: isArabic ? "100 - 300" : "100–300", min: "100", max: "300" },
-              { label: isArabic ? "300+ ر.س" : "300+ SAR", min: "300", max: "" },
+              { label: isArabic ? "< 5,000" : "Under 5,000", min: "", max: "5000" },
+              { label: "5,000–25,000", min: "5000", max: "25000" },
+              {
+                label: `25,000+ ${bootstrap?.currency?.code || "BDT"}`,
+                min: "25000",
+                max: "",
+              },
             ].map((preset) => (
               <button
                 key={preset.label}
@@ -700,8 +727,8 @@ export function CatalogExplorer({
         </SidebarAccordion>
       )}
 
-      {/* 5. Part Type */}
-      <SidebarAccordion title={isArabic ? "نوع القطعة" : "Part Type"} defaultOpen={true}>
+      {/* 5. Product Tier */}
+      <SidebarAccordion title={isArabic ? "فئة المنتج" : "Product Tier"} defaultOpen={true}>
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -720,9 +747,9 @@ export function CatalogExplorer({
           {(facetPartTypes.length > 0
             ? facetPartTypes
             : [
-                { value: "OEM", label: "OEM", count: 0 },
-                { value: "Aftermarket", label: "Aftermarket", count: 0 },
-                { value: "Genuine", label: "Genuine", count: 0 },
+                { value: "Official", label: "Official Brand", count: 0 },
+                { value: "Premium", label: "Premium", count: 0 },
+                { value: "Best Value", label: "Best Value", count: 0 },
               ]
           ).map((pt) => {
             const active = partType.toLowerCase() === pt.value.toLowerCase();
@@ -879,7 +906,7 @@ export function CatalogExplorer({
                   {subtitle ||
                     (isArabic
                       ? `تم العثور على ${meta?.total ?? 0} قطعة غيار متوافقة`
-                      : `Showing ${meta?.total ?? 0} genuine & aftermarket spare parts`)}
+                      : `Showing ${meta?.total ?? 0} verified products`)}
                 </p>
               </div>
             </div>
@@ -984,7 +1011,7 @@ export function CatalogExplorer({
                         {sub.name}
                       </div>
                       <div className="text-[10px] font-semibold text-[var(--sg-muted)]">
-                        {sub.products_count ?? 0} {isArabic ? "قطعة" : "parts"}
+                        {sub.products_count ?? 0} {isArabic ? "منتج" : "items"}
                       </div>
                     </div>
                   </Link>
@@ -993,14 +1020,37 @@ export function CatalogExplorer({
             </div>
           )}
 
-          {/* Related / Sibling Categories Strip (e.g. Air Filter, Fuel Filter, Cabin Filter on /category/oil-filter) */}
+          {/* Related / Sibling Categories Strip */}
           {relatedCategories.length > 0 && (
             <div className="mt-4 border-t border-[var(--sg-border)] pt-4">
-              <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
-                <Sparkles className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                <span>{isArabic ? "أقسام مشابهة وذات صلة" : "Related Categories"}</span>
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--sg-red)]" />
+                  <span>{isArabic ? "أقسام مشابهة وذات صلة" : "Related Categories"}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => relatedScrollRef.current?.scrollBy({ left: -260, behavior: "smooth" })}
+                    aria-label="Scroll related categories left"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => relatedScrollRef.current?.scrollBy({ left: 260, behavior: "smooth" })}
+                    aria-label="Scroll related categories right"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+              <div
+                ref={relatedScrollRef}
+                className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar scroll-smooth overscroll-contain"
+              >
                 {relatedCategories.map((rel) => (
                   <Link
                     key={rel.id}
@@ -1020,7 +1070,7 @@ export function CatalogExplorer({
                         {rel.name}
                       </div>
                       <div className="text-[10px] text-[var(--sg-muted)]">
-                        {rel.products_count ?? 0} {isArabic ? "قطعة" : "parts"}
+                        {rel.products_count ?? 0} {isArabic ? "منتج" : "items"}
                       </div>
                     </div>
                   </Link>
@@ -1069,7 +1119,7 @@ export function CatalogExplorer({
               <div className="mb-4 flex items-center justify-between border-b border-[var(--sg-border)] pb-3">
                 <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--sg-black)]">
                   <SlidersHorizontal className="h-4 w-4 text-[var(--sg-red)]" />
-                  <span>{isArabic ? "تصفية النتائج" : "Filter Spare Parts"}</span>
+                  <span>{isArabic ? "تصفية المنتجات" : "Filter Products"}</span>
                 </div>
                 {activeChips.length > 0 && (
                   <button
@@ -1091,7 +1141,7 @@ export function CatalogExplorer({
               <ProductGridSkeleton count={8} />
             ) : products.length === 0 ? (
               <EmptyState
-                title={isArabic ? "لا توجد قطع مطابقة لبحثك" : "No matching spare parts found"}
+                title={isArabic ? "لا توجد منتجات مطابقة لبحثك" : "No matching products found"}
                 description={
                   isArabic
                     ? "جرّب إزالة بعض الفلاتر أو استكشاف الأقسام ذات الصلة أعلاه."

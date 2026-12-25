@@ -173,7 +173,7 @@ export function ProductCard3DDemo({
   return (
     <section
       aria-label={title}
-      className="w-full py-10 sm:py-14 font-[var(--font-jakarta),'Plus_Jakarta_Sans',sans-serif] transition-colors duration-400"
+      className="min-h-screen w-full flex flex-col justify-center py-12 sm:py-16 font-[var(--font-jakarta),'Plus_Jakarta_Sans',sans-serif] transition-colors duration-400"
       style={{
         backgroundColor: isDark ? "#08090D" : "#ECEEF3",
       }}

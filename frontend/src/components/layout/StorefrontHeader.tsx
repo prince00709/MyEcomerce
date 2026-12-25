@@ -382,7 +382,7 @@ export function StorefrontHeader({
         <div style={{ backgroundColor: napaAccent, color: "#081259" }} className="border-t border-black/10">
           <div className="mx-auto flex max-w-[1320px] items-center gap-5 overflow-x-auto px-4 py-2 text-xs font-black uppercase tracking-wide no-scrollbar">
             <Link href="/categories" className="shrink-0 hover:underline">
-              {t("All Parts", "جميع القطع")}
+              {t("All Categories", "جميع الأقسام")}
             </Link>
             {megaCategories.slice(0, 7).map((cat) => (
               <Link key={cat.id} href={`/category/${cat.slug}`} className="shrink-0 hover:underline">
@@ -670,7 +670,7 @@ export function StorefrontHeader({
                   ) : searchLoading && !suggestions ? (
                     <div className="flex items-center justify-center gap-2 p-6 text-xs font-semibold text-[var(--sg-muted)]">
                       <Loader2 className="h-4 w-4 animate-spin text-[var(--sg-red)]" />
-                      <span>{isArabic ? "جاري البحث في الكتالوج..." : "Searching spare parts catalog..."}</span>
+                      <span>{isArabic ? "جاري البحث في الكتالوج..." : "Searching products catalog..."}</span>
                     </div>
                   ) : !hasAnyResults ? (
                     <div className="p-6 text-center">
@@ -942,21 +942,28 @@ export function StorefrontHeader({
                 </button>
               </div>
 
-              {/* Currency Switch (SAR Default First) */}
-              {bootstrap?.currencies && bootstrap.currencies.length > 0 && (
-                <select
-                  aria-label="Currency"
-                  value={bootstrap.currency?.code || "BDT"}
-                  onChange={(e) => switchCurrency(e.target.value)}
-                  className="hidden h-9 rounded-full border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 text-xs font-extrabold text-[var(--sg-ink)] focus:border-[var(--sg-red)] focus:outline-none xl:block cursor-pointer"
-                >
-                  {bootstrap.currencies.slice(0, 8).map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} ({c.symbol})
-                    </option>
-                  ))}
-                </select>
-              )}
+              {/* Currency Switch (Active/BDT Default First) */}
+              {bootstrap?.currencies && bootstrap.currencies.length > 0 && (() => {
+                const activeCode = bootstrap.currency?.code || "BDT";
+                const orderedCurrencies = [
+                  ...bootstrap.currencies.filter((c) => c.code === activeCode),
+                  ...bootstrap.currencies.filter((c) => c.code !== activeCode),
+                ].slice(0, 8);
+                return (
+                  <select
+                    aria-label="Currency"
+                    value={activeCode}
+                    onChange={(e) => switchCurrency(e.target.value)}
+                    className="hidden h-9 rounded-full border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 text-xs font-extrabold text-[var(--sg-ink)] focus:border-[var(--sg-red)] focus:outline-none xl:block cursor-pointer"
+                  >
+                    {orderedCurrencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} ({c.symbol})
+                      </option>
+                    ))}
+                  </select>
+                );
+              })()}
 
               <Link
                 href="/compare"
@@ -1284,7 +1291,7 @@ export function StorefrontHeader({
               {/* Quick Store Links */}
               <nav className="border-t border-[var(--sg-border)] pt-3 space-y-1 text-sm font-semibold">
                 {[
-                  { href: "/search", label: isArabic ? "جميع قطع الغيار" : "Shop All Parts", show: true },
+                  { href: "/search", label: isArabic ? "جميع المنتجات" : "Shop All Products", show: true },
                   { href: "/brands", label: isArabic ? "الماركات" : "Shop by Brand", show: true },
                   { href: "/quick-order", label: isArabic ? "طلب سريع SKU" : "Quick Order by SKU", show: isFeatureEnabled("bulk_ordering") },
                   { href: "/rfq", label: isArabic ? "طلب عرض سعر RFQ" : "Request Quote (RFQ)", show: isFeatureEnabled("rfq") },

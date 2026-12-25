@@ -249,7 +249,7 @@ export default function CheckoutPage() {
           title={isArabic ? "لا توجد منتجات في السلة" : "Your cart is empty"}
           action={
             <Link href="/search">
-              <Button>{isArabic ? "تصفح قطع الغيار" : "Browse Parts"}</Button>
+              <Button>{isArabic ? "تصفح المنتجات" : "Browse Products"}</Button>
             </Link>
           }
         />
