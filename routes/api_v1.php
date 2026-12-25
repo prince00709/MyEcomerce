@@ -464,6 +464,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::post('/currencies', [AdminExtendedController::class, 'storeCurrency']);
     Route::put('/currencies/{id}', [AdminSettingsController::class, 'updateCurrency']);
     Route::post('/currencies/{id}/toggle', [AdminExtendedController::class, 'toggleCurrency']);
+    Route::post('/currencies/bulk-status', [AdminExtendedController::class, 'bulkCurrencyStatus']);
     Route::post('/taxes', [AdminExtendedController::class, 'storeTax']);
     Route::put('/taxes/{id}', [AdminSettingsController::class, 'updateTax']);
     Route::post('/taxes/{id}/toggle', [AdminExtendedController::class, 'toggleTax']);
@@ -486,8 +487,12 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
 
     Route::get('/staff', [AdminSettingsController::class, 'rolesAndStaff']);
     Route::post('/staff', [AdminExtendedController::class, 'storeStaff']);
+    Route::put('/staff/{id}', [AdminExtendedController::class, 'updateStaff']);
+    Route::delete('/staff/{id}', [AdminExtendedController::class, 'deleteStaff']);
     Route::get('/roles', [AdminExtendedController::class, 'rolesList']);
     Route::post('/roles', [AdminExtendedController::class, 'storeRole']);
+    Route::put('/roles/{id}', [AdminExtendedController::class, 'updateRole']);
+    Route::delete('/roles/{id}', [AdminExtendedController::class, 'deleteRole']);
 
     Route::get('/addons', [AdminExtendedController::class, 'addonsOverview']);
     Route::post('/addons/{id}/toggle', [AdminExtendedController::class, 'toggleAddon']);

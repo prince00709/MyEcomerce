@@ -1426,6 +1426,22 @@ class AdminExtendedController extends Controller
         return $this->successResponse($currency, translate('Currency status updated.'));
     }
 
+    public function bulkCurrencyStatus(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:currencies,id'],
+            'status' => ['required', 'boolean'],
+        ]);
+        $status = $validated['status'] ? 1 : 0;
+        Currency::whereIn('id', $validated['ids'])->update(['status' => $status]);
+        Cache::flush();
+        return $this->successResponse(
+            ['updated' => count($validated['ids']), 'status' => $status],
+            $status ? translate('Selected currencies activated.') : translate('Selected currencies deactivated.')
+        );
+    }
+
     public function storeTax(Request $request)
     {
         $validated = $request->validate(['name' => ['required', 'string', 'max:120']]);
@@ -1806,9 +1822,41 @@ class AdminExtendedController extends Controller
         ]);
         $role = Role::create(['name' => $validated['name'], 'guard_name' => 'web']);
         if (!empty($validated['permissions'])) {
+            foreach ($validated['permissions'] as $permName) {
+                Permission::firstOrCreate(['name' => (string) $permName, 'guard_name' => 'web']);
+            }
             $role->syncPermissions($validated['permissions']);
         }
         return $this->successResponse($role, translate('Role created.'), 201);
+    }
+
+    public function updateRole(Request $request, int $id)
+    {
+        $role = Role::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120', 'unique:roles,name,' . $role->id],
+            'permissions' => ['nullable', 'array'],
+        ]);
+        $role->name = $validated['name'];
+        $role->save();
+        if (array_key_exists('permissions', $validated)) {
+            $perms = $validated['permissions'] ?? [];
+            foreach ($perms as $permName) {
+                Permission::firstOrCreate(['name' => (string) $permName, 'guard_name' => 'web']);
+            }
+            $role->syncPermissions($perms);
+        }
+        return $this->successResponse($role->load('permissions'), translate('Role updated.'));
+    }
+
+    public function deleteRole(int $id)
+    {
+        $role = Role::findOrFail($id);
+        if (strtolower($role->name) === 'super admin') {
+            return $this->errorResponse(translate('Super Admin role cannot be deleted.'), 422);
+        }
+        $role->delete();
+        return $this->successResponse(null, translate('Role deleted.'));
     }
 
     public function storeStaff(Request $request)
@@ -1845,6 +1893,54 @@ class AdminExtendedController extends Controller
         }
 
         return $this->successResponse($user, translate('Staff member added.'), 201);
+    }
+
+    public function updateStaff(Request $request, int $id)
+    {
+        $user = User::whereIn('user_type', ['admin', 'staff'])->findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'email' => ['required', 'email', 'unique:users,email,' . $user->id],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'password' => ['nullable', 'string', 'min:6'],
+            'role_id' => ['required', 'integer', 'exists:roles,id'],
+        ]);
+
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+        $user->phone = $validated['phone'] ?? null;
+        if (!empty($validated['password'])) {
+            $user->password = Hash::make($validated['password']);
+        }
+        $user->save();
+
+        $role = Role::find($validated['role_id']);
+        if ($role) {
+            $user->syncRoles([$role->name]);
+        }
+
+        if (Schema::hasTable('staff')) {
+            DB::table('staff')->updateOrInsert(
+                ['user_id' => $user->id],
+                ['role_id' => $validated['role_id'], 'updated_at' => now()]
+            );
+        }
+
+        return $this->successResponse($user->load('roles'), translate('Staff member updated.'));
+    }
+
+    public function deleteStaff(Request $request, int $id)
+    {
+        $user = User::whereIn('user_type', ['admin', 'staff'])->findOrFail($id);
+        if ($user->id === $request->user()?->id || $user->user_type === 'admin') {
+            return $this->errorResponse(translate('Primary admin account cannot be deleted.'), 422);
+        }
+        if (Schema::hasTable('staff')) {
+            DB::table('staff')->where('user_id', $user->id)->delete();
+        }
+        $user->syncRoles([]);
+        $user->delete();
+        return $this->successResponse(null, translate('Staff member deleted.'));
     }
 
     /* =====================================================================

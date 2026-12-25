@@ -57,6 +57,8 @@ export function applyAccentVars(hex: string, mode: AdminMode = "light") {
   const effective = mode === "night" ? softenAccentForNight(hex) : hex.toUpperCase();
   const [r, g, b] = hexToRgb(effective);
   const ink = contrastInk(effective);
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const isLightAccent = mode !== "night" && luma > 230;
   const strong = mode === "night" ? mixHex(effective, "#FFFFFF", 0.78) : mixHex(effective, "#14171F", 0.52);
   const targets = [document.documentElement, document.querySelector(".admin-portal") as HTMLElement | null];
   for (const el of targets) {
@@ -67,6 +69,8 @@ export function applyAccentVars(hex: string, mode: AdminMode = "light") {
     el.style.setProperty("--admin-accent-strong", strong);
     el.style.setProperty("--admin-accent-soft", `rgba(${r}, ${g}, ${b}, ${mode === "night" ? 0.18 : 0.16})`);
     el.style.setProperty("--admin-accent-glow", `rgba(${r}, ${g}, ${b}, ${mode === "night" ? 0.28 : 0.34})`);
+    if (isLightAccent) el.setAttribute("data-admin-accent-light", "true");
+    else el.removeAttribute("data-admin-accent-light");
   }
   window.dispatchEvent(new Event("admin-theme"));
 }

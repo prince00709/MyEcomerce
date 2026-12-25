@@ -147,8 +147,41 @@ export default function AdminCardStretchEffect() {
 
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const coarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
+
+    const typingTimers = new WeakMap<HTMLElement, number>();
+    const onInput = (e: Event) => {
+      if (reducedMotion) return;
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+      if (!target.closest(".admin-portal")) return;
+      if (
+        target instanceof HTMLInputElement &&
+        ["checkbox", "radio", "range", "color", "file", "hidden", "submit", "button"].includes(target.type)
+      ) {
+        return;
+      }
+
+      const nextClass = target.classList.contains("is-typing-a") ? "is-typing-b" : "is-typing-a";
+      target.classList.remove("is-typing-a", "is-typing-b");
+      target.classList.add(nextClass);
+
+      const prevTimer = typingTimers.get(target);
+      if (prevTimer) window.clearTimeout(prevTimer);
+      typingTimers.set(
+        target,
+        window.setTimeout(() => {
+          target.classList.remove("is-typing-a", "is-typing-b");
+          typingTimers.delete(target);
+        }, 260)
+      );
+    };
+    document.addEventListener("input", onInput, { passive: true });
+
     if (reducedMotion || coarsePointer) {
-      return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        document.removeEventListener("input", onInput);
+      };
     }
 
     let activeCard: HTMLElement | null = null;
@@ -194,14 +227,31 @@ export default function AdminCardStretchEffect() {
       const nx = Math.max(-1, Math.min(1, (px - 0.5) * 2));
       const ny = Math.max(-1, Math.min(1, (py - 0.5) * 2));
 
-      const sizeDamp = rect.width > 760 || rect.height > 440 ? 0.45 : 1;
+      // Prevent tall/wide surfaces (permission matrices, large tables, long forms)
+      // from swinging away from the cursor under 3D perspective rotation.
+      const isTallOrWide = rect.height > 520 || rect.width > 900;
+      const isCompact = rect.width <= 560 && rect.height <= 360;
 
-      const tx = (nx * 9 * sizeDamp).toFixed(2);
-      const ty = (ny * 9 * sizeDamp).toFixed(2);
-      const sx = (1 + (Math.abs(nx) * 0.028 - Math.abs(ny) * 0.01) * sizeDamp).toFixed(4);
-      const sy = (1 + (Math.abs(ny) * 0.028 - Math.abs(nx) * 0.01) * sizeDamp).toFixed(4);
-      const rx = (-ny * 3.2 * sizeDamp).toFixed(2);
-      const ry = (nx * 3.2 * sizeDamp).toFixed(2);
+      let tx = "0.00";
+      let ty = "0.00";
+      let sx = "1";
+      let sy = "1";
+      let rx = "0.00";
+      let ry = "0.00";
+
+      if (isCompact) {
+        tx = (nx * 7).toFixed(2);
+        ty = (ny * 7).toFixed(2);
+        sx = (1 + (Math.abs(nx) * 0.02 - Math.abs(ny) * 0.008)).toFixed(4);
+        sy = (1 + (Math.abs(ny) * 0.02 - Math.abs(nx) * 0.008)).toFixed(4);
+        rx = (-ny * 2.4).toFixed(2);
+        ry = (nx * 2.4).toFixed(2);
+      } else if (!isTallOrWide) {
+        tx = (nx * 2.8).toFixed(2);
+        ty = (ny * 2.8).toFixed(2);
+        rx = (-ny * 0.65).toFixed(2);
+        ry = (nx * 0.65).toFixed(2);
+      }
 
       activeCard.classList.add("is-stretching");
       activeCard.style.setProperty("--card-tx", `${tx}px`);
@@ -243,6 +293,7 @@ export default function AdminCardStretchEffect() {
       document.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("blur", onLeaveWindow);
       document.removeEventListener("mouseleave", onLeaveWindow);
+      document.removeEventListener("input", onInput);
     };
   }, []);
 

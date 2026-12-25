@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Image as ImageIcon, Trash2, Upload } from "lucide-react";
+import { Copy, Image as ImageIcon, Info, Search, Trash2, Upload } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { ProductGridSkeleton } from "@/components/skeletons";
-import { Input } from "@/components/ui/primitives";
-import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
 
 interface AdminUpload {
@@ -19,16 +18,34 @@ interface AdminUpload {
   created_at: string;
 }
 
+function formatBytes(bytes: number) {
+  if (!bytes || bytes <= 0) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export default function AdminUploadsPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [brokenIds, setBrokenIds] = useState<Record<number, true>>({});
 
-  const { data: files = [], isLoading } = useQuery({
+  const { data: files = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-uploads", search],
     queryFn: async () =>
       (await apiClient.get<ApiResponse<AdminUpload[]>>(`/admin/uploads?search=${encodeURIComponent(search)}`)).data.data || [],
   });
+
+  const validFiles = useMemo(
+    () =>
+      files.filter((f) => {
+        if (!f.url || !f.url.trim()) return false;
+        if (brokenIds[f.id]) return false;
+        return true;
+      }),
+    [files, brokenIds]
+  );
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -38,61 +55,174 @@ export default function AdminUploadsPage() {
       const fd = new FormData();
       fd.append("file", file);
       await apiClient.post("/uploads", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      notify.success("File uploaded.");
+      await notifySuccess("Image uploaded successfully.");
       qc.invalidateQueries({ queryKey: ["admin-uploads"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleDelete = async (f: AdminUpload) => {
+    const ok = await confirmAction({
+      title: `Delete "${f.name}"?`,
+      text: "This image will be permanently removed from the media library.",
+      confirmButtonText: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await apiClient.delete(`/admin/uploads/${f.id}`);
+      await notifySuccess("File removed from media library.");
+      qc.invalidateQueries({ queryKey: ["admin-uploads"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+
+  const handleCopy = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      await notifySuccess("Image URL copied to clipboard.");
+    } catch {
+      await notifyError("Could not copy URL.");
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-10">
       <AdminPageHeader
         title="Global Media Library"
-        subtitle="Browse, search, upload, and delete storefront media files."
-        badge={files.length}
+        subtitle="Browse, search, upload, and manage verified storefront media files."
+        badge={validFiles.length}
         actions={
-          <div className="flex items-center gap-2">
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter files..." className="h-9 w-56 text-xs" />
-            <label className="admin-accent-btn inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold">
-              <Upload className="h-4 w-4" />
-              <span>{uploading ? "Uploading..." : "Upload"}</span>
-              <input type="file" accept="image/*" className="hidden" onChange={handleUpload} />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative block w-56">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--admin-muted)]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter files..."
+                aria-label="Filter media files"
+                className="h-10 w-full rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] ps-9 pe-3 text-xs text-[var(--admin-ink)] outline-none"
+              />
+            </label>
+            <label className="admin-accent-btn inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{uploading ? "Uploading..." : "Upload Image"}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
             </label>
           </div>
         }
       />
 
-      {isLoading ? (
+      {isError ? (
+        <AdminQueryError
+          title="Could not load media library"
+          message={getApiErrorMessage(error, "Please try again.")}
+          onRetry={() => void refetch()}
+        />
+      ) : isLoading ? (
         <ProductGridSkeleton count={8} />
+      ) : validFiles.length === 0 ? (
+        <div className="admin-card admin-follow rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] px-6 py-14 text-center">
+          <ImageIcon className="mx-auto h-7 w-7 text-[var(--admin-muted)]" />
+          <h3 className="mt-3 text-base font-bold text-[var(--admin-ink)]">No valid media files found</h3>
+          <p className="mt-1 text-xs text-[var(--admin-muted)]">
+            Broken or missing images are hidden automatically. Upload a new image to get started.
+          </p>
+        </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-6">
-          {files.map((f) => (
-            <div key={f.id} className="overflow-hidden rounded-xl border border-[var(--sg-border)] bg-white p-2.5">
-              <div className="aspect-square overflow-hidden rounded-lg bg-[var(--sg-surface)]">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          {validFiles.map((f) => (
+            <div
+              key={f.id}
+              className="admin-card admin-follow group flex flex-col overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-2.5 shadow-[var(--admin-shadow)]"
+            >
+              <div className="aspect-square overflow-hidden rounded-xl bg-[var(--admin-bg)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.url} alt={f.name} className="h-full w-full object-contain" />
+                <img
+                  src={f.url}
+                  alt={f.name}
+                  loading="lazy"
+                  onError={() => setBrokenIds((prev) => (prev[f.id] ? prev : { ...prev, [f.id]: true }))}
+                  className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                />
               </div>
-              <div className="mt-2 flex items-center justify-between gap-1 text-[11px]">
-                <span className="truncate font-semibold">{f.name}</span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await apiClient.delete(`/admin/uploads/${f.id}`);
-                    notify.success("File removed.");
-                    qc.invalidateQueries({ queryKey: ["admin-uploads"] });
-                  }}
-                  className="text-red-600 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+              <div className="mt-2.5 flex items-center justify-between gap-1.5">
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-bold text-[var(--admin-ink)]" title={f.name}>
+                    {f.name}
+                  </div>
+                  <div className="text-[10px] text-[var(--admin-muted)]">
+                    {(f.extension || "img").toUpperCase()} • {formatBytes(f.size)}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    title="Copy image URL"
+                    aria-label={`Copy URL for ${f.name}`}
+                    onClick={() => void handleCopy(f.url)}
+                    className="admin-action admin-action-copy"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Delete image"
+                    aria-label={`Delete ${f.name}`}
+                    onClick={() => void handleDelete(f)}
+                    className="admin-action admin-action-delete"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <section className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 shadow-[var(--admin-shadow)]">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]">
+            <Info className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-bold text-[var(--admin-ink)]">Configuration Guidelines</h2>
+            <p className="text-xs text-[var(--admin-muted)]">Keep your storefront media library fast, clean, and reliable.</p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Broken Image Filtering</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Missing or broken media files are hidden automatically so only valid, loadable images appear in the grid.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Recommended Formats</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Upload compressed WebP, PNG, or JPG images under 1 MB for optimal storefront load times.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Quick URL Reuse</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Use the copy button on any card to grab its public URL for banners, categories, or blog posts.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Safe Deletion</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Confirm before deleting files that may still be linked to active products or homepage banners.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

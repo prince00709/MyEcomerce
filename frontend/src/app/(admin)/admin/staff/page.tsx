@@ -1,25 +1,111 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Shield } from "lucide-react";
+import {
+  CheckSquare,
+  Info,
+  Pencil,
+  Plus,
+  Save,
+  Search,
+  Shield,
+  ShieldCheck,
+  Square,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
-import { Button, Input, Select } from "@/components/ui/primitives";
-import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
+import { Input } from "@/components/ui/primitives";
+import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
 
-interface StaffPayload {
-  staff: Array<{ id: number; name: string; email: string; user_type: string; roles: string[] }>;
-  roles: Array<{ id: number; name: string; permissions: string[] }>;
+interface StaffRow {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  user_type: string;
+  roles: string[];
 }
 
-export default function AdminStaffPage() {
-  const qc = useQueryClient();
-  const [roleName, setRoleName] = useState("");
-  const [staffForm, setStaffForm] = useState({ name: "", email: "", password: "", role_id: "" });
+interface RoleRow {
+  id: number;
+  name: string;
+  permissions: string[];
+}
 
-  const { data } = useQuery({
+interface StaffPayload {
+  staff: StaffRow[];
+  roles: RoleRow[];
+  permissions?: string[];
+}
+
+const DEFAULT_PERMISSIONS = [
+  "view_dashboard",
+  "view_all_orders",
+  "manage_orders",
+  "delete_orders",
+  "view_products",
+  "add_new_product",
+  "edit_products",
+  "delete_products",
+  "manage_categories",
+  "manage_brands",
+  "view_customers",
+  "manage_customers",
+  "view_sellers",
+  "manage_sellers",
+  "manage_marketing",
+  "manage_coupons",
+  "view_reports",
+  "manage_settings",
+  "manage_languages",
+  "manage_currencies",
+  "manage_media",
+  "manage_staff",
+  "manage_roles",
+];
+
+const AVATAR_TONES = ["#2d2c6b", "#b45309", "#15803d", "#6d28d9", "#be123c", "#0f766e"];
+
+function toneFor(name: string) {
+  const sum = Array.from(name).reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  return AVATAR_TONES[sum % AVATAR_TONES.length];
+}
+
+function humanizePermission(raw: string) {
+  return raw
+    .replace(/[_.-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function groupForPermission(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (/dashboard/.test(lower)) return "Dashboard";
+  if (/order_configuration|setting|language|currenc|tax|vat|smtp|payment|shipping|media|upload|website|filesystem|cache|social|facebook|google|addon|ai_/.test(lower)) {
+    return "Setup & Configurations";
+  }
+  if (/order|invoice|refund|pickup|delivery/.test(lower)) return "Orders & Fulfillment";
+  if (/product|categor|brand|attribute|review|wholesale|vehicle|meta_catalog/.test(lower)) return "Catalog & Products";
+  if (/customer|b2b|rfq|support|ticket|conversation|quer/.test(lower)) return "Customers, B2B & Support";
+  if (/seller|vendor|payout|commission|verification/.test(lower)) return "Sellers & Vendors";
+  if (/market|coupon|flash|newsletter|blog|banner|subscriber|affiliate|club_point/.test(lower)) return "Marketing & Content";
+  if (/report|analytic|earning|sale|stock/.test(lower)) return "Reports & Analytics";
+  if (/staff|role|permission/.test(lower)) return "Staff & Access Control";
+  return "General";
+}
+
+function AdminStaffInner() {
+  const searchParams = useSearchParams();
+  const qc = useQueryClient();
+  const activeTab = searchParams.get("tab") === "roles" ? "roles" : "staff";
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-staff"],
     queryFn: async () => (await apiClient.get<ApiResponse<StaffPayload>>("/admin/staff")).data.data,
   });
@@ -27,88 +113,921 @@ export default function AdminStaffPage() {
   const staff = data?.staff || [];
   const roles = data?.roles || [];
 
-  return (
-    <div className="space-y-6">
-      <AdminPageHeader
-        title="Staff & Roles / Permissions"
-        subtitle="Create staff accounts and assign Spatie roles."
-        badge={staff.length}
+  const allPermissions = useMemo(() => {
+    const set = new Set<string>();
+    (data?.permissions || []).forEach((p) => set.add(p));
+    roles.forEach((r) => (r.permissions || []).forEach((p) => set.add(p)));
+    if (set.size === 0) {
+      DEFAULT_PERMISSIONS.forEach((p) => set.add(p));
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [data?.permissions, roles]);
+
+  // --- Staff tab state ---
+  const [staffSearch, setStaffSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [staffModalOpen, setStaffModalOpen] = useState(false);
+  const [savingStaff, setSavingStaff] = useState(false);
+  const [staffForm, setStaffForm] = useState<{
+    id: number | null;
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+    role_id: string;
+  }>({ id: null, name: "", email: "", phone: "", password: "", role_id: "" });
+
+  const filteredStaff = useMemo(() => {
+    const q = staffSearch.trim().toLowerCase();
+    return staff.filter((s) => {
+      if (roleFilter !== "all" && !(s.roles || []).includes(roleFilter)) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q) ||
+        (s.phone || "").toLowerCase().includes(q) ||
+        (s.roles || []).some((r) => r.toLowerCase().includes(q))
+      );
+    });
+  }, [staff, staffSearch, roleFilter]);
+
+  // --- Roles & Permissions tab state ---
+  const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
+  const [permSearch, setPermSearch] = useState("");
+  const [draftPerms, setDraftPerms] = useState<string[]>([]);
+  const [savingPerms, setSavingPerms] = useState(false);
+
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [savingRole, setSavingRole] = useState(false);
+  const [roleForm, setRoleForm] = useState<{ id: number | null; name: string }>({ id: null, name: "" });
+
+  useEffect(() => {
+    if (roles.length === 0) {
+      setSelectedRoleId(null);
+      return;
+    }
+    if (!selectedRoleId || !roles.some((r) => r.id === selectedRoleId)) {
+      setSelectedRoleId(roles[0].id);
+    }
+  }, [roles, selectedRoleId]);
+
+  const selectedRole = useMemo(
+    () => roles.find((r) => r.id === selectedRoleId) || null,
+    [roles, selectedRoleId]
+  );
+
+  useEffect(() => {
+    setDraftPerms(selectedRole?.permissions ? [...selectedRole.permissions] : []);
+  }, [selectedRole]);
+
+  const groupedPermissions = useMemo(() => {
+    const q = permSearch.trim().toLowerCase();
+    const groups = new Map<string, string[]>();
+    allPermissions.forEach((perm) => {
+      const label = humanizePermission(perm);
+      if (q && !perm.toLowerCase().includes(q) && !label.toLowerCase().includes(q)) return;
+      const group = groupForPermission(perm);
+      const list = groups.get(group) || [];
+      list.push(perm);
+      groups.set(group, list);
+    });
+    return Array.from(groups.entries());
+  }, [allPermissions, permSearch]);
+
+  const hasUnsavedPerms = useMemo(() => {
+    if (!selectedRole) return false;
+    const orig = new Set(selectedRole.permissions || []);
+    if (orig.size !== draftPerms.length) return true;
+    return draftPerms.some((p) => !orig.has(p));
+  }, [selectedRole, draftPerms]);
+
+  // --- Staff handlers ---
+  const openCreateStaff = () => {
+    setStaffForm({
+      id: null,
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      role_id: roles[0] ? String(roles[0].id) : "",
+    });
+    setStaffModalOpen(true);
+  };
+
+  const openEditStaff = (s: StaffRow) => {
+    const matchedRole = roles.find((r) => (s.roles || []).includes(r.name));
+    setStaffForm({
+      id: s.id,
+      name: s.name,
+      email: s.email,
+      phone: s.phone || "",
+      password: "",
+      role_id: matchedRole ? String(matchedRole.id) : roles[0] ? String(roles[0].id) : "",
+    });
+    setStaffModalOpen(true);
+  };
+
+  const handleSaveStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!staffForm.role_id) {
+      await notifyError("Please select a role first (create one in Staff Permissions if none exist).");
+      return;
+    }
+    setSavingStaff(true);
+    try {
+      const payload: Record<string, unknown> = {
+        name: staffForm.name.trim(),
+        email: staffForm.email.trim(),
+        phone: staffForm.phone.trim() || null,
+        role_id: Number(staffForm.role_id),
+      };
+      if (staffForm.password.trim()) {
+        payload.password = staffForm.password.trim();
+      }
+      if (staffForm.id === null) {
+        await apiClient.post("/admin/staff", payload);
+        await notifySuccess("Staff member created.");
+      } else {
+        await apiClient.put(`/admin/staff/${staffForm.id}`, payload);
+        await notifySuccess("Staff member updated.");
+      }
+      setStaffModalOpen(false);
+      qc.invalidateQueries({ queryKey: ["admin-staff"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setSavingStaff(false);
+    }
+  };
+
+  const handleDeleteStaff = async (s: StaffRow) => {
+    if (s.user_type === "admin") {
+      await notifyError("Primary admin accounts cannot be deleted.");
+      return;
+    }
+    const ok = await confirmAction({
+      title: `Delete "${s.name}"?`,
+      text: "This staff account will lose access to the admin panel immediately.",
+      confirmButtonText: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await apiClient.delete(`/admin/staff/${s.id}`);
+      await notifySuccess("Staff member deleted.");
+      qc.invalidateQueries({ queryKey: ["admin-staff"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+
+  // --- Role & Permission handlers ---
+  const openCreateRole = () => {
+    setRoleForm({ id: null, name: "" });
+    setRoleModalOpen(true);
+  };
+
+  const openEditRole = (r: RoleRow) => {
+    setRoleForm({ id: r.id, name: r.name });
+    setRoleModalOpen(true);
+  };
+
+  const handleSaveRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!roleForm.name.trim()) return;
+    setSavingRole(true);
+    try {
+      if (roleForm.id === null) {
+        const res = await apiClient.post("/admin/roles", {
+          name: roleForm.name.trim(),
+          permissions: [],
+        });
+        const newId = res.data?.data?.id;
+        await notifySuccess("Role created.");
+        await qc.invalidateQueries({ queryKey: ["admin-staff"] });
+        if (newId) setSelectedRoleId(Number(newId));
+      } else {
+        const existing = roles.find((r) => r.id === roleForm.id);
+        await apiClient.put(`/admin/roles/${roleForm.id}`, {
+          name: roleForm.name.trim(),
+          permissions: existing?.permissions || [],
+        });
+        await notifySuccess("Role renamed.");
+        qc.invalidateQueries({ queryKey: ["admin-staff"] });
+      }
+      setRoleModalOpen(false);
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setSavingRole(false);
+    }
+  };
+
+  const handleDeleteRole = async (r: RoleRow) => {
+    if (r.name.toLowerCase() === "super admin") {
+      await notifyError("Super Admin role is protected and cannot be deleted.");
+      return;
+    }
+    const ok = await confirmAction({
+      title: `Delete role "${r.name}"?`,
+      text: "Staff assigned only to this role will need another role assigned.",
+      confirmButtonText: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await apiClient.delete(`/admin/roles/${r.id}`);
+      await notifySuccess("Role deleted.");
+      qc.invalidateQueries({ queryKey: ["admin-staff"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+
+  const togglePerm = (perm: string) => {
+    setDraftPerms((prev) => (prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]));
+  };
+
+  const toggleGroup = (perms: string[]) => {
+    const allChecked = perms.every((p) => draftPerms.includes(p));
+    setDraftPerms((prev) => {
+      if (allChecked) return prev.filter((p) => !perms.includes(p));
+      const set = new Set(prev);
+      perms.forEach((p) => set.add(p));
+      return Array.from(set);
+    });
+  };
+
+  const handleSavePermissions = async () => {
+    if (!selectedRole) return;
+    setSavingPerms(true);
+    try {
+      await apiClient.put(`/admin/roles/${selectedRole.id}`, {
+        name: selectedRole.name,
+        permissions: draftPerms,
+      });
+      await notifySuccess(`Permissions saved for "${selectedRole.name}".`);
+      qc.invalidateQueries({ queryKey: ["admin-staff"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setSavingPerms(false);
+    }
+  };
+
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load staff & permissions"
+        message={getApiErrorMessage(error, "Please retry to load staff accounts and roles.")}
+        onRetry={() => void refetch()}
       />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-          <h2 className="text-sm font-extrabold">Staff Members ({staff.length})</h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                await apiClient.post("/admin/staff", { ...staffForm, role_id: Number(staffForm.role_id) });
-                setStaffForm({ name: "", email: "", password: "", role_id: "" });
-                notify.success("Staff member created.");
-                qc.invalidateQueries({ queryKey: ["admin-staff"] });
-              } catch (err) {
-                notify.error(getApiErrorMessage(err));
-              }
-            }}
-            className="grid gap-2 sm:grid-cols-2"
-          >
-            <Input required value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} placeholder="Full Name" />
-            <Input required type="email" value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} placeholder="Email" />
-            <Input required type="password" minLength={6} value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} placeholder="Password" />
-            <div className="flex gap-2">
-              <Select required value={staffForm.role_id} onChange={(e) => setStaffForm({ ...staffForm, role_id: e.target.value })}>
-                <option value="">Role</option>
-                {roles.map((r) => (
-                  <option key={r.id} value={r.id}>{r.name}</option>
-                ))}
-              </Select>
-              <Button type="submit" size="sm">Add</Button>
-            </div>
-          </form>
+    );
+  }
 
-          {staff.map((s) => (
-            <div key={s.id} className="flex justify-between border-b border-[var(--sg-border)] pb-2 text-xs">
+  return (
+    <div className="space-y-5 pb-10">
+      {activeTab === "staff" ? (
+        <>
+          <AdminPageHeader
+            title="All Staff Members"
+            subtitle="Create staff accounts, assign roles, and manage admin team access."
+            badge={staff.length}
+            actions={
+              <button
+                type="button"
+                onClick={openCreateStaff}
+                className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Add Staff
+              </button>
+            }
+          />
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { label: "Total Team", value: String(staff.length), hint: "Admin & staff accounts", tone: "var(--admin-dark)" },
+              {
+                label: "Staff Accounts",
+                value: String(staff.filter((s) => s.user_type === "staff").length),
+                hint: "Role-scoped members",
+                tone: "var(--admin-success)",
+              },
+              {
+                label: "Primary Admins",
+                value: String(staff.filter((s) => s.user_type === "admin").length),
+                hint: "Full access owners",
+                tone: "var(--admin-warning)",
+              },
+              { label: "Active Roles", value: String(roles.length), hint: "Permission profiles", tone: "var(--admin-accent-strong)" },
+            ].map((card) => (
+              <div
+                key={card.label}
+                className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 py-3 shadow-[var(--admin-shadow)]"
+              >
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-muted)]">
+                  <span className="h-2 w-2 rounded-full" style={{ background: card.tone }} />
+                  {card.label}
+                </div>
+                <div className="mt-2 truncate text-2xl font-bold text-[var(--admin-ink)]">{card.value}</div>
+                <div className="mt-0.5 text-xs text-[var(--admin-muted)]">{card.hint}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <label className="relative block w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
+              <input
+                value={staffSearch}
+                onChange={(e) => setStaffSearch(e.target.value)}
+                placeholder="Search by name, email, or role"
+                aria-label="Search staff"
+                className="h-11 w-full rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] ps-9 pe-4 text-sm text-[var(--admin-ink)] outline-none"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setRoleFilter("all")}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  roleFilter === "all"
+                    ? "border-transparent bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
+                    : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)]"
+                }`}
+              >
+                All
+              </button>
+              {roles.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setRoleFilter(r.name)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                    roleFilter === r.name
+                      ? "border-transparent bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
+                      : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)]"
+                  }`}
+                >
+                  {r.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="admin-card h-56 animate-pulse rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)]" />
+          ) : filteredStaff.length === 0 ? (
+            <div className="admin-card admin-follow rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] px-6 py-14 text-center">
+              <Users className="mx-auto h-7 w-7 text-[var(--admin-muted)]" />
+              <h3 className="mt-3 text-base font-bold text-[var(--admin-ink)]">No staff members found</h3>
+              <p className="mt-1 text-xs text-[var(--admin-muted)]">Add your first staff member or adjust your search filter.</p>
+            </div>
+          ) : (
+            <section className="admin-card admin-table-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] border-collapse text-start text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--admin-line)] text-[11px] font-bold uppercase tracking-wide text-[var(--admin-muted)]">
+                      <th className="px-5 py-3.5 text-start">Member</th>
+                      <th className="px-5 py-3.5 text-start">Email</th>
+                      <th className="px-5 py-3.5 text-start">Role</th>
+                      <th className="px-5 py-3.5 text-start">Account Type</th>
+                      <th className="px-5 py-3.5 text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredStaff.map((s) => (
+                      <tr key={s.id} className="border-b border-[var(--admin-line)] last:border-b-0">
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                              style={{ background: toneFor(s.name) }}
+                            >
+                              {s.name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="truncate font-bold text-[var(--admin-ink)]">{s.name}</div>
+                              <div className="text-xs text-[var(--admin-muted)]">{s.phone || "No phone"}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5 text-xs font-medium text-[var(--admin-ink)]">{s.email}</td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex flex-wrap gap-1.5">
+                            {(s.roles && s.roles.length > 0 ? s.roles : [s.user_type === "admin" ? "Super Admin" : "Unassigned"]).map(
+                              (roleName) => (
+                                <span
+                                  key={roleName}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[var(--admin-accent-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-accent-strong)]"
+                                >
+                                  <ShieldCheck className="h-3 w-3" />
+                                  {roleName}
+                                </span>
+                              )
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+                              s.user_type === "admin"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            }`}
+                          >
+                            {s.user_type}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              title="Edit staff"
+                              aria-label={`Edit ${s.name}`}
+                              onClick={() => openEditStaff(s)}
+                              className="admin-action admin-action-edit"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title={s.user_type === "admin" ? "Protected admin account" : "Delete staff"}
+                              aria-label={`Delete ${s.name}`}
+                              disabled={s.user_type === "admin"}
+                              onClick={() => void handleDeleteStaff(s)}
+                              className="admin-action admin-action-delete"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          <AdminPageHeader
+            title="Staff Roles & Permissions"
+            subtitle="Create custom roles and toggle module-level permissions with one click."
+            badge={roles.length}
+            actions={
+              <button
+                type="button"
+                onClick={openCreateRole}
+                className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Role
+              </button>
+            }
+          />
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { label: "Configured Roles", value: String(roles.length), hint: "Reusable access templates", tone: "var(--admin-dark)" },
+              { label: "Total Permissions", value: String(allPermissions.length), hint: "Available capabilities", tone: "var(--admin-accent-strong)" },
+              { label: "Selected Role", value: selectedRole?.name || "—", hint: "Currently editing", tone: "var(--admin-warning)" },
+              {
+                label: "Enabled Rules",
+                value: `${draftPerms.length} / ${allPermissions.length}`,
+                hint: hasUnsavedPerms ? "Unsaved changes" : "Synced with server",
+                tone: "var(--admin-success)",
+              },
+            ].map((card) => (
+              <div
+                key={card.label}
+                className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 py-3 shadow-[var(--admin-shadow)]"
+              >
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-muted)]">
+                  <span className="h-2 w-2 rounded-full" style={{ background: card.tone }} />
+                  {card.label}
+                </div>
+                <div className="mt-2 truncate text-2xl font-bold text-[var(--admin-ink)]">{card.value}</div>
+                <div className="mt-0.5 text-xs text-[var(--admin-muted)]">{card.hint}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-12">
+            {/* Roles sidebar */}
+            <section className="admin-card admin-follow space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4 shadow-[var(--admin-shadow)] lg:col-span-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-[var(--admin-ink)]">Roles ({roles.length})</h2>
+                <button
+                  type="button"
+                  onClick={openCreateRole}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--admin-accent-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--admin-accent-strong)] cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" />
+                  New
+                </button>
+              </div>
+
+              {roles.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[var(--admin-line)] p-6 text-center text-xs text-[var(--admin-muted)]">
+                  No roles yet. Click &ldquo;Add Role&rdquo; to create your first permission profile.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {roles.map((r) => {
+                    const selected = r.id === selectedRoleId;
+                    const memberCount = staff.filter((s) => (s.roles || []).includes(r.name)).length;
+                    return (
+                      <div
+                        key={r.id}
+                        onClick={() => setSelectedRoleId(r.id)}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-3 transition ${
+                          selected
+                            ? "border-[var(--admin-accent-strong)] bg-[var(--admin-accent-soft)]"
+                            : "border-[var(--admin-line)] bg-[var(--admin-bg)]/50 hover:border-[var(--admin-accent-strong)]/50"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--admin-ink)]">
+                            <Shield className="h-3.5 w-3.5 shrink-0 text-[var(--admin-accent-strong)]" />
+                            <span className="truncate">{r.name}</span>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-[var(--admin-muted)]">
+                            {(r.permissions || []).length} permissions • {memberCount} staff
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            title="Rename role"
+                            aria-label={`Rename ${r.name}`}
+                            onClick={() => openEditRole(r)}
+                            className="admin-action admin-action-edit"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Delete role"
+                            aria-label={`Delete ${r.name}`}
+                            disabled={r.name.toLowerCase() === "super admin"}
+                            onClick={() => void handleDeleteRole(r)}
+                            className="admin-action admin-action-delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Permission matrix */}
+            <section className="admin-card admin-follow space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 shadow-[var(--admin-shadow)] lg:col-span-8">
+              {!selectedRole ? (
+                <div className="py-16 text-center text-xs text-[var(--admin-muted)]">
+                  Select or create a role on the left to configure its permissions.
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-3 border-b border-[var(--admin-line)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h2 className="text-base font-bold text-[var(--admin-ink)]">{selectedRole.name} Permissions</h2>
+                      <p className="text-xs text-[var(--admin-muted)]">
+                        Toggle individual permissions or entire module groups, then save.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDraftPerms([...allPermissions])}
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer"
+                      >
+                        <CheckSquare className="h-3.5 w-3.5" />
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDraftPerms([])}
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer"
+                      >
+                        <Square className="h-3.5 w-3.5" />
+                        Clear All
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingPerms}
+                        onClick={() => void handleSavePermissions()}
+                        className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        {savingPerms ? "Saving..." : "Save Permissions"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="relative block max-w-sm">
+                    <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--admin-muted)]" />
+                    <input
+                      value={permSearch}
+                      onChange={(e) => setPermSearch(e.target.value)}
+                      placeholder="Filter permissions..."
+                      aria-label="Filter permissions"
+                      className="h-10 w-full rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 ps-9 pe-4 text-xs text-[var(--admin-ink)] outline-none"
+                    />
+                  </label>
+
+                  <div className="space-y-4">
+                    {groupedPermissions.map(([group, perms]) => {
+                      const checkedCount = perms.filter((p) => draftPerms.includes(p)).length;
+                      const allInGroup = checkedCount === perms.length;
+                      return (
+                        <div key={group} className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-4">
+                          <div className="mb-3 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-[var(--admin-ink)]">{group}</span>
+                              <span className="rounded-full bg-[var(--admin-card)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-muted)]">
+                                {checkedCount}/{perms.length}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleGroup(perms)}
+                              className="text-[11px] font-bold text-[var(--admin-accent-strong)] hover:underline cursor-pointer"
+                            >
+                              {allInGroup ? "Unselect group" : "Select group"}
+                            </button>
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                            {perms.map((perm) => {
+                              const checked = draftPerms.includes(perm);
+                              return (
+                                <label
+                                  key={perm}
+                                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                                    checked
+                                      ? "border-[var(--admin-accent-strong)] bg-[var(--admin-accent-soft)] text-[var(--admin-ink)]"
+                                      : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => togglePerm(perm)}
+                                    className="h-3.5 w-3.5 accent-[var(--admin-accent-strong)]"
+                                  />
+                                  <span className="truncate" title={perm}>
+                                    {humanizePermission(perm)}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+
+      {/* Configuration Guidelines */}
+      <section className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 shadow-[var(--admin-shadow)]">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]">
+            <Info className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-bold text-[var(--admin-ink)]">Configuration Guidelines</h2>
+            <p className="text-xs text-[var(--admin-muted)]">
+              Follow least-privilege access control when managing staff accounts and role permissions.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Least Privilege</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Grant staff only the module permissions they need (e.g. Orders or Catalog) instead of full admin access.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Role-Based Templates</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Updating a role&apos;s permissions automatically applies to every staff member assigned to that role.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Protected Owners</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              Primary admin accounts and the Super Admin role are protected against accidental deletion.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Password Rotation</div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
+              When editing a staff member, leave Password blank to keep their current password unchanged.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Add / Edit Staff Modal */}
+      {staffModalOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !savingStaff) setStaffModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="staff-modal-title"
+            className="admin-card admin-follow w-full max-w-md rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-line)] px-5 py-4">
               <div>
-                <div className="font-bold">{s.name}</div>
-                <div className="text-[var(--sg-muted)]">{s.email}</div>
+                <h2 id="staff-modal-title" className="text-base font-bold text-[var(--admin-ink)]">
+                  {staffForm.id === null ? "Add Staff Member" : "Edit Staff Member"}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
+                  {staffForm.id === null
+                    ? "Create a new staff login and assign a permission role."
+                    : "Update staff details, assigned role, or reset password."}
+                </p>
               </div>
-              <span className="rounded-full bg-[var(--sg-surface)] px-2.5 py-0.5 font-bold">
-                {s.roles?.join(", ") || s.user_type}
-              </span>
+              <button
+                type="button"
+                aria-label="Close dialog"
+                onClick={() => !savingStaff && setStaffModalOpen(false)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-muted)] hover:bg-[var(--admin-line)]/60 hover:text-[var(--admin-ink)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-          ))}
-        </div>
 
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-          <h2 className="text-sm font-extrabold">Configured Roles ({roles.length})</h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                await apiClient.post("/admin/roles", { name: roleName });
-                setRoleName("");
-                notify.success("Role created.");
-                qc.invalidateQueries({ queryKey: ["admin-staff"] });
-              } catch (err) {
-                notify.error(getApiErrorMessage(err));
-              }
-            }}
-            className="flex gap-2"
-          >
-            <Input required value={roleName} onChange={(e) => setRoleName(e.target.value)} placeholder="New Role Name (e.g. Warehouse Manager)" />
-            <Button type="submit" size="sm">Add</Button>
-          </form>
-          {roles.map((r) => (
-            <div key={r.id} className="rounded-xl border border-[var(--sg-border)] p-3">
-              <div className="flex items-center gap-1.5 font-bold text-sm">
-                <Shield className="h-4 w-4 text-[var(--sg-red)]" /> {r.name}
+            <form onSubmit={handleSaveStaff} className="space-y-4 px-5 py-5">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">Full Name</span>
+                <Input
+                  required
+                  value={staffForm.name}
+                  onChange={(e) => setStaffForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="e.g. Sarah Ahmed"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">Email Address</span>
+                <Input
+                  required
+                  type="email"
+                  value={staffForm.email}
+                  onChange={(e) => setStaffForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="staff@sparegate.sa"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">Phone (Optional)</span>
+                <Input
+                  value={staffForm.phone}
+                  onChange={(e) => setStaffForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="+966 5X XXX XXXX"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">
+                  Password {staffForm.id !== null ? "(leave blank to keep current)" : ""}
+                </span>
+                <Input
+                  type="password"
+                  required={staffForm.id === null}
+                  minLength={6}
+                  value={staffForm.password}
+                  onChange={(e) => setStaffForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="Minimum 6 characters"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">Assigned Role</span>
+                <select
+                  required
+                  value={staffForm.role_id}
+                  onChange={(e) => setStaffForm((f) => ({ ...f, role_id: e.target.value }))}
+                  className="h-10 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] outline-none"
+                >
+                  <option value="">Select role...</option>
+                  {roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--admin-line)] pt-4">
+                <button
+                  type="button"
+                  disabled={savingStaff}
+                  onClick={() => setStaffModalOpen(false)}
+                  className="admin-cancel-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingStaff}
+                  className="admin-accent-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingStaff ? "Saving..." : staffForm.id === null ? "Add Staff" : "Save Changes"}
+                </button>
               </div>
-              <div className="mt-1 text-xs text-[var(--sg-muted)]">
-                {r.permissions?.length || 0} permissions assigned
-              </div>
-            </div>
-          ))}
+            </form>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Add / Rename Role Modal */}
+      {roleModalOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !savingRole) setRoleModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="role-modal-title"
+            className="admin-card admin-follow w-full max-w-md rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-line)] px-5 py-4">
+              <div>
+                <h2 id="role-modal-title" className="text-base font-bold text-[var(--admin-ink)]">
+                  {roleForm.id === null ? "Add New Role" : "Rename Role"}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
+                  Give this role a clear operational name, then configure its permissions.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close dialog"
+                onClick={() => !savingRole && setRoleModalOpen(false)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-muted)] hover:bg-[var(--admin-line)]/60 hover:text-[var(--admin-ink)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveRole} className="space-y-4 px-5 py-5">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">Role Name</span>
+                <Input
+                  required
+                  value={roleForm.name}
+                  onChange={(e) => setRoleForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="e.g. Warehouse Manager"
+                />
+              </label>
+
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--admin-line)] pt-4">
+                <button
+                  type="button"
+                  disabled={savingRole}
+                  onClick={() => setRoleModalOpen(false)}
+                  className="admin-cancel-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRole}
+                  className="admin-accent-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingRole ? "Saving..." : roleForm.id === null ? "Create Role" : "Save Name"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+export default function AdminStaffPage() {
+  return (
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)]" />}>
+      <AdminStaffInner />
+    </Suspense>
   );
 }

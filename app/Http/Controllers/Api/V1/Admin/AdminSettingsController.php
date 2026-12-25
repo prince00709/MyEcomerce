@@ -162,15 +162,93 @@ class AdminSettingsController extends Controller
         ]);
     }
 
+    protected const ACTIVE_PERMISSIONS = [
+        // Dashboard
+        'view_dashboard',
+        // Orders & Fulfillment
+        'view_all_orders',
+        'view_inhouse_orders',
+        'view_seller_orders',
+        'update_order_status',
+        'delete_orders',
+        'manage_refunds',
+        // Catalog & Products
+        'view_products',
+        'add_new_product',
+        'edit_products',
+        'delete_products',
+        'manage_wholesale_products',
+        'manage_categories',
+        'manage_category_discounts',
+        'manage_brands',
+        'manage_attributes',
+        'manage_product_reviews',
+        'manage_vehicle_fitment',
+        'bulk_import_export_products',
+        'manage_meta_catalog',
+        // Customers, B2B & Support
+        'view_customers',
+        'manage_customers',
+        'manage_b2b_accounts',
+        'manage_rfq_requests',
+        'manage_support_tickets',
+        'manage_product_conversations',
+        'manage_product_queries',
+        // Sellers & Vendors
+        'view_sellers',
+        'approve_sellers',
+        'manage_seller_payouts',
+        'manage_seller_commissions',
+        'manage_seller_verification',
+        // Marketing & Content
+        'manage_flash_deals',
+        'manage_coupons',
+        'manage_subscribers',
+        'manage_affiliate',
+        'manage_club_points',
+        'manage_blogs',
+        // Reports & Analytics
+        'view_earning_reports',
+        'view_sales_reports',
+        'view_stock_reports',
+        'view_analytics_reports',
+        // Setup & Configurations
+        'manage_languages',
+        'manage_currencies',
+        'manage_vat_tax',
+        'manage_smtp_settings',
+        'manage_order_configuration',
+        'manage_filesystem_cache',
+        'manage_social_logins',
+        'manage_facebook_integrations',
+        'manage_google_integrations',
+        'manage_general_settings',
+        'manage_payment_gateways',
+        'manage_shipping',
+        'manage_website_setup',
+        'manage_media_library',
+        'manage_addons',
+        'manage_ai_tools',
+        // Staff & Access Control
+        'view_staff',
+        'manage_staff',
+        'manage_roles_permissions',
+    ];
+
     public function rolesAndStaff()
     {
+        $activeSet = array_flip(self::ACTIVE_PERMISSIONS);
+
         return $this->successResponse([
             'roles' => Role::with('permissions')->get()->map(fn ($r) => [
                 'id' => $r->id,
                 'name' => $r->name,
-                'permissions' => $r->permissions->pluck('name')->values(),
+                'permissions' => $r->permissions
+                    ->pluck('name')
+                    ->filter(fn ($name) => isset($activeSet[$name]))
+                    ->values(),
             ]),
-            'permissions' => Permission::pluck('name')->values(),
+            'permissions' => self::ACTIVE_PERMISSIONS,
             'staff' => User::with('roles')->whereIn('user_type', ['admin', 'staff'])->get()->map(fn ($u) => [
                 'id' => $u->id,
                 'name' => $u->name,

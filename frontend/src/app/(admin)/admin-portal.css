@@ -299,6 +299,25 @@ html[dir="rtl"] .admin-portal {
   color: var(--admin-accent-ink);
 }
 
+/* Keep white / ultra-light accent buttons, badges, and active pills clearly visible on light cards */
+.admin-portal[data-admin-accent-light="true"] .admin-accent-btn,
+.admin-portal[data-admin-accent-light="true"] .admin-accent-badge,
+.admin-portal[data-admin-accent-light="true"] main [class*="bg-[var(--admin-accent)]"],
+.admin-portal[data-admin-accent-light="true"] [role="dialog"] [class*="bg-[var(--admin-accent)]"],
+.admin-portal[data-admin-accent-light="true"] header .admin-accent-btn {
+  background: #f1f3f5 !important;
+  color: #17171c !important;
+  border: 1.5px solid rgba(23, 23, 28, 0.28) !important;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.14);
+}
+
+.admin-portal[data-admin-accent-light="true"] .admin-accent-btn:hover,
+.admin-portal[data-admin-accent-light="true"] main [class*="bg-[var(--admin-accent)]"]:hover,
+.admin-portal[data-admin-accent-light="true"] [role="dialog"] [class*="bg-[var(--admin-accent)]"]:hover {
+  background: #e5e8ec !important;
+  border-color: rgba(23, 23, 28, 0.48) !important;
+}
+
 .admin-arrow {
   display: inline-flex;
   height: 32px;
@@ -433,6 +452,26 @@ html[dir="rtl"] .admin-portal {
 .admin-portal [role="listbox"],
 .admin-portal [data-admin-dropdown] {
   border-radius: 14px;
+}
+
+/* Inset dropdown chevron cleanly away from the right/end edge on every admin select */
+.admin-portal select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-inline-end: 2.5rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 15px 15px;
+}
+
+[dir="rtl"] .admin-portal select:not([multiple]) {
+  background-position: left 14px center;
+}
+
+.admin-portal[data-admin-mode="night"] select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .admin-portal .fixed.inset-0[class*="z-50"] > div:not(.absolute),
@@ -607,13 +646,18 @@ html[dir="rtl"] .admin-portal {
 }
 
 .admin-portal.admin-cursor-on,
-.admin-portal.admin-cursor-on * {
+.admin-portal.admin-cursor-on *,
+body.admin-cursor-body [data-admin-dropdown],
+body.admin-cursor-body [data-admin-dropdown] *,
+body.admin-cursor-body [role="listbox"],
+body.admin-cursor-body [role="listbox"] *,
+body.admin-cursor-body .swal2-container,
+body.admin-cursor-body .swal2-container * {
   cursor: none !important;
 }
 
-.admin-portal.admin-cursor-on input,
+.admin-portal.admin-cursor-on input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]),
 .admin-portal.admin-cursor-on textarea,
-.admin-portal.admin-cursor-on select,
 .admin-portal.admin-cursor-on [contenteditable="true"] {
   cursor: text !important;
 }
@@ -1572,6 +1616,50 @@ html[data-admin-style="glass"] .admin-portal {
 .admin-portal .admin-cancel-btn-neutral:disabled {
   opacity: 0.45;
   transform: none;
+}
+
+/* Tactile typing pulse animation on all admin form inputs & textareas */
+@keyframes admin-type-pulse-a {
+  0% {
+    transform: scale(1.008);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--admin-accent) 44%, transparent);
+    border-color: var(--admin-accent-strong);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-accent) 18%, transparent);
+  }
+}
+
+@keyframes admin-type-pulse-b {
+  0% {
+    transform: scale(1.008);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--admin-accent) 44%, transparent);
+    border-color: var(--admin-accent-strong);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-accent) 18%, transparent);
+  }
+}
+
+.admin-portal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]).is-typing-a,
+.admin-portal textarea.is-typing-a {
+  animation: admin-type-pulse-a 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-portal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]).is-typing-b,
+.admin-portal textarea.is-typing-b {
+  animation: admin-type-pulse-b 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-portal input.is-typing-a,
+  .admin-portal input.is-typing-b,
+  .admin-portal textarea.is-typing-a,
+  .admin-portal textarea.is-typing-b {
+    animation: none;
+  }
 }
 
 /* Glass overrides for floating tab bar & new primitives */
