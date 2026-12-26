@@ -2,17 +2,22 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Plus, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
 import { AdminDashboardShell } from "@/components/admin/shell/AdminDashboardShell";
 import { buildAdminNavRegistry } from "@/config/admin-nav-registry";
+import { filterAdminNavByModules, isAdminPathAllowed } from "@/config/module-nav-filter";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { isArabic } = useApp();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { isArabic, bootstrap } = useApp();
+  const modules = bootstrap?.modules;
 
   const { data: overview, refetch } = useQuery({
     queryKey: ["admin-nav-kpis"],
@@ -42,7 +47,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     (k?.pending_rfqs || 0) +
     (k?.pending_withdrawals || 0);
 
-  const registry = useMemo(() => buildAdminNavRegistry(isArabic, k), [isArabic, k]);
+  const registry = useMemo(
+    () => filterAdminNavByModules(buildAdminNavRegistry(isArabic, k), modules),
+    [isArabic, k, modules],
+  );
 
   const handleClearCache = async () => {
     try {
@@ -53,6 +61,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       toast.error("Failed to clear cache");
     }
   };
+
+  if (!isAdminPathAllowed(pathname, searchParams.toString(), modules)) {
+    const key = pathname;
+    return (
+      <div className="p-8 text-center">
+        <h1 className="text-xl font-extrabold">{isArabic ? "هذه الوحدة معطلة" : "This module is inactive"}</h1>
+        <p className="mt-2 text-sm text-[var(--sg-muted)]">
+          {isArabic
+            ? "تم إيقاف هذه الوحدة من مركز الإضافات."
+            : "This module has been turned OFF in the Addons & Extended Modules Hub."}
+        </p>
+        <Link href="/admin/addons" className="mt-4 inline-block text-sm font-bold text-[var(--sg-red)]">
+          {isArabic ? "فتح مركز الوحدات" : "Open Modules Hub"}
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <AdminDashboardShell

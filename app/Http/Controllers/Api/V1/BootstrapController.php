@@ -316,6 +316,15 @@ class BootstrapController extends Controller
             'languages' => $languages,
             'currency' => $activeCurrency,
             'currencies' => $currencies,
+            'modules' => (object) (
+                $user && in_array($user->user_type, ['admin', 'staff'], true) && \Illuminate\Support\Facades\Schema::hasTable('addons')
+                    ? \Illuminate\Support\Facades\DB::table('addons')
+                        ->orderBy('id')
+                        ->get(['unique_identifier', 'activated'])
+                        ->mapWithKeys(fn ($addon) => [(string) $addon->unique_identifier => (bool) $addon->activated])
+                        ->all()
+                    : []
+            ),
             'feature_flags' => [
                 'vendor_system' => (bool) get_setting('vendor_system_activation', 1),
                 'guest_checkout' => (bool) get_setting('guest_checkout_activation', 1),

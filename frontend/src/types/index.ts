@@ -393,6 +393,7 @@ export interface BootstrapData {
   currency: CurrencyItem;
   currencies: CurrencyItem[];
   feature_flags: Record<string, boolean>;
+  modules?: Record<string, boolean>;
   marketplace?: MarketplaceConfigPayload;
   buyer_eligibility?: BuyerEligibilitySummary | null;
   top_banners: TopBannerItem[];

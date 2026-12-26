@@ -62,6 +62,7 @@ export default function AdminAddonsPage() {
                     await apiClient.post(`/admin/addons/${a.id}/toggle`);
                     notify.success(`${a.name} toggled.`);
                     qc.invalidateQueries({ queryKey: ["admin-addons"] });
+                    qc.invalidateQueries({ queryKey: ["bootstrap"] });
                   } catch (err) {
                     notify.error(getApiErrorMessage(err));
                   }
