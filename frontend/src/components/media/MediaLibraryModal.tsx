@@ -152,7 +152,11 @@ export function MediaLibraryModal({
   if (!open || !host) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" data-media-library="">
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4"
+      data-media-library=""
+      data-no-modal-fx=""
+    >
       <div
         role="dialog"
         aria-modal="true"
