@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -31,6 +31,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
 import { Button, Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
+import { ClearCacheOverlay } from "@/components/admin/ClearCacheOverlay";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
@@ -279,6 +280,8 @@ function AdminSettingsHubInner() {
 
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [cacheTask, setCacheTask] = useState<Promise<unknown> | null>(null);
+  const cacheMessageRef = useRef<string | null>(null);
 
   // Currency form
   const [newCurr, setNewCurr] = useState({ name: "", symbol: "", code: "", exchange_rate: "1" });
@@ -434,26 +437,41 @@ function AdminSettingsHubInner() {
         actions={
           <button
             type="button"
+            disabled={!!cacheTask}
             onClick={async () => {
+              if (cacheTask) return;
               const ok = await confirmAction({
                 title: tr("Clear application cache?"),
                 text: tr("This flushes cached config, routes, and views so new settings take effect."),
                 confirmButtonText: tr("Clear Cache"),
               });
               if (!ok) return;
-              try {
+              cacheMessageRef.current = null;
+              setCacheTask((async () => {
                 const r = await apiClient.post("/admin/system/clear-cache");
-                await notifySuccess(r.data.message || tr("Cache cleared."));
-              } catch (err) {
-                await notifyError(getApiErrorMessage(err));
-              }
+                cacheMessageRef.current = r.data?.message || tr("Cache cleared.");
+              })());
             }}
-            className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
+            className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             {tr("Clear Cache")}</button>
         }
       />
+
+      {cacheTask && (
+        <ClearCacheOverlay
+          task={cacheTask}
+          onClose={async (error) => {
+            setCacheTask(null);
+            if (error) {
+              await notifyError(getApiErrorMessage(error));
+              return;
+            }
+            await notifySuccess(cacheMessageRef.current || tr("Cache cleared."));
+          }}
+        />
+      )}
 
       {/* In-page tab bar superseded by shared AdminModuleTabs */}
 

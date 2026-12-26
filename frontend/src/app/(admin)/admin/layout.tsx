@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Plus, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
 import { AdminDashboardShell } from "@/components/admin/shell/AdminDashboardShell";
+import { ClearCacheOverlay } from "@/components/admin/ClearCacheOverlay";
 import { buildAdminNavRegistry } from "@/config/admin-nav-registry";
 import { filterAdminNavByModules, isAdminPathAllowed } from "@/config/module-nav-filter";
 import { apiClient } from "@/lib/api-client";
@@ -53,14 +54,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     [isArabic, k, modules, t],
   );
 
-  const handleClearCache = async () => {
-    try {
-      await apiClient.post("/admin/system/clear-cache");
-      toast.success(tr("Cache cleared"));
-      refetch();
-    } catch {
-      toast.error(tr("Failed to clear cache"));
-    }
+  const [cacheTask, setCacheTask] = useState<Promise<unknown> | null>(null);
+
+  const handleClearCache = () => {
+    if (cacheTask) return;
+    setCacheTask(apiClient.post("/admin/system/clear-cache"));
   };
 
   if (!isAdminPathAllowed(pathname, searchParams.toString(), modules)) {
@@ -79,6 +77,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
+    <>
     <AdminDashboardShell
       registry={registry}
       quickAction={
@@ -86,8 +85,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <button
             type="button"
             onClick={handleClearCache}
+            disabled={!!cacheTask}
             title={tr("Clear Cache")}
-            className="admin-btn hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] sm:inline-flex"
+            className="admin-btn hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] disabled:cursor-not-allowed disabled:opacity-60 sm:inline-flex"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -115,5 +115,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     >
       {children}
     </AdminDashboardShell>
+    {cacheTask && (
+      <ClearCacheOverlay
+        task={cacheTask}
+        onClose={(error) => {
+          setCacheTask(null);
+          if (error) {
+            toast.error(tr("Failed to clear cache"));
+            return;
+          }
+          toast.success(tr("Cache cleared"));
+          refetch();
+        }}
+      />
+    )}
+    </>
   );
 }
