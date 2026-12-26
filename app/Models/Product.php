@@ -18,9 +18,13 @@ class Product extends Model
 
     public function getTranslation($field = '', $lang = false)
     {
-        $lang = $lang == false ? App::getLocale() : $lang;
-        $product_translations = $this->product_translations->where('lang', $lang)->first();
-        return $product_translations != null ? $product_translations->$field : $this->$field;
+        $lang = \App\Services\Localization::normalize((string) ($lang == false ? App::getLocale() : $lang));
+        $product_translations = $this->product_translations->first(fn ($tr) => \App\Services\Localization::normalize((string) $tr->lang) === $lang);
+        $value = $product_translations?->$field;
+        if ($value !== null && $value !== '') {
+            return $value;
+        }
+        return $this->$field;
     }
 
     public function product_translations()

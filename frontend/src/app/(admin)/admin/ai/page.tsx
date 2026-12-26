@@ -44,6 +44,8 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface DashboardPayload {
   master_enabled: boolean;
@@ -119,7 +121,7 @@ export default function AdminAiDashboardPage() {
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-dashboard"] });
       await refreshBootstrap();
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to toggle AI system")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to toggle AI system"))),
   });
 
   const k = data?.kpis;
@@ -128,11 +130,9 @@ export default function AdminAiDashboardPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={isArabic ? "إدارة الذكاء الاصطناعي — لوحة التحكم" : "AI Management — Dashboard"}
+        title={tr("AI Management — Dashboard")}
         subtitle={
-          isArabic
-            ? "التحكم المركزي في مزودي الذكاء الاصطناعي، النماذج، التوجيه التلقائي، السلامة، والتكاليف."
-            : "Centralized control for multi-provider AI routing, models, safety guardrails, usage, and SAR/USD costs."
+          tr("Centralized control for multi-provider AI routing, models, safety guardrails, usage, and SAR/USD costs.")
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -147,7 +147,7 @@ export default function AdminAiDashboardPage() {
             />
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-              {isArabic ? "تحديث" : "Refresh"}
+              {tr("Refresh")}
             </Button>
             <Button
               variant={enabled ? "danger" : "primary"}
@@ -157,12 +157,8 @@ export default function AdminAiDashboardPage() {
             >
               <Power className="me-1.5 h-3.5 w-3.5" />
               {enabled
-                ? isArabic
-                  ? "تعطيل النظام بالكامل"
-                  : "Disable AI System"
-                : isArabic
-                ? "تفعيل نظام الذكاء"
-                : "Enable AI System"}
+                ? tr("Disable AI System")
+                : tr("Enable AI System")}
             </Button>
           </div>
         }
@@ -174,7 +170,7 @@ export default function AdminAiDashboardPage() {
         <TableSkeleton rows={6} cols={4} />
       ) : isError || !data || !k ? (
         <ErrorState
-          title={isArabic ? "تعذر تحميل لوحة الذكاء الاصطناعي" : "Unable to load AI Dashboard"}
+          title={tr("Unable to load AI Dashboard")}
           onRetry={() => refetch()}
         />
       ) : (
@@ -196,20 +192,16 @@ export default function AdminAiDashboardPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-bold text-[#111111]">
-                    {isArabic ? "المفتاح الرئيسي لنظام الذكاء الاصطناعي" : "Global AI Master Switch"}
+                    {tr("Global AI Master Switch")}
                   </h2>
                   <Badge variant={enabled ? "success" : "warning"}>
-                    {enabled ? (isArabic ? "مفعّل" : "ACTIVE") : isArabic ? "معطّل" : "DISABLED"}
+                    {enabled ? (tr("ACTIVE")) : tr("DISABLED")}
                   </Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-[#3F444E]">
                   {enabled
-                    ? isArabic
-                      ? "المساعد الذكي وميزات الذكاء الاصطناعي متاحة وفقاً لإعدادات كل ميزة."
-                      : "Public AI Assistant and enabled sub-features are active across ecomerceNext."
-                    : isArabic
-                    ? "تم إيقاف كافة الميزات العامة للذكاء الاصطناعي. البحث والمقارنة والطلبات تعمل بشكل طبيعي."
-                    : "All public AI functionality is suspended. Standard search, comparison, checkout, and garages remain fully operational."}
+                    ? tr("Public AI Assistant and enabled sub-features are active across ecomerceNext.")
+                    : tr("All public AI functionality is suspended. Standard search, comparison, checkout, and garages remain fully operational.")}
                 </p>
               </div>
             </div>
@@ -217,7 +209,7 @@ export default function AdminAiDashboardPage() {
               <Link href="/ai-assistant" target="_blank">
                 <Button variant="outline" size="sm">
                   <Sparkles className="me-1.5 h-3.5 w-3.5" />
-                  {isArabic ? "فتح مساعد العملاء" : "Open Customer Assistant"}
+                  {tr("Open Customer Assistant")}
                 </Button>
               </Link>
             </div>
@@ -227,9 +219,7 @@ export default function AdminAiDashboardPage() {
             <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
               <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
               <span>
-                {isArabic
-                  ? `تنبيه الميزانية: تم استهلاك ${k.budget_utilization_pct}% من الميزانية الشهرية ($${k.month_cost_usd} / $${k.monthly_budget_usd}).`
-                  : `Budget Warning: Monthly AI spend reached ${k.budget_utilization_pct}% ($${k.month_cost_usd.toFixed(4)} / $${k.monthly_budget_usd}).`}
+                {tr("Budget Warning: Monthly AI spend reached {budget_utilization_pct}% (${month_cost_usd} / ${monthly_budget_usd}).", { budget_utilization_pct: k.budget_utilization_pct, month_cost_usd: k.month_cost_usd.toFixed(4), monthly_budget_usd: k.monthly_budget_usd })}
               </span>
             </div>
           )}
@@ -237,34 +227,34 @@ export default function AdminAiDashboardPage() {
           <StatStrip
             items={[
               {
-                label: isArabic ? "طلبات اليوم" : "Today's Requests",
-                value: k.today_requests.toLocaleString(),
-                hint: `${k.today_tokens.toLocaleString()} tokens`,
+                label: tr("Today's Requests"),
+                value: k.today_requests.toLocaleString(intlLocale()),
+                hint: tr("{today_tokens} tokens", { today_tokens: k.today_tokens.toLocaleString(intlLocale()) }),
               },
               {
-                label: isArabic ? "طلبات الشهر" : "Monthly Requests",
-                value: k.month_requests.toLocaleString(),
-                hint: `${k.month_failed} failed • ${k.month_fallbacks} fallback`,
+                label: tr("Monthly Requests"),
+                value: k.month_requests.toLocaleString(intlLocale()),
+                hint: tr("{month_failed} failed • {month_fallbacks} fallback", { month_failed: k.month_failed, month_fallbacks: k.month_fallbacks }),
               },
               {
-                label: isArabic ? "التكلفة الشهرية التقديرية" : "Est. Monthly Cost",
+                label: tr("Est. Monthly Cost"),
                 value: `SAR ${k.month_cost_sar.toFixed(2)}`,
-                hint: `$${k.month_cost_usd.toFixed(4)} USD (${k.budget_utilization_pct}%)`,
+                hint: tr("${month_cost_usd} USD ({budget_utilization_pct}%)", { month_cost_usd: k.month_cost_usd.toFixed(4), budget_utilization_pct: k.budget_utilization_pct }),
               },
               {
-                label: isArabic ? "المزودون والنماذج" : "Active Providers & Models",
+                label: tr("Active Providers & Models"),
                 value: `${k.active_providers_count} / ${k.total_providers_count}`,
-                hint: `${k.active_models_count} models • ${k.enabled_features_count} features`,
+                hint: tr("{active_models_count} models • {enabled_features_count} features", { active_models_count: k.active_models_count, enabled_features_count: k.enabled_features_count }),
               },
               {
-                label: isArabic ? "متوسط الاستجابة" : "Avg Latency",
+                label: tr("Avg Latency"),
                 value: `${k.avg_latency_ms} ms`,
-                hint: `${k.total_conversations} conversations`,
+                hint: tr("{total_conversations} conversations", { total_conversations: k.total_conversations }),
               },
               {
-                label: isArabic ? "تنبيهات السلامة (30 يوم)" : "Safety Alerts (30d)",
-                value: k.safety_events_30d.toLocaleString(),
-                hint: isArabic ? "حماية فورية مستقلة" : "Model-independent guard",
+                label: tr("Safety Alerts (30d)"),
+                value: k.safety_events_30d.toLocaleString(intlLocale()),
+                hint: tr("Model-independent guard"),
               },
             ]}
           />
@@ -272,7 +262,7 @@ export default function AdminAiDashboardPage() {
           {/* Charts */}
           <div className="grid gap-5 lg:grid-cols-2">
             <AdminChartCard
-              title={isArabic ? "اتجاه الطلبات اليومية" : "Daily AI Requests & Failures"}
+              title={tr("Daily AI Requests & Failures")}
             >
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -288,7 +278,7 @@ export default function AdminAiDashboardPage() {
                       fill={themeColors.accent}
                       fillOpacity={0.22}
                       strokeWidth={2}
-                      name="Requests"
+                      name={tr("Requests")}
                     />
                     <Area
                       type="monotone"
@@ -296,7 +286,7 @@ export default function AdminAiDashboardPage() {
                       stroke="#DC2626"
                       fill="#DC2626"
                       fillOpacity={0.15}
-                      name="Failed"
+                      name={tr("Failed")}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -304,7 +294,7 @@ export default function AdminAiDashboardPage() {
             </AdminChartCard>
 
             <AdminChartCard
-              title={isArabic ? "الاستخدام حسب الميزة" : "Requests by AI Feature"}
+              title={tr("Requests by AI Feature")}
             >
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -313,7 +303,7 @@ export default function AdminAiDashboardPage() {
                     <XAxis dataKey="feature_key" tick={{ fontSize: 10, fill: themeColors.muted }} />
                     <YAxis tick={{ fontSize: 11, fill: themeColors.muted }} />
                     <Tooltip />
-                    <Bar dataKey="requests" fill={themeColors.accent} radius={[6, 6, 0, 0]} name="Requests" />
+                    <Bar dataKey="requests" fill={themeColors.accent} radius={[6, 6, 0, 0]} name={tr("Requests")} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -325,11 +315,11 @@ export default function AdminAiDashboardPage() {
             toolbar={
               <>
                 <h3 className="text-sm font-bold text-[var(--admin-ink)]">
-                  {isArabic ? "حالة اتصال مزودي الذكاء الاصطناعي" : "Configured AI Providers Health"}
+                  {tr("Configured AI Providers Health")}
                 </h3>
                 <Link href="/admin/ai/providers">
                   <Button variant="outline" size="sm">
-                    {isArabic ? "إدارة المزودين" : "Manage Providers"}
+                    {tr("Manage Providers")}
                   </Button>
                 </Link>
               </>
@@ -339,13 +329,13 @@ export default function AdminAiDashboardPage() {
               <table className="w-full text-start text-xs">
                 <thead>
                   <tr className="text-[var(--admin-muted)]">
-                    <th className="py-2.5 text-start font-semibold">{isArabic ? "المزود" : "Provider"}</th>
-                    <th className="py-2.5 text-start font-semibold">{isArabic ? "النوع" : "Driver"}</th>
-                    <th className="py-2.5 text-start font-semibold">{isArabic ? "المفتاح" : "API Key"}</th>
-                    <th className="py-2.5 text-start font-semibold">{isArabic ? "الحالة" : "Status"}</th>
-                    <th className="py-2.5 text-start font-semibold">{isArabic ? "الاتصال" : "Connection"}</th>
-                    <th className="py-2.5 text-start font-semibold">{isArabic ? "الأولوية" : "Priority"}</th>
-                    <th className="py-2.5 text-start font-semibold">{isArabic ? "النماذج" : "Models"}</th>
+                    <th className="py-2.5 text-start font-semibold">{tr("Provider")}</th>
+                    <th className="py-2.5 text-start font-semibold">{tr("Driver")}</th>
+                    <th className="py-2.5 text-start font-semibold">{tr("API Key")}</th>
+                    <th className="py-2.5 text-start font-semibold">{tr("Status")}</th>
+                    <th className="py-2.5 text-start font-semibold">{tr("Connection")}</th>
+                    <th className="py-2.5 text-start font-semibold">{tr("Priority")}</th>
+                    <th className="py-2.5 text-start font-semibold">{tr("Models")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -353,17 +343,17 @@ export default function AdminAiDashboardPage() {
                     <tr key={p.id}>
                       <td className="py-3 font-semibold text-[var(--admin-ink)]">
                         {p.display_name}{" "}
-                        {p.is_default && <AdminStatusPill tone="info">Default</AdminStatusPill>}
+                        {p.is_default && <AdminStatusPill tone="info">{tr("Default")}</AdminStatusPill>}
                       </td>
                       <td className="py-3 font-mono text-[11px] text-[var(--admin-muted)]">{p.driver}</td>
                       <td className="py-3">
                         <AdminStatusPill tone={p.has_api_key ? "success" : "warning"}>
-                          {p.has_api_key ? "Encrypted Key Set" : "Missing Key"}
+                          {p.has_api_key ? tr("Encrypted Key Set") : tr("Missing Key")}
                         </AdminStatusPill>
                       </td>
                       <td className="py-3">
                         <AdminStatusPill tone={p.is_active ? "success" : "neutral"}>
-                          {p.is_active ? "Active" : "Inactive"}
+                          {p.is_active ? tr("Active") : tr("Inactive")}
                         </AdminStatusPill>
                       </td>
                       <td className="py-3">
@@ -377,7 +367,7 @@ export default function AdminAiDashboardPage() {
                           )}
                           <span className="capitalize">{p.connection_status}</span>
                           {p.last_test_latency_ms ? (
-                            <span className="text-[var(--admin-muted)]">({p.last_test_latency_ms}ms)</span>
+                            <span className="text-[var(--admin-muted)]">({p.last_test_latency_ms}{tr("ms)")}</span>
                           ) : null}
                         </span>
                       </td>

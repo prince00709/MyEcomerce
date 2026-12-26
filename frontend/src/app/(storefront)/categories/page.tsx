@@ -7,6 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { CategorySkeleton } from "@/components/skeletons";
 import type { ApiResponse, CategoryItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CategoriesPage() {
   const { isArabic } = useApp();
@@ -22,10 +23,10 @@ export default function CategoriesPage() {
     <div className="bg-[var(--sg-surface)] py-10">
       <div className="sg-container">
         <h1 className="mb-2 text-2xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "جميع أقسام قطع الغيار" : "All Auto Parts Categories"}
+          {tr("All Auto Parts Categories")}
         </h1>
         <p className="mb-7 text-sm text-[var(--sg-muted)]">
-          {isArabic ? "تصفح كافة الأقسام الرئيسية والفرعية للقطع الأصلية والبديلة." : "Browse top-level and nested OEM & aftermarket auto parts categories."}
+          {tr("Browse top-level and nested OEM & aftermarket auto parts categories.")}
         </p>
 
         {isLoading ? (
@@ -46,7 +47,7 @@ export default function CategoriesPage() {
                       {cat.name}
                     </h2>
                     <span className="text-xs text-[var(--sg-muted)]">
-                      {cat.children?.length || 0} {isArabic ? "قسم فرعي" : "subcategories"}
+                      {cat.children?.length || 0} {tr("subcategories")}
                     </span>
                   </div>
                 </Link>

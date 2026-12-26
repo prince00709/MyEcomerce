@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export interface SubTabItem {
   id: string;
@@ -189,7 +190,7 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
         <button
           type="button"
           onClick={() => scrollByStep(-1)}
-          aria-label="Scroll tabs left"
+          aria-label={tr("Scroll tabs left")}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm transition hover:border-[var(--admin-accent-strong)] cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -293,7 +294,7 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
         <button
           type="button"
           onClick={() => scrollByStep(1)}
-          aria-label="Scroll tabs right"
+          aria-label={tr("Scroll tabs right")}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm transition hover:border-[var(--admin-accent-strong)] cursor-pointer"
         >
           <ChevronRight className="h-4 w-4" />

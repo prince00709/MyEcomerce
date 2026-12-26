@@ -19,9 +19,10 @@ class Category extends Model
 
     public function getTranslation($field = '', $lang = false)
     {
-        $lang = $lang == false ? App::getLocale() : $lang;
-        $category_translation = $this->category_translations->where('lang', $lang)->first();
-        return $category_translation != null ? $category_translation->$field : $this->$field;
+        $lang = \App\Services\Localization::normalize((string) ($lang == false ? App::getLocale() : $lang));
+        $category_translation = $this->category_translations->first(fn ($tr) => \App\Services\Localization::normalize((string) $tr->lang) === $lang);
+        $value = $category_translation?->$field;
+        return ($value !== null && $value !== '') ? $value : $this->$field;
     }
 
     public function category_translations()

@@ -45,6 +45,9 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
+import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 interface SlideItem {
   image: string;
@@ -138,71 +141,71 @@ interface ModuleDefinition {
 const MODULE_DEFINITIONS: ModuleDefinition[] = [
   {
     key: "show_hero_slider",
-    labelEn: "Hero Slider",
+    get labelEn() { return tr("Hero Slider"); },
     labelAr: "السلايدر الرئيسي (Hero)",
     descEn: "Top hero showcase & primary call-to-action slides",
     descAr: "عرض البانر الرئيسي أعلى الصفحة",
-    group: "Hero & Discovery",
+    get group() { return tr("Hero & Discovery"); },
     accent: "bg-rose-50 text-[#E31824] border-rose-200",
     icon: Sparkles,
   },
   {
     key: "show_featured_categories",
-    labelEn: "Featured Categories",
+    get labelEn() { return tr("Featured Categories"); },
     labelAr: "الأقسام المميزة",
     descEn: "Primary marketplace category grid",
     descAr: "شبكة الأقسام الرئيسية للمتجر",
-    group: "Catalog & Products",
+    get group() { return tr("Catalog & Products"); },
     accent: "bg-indigo-50 text-indigo-700 border-indigo-200",
     icon: LayoutGrid,
   },
   {
     key: "show_flash_deals",
-    labelEn: "Flash Deals",
+    get labelEn() { return tr("Flash Deals"); },
     labelAr: "العروض السريعة (Flash Deals)",
     descEn: "Time-limited flash sale promotions with countdowns",
     descAr: "قسم العروض المؤقتة بخصومات فورية",
-    group: "Catalog & Products",
+    get group() { return tr("Catalog & Products"); },
     accent: "bg-amber-50 text-amber-700 border-amber-200",
     icon: Flame,
   },
   {
     key: "show_best_selling",
-    labelEn: "Best Selling Products",
+    get labelEn() { return tr("Best Selling Products"); },
     labelAr: "الأكثر مبيعاً",
     descEn: "Top-ordered OEM & aftermarket replacement parts",
     descAr: "عرض المنتجات الأكثر طلباً",
-    group: "Catalog & Products",
+    get group() { return tr("Catalog & Products"); },
     accent: "bg-emerald-50 text-emerald-700 border-emerald-200",
     icon: Tag,
   },
   {
     key: "show_top_brands",
-    labelEn: "Top Brands Showcase",
+    get labelEn() { return tr("Top Brands Showcase"); },
     labelAr: "أفضل الماركات",
     descEn: "OEM & OES manufacturer brand marquee & strip",
     descAr: "شريط شعارات الشركات المصنعة",
-    group: "Trust & Brands",
+    get group() { return tr("Trust & Brands"); },
     accent: "bg-violet-50 text-violet-700 border-violet-200",
     icon: Award,
   },
   {
     key: "show_promo_banners",
-    labelEn: "Promotional Banners",
+    get labelEn() { return tr("Promotional Banners"); },
     labelAr: "البانرات الترويجية",
     descEn: "Dual promotional campaign banners configured in Banners tab",
     descAr: "بانرات الحملات والعروض المزدوجة",
-    group: "Campaigns & B2B",
+    get group() { return tr("Campaigns & B2B"); },
     accent: "bg-orange-50 text-orange-700 border-orange-200",
     icon: Megaphone,
   },
   {
     key: "show_b2b_banner",
-    labelEn: "B2B & RFQ Banner",
+    get labelEn() { return tr("B2B & RFQ Banner"); },
     labelAr: "بانر الأعمال B2B و RFQ",
     descEn: "Workshop, garage & fleet wholesale procurement callout",
     descAr: "دعوة الورش والشركات لطلب التسعير",
-    group: "Campaigns & B2B",
+    get group() { return tr("Campaigns & B2B"); },
     accent: "bg-slate-900 text-white border-slate-800",
     icon: Building2,
   },
@@ -380,7 +383,7 @@ export default function HomepageSettingsPage() {
       setSavedSnapshot(form);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-homepage-settings"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(isArabic ? "تم حفظ إعدادات الصفحة الرئيسية" : "Homepage settings saved successfully.");
+      notify.success(tr("Homepage settings saved successfully."));
     } catch (err) {
       notify.error(getApiErrorMessage(err));
     } finally {
@@ -414,25 +417,25 @@ export default function HomepageSettingsPage() {
   const tabs: Array<{ key: TabKey; label: string; badge?: string; icon: React.ReactNode }> = [
     {
       key: "modules",
-      label: isArabic ? "أقسام الصفحة الرئيسية" : "Homepage Modules",
+      label: tr("Homepage Modules"),
       badge: `${enabledModulesCount}/${MODULE_DEFINITIONS.length}`,
       icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
     },
     {
       key: "slider_deals",
-      label: isArabic ? "السلايدر والعروض والكوبونات" : "Slider, Deals & Coupon",
+      label: tr("Slider, Deals & Coupon"),
       badge: form.home_slides.length > 0 ? `${form.home_slides.length}` : undefined,
       icon: <Ticket className="h-3.5 w-3.5" />,
     },
     {
       key: "motion_hero",
-      label: isArabic ? "بانر موشن برو" : "Motion Pro Hero",
+      label: tr("Motion Pro Hero"),
       badge: activeTemplateId === "ecomercenext_motion" ? "Active" : undefined,
       icon: <Film className="h-3.5 w-3.5" />,
     },
     {
       key: "banners",
-      label: isArabic ? "البانرات ومستويات العرض" : "Promo & Level Banners",
+      label: tr("Promo & Level Banners"),
       badge:
         form.banner_level_1.length + form.banner_level_2.length + form.banner_level_3.length > 0
           ? `${form.banner_level_1.length + form.banner_level_2.length + form.banner_level_3.length}`
@@ -441,7 +444,7 @@ export default function HomepageSettingsPage() {
     },
     {
       key: "seo",
-      label: isArabic ? "تحسين محركات البحث" : "SEO & Metadata",
+      label: tr("SEO & Metadata"),
       icon: <Globe className="h-3.5 w-3.5" />,
     },
   ];
@@ -449,13 +452,11 @@ export default function HomepageSettingsPage() {
   return (
     <div className="space-y-6 pb-24">
       <AdminPageHeader
-        title={isArabic ? "إعدادات الصفحة الرئيسية" : "Homepage Settings Studio"}
+        title={tr("Homepage Settings Studio")}
         subtitle={
-          isArabic
-            ? "تحكم بظهور الأقسام، بانر موشن برو، البانرات الترويجية، وإعدادات السيو مع معاينة فورية للقالب النشط."
-            : "Manage storefront module visibility, Motion Pro hero media, promotional banners, and SEO with live template preview."
+          tr("Manage storefront module visibility, Motion Pro hero media, promotional banners, and SEO with live template preview.")
         }
-        badge={isDirty ? "Unsaved Changes" : `${enabledModulesCount}/${MODULE_DEFINITIONS.length} Active`}
+        badge={isDirty ? tr("Unsaved Changes") : `${enabledModulesCount}/${MODULE_DEFINITIONS.length} Active`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -464,14 +465,14 @@ export default function HomepageSettingsPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#E31824] px-3.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#B9121C] cursor-pointer"
             >
               <Eye className="h-3.5 w-3.5" />
-              {isArabic ? "معاينة القالب" : "Preview Template"}
+              {tr("Preview Template")}
             </button>
             <Link
               href="/admin/website/select-homepage"
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <LayoutTemplate className="h-3.5 w-3.5" />
-              {isArabic ? "تغيير القالب" : "Switch Template"}
+              {tr("Switch Template")}
             </Link>
             <Link
               href="/"
@@ -479,11 +480,12 @@ export default function HomepageSettingsPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {isArabic ? "فتح المتجر" : "Open Storefront"}
+              {tr("Open Storefront")}
             </Link>
           </div>
         }
       />
+      <ContentTranslationsPanel embedded section="homepage_sections" />
 
       {/* Active Template Banner Card */}
       <div
@@ -510,8 +512,7 @@ export default function HomepageSettingsPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700 border border-emerald-200">
-                <CheckCircle2 className="h-3 w-3" /> Active Storefront Template
-              </span>
+                <CheckCircle2 className="h-3 w-3" /> {tr("Active Storefront Template")}</span>
               {activeTemplateObj?.badge && (
                 <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#E31824] border border-rose-200">
                   {activeTemplateObj.badge}
@@ -519,15 +520,11 @@ export default function HomepageSettingsPage() {
               )}
             </div>
             <h2 className="mt-1 truncate text-base font-black text-slate-950">
-              {isArabic && activeTemplateObj?.name_ar
-                ? activeTemplateObj.name_ar
-                : activeTemplateObj?.name || activeTemplateId}
+              {localizePair(activeTemplateObj?.name || activeTemplateId, (isArabic && activeTemplateObj?.name_ar) ? activeTemplateObj.name_ar : undefined, (activeTemplateObj as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
             </h2>
             <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
-              {(isArabic && activeTemplateObj?.description_ar
-                ? activeTemplateObj.description_ar
-                : activeTemplateObj?.description) ||
-                "Your live storefront homepage uses this template with the settings configured below."}
+              {(localizePair(activeTemplateObj?.description, (isArabic && activeTemplateObj?.description_ar) ? activeTemplateObj.description_ar : undefined, (activeTemplateObj as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])) ||
+                tr("Your live storefront homepage uses this template with the settings configured below.")}
             </p>
           </div>
         </div>
@@ -539,15 +536,13 @@ export default function HomepageSettingsPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-[#E31824] transition cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5" />
-            Full Preview
-          </button>
+            {tr("Full Preview")}</button>
           <Link
             href="/admin/ecomercenext/homepage"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:border-slate-900 hover:text-slate-950 transition"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            Manage Section Order
-          </Link>
+            {tr("Manage Section Order")}</Link>
         </div>
       </div>
 
@@ -555,26 +550,26 @@ export default function HomepageSettingsPage() {
       <StatStrip
         items={[
           {
-            label: "Active Modules",
+            label: tr("Active Modules"),
             value: `${enabledModulesCount} / ${MODULE_DEFINITIONS.length}`,
             tone: "success",
             hint: `${MODULE_DEFINITIONS.length - enabledModulesCount} hidden`,
           },
           {
-            label: "Featured Limit",
+            label: tr("Featured Limit"),
             value: form.featured_products_limit,
-            hint: "Products per showcase",
+            hint: tr("Products per showcase"),
           },
           {
-            label: "Best Selling Limit",
+            label: tr("Best Selling Limit"),
             value: form.best_selling_limit,
-            hint: "Top-ordered items",
+            hint: tr("Top-ordered items"),
           },
           {
-            label: "Motion Hero Mode",
+            label: tr("Motion Hero Mode"),
             value: form.motion_hero_media_type === "video" ? "Video" : "Image",
             tone: activeTemplateId === "ecomercenext_motion" ? "danger" : "default",
-            hint: form.motion_hero_show_search ? "Search bar ON" : "Search bar OFF",
+            hint: form.motion_hero_show_search ? tr("Search bar ON") : tr("Search bar OFF"),
           },
         ]}
       />
@@ -615,9 +610,9 @@ export default function HomepageSettingsPage() {
           <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
             {(
               [
-                { id: "list", label: "List", icon: List },
-                { id: "card", label: "Cards", icon: LayoutGrid },
-                { id: "kanban", label: "Kanban", icon: Columns3 },
+                { id: "list", label: tr("List"), icon: List },
+                { id: "card", label: tr("Cards"), icon: LayoutGrid },
+                { id: "kanban", label: tr("Kanban"), icon: Columns3 },
               ] as const
             ).map((v) => {
               const Icon = v.icon;
@@ -653,7 +648,7 @@ export default function HomepageSettingsPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isArabic ? "ابحث في أقسام الصفحة الرئيسية..." : "Search modules by name or group..."}
+                placeholder={tr("Search modules by name or group...")}
                 className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs font-medium text-slate-900 focus:border-[#E31824] focus:bg-white focus:outline-none"
               />
             </div>
@@ -664,15 +659,13 @@ export default function HomepageSettingsPage() {
                 onClick={() => setAllModules(true)}
                 className="inline-flex h-8 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
               >
-                Enable All
-              </button>
+                {tr("Enable All")}</button>
               <button
                 type="button"
                 onClick={() => setAllModules(false)}
                 className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
-                Hide All
-              </button>
+                {tr("Hide All")}</button>
             </div>
           </div>
 
@@ -696,7 +689,7 @@ export default function HomepageSettingsPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-extrabold text-slate-950">
-                            {isArabic ? mod.labelAr : mod.labelEn}
+                            {localizePair(mod.labelEn, mod.labelAr, (mod as unknown as Record<string, unknown> | null | undefined)?.["labelBd"])}
                           </span>
                           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                             {mod.group}
@@ -707,18 +700,18 @@ export default function HomepageSettingsPage() {
                             }`}
                           >
                             {enabled ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                            {enabled ? "Visible" : "Hidden"}
+                            {enabled ? tr("Visible") : tr("Hidden")}
                           </span>
                         </div>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          {isArabic ? mod.descAr : mod.descEn}
+                          {localizePair(mod.descEn, mod.descAr, (mod as unknown as Record<string, unknown> | null | undefined)?.["descBd"])}
                         </p>
                       </div>
                     </div>
 
                     <ToggleSwitch
                       checked={enabled}
-                      label={`Toggle ${mod.labelEn}`}
+                      label={tr("Toggle {labelEn}", { labelEn: mod.labelEn })}
                       onChange={() => setForm((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }))}
                     />
                   </div>
@@ -749,7 +742,7 @@ export default function HomepageSettingsPage() {
                         </span>
                         <ToggleSwitch
                           checked={enabled}
-                          label={`Toggle ${mod.labelEn}`}
+                          label={tr("Toggle {labelEn}", { labelEn: mod.labelEn })}
                           onChange={() => setForm((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }))}
                         />
                       </div>
@@ -757,16 +750,16 @@ export default function HomepageSettingsPage() {
                         {mod.group}
                       </span>
                       <h3 className="mt-1.5 text-sm font-black text-slate-950">
-                        {isArabic ? mod.labelAr : mod.labelEn}
+                        {localizePair(mod.labelEn, mod.labelAr, (mod as unknown as Record<string, unknown> | null | undefined)?.["labelBd"])}
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                        {isArabic ? mod.descAr : mod.descEn}
+                        {localizePair(mod.descEn, mod.descAr, (mod as unknown as Record<string, unknown> | null | undefined)?.["descBd"])}
                       </p>
                     </div>
 
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] font-bold">
                       <span className={enabled ? "text-emerald-600" : "text-slate-400"}>
-                        {enabled ? "Active on Storefront" : "Hidden from Storefront"}
+                        {enabled ? tr("Active on Storefront") : tr("Hidden from Storefront")}
                       </span>
                     </div>
                   </div>
@@ -779,8 +772,8 @@ export default function HomepageSettingsPage() {
               {[
                 {
                   id: "active" as const,
-                  title: "Visible on Storefront",
-                  subtitle: "Drag cards here to enable them on the homepage",
+                  title: tr("Visible on Storefront"),
+                  subtitle: tr("Drag cards here to enable them on the homepage"),
                   tone: "border-emerald-200 bg-emerald-50/40",
                   badgeTone: "bg-emerald-600 text-white",
                   items: activeModules,
@@ -788,8 +781,8 @@ export default function HomepageSettingsPage() {
                 },
                 {
                   id: "hidden" as const,
-                  title: "Hidden / Disabled",
-                  subtitle: "Drag cards here to hide them without losing config",
+                  title: tr("Hidden / Disabled"),
+                  subtitle: tr("Drag cards here to hide them without losing config"),
                   tone: "border-slate-200 bg-slate-50/80",
                   badgeTone: "bg-slate-500 text-white",
                   items: hiddenModules,
@@ -827,8 +820,7 @@ export default function HomepageSettingsPage() {
                   <div className="space-y-2.5">
                     {lane.items.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-xs text-slate-400">
-                        Drop a module card here.
-                      </div>
+                        {tr("Drop a module card here.")}</div>
                     ) : (
                       lane.items.map((mod) => {
                         const Icon = mod.icon;
@@ -859,10 +851,10 @@ export default function HomepageSettingsPage() {
                               </span>
                               <div className="min-w-0">
                                 <p className="truncate text-sm font-extrabold text-slate-950">
-                                  {isArabic ? mod.labelAr : mod.labelEn}
+                                  {localizePair(mod.labelEn, mod.labelAr, (mod as unknown as Record<string, unknown> | null | undefined)?.["labelBd"])}
                                 </p>
                                 <p className="truncate text-[11px] text-slate-500">
-                                  {isArabic ? mod.descAr : mod.descEn}
+                                  {localizePair(mod.descEn, mod.descAr, (mod as unknown as Record<string, unknown> | null | undefined)?.["descBd"])}
                                 </p>
                               </div>
                             </div>
@@ -876,7 +868,7 @@ export default function HomepageSettingsPage() {
                                   : "bg-emerald-600 text-white hover:bg-emerald-700"
                               }`}
                             >
-                              {lane.targetEnabled ? "Hide" : "Enable"}
+                              {lane.targetEnabled ? tr("Hide") : tr("Enable")}
                             </button>
                           </div>
                         );
@@ -892,17 +884,16 @@ export default function HomepageSettingsPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <div className="mb-4">
               <h3 className="text-sm font-black text-slate-950">
-                {isArabic ? "حدود عرض المنتجات" : "Product Grid Display Limits"}
+                {tr("Product Grid Display Limits")}
               </h3>
               <p className="text-xs text-slate-500">
-                Control how many products appear in each storefront showcase row (4 – 24 items).
-              </p>
+                {tr("Control how many products appear in each storefront showcase row (4 – 24 items).")}</p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-bold text-slate-700">
-                    {isArabic ? "عدد المنتجات المميزة" : "Featured Products Limit"}
+                    {tr("Featured Products Limit")}
                   </label>
                   <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-extrabold text-white">
                     {form.featured_products_limit} items
@@ -928,7 +919,7 @@ export default function HomepageSettingsPage() {
               <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-bold text-slate-700">
-                    {isArabic ? "عدد المنتجات الأكثر مبيعاً" : "Best Selling Limit"}
+                    {tr("Best Selling Limit")}
                   </label>
                   <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-extrabold text-white">
                     {form.best_selling_limit} items
@@ -962,11 +953,10 @@ export default function HomepageSettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-950">
-                  {isArabic ? "بانر قالب موشن برو (فيديو / صورة وبحث)" : "Motion Pro Hero Banner Configuration"}
+                  {tr("Motion Pro Hero Banner Configuration")}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Applies exclusively to <span className="font-bold text-slate-800">ecomerceNext — Motion Pro</span> without affecting other templates.
-                </p>
+                  {tr("Applies exclusively to")}{" "}<span className="font-bold text-slate-800">{tr("ecomerceNext — Motion Pro")}</span> {tr("without affecting other templates.")}</p>
               </div>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
@@ -975,28 +965,28 @@ export default function HomepageSettingsPage() {
                     : "bg-amber-50 text-amber-700 border border-amber-200"
                 }`}
               >
-                {activeTemplateId === "ecomercenext_motion" ? "Active Template" : "Template Not Active"}
+                {activeTemplateId === "ecomercenext_motion" ? tr("Active Template") : tr("Template Not Active")}
               </span>
             </div>
 
             {/* Visual Media Type Selector */}
             <div>
               <label className="mb-2 block text-xs font-bold text-slate-700">
-                {isArabic ? "نوع الوسائط في البانر" : "Banner Media Type"}
+                {tr("Banner Media Type")}
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(
                   [
                     {
                       id: "video",
-                      title: "Video / Cinematic",
-                      desc: "Full-bleed looping MP4/WebM or smooth ambient animation",
+                      title: tr("Video / Cinematic"),
+                      desc: tr("Full-bleed looping MP4/WebM or smooth ambient animation"),
                       icon: Film,
                     },
                     {
                       id: "image",
-                      title: "Static Hero Image",
-                      desc: "High-resolution automotive photography with gradient overlay",
+                      title: tr("Static Hero Image"),
+                      desc: tr("High-resolution automotive photography with gradient overlay"),
                       icon: ImageIcon,
                     },
                   ] as const
@@ -1034,8 +1024,7 @@ export default function HomepageSettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                  Banner Video URL (MP4 / WebM)
-                </label>
+                  {tr("Banner Video URL (MP4 / WebM)")}</label>
                 <input
                   type="text"
                   value={form.motion_hero_video_url}
@@ -1046,8 +1035,7 @@ export default function HomepageSettingsPage() {
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                  Banner Image / Poster URL
-                </label>
+                  {tr("Banner Image / Poster URL")}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
@@ -1057,7 +1045,7 @@ export default function HomepageSettingsPage() {
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
                   />
                   <ImagePickButton
-                    label={isArabic ? "رفع" : "Upload"}
+                    label={tr("Upload")}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
                     onSelect={(file) => setForm((p) => ({ ...p, motion_hero_image_url: file.url }))}
                   />
@@ -1068,25 +1056,23 @@ export default function HomepageSettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                  Custom Banner Badge (optional)
-                </label>
+                  {tr("Custom Banner Badge (optional)")}</label>
                 <input
                   type="text"
                   value={form.motion_hero_badge}
                   onChange={(e) => setForm({ ...form, motion_hero_badge: e.target.value })}
-                  placeholder="GENUINE OEM & AFTERMARKET AUTO PARTS"
+                  placeholder={tr("GENUINE OEM & AFTERMARKET AUTO PARTS")}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
                 />
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                  Custom Banner Headline (optional)
-                </label>
+                  {tr("Custom Banner Headline (optional)")}</label>
                 <input
                   type="text"
                   value={form.motion_hero_title}
                   onChange={(e) => setForm({ ...form, motion_hero_title: e.target.value })}
-                  placeholder="Leave blank to use live Hero Slider title"
+                  placeholder={tr("Leave blank to use live Hero Slider title")}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
                 />
               </div>
@@ -1094,23 +1080,20 @@ export default function HomepageSettingsPage() {
 
             <div>
               <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                Custom Banner Subtitle (optional)
-              </label>
+                {tr("Custom Banner Subtitle (optional)")}</label>
               <input
                 type="text"
                 value={form.motion_hero_subtitle}
                 onChange={(e) => setForm({ ...form, motion_hero_subtitle: e.target.value })}
-                placeholder="Leave blank to use live Hero Slider description"
+                placeholder={tr("Leave blank to use live Hero Slider description")}
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
               />
             </div>
 
             <WebsiteToggleRow
-              label={isArabic ? "إظهار شريط البحث الفوري في البانر" : "Show Instant OEM / Part Search Bar in Banner"}
+              label={tr("Show Instant OEM / Part Search Bar in Banner")}
               description={
-                isArabic
-                  ? "تمكين أو إخفاء مربع البحث الفوري برقم القطعة واسم القطعة داخل بانر موشن برو."
-                  : "Toggle the integrated OEM / SKU / Part Name search bar inside the Motion Pro hero banner."
+                tr("Toggle the integrated OEM / SKU / Part Name search bar inside the Motion Pro hero banner.")
               }
               checked={form.motion_hero_show_search}
               onChange={(v) => setForm({ ...form, motion_hero_show_search: v })}
@@ -1121,10 +1104,9 @@ export default function HomepageSettingsPage() {
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
-                Live Hero Preview
-              </h3>
+                {tr("Live Hero Preview")}</h3>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
-                {form.motion_hero_media_type === "video" ? "Video Mode" : "Image Mode"}
+                {form.motion_hero_media_type === "video" ? tr("Video Mode") : tr("Image Mode")}
               </span>
             </div>
 
@@ -1132,7 +1114,7 @@ export default function HomepageSettingsPage() {
               {form.motion_hero_image_url && !brokenImages[form.motion_hero_image_url] ? (
                 <img
                   src={form.motion_hero_image_url}
-                  alt="Hero preview"
+                  alt={tr("Hero preview")}
                   onError={() =>
                     setBrokenImages((prev) => ({ ...prev, [form.motion_hero_image_url]: true }))
                   }
@@ -1150,24 +1132,22 @@ export default function HomepageSettingsPage() {
               <div className="relative z-10 space-y-3">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-sm">
                   <Sparkles className="h-3 w-3 text-[#E31824]" />
-                  {form.motion_hero_badge || "GENUINE OEM & AFTERMARKET AUTO PARTS"}
+                  {form.motion_hero_badge || tr("GENUINE OEM & AFTERMARKET AUTO PARTS")}
                 </span>
                 <h4 className="text-xl font-black leading-tight">
-                  {form.motion_hero_title || "Precision Auto Parts for Every Vehicle"}
+                  {form.motion_hero_title || tr("Precision Auto Parts for Every Vehicle")}
                 </h4>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {form.motion_hero_subtitle ||
-                    "Search by OEM part number, VIN, or vehicle make & model with instant UAE delivery."}
+                    tr("Search by OEM part number, VIN, or vehicle make & model with instant UAE delivery.")}
                 </p>
                 {form.motion_hero_show_search && (
                   <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/95 p-1.5 text-slate-500 shadow-lg">
                     <Search className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
                     <span className="flex-1 truncate text-[11px] font-medium">
-                      Search OEM #, SKU, or Part Name...
-                    </span>
+                      {tr("Search OEM #, SKU, or Part Name...")}</span>
                     <span className="rounded-lg bg-[#E31824] px-3 py-1 text-[10px] font-extrabold text-white">
-                      Search
-                    </span>
+                      {tr("Search")}</span>
                   </div>
                 )}
               </div>
@@ -1179,8 +1159,7 @@ export default function HomepageSettingsPage() {
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              Open Full Motion Pro Preview
-            </Link>
+              {tr("Open Full Motion Pro Preview")}</Link>
           </div>
         </div>
       )}
@@ -1193,12 +1172,10 @@ export default function HomepageSettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-black text-slate-950">
-                  {isArabic ? "سلايدر الصفحة الرئيسية (Home Slider)" : "Home Slider Photos & Links"}
+                  {tr("Home Slider Photos & Links")}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {isArabic
-                    ? "أضف شرائح السلايدر مع رفع الصور وروابط الوجهات (الموصى به 1600×520)."
-                    : "Add dynamic hero slides with image uploads, titles, and destination URLs (recommended 1600x520)."}
+                  {tr("Add dynamic hero slides with image uploads, titles, and destination URLs (recommended 1600x520).")}
                 </p>
               </div>
               <button
@@ -1212,7 +1189,7 @@ export default function HomepageSettingsPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#E31824] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#c8141f]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                {isArabic ? "إضافة شريحة" : "Add Slide"}
+                {tr("Add Slide")}
               </button>
             </div>
 
@@ -1220,12 +1197,10 @@ export default function HomepageSettingsPage() {
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center">
                 <ImageIcon className="mx-auto mb-2 h-8 w-8 text-slate-300" />
                 <p className="text-xs font-bold text-slate-600">
-                  {isArabic ? "لا توجد شرائح سلايدر بعد." : "No custom slides configured yet."}
+                  {tr("No custom slides configured yet.")}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  {isArabic
-                    ? "اضغط على «إضافة شريحة» لإضافة صور وروابط السلايدر الرئيسي."
-                    : 'Click "Add Slide" to build your dynamic homepage hero carousel.'}
+                  {tr("Click \"Add Slide\" to build your dynamic homepage hero carousel.")}
                 </p>
               </div>
             ) : (
@@ -1239,9 +1214,9 @@ export default function HomepageSettingsPage() {
                       <div className="md:col-span-4">
                         <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
                           {slide.image ? (
-                            <img src={slide.image} alt={slide.title || `Slide ${idx + 1}`} className="h-full w-full object-cover" />
+                            <img src={slide.image} alt={slide.title || tr("Slide {idx}", { idx: idx + 1 })} className="h-full w-full object-cover" />
                           ) : (
-                            <span className="text-[11px] font-semibold text-slate-400">No slide image</span>
+                            <span className="text-[11px] font-semibold text-slate-400">{tr("No slide image")}</span>
                           )}
                           <span className="absolute left-2 top-2 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-extrabold text-white">
                             #{idx + 1}
@@ -1262,7 +1237,7 @@ export default function HomepageSettingsPage() {
                             className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#E31824] focus:outline-none"
                           />
                           <ImagePickButton
-                            label={isArabic ? "رفع" : "Upload"}
+                            label={tr("Upload")}
                             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
                             onSelect={(file) => {
                               setForm((prev) => {
@@ -1294,7 +1269,7 @@ export default function HomepageSettingsPage() {
                               next[idx] = { ...next[idx], title: e.target.value };
                               setForm({ ...form, home_slides: next });
                             }}
-                            placeholder={isArabic ? "عنوان الشريحة (اختياري)" : "Slide Title / Alt Text (optional)"}
+                            placeholder={tr("Slide Title / Alt Text (optional)")}
                             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#E31824] focus:outline-none"
                           />
                           <input
@@ -1322,19 +1297,17 @@ export default function HomepageSettingsPage() {
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-7">
               <div>
                 <h3 className="text-sm font-black text-slate-950">
-                  {isArabic ? "قسم عروض اليوم (Today's Deal)" : "Today's Deal Banners & Styling"}
+                  {tr("Today's Deal Banners & Styling")}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {isArabic
-                    ? "اختر بانر عروض اليوم للشاشات الكبيرة والصغيرة مع لون الخلفية والنص."
-                    : "Configure responsive Today's Deal banners, background color, and light/dark text contrast."}
+                  {tr("Configure responsive Today's Deal banners, background color, and light/dark text contrast.")}
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 {[
-                  { key: "todays_deal_large_banner" as const, label: isArabic ? "بانر كبير (Desktop)" : "Large Banner (Desktop)" },
-                  { key: "todays_deal_small_banner" as const, label: isArabic ? "بانر صغير (Mobile)" : "Small Banner (Mobile)" },
+                  { key: "todays_deal_large_banner" as const, label: tr("Large Banner (Desktop)") },
+                  { key: "todays_deal_small_banner" as const, label: tr("Small Banner (Mobile)") },
                 ].map((item) => {
                   const val = form[item.key];
                   return (
@@ -1344,7 +1317,7 @@ export default function HomepageSettingsPage() {
                         {val ? (
                           <img src={val} alt={item.label} className="h-full w-full object-cover" />
                         ) : (
-                          <span className="text-[11px] font-semibold text-slate-400">No banner set</span>
+                          <span className="text-[11px] font-semibold text-slate-400">{tr("No banner set")}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -1356,7 +1329,7 @@ export default function HomepageSettingsPage() {
                           className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"
                         />
                         <ImagePickButton
-                          label={isArabic ? "رفع" : "Upload"}
+                          label={tr("Upload")}
                           className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
                           onSelect={(file) => setForm((p) => ({ ...p, [item.key]: file.url }))}
                         />
@@ -1369,7 +1342,7 @@ export default function HomepageSettingsPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    {isArabic ? "لون خلفية عروض اليوم" : "Today's Deal Background Color"}
+                    {tr("Today's Deal Background Color")}
                   </label>
                   <div className="flex items-center gap-2">
                     <input
@@ -1388,7 +1361,7 @@ export default function HomepageSettingsPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    {isArabic ? "لون نص عنوان عروض اليوم" : "Today's Deal Text Color"}
+                    {tr("Today's Deal Text Color")}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {(["light", "dark"] as const).map((tone) => (
@@ -1414,18 +1387,16 @@ export default function HomepageSettingsPage() {
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
               <div>
                 <h3 className="text-sm font-black text-slate-950">
-                  {isArabic ? "قسم الكوبونات (Coupon Section)" : "Coupon Spotlight Section"}
+                  {tr("Coupon Spotlight Section")}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {isArabic
-                    ? "خصّص لون وعنوان قسم الكوبونات في الصفحة الرئيسية."
-                    : "Customize the homepage coupon strip background, headline, and subtitle."}
+                  {tr("Customize the homepage coupon strip background, headline, and subtitle.")}
                 </p>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">
-                  {isArabic ? "لون خلفية قسم الكوبون" : "Coupon Background Color"}
+                  {tr("Coupon Background Color")}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -1445,7 +1416,7 @@ export default function HomepageSettingsPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">
-                  {isArabic ? "عنوان الكوبون" : "Coupon Title"}
+                  {tr("Coupon Title")}
                 </label>
                 <input
                   type="text"
@@ -1457,7 +1428,7 @@ export default function HomepageSettingsPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">
-                  {isArabic ? "وصف الكوبون" : "Coupon Subtitle"}
+                  {tr("Coupon Subtitle")}
                 </label>
                 <textarea
                   rows={2}
@@ -1474,10 +1445,9 @@ export default function HomepageSettingsPage() {
               >
                 <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-white/80">
                   <Ticket className="h-3.5 w-3.5" />
-                  Live Coupon Strip Preview
-                </div>
-                <p className="mt-1 text-sm font-black">{form.coupon_title || "Coupon Title"}</p>
-                <p className="mt-0.5 text-xs text-white/90">{form.coupon_subtitle || "Coupon subtitle appears here."}</p>
+                  {tr("Live Coupon Strip Preview")}</div>
+                <p className="mt-1 text-sm font-black">{form.coupon_title || tr("Coupon Title")}</p>
+                <p className="mt-0.5 text-xs text-white/90">{form.coupon_subtitle || tr("Coupon subtitle appears here.")}</p>
               </div>
             </div>
           </div>
@@ -1490,14 +1460,14 @@ export default function HomepageSettingsPage() {
           <div className="grid gap-5 md:grid-cols-2">
             {[
               {
-                title: "Promotional Banner 1",
+                title: tr("Promotional Banner 1"),
                 imageKey: "home_banner1_image" as const,
                 linkKey: "home_banner1_link" as const,
                 placeholderImg: "/uploads/banner-1.jpg",
                 placeholderLink: "/search",
               },
               {
-                title: "Promotional Banner 2",
+                title: tr("Promotional Banner 2"),
                 imageKey: "home_banner2_image" as const,
                 linkKey: "home_banner2_link" as const,
                 placeholderImg: "/uploads/banner-2.jpg",
@@ -1524,7 +1494,7 @@ export default function HomepageSettingsPage() {
                       <div className="flex flex-col items-center gap-1.5 text-slate-400">
                         <ImageIcon className="h-7 w-7" />
                         <span className="text-xs font-semibold">
-                          {imgUrl ? "Image preview unavailable for this URL" : "No banner image set"}
+                          {imgUrl ? tr("Image preview unavailable for this URL") : tr("No banner image set")}
                         </span>
                       </div>
                     )}
@@ -1535,27 +1505,27 @@ export default function HomepageSettingsPage() {
 
                   <div className="space-y-3 p-4">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Image URL</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Image URL")}</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
-                          placeholder={`Image URL (e.g. ${b.placeholderImg})`}
+                          placeholder={tr("Image URL (e.g. {placeholderImg})", { placeholderImg: b.placeholderImg })}
                           value={imgUrl}
                           onChange={(e) => setForm({ ...form, [b.imageKey]: e.target.value })}
                           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
                         />
                         <ImagePickButton
-                          label={isArabic ? "رفع" : "Upload"}
+                          label={tr("Upload")}
                           className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
                           onSelect={(file) => setForm((p) => ({ ...p, [b.imageKey]: file.url }))}
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Destination Link</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Destination Link")}</label>
                       <input
                         type="text"
-                        placeholder={`Target Link (e.g. ${b.placeholderLink})`}
+                        placeholder={tr("Target Link (e.g. {placeholderLink})", { placeholderLink: b.placeholderLink })}
                         value={linkUrl}
                         onChange={(e) => setForm({ ...form, [b.linkKey]: e.target.value })}
                         className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
@@ -1572,18 +1542,18 @@ export default function HomepageSettingsPage() {
             [
               {
                 key: "banner_level_1" as const,
-                title: isArabic ? "بانرات المستوى 1 (حتى 3 بانرات)" : "Banner Level 1 (Max 3 Banners)",
-                desc: isArabic ? "تظهر بعد قسم الفئات المميزة." : "Displayed below featured categories (up to 3 side-by-side).",
+                title: tr("Banner Level 1 (Max 3 Banners)"),
+                desc: tr("Displayed below featured categories (up to 3 side-by-side)."),
               },
               {
                 key: "banner_level_2" as const,
-                title: isArabic ? "بانرات المستوى 2 (حتى 3 بانرات)" : "Banner Level 2 (Max 3 Banners)",
-                desc: isArabic ? "تظهر في منتصف الصفحة الرئيسية." : "Displayed mid-page between product carousels (up to 3 side-by-side).",
+                title: tr("Banner Level 2 (Max 3 Banners)"),
+                desc: tr("Displayed mid-page between product carousels (up to 3 side-by-side)."),
               },
               {
                 key: "banner_level_3" as const,
-                title: isArabic ? "بانرات المستوى 3 (حتى 3 بانرات)" : "Banner Level 3 (Max 3 Banners)",
-                desc: isArabic ? "تظهر قبل قسم العلامات التجارية." : "Displayed above top brands / footer CTA (up to 3 side-by-side).",
+                title: tr("Banner Level 3 (Max 3 Banners)"),
+                desc: tr("Displayed above top brands / footer CTA (up to 3 side-by-side)."),
               },
             ] as const
           ).map((lvl) => {
@@ -1607,13 +1577,13 @@ export default function HomepageSettingsPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    {isArabic ? "إضافة بانر" : "Add Banner"} ({items.length}/3)
+                    {tr("Add Banner")} ({items.length}/3)
                   </button>
                 </div>
 
                 {items.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-5 text-center text-xs text-slate-500">
-                    {isArabic ? "لا توجد بانرات في هذا المستوى بعد." : "No banners added to this level yet."}
+                    {tr("No banners added to this level yet.")}
                   </p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-3">
@@ -1624,7 +1594,7 @@ export default function HomepageSettingsPage() {
                             {item.image ? (
                               <img src={item.image} alt={`${lvl.title} #${idx + 1}`} className="h-full w-full object-cover" />
                             ) : (
-                              <span className="text-[11px] font-semibold text-slate-400">No image</span>
+                              <span className="text-[11px] font-semibold text-slate-400">{tr("No image")}</span>
                             )}
                             <button
                               type="button"
@@ -1652,7 +1622,7 @@ export default function HomepageSettingsPage() {
                               className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"
                             />
                             <ImagePickButton
-                              label={isArabic ? "رفع" : "Upload"}
+                              label={tr("Upload")}
                               className="inline-flex shrink-0 items-center rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
                               onSelect={(file) => {
                                 setForm((prev) => {
@@ -1690,13 +1660,13 @@ export default function HomepageSettingsPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-7">
             <h3 className="text-sm font-black text-slate-950">
-              {isArabic ? "تحسين محركات البحث (SEO) للصفحة الرئيسية" : "Bilingual Homepage SEO Metadata"}
+              {tr("Bilingual Homepage SEO Metadata")}
             </h3>
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">Meta Title (English)</label>
+                  <label className="text-xs font-bold text-slate-700">{tr("Meta Title (English)")}</label>
                   <span className="text-[10px] font-bold text-slate-400">
                     {form.home_meta_title_en.length} / 60
                   </span>
@@ -1705,13 +1675,13 @@ export default function HomepageSettingsPage() {
                   type="text"
                   value={form.home_meta_title_en}
                   onChange={(e) => setForm({ ...form, home_meta_title_en: e.target.value })}
-                  placeholder="ecomerceNext — Genuine Auto Parts UAE"
+                  placeholder={tr("ecomerceNext — Genuine Auto Parts UAE")}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
                 />
               </div>
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">Meta Title (Arabic)</label>
+                  <label className="text-xs font-bold text-slate-700">{tr("Meta Title (Arabic)")}</label>
                   <span className="text-[10px] font-bold text-slate-400">
                     {form.home_meta_title_ar.length} / 60
                   </span>
@@ -1730,7 +1700,7 @@ export default function HomepageSettingsPage() {
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">Meta Description (English)</label>
+                  <label className="text-xs font-bold text-slate-700">{tr("Meta Description (English)")}</label>
                   <span className="text-[10px] font-bold text-slate-400">
                     {form.home_meta_description_en.length} / 160
                   </span>
@@ -1739,13 +1709,13 @@ export default function HomepageSettingsPage() {
                   rows={4}
                   value={form.home_meta_description_en}
                   onChange={(e) => setForm({ ...form, home_meta_description_en: e.target.value })}
-                  placeholder="Shop genuine OEM and aftermarket automotive spare parts with VIN fitment verification..."
+                  placeholder={tr("Shop genuine OEM and aftermarket automotive spare parts with VIN fitment verification...")}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
                 />
               </div>
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">Meta Description (Arabic)</label>
+                  <label className="text-xs font-bold text-slate-700">{tr("Meta Description (Arabic)")}</label>
                   <span className="text-[10px] font-bold text-slate-400">
                     {form.home_meta_description_ar.length} / 160
                   </span>
@@ -1766,8 +1736,7 @@ export default function HomepageSettingsPage() {
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
-                Search Engine Preview
-              </h3>
+                {tr("Search Engine Preview")}</h3>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold">
                 <button
                   type="button"
@@ -1806,14 +1775,14 @@ export default function HomepageSettingsPage() {
               <p className="text-base font-bold text-[#1a0dab] leading-snug">
                 {seoPreviewLang === "ar"
                   ? form.home_meta_title_ar || "إيكوميرس نكست لقطع غيار السيارات — قطع أصلية ومعتمدة"
-                  : form.home_meta_title_en || "ecomerceNext — Genuine OEM & OES Parts"}
+                  : form.home_meta_title_en || tr("ecomerceNext — Genuine OEM & OES Parts")}
               </p>
               <p className="text-xs leading-relaxed text-slate-600">
                 {seoPreviewLang === "ar"
                   ? form.home_meta_description_ar ||
                     "تسوق قطع غيار السيارات الأصلية في المملكة العربية السعودية مع توصيل سريع وأسعار جملة للأعمال."
                   : form.home_meta_description_en ||
-                    "Shop genuine automotive spare parts across Saudi Arabia with fast delivery and B2B wholesale pricing."}
+                    tr("Shop genuine automotive spare parts across Saudi Arabia with fast delivery and B2B wholesale pricing.")}
               </p>
             </div>
           </div>
@@ -1830,12 +1799,8 @@ export default function HomepageSettingsPage() {
           />
           <span className="font-bold text-slate-700">
             {isDirty
-              ? isArabic
-                ? "لديك تغييرات غير محفوظة"
-                : "You have unsaved homepage settings changes"
-              : isArabic
-                ? "جميع التغييرات محفوظة"
-                : "All homepage settings are up to date"}
+              ? tr("You have unsaved homepage settings changes")
+              : tr("All homepage settings are up to date")}
           </span>
         </div>
 
@@ -1847,8 +1812,7 @@ export default function HomepageSettingsPage() {
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
+              {tr("Reset")}</button>
           )}
           <button
             type="button"
@@ -1858,12 +1822,8 @@ export default function HomepageSettingsPage() {
           >
             <Save className="h-4 w-4" />
             {saving
-              ? isArabic
-                ? "جاري الحفظ..."
-                : "Saving..."
-              : isArabic
-                ? "حفظ إعدادات الصفحة الرئيسية"
-                : "Save Homepage Settings"}
+              ? tr("Saving...")
+              : tr("Save Homepage Settings")}
           </button>
         </div>
       </div>
@@ -1882,19 +1842,15 @@ export default function HomepageSettingsPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h3 className="truncate text-base font-black text-slate-950">
-                    {isArabic && modalTemplateObj?.name_ar
-                      ? modalTemplateObj.name_ar
-                      : modalTemplateObj?.name || modalTemplateId}
+                    {localizePair(modalTemplateObj?.name || modalTemplateId, (isArabic && modalTemplateObj?.name_ar) ? modalTemplateObj.name_ar : undefined, (modalTemplateObj as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                   </h3>
                   {modalTemplateId === activeTemplateId && (
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 border border-emerald-200">
-                      Active
-                    </span>
+                      {tr("Active")}</span>
                   )}
                 </div>
                 <p className="text-xs text-slate-500">
-                  Compare any storefront homepage template in LTR or RTL before applying
-                </p>
+                  {tr("Compare any storefront homepage template in LTR or RTL before applying")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {allTemplates.length > 0 && (
@@ -1906,7 +1862,7 @@ export default function HomepageSettingsPage() {
                     {allTemplates.map((opt) => (
                       <option key={opt.id} value={opt.id}>
                         {opt.name}
-                        {opt.id === activeTemplateId ? " (Active)" : ""}
+                        {opt.id === activeTemplateId ? tr(" (Active)") : ""}
                       </option>
                     ))}
                   </select>
@@ -1917,12 +1873,11 @@ export default function HomepageSettingsPage() {
                   className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#E31824] px-3 text-xs font-extrabold text-white hover:bg-[#B9121C]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Open Live Storefront
-                </Link>
+                  {tr("Open Live Storefront")}</Link>
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(false)}
-                  aria-label="Close preview"
+                  aria-label={tr("Close preview")}
                   className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" />

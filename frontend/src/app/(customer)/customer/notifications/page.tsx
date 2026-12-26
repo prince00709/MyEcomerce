@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerNotificationsPage() {
   const { isArabic } = useApp();
@@ -29,7 +30,7 @@ export default function CustomerNotificationsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "الإشعارات" : "Notifications"}
+          {tr("Notifications")}
         </h1>
         {notifications.length > 0 && (
           <Button
@@ -37,24 +38,24 @@ export default function CustomerNotificationsPage() {
             variant="outline"
             onClick={async () => {
               await apiClient.post("/customer/notifications/read-all");
-              notify.success(isArabic ? "تم تحديد الكل كمقروء" : "All marked as read");
+              notify.success(tr("All marked as read"));
               qc.invalidateQueries({ queryKey: ["customer-notifications"] });
             }}
           >
             <CheckCheck className="h-4 w-4" />
-            {isArabic ? "تحديد الكل كمقروء" : "Mark All Read"}
+            {tr("Mark All Read")}
           </Button>
         )}
       </div>
 
       {notifications.length === 0 ? (
-        <EmptyState icon={<Bell className="h-10 w-10" />} title={isArabic ? "لا توجد إشعارات" : "No notifications"} />
+        <EmptyState icon={<Bell className="h-10 w-10" />} title={tr("No notifications")} />
       ) : (
         <div className="space-y-2.5">
           {notifications.map((n) => (
             <div key={n.id} className="rounded-2xl border border-[var(--sg-border)] bg-white p-4">
               <div className="text-sm font-bold text-[var(--sg-ink)]">
-                {n.data?.order_code ? `Order #${n.data.order_code} (${n.data.status || "updated"})` : n.type}
+                {n.data?.order_code ? tr("Order #{order_code} ({updated})", { order_code: n.data.order_code, updated: n.data.status || "updated" }) : n.type}
               </div>
               <div className="mt-1 text-xs text-[var(--sg-muted)]">{n.created_at}</div>
             </div>

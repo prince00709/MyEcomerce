@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { OrderDetailsSkeleton } from "@/components/skeletons";
 import { Button, ErrorState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerOrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -43,7 +44,7 @@ export default function CustomerOrderDetailPage() {
   });
 
   if (isLoading) return <OrderDetailsSkeleton />;
-  if (isError || !order) return <ErrorState message="Order not found." />;
+  if (isError || !order) return <ErrorState message={tr("Order not found.")} />;
 
   return (
     <div className="space-y-6">
@@ -57,25 +58,25 @@ export default function CustomerOrderDetailPage() {
         <a href={order.invoice_url} target="_blank" rel="noreferrer">
           <Button variant="outline" size="sm">
             <Download className="h-4 w-4" />
-            {isArabic ? "تحميل الفاتورة PDF" : "Download PDF Invoice"}
+            {tr("Download PDF Invoice")}
           </Button>
         </a>
       </div>
 
       <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-        <h2 className="text-sm font-extrabold">{isArabic ? "القطع المطلوبة" : "Order Items"}</h2>
+        <h2 className="text-sm font-extrabold">{tr("Order Items")}</h2>
         {order.items.map((item) => (
           <div key={item.id} className="flex items-center justify-between border-b border-[var(--sg-border)] pb-3 text-sm">
             <div>
               <div className="font-bold">{item.product_name}</div>
               {item.variation && <div className="text-xs text-[var(--sg-muted)]">{item.variation}</div>}
-              <div className="text-xs text-[var(--sg-muted)]">Qty: {item.quantity} • {item.delivery_status}</div>
+              <div className="text-xs text-[var(--sg-muted)]">{tr("Qty:")}{" "}{item.quantity} • {item.delivery_status}</div>
             </div>
             <span className="font-extrabold">{item.price_formatted}</span>
           </div>
         ))}
         <div className="flex justify-between pt-2 text-base font-extrabold">
-          <span>{isArabic ? "الإجمالي" : "Grand Total"}</span>
+          <span>{tr("Grand Total")}</span>
           <span className="text-[var(--sg-red)]">{order.grand_total_formatted}</span>
         </div>
       </div>

@@ -421,6 +421,9 @@ export interface BootstrapData {
     features: Record<string, boolean>;
   };
   translations: Record<string, string>;
+  localized_site?: Partial<Record<"motto" | "contact_address" | "meta_title" | "meta_description" | "copyright_text" | "cookies_agreement_text" | "website_popup_title" | "website_popup_content", string>>;
+  translation_overrides?: Record<string, Record<string, string>>;
+  default_language?: string;
 }
 
 export interface HomepageSectionEntry {

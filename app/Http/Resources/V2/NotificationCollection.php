@@ -11,10 +11,7 @@ class NotificationCollection extends ResourceCollection
         return [
             'data' => $this->collection->map(function($data) {
                 $notificationType = get_notification_type($data->notification_type_id, 'id');
-                $notifyContent = $notificationType->getTranslation('default_text');
-                if ($data->type == 'App\Notifications\OrderNotification'){
-                    $notifyContent = str_replace('[[order_code]]', $data->data['order_code'], $notifyContent);
-                }
+                $notifyContent = \App\Services\BackendMessages::notification($data)['notification_text'];
                 return [
                     'id' => $data->id,
                     "isChecked" => false,

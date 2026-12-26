@@ -29,9 +29,6 @@ class SetupArabicLanguage extends Command
     {
         $this->info('Configuring English + Arabic multilingual support...');
 
-        // Keep only EN + AR active for the Saudi storefront
-        Language::where('code', 'bd')->update(['status' => 0]);
-
         $arabic = Language::where('code', 'sa')->first();
         if (!$arabic) {
             $arabic = Language::create([
@@ -67,6 +64,7 @@ class SetupArabicLanguage extends Command
         Cache::forget('translations-sa');
         Cache::forget('translations-en');
         Cache::forget('app.languages');
+        \App\Services\Localization::clearCache();
 
         $this->info('Done. English (LTR) + Arabic (RTL) are ready.');
         $this->line('Tip: re-run with --google --limit=500 to fill more UI strings over time.');
@@ -86,12 +84,12 @@ class SetupArabicLanguage extends Command
             }
 
             // Ensure English key exists
-            Translation::updateOrCreate(
+            Translation::firstOrCreate(
                 ['lang' => 'en', 'lang_key' => $langKey],
                 ['lang_value' => $english]
             );
 
-            Translation::updateOrCreate(
+            Translation::firstOrCreate(
                 ['lang' => $langCode, 'lang_key' => $langKey],
                 ['lang_value' => $arabic]
             );

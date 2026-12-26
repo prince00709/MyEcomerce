@@ -618,7 +618,7 @@ class AdminExtendedController extends Controller
             }
 
             ProductTranslation::updateOrCreate(
-                ['product_id' => $product->id, 'lang' => env('DEFAULT_LANGUAGE', 'sa')],
+                ['product_id' => $product->id, 'lang' => 'en'],
                 ['name' => $product->name, 'unit' => $product->unit, 'description' => $product->description]
             );
         });
@@ -2098,9 +2098,13 @@ class AdminExtendedController extends Controller
     public function toggleLanguage(int $id)
     {
         $lang = Language::findOrFail($id);
+        if ($lang->status && (in_array($lang->code, \App\Services\Localization::CORE, true)
+            || $lang->code === \App\Services\Localization::defaultLanguage())) {
+            return $this->errorResponse(translate('Default or core system languages cannot be disabled.'), 422);
+        }
         $lang->status = $lang->status ? 0 : 1;
         $lang->save();
-        Cache::flush();
+        \App\Services\Localization::clearCache();
         return $this->successResponse($lang, translate('Language status updated.'));
     }
 
@@ -2111,14 +2115,18 @@ class AdminExtendedController extends Controller
             'code' => ['required', 'string', 'max:12'],
             'rtl' => ['nullable', 'boolean'],
         ]);
+        $code = \App\Services\Localization::normalize($validated['code']);
+        if (Language::where('code', $code)->exists()) {
+            return $this->errorResponse(translate('A language with this code already exists.'), 422);
+        }
         $lang = Language::create([
             'name' => $validated['name'],
-            'code' => strtolower($validated['code']),
+            'code' => $code,
             'app_lang_code' => strtolower($validated['code']),
             'rtl' => !empty($validated['rtl']) ? 1 : 0,
             'status' => 1,
         ]);
-        Cache::flush();
+        \App\Services\Localization::clearCache();
         return $this->successResponse($lang, translate('Language added.'), 201);
     }
 

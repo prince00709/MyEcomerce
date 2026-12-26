@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { ErrorState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function DynamicCmsPage() {
   const params = useParams<{ slug: string }>();
@@ -23,7 +24,7 @@ export default function DynamicCmsPage() {
   if (isError || !page) {
     return (
       <div className="sg-container py-12">
-        <ErrorState title="Page Not Found" message={`We could not find a page for "${params.slug}".`} />
+        <ErrorState title={tr("Page Not Found")} message={tr("We could not find a page for \"{slug}\".", { slug: params.slug })} />
       </div>
     );
   }

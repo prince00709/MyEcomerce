@@ -10,6 +10,17 @@ import { notify } from "@/lib/toast";
 import { useCartStore } from "@/stores/useCartStore";
 import { useAppStore } from "@/stores/useAppStore";
 import type { ApiResponse, BootstrapData, UserProfile } from "@/types";
+import { useRouter } from "next/navigation";
+import {
+  htmlLanguage,
+  languageName,
+  normalizeLocale,
+  resolveTranslation,
+  setTranslationState,
+  tr,
+  type TranslateFunction,
+  type TranslationState,
+} from "@/lib/i18n";
 
 interface AppContextValue {
   bootstrap: BootstrapData | null;
@@ -17,7 +28,9 @@ interface AppContextValue {
   isLoading: boolean;
   isArabic: boolean;
   dir: "rtl" | "ltr";
-  t: (key: string, fallbackAr?: string) => string;
+  t: TranslateFunction;
+  locale: string;
+  isSwitchingLocale: boolean;
   switchLocale: (code: string) => Promise<void>;
   switchCurrency: (code: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -30,6 +43,48 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
+
+const translationStates = new WeakMap<BootstrapData, TranslationState>();
+const emptyTranslationState: TranslationState = {
+  locale: "en",
+  defaultLocale: "en",
+  overrides: {},
+  legacy: {},
+};
+
+function stateFromBootstrap(bootstrap: BootstrapData | null | undefined): TranslationState {
+  if (!bootstrap) return emptyTranslationState;
+  let state = translationStates.get(bootstrap);
+  if (!state) {
+    state = {
+      locale: normalizeLocale(bootstrap.locale?.code || bootstrap.default_language || "en"),
+      defaultLocale: normalizeLocale(bootstrap.default_language || "en"),
+      overrides: bootstrap.translation_overrides || {},
+      legacy: bootstrap.translations || {},
+    };
+    translationStates.set(bootstrap, state);
+  }
+  return state;
+}
+
+function readSavedLocale(): string | null {
+  try {
+    return window.localStorage.getItem("sg_locale");
+  } catch {
+    return null;
+  }
+}
+
+function persistLocale(code: string | null) {
+  try {
+    if (code) window.localStorage.setItem("sg_locale", code);
+    else window.localStorage.removeItem("sg_locale");
+  } catch {
+    // The cookie still preserves the preference when storage is unavailable.
+  }
+  if (code) setClientCookie("sg_locale", code);
+  else document.cookie = "sg_locale=; path=/; max-age=0; SameSite=Lax";
+}
 
 function setClientCookie(name: string, value: string) {
   if (typeof document === "undefined") return;
@@ -44,6 +99,9 @@ function BootstrapProviderInner({
   children: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const switchingRef = React.useRef(false);
+  const [isSwitchingLocale, setIsSwitchingLocale] = useState(false);
   const fetchCart = useCartStore((s) => s.fetchCart);
   const setInitialCounts = useAppStore((s) => s.setInitialCounts);
 
@@ -71,13 +129,14 @@ function BootstrapProviderInner({
   // Ensure client localStorage preference always stays synced with cookie + hydrated bootstrap
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const savedLocale = window.localStorage.getItem("sg_locale");
+    const savedLocale = readSavedLocale();
     const savedCurrency = window.localStorage.getItem("sg_currency");
     let needsRefresh = false;
 
     if (savedLocale) {
-      setClientCookie("sg_locale", savedLocale);
-      if (initialBootstrap?.locale?.code && initialBootstrap.locale.code !== savedLocale) {
+      const normalized = normalizeLocale(savedLocale);
+      persistLocale(normalized);
+      if (initialBootstrap?.locale?.code && initialBootstrap.locale.code !== normalized) {
         needsRefresh = true;
       }
     }
@@ -92,9 +151,15 @@ function BootstrapProviderInner({
     }
   }, [initialBootstrap?.locale?.code, initialBootstrap?.currency?.code, queryClient]);
 
+  const translationState = stateFromBootstrap(bootstrap);
+  setTranslationState(translationState);
+  const locale = translationState.locale;
+
   const isArabic = useMemo(() => {
-    if (!bootstrap?.locale) return true;
-    return bootstrap.locale.rtl || bootstrap.locale.code === "sa" || bootstrap.locale.code.startsWith("ar");
+    if (!bootstrap?.locale) return false;
+    const code = normalizeLocale(bootstrap.locale.code);
+    if (code === "bd" || code === "en") return false;
+    return code === "sa" || bootstrap.locale.rtl;
   }, [bootstrap?.locale]);
 
   const dir: "rtl" | "ltr" = isArabic ? "rtl" : "ltr";
@@ -102,9 +167,9 @@ function BootstrapProviderInner({
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.dir = dir;
-      document.documentElement.lang = isArabic ? "ar" : bootstrap?.locale?.code || "en";
+      document.documentElement.lang = htmlLanguage(locale);
     }
-  }, [dir, isArabic, bootstrap?.locale?.code]);
+  }, [dir, locale]);
 
   useEffect(() => {
     fetchCart();
@@ -120,18 +185,9 @@ function BootstrapProviderInner({
     }
   }, [bootstrap, setInitialCounts]);
 
-  const t = useCallback(
-    (key: string, fallbackAr?: string) => {
-      const dict = bootstrap?.translations;
-      const slugKey = key.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-      if (dict) {
-        if (dict[slugKey]) return dict[slugKey];
-        if (dict[key]) return dict[key];
-      }
-      if (isArabic && fallbackAr) return fallbackAr;
-      return key;
-    },
-    [bootstrap?.translations, isArabic]
+  const t = useCallback<TranslateFunction>(
+    (key, options) => resolveTranslation(translationState, key, options),
+    [translationState]
   );
 
   const refreshBootstrap = useCallback(async () => {
@@ -141,16 +197,91 @@ function BootstrapProviderInner({
 
   const switchLocale = useCallback(
     async (code: string) => {
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("sg_locale", code);
-        setClientCookie("sg_locale", code);
+      if (typeof window === "undefined" || switchingRef.current) return;
+      const target = normalizeLocale(code);
+      const previousSaved = readSavedLocale();
+      const previousCookie = document.cookie
+        .split("; ")
+        .find((part) => part.startsWith("sg_locale="))
+        ?.split("=")[1];
+      const previous = queryClient.getQueryData<BootstrapData | null>(["bootstrap"]) ?? initialBootstrap;
+
+      switchingRef.current = true;
+      setIsSwitchingLocale(true);
+      try {
+        await queryClient.cancelQueries({ queryKey: ["bootstrap"] });
+        const response = await apiClient.post<ApiResponse<{ code: string }>>(
+          "/locale",
+          { locale: target },
+          { silentError: true, headers: { "X-App-Language": target } } as object
+        );
+        if (!response.data.success) {
+          throw new Error(response.data.message || "Could not change language.");
+        }
+        const selected = normalizeLocale(response.data.data?.code || target);
+        persistLocale(selected);
+
+        const refreshed = await apiClient.get<ApiResponse<BootstrapData>>("/bootstrap", {
+          headers: { "X-App-Language": selected },
+          silentError: true,
+        } as object);
+        if (!refreshed.data.success || !refreshed.data.data) {
+          throw new Error(tr("Could not load the selected language."));
+        }
+        const next = refreshed.data.data;
+        if (normalizeLocale(next.locale?.code) !== selected) {
+          throw new Error(tr("Could not load the selected language."));
+        }
+        setTranslationState(stateFromBootstrap(next));
+        queryClient.setQueryData(["bootstrap"], next);
+        document.documentElement.lang = htmlLanguage(selected);
+        document.documentElement.dir = selected === "sa" ? "rtl" : selected === "en" || selected === "bd" ? "ltr" : next.locale.rtl ? "rtl" : "ltr";
+
+        await queryClient.invalidateQueries({
+          predicate: (query) => query.queryKey[0] !== "bootstrap",
+        });
+        await fetchCart();
+        router.refresh();
+
+        const message =
+          selected === "bd"
+            ? "ভাষা পরিবর্তন করে বাংলা করা হয়েছে"
+            : selected === "sa"
+              ? "تم تغيير اللغة إلى العربية"
+              : selected === "en"
+                ? "Language switched to English"
+                : tr("Language switched to {language}", { language: languageName(selected) });
+        notify.dismiss();
+        notify.success(message);
+      } catch {
+        const rollback = previousSaved ? normalizeLocale(previousSaved) : null;
+        persistLocale(rollback);
+        if (previousCookie) {
+          document.cookie = `sg_locale=${previousCookie}; path=/; max-age=31536000; SameSite=Lax`;
+        } else {
+          document.cookie = "sg_locale=; path=/; max-age=0; SameSite=Lax";
+        }
+        if (previous) {
+          queryClient.setQueryData(["bootstrap"], previous);
+          setTranslationState(stateFromBootstrap(previous));
+          document.documentElement.lang = htmlLanguage(previous.locale?.code);
+          document.documentElement.dir = previous.locale?.rtl ? "rtl" : "ltr";
+          void apiClient
+            .post(
+              "/locale",
+              { locale: previous.locale?.code || "en" },
+              { silentError: true, headers: { "X-App-Language": previous.locale?.code || "en" } } as object
+            )
+            .catch(() => undefined);
+        }
+        void queryClient.invalidateQueries();
+        notify.error(tr("Could not change language. Please try again."));
+      } finally {
+        switchingRef.current = false;
+        setIsSwitchingLocale(false);
       }
-      await apiClient.post("/locale", { locale: code });
-      await queryClient.invalidateQueries();
-      await fetchCart();
-      notify.success(code === "sa" ? "تم تغيير اللغة إلى العربية" : "Language switched to English");
     },
-    [queryClient, fetchCart]
+    [queryClient, fetchCart, initialBootstrap, router]
   );
 
   const switchCurrency = useCallback(
@@ -162,7 +293,7 @@ function BootstrapProviderInner({
       await apiClient.post("/currency", { code });
       await queryClient.invalidateQueries();
       await fetchCart();
-      notify.success(`Currency switched to ${code}`);
+      notify.success(tr("Currency switched to {code}", { code: code }));
     },
     [queryClient, fetchCart]
   );
@@ -174,7 +305,7 @@ function BootstrapProviderInner({
     );
     await queryClient.invalidateQueries();
     await fetchCart();
-    notify.info(isArabic ? "تم تسجيل الخروج بنجاح" : "Signed out successfully");
+    notify.info(tr("Signed out successfully"));
   }, [queryClient, fetchCart, isArabic]);
 
   const hasPermission = useCallback(
@@ -216,12 +347,12 @@ function BootstrapProviderInner({
     setReturningAdmin(true);
     try {
       const res = await apiClient.post("/auth/stop-impersonation");
-      notify.success(res.data?.message || "Returned to Admin Portal");
+      notify.success(res.data?.message || tr("Returned to Admin Portal"));
       await queryClient.cancelQueries();
       queryClient.clear();
       window.location.assign(res.data?.data?.redirect || "/admin/customers");
     } catch {
-      notify.error("Failed to return to Admin Portal");
+      notify.error(tr("Failed to return to Admin Portal"));
       setReturningAdmin(false);
     }
   }, [queryClient]);
@@ -234,6 +365,8 @@ function BootstrapProviderInner({
       isArabic,
       dir,
       t,
+      locale,
+      isSwitchingLocale,
       switchLocale,
       switchCurrency,
       logout,
@@ -244,7 +377,7 @@ function BootstrapProviderInner({
       isAiEnabled,
       isAiFeatureEnabled,
     }),
-    [bootstrap, isLoading, isArabic, dir, t, switchLocale, switchCurrency, logout, stopImpersonation, refreshBootstrap, hasPermission, isFeatureEnabled, isAiEnabled, isAiFeatureEnabled]
+    [bootstrap, isLoading, isArabic, dir, t, locale, isSwitchingLocale, switchLocale, switchCurrency, logout, stopImpersonation, refreshBootstrap, hasPermission, isFeatureEnabled, isAiEnabled, isAiFeatureEnabled]
   );
 
   const impersonating = Boolean(bootstrap?.impersonation?.active && bootstrap?.user);
@@ -258,12 +391,8 @@ function BootstrapProviderInner({
               <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-amber-400" />
               <span className="font-semibold">
                 {bootstrap?.user?.user_type === "seller"
-                  ? isArabic
-                    ? "أنت تتصفح الآن بحساب المورد:"
-                    : "Impersonating Seller:"
-                  : isArabic
-                  ? "أنت تتصفح الآن بحساب العميل:"
-                  : "Impersonating Customer:"}{" "}
+                  ? tr("Impersonating Seller:")
+                  : tr("Impersonating Customer:")}{" "}
                 <strong className="text-amber-300">
                   {bootstrap?.user?.shop?.name || bootstrap?.user?.name}
                 </strong>{" "}
@@ -279,10 +408,8 @@ function BootstrapProviderInner({
               className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-amber-400 px-3 text-[11px] font-extrabold text-slate-950 transition hover:bg-amber-300 disabled:opacity-60 cursor-pointer"
             >
               {returningAdmin
-                ? "Returning..."
-                : isArabic
-                ? "العودة إلى لوحة الإدارة"
-                : "Return to Admin Portal"}
+                ? tr("Returning...")
+                : tr("Return to Admin Portal")}
             </button>
           </div>
         )}

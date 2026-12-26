@@ -1,6 +1,9 @@
 "use client";
 
 import Swal from "sweetalert2";
+import { tr } from "./i18n";
+
+const translateAlert = (value) => (typeof value === "string" ? tr(value) : value);
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -90,8 +93,8 @@ export function notifySuccess(title, text) {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   const copy = el("div", "ok-copy");
-  copy.append(el("strong", "ok-title", title || "Saved."));
-  if (text) copy.append(el("span", "ok-text", text));
+  copy.append(el("strong", "ok-title", translateAlert(title || "Saved.")));
+  if (text) copy.append(el("span", "ok-text", translateAlert(text)));
 
   body.append(orb, copy);
 
@@ -137,9 +140,9 @@ export function notifyError(message, title) {
   return Swal.fire({
     icon: "error",
     iconHtml: ERROR_ICON,
-    title: title || "Something went wrong",
-    text: message || "The request failed. Please try again.",
-    confirmButtonText: "OK",
+    title: translateAlert(title || "Something went wrong"),
+    text: translateAlert(message || "The request failed. Please try again."),
+    confirmButtonText: tr("OK"),
     confirmButtonColor: "#dc2626",
     ...swalOriginMotion,
     customClass: {
@@ -173,11 +176,11 @@ export async function confirmAction({
 } = {}) {
   const result = await Swal.fire({
     icon,
-    title: title || "Are you sure?",
-    text: text || undefined,
+    title: translateAlert(title || "Are you sure?"),
+    text: text ? translateAlert(text) : undefined,
     showCancelButton: true,
-    confirmButtonText,
-    cancelButtonText,
+    confirmButtonText: translateAlert(confirmButtonText),
+    cancelButtonText: translateAlert(cancelButtonText),
     confirmButtonColor: danger ? themeColor("--admin-danger", "#dc2626") : themeColor("--admin-dark", "#17171c"),
     cancelButtonColor: "#eef2f6",
     reverseButtons: true,

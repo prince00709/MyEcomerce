@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,6 +33,8 @@ import { useAppStore } from "@/stores/useAppStore";
 import { apiClient } from "@/lib/api-client";
 import { MegaMenuBar } from "@/components/layout/MegaMenuBar";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 interface SuggestionCategory {
   id: number;
@@ -78,12 +81,12 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
 }
 
 const POPULAR_SEARCHES = [
-  { labelEn: "Oil Filter", labelAr: "فلتر زيت", query: "oil filter" },
-  { labelEn: "Brake Pads", labelAr: "فحمات فرامل", query: "brake" },
-  { labelEn: "5W-30 Oil", labelAr: "زيت 5W-30", query: "5W-30" },
-  { labelEn: "AGM Battery", labelAr: "بطارية AGM", query: "battery" },
+  { get labelEn() { return tr("Oil Filter"); }, labelAr: "فلتر زيت", query: "oil filter" },
+  { get labelEn() { return tr("Brake Pads"); }, labelAr: "فحمات فرامل", query: "brake" },
+  { get labelEn() { return tr("5W-30 Oil"); }, labelAr: "زيت 5W-30", query: "5W-30" },
+  { get labelEn() { return tr("AGM Battery"); }, labelAr: "بطارية AGM", query: "battery" },
   { labelEn: "04465-33471", labelAr: "04465-33471", query: "04465" },
-  { labelEn: "Wiper Blades", labelAr: "مساحات زجاج", query: "wiper" },
+  { get labelEn() { return tr("Wiper Blades"); }, labelAr: "مساحات زجاج", query: "wiper" },
 ];
 
 export interface StorefrontHeaderPreviewOverride {
@@ -305,13 +308,7 @@ export function StorefrontHeader({
               <span className="hidden md:inline" dir="ltr">{helplineNumber}</span>
             </div>
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => switchLocale(isArabic ? "en" : "sa")}
-                className="rounded px-2 py-0.5 text-[11px] font-bold text-white hover:bg-white/10 cursor-pointer"
-              >
-                {isArabic ? "English" : "العربية"}
-              </button>
+              <LanguageSwitcher variant="dark" />
             </div>
           </div>
         </div>
@@ -344,7 +341,7 @@ export function StorefrontHeader({
                 type="submit"
                 style={{ backgroundColor: napaAccent, color: "#081259" }}
                 className="flex h-10 items-center justify-center px-4 transition hover:brightness-105 cursor-pointer"
-                aria-label="Search"
+                aria-label={tr("Search")}
               >
                 <Search className="h-4 w-4 stroke-[2.5]" />
               </button>
@@ -419,14 +416,12 @@ export function StorefrontHeader({
           <div className="sg-container flex h-[38px] items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="shrink-0 rounded bg-[var(--sg-red)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-                {topBanners[bannerIndex]?.badge || (isArabic ? "شحن سريع" : "EXPRESS KSA")}
+                {topBanners[bannerIndex]?.badge || (tr("EXPRESS KSA"))}
               </span>
               <div className="truncate font-medium text-white/90">
                 {previewOverride?.topbar_banner_text_en || previewOverride?.topbar_banner_text_ar ? (
                   <span>
-                    {isArabic
-                      ? previewOverride.topbar_banner_text_ar || previewOverride.topbar_banner_text_en
-                      : previewOverride.topbar_banner_text_en || previewOverride.topbar_banner_text_ar}
+                    {localizePair(previewOverride.topbar_banner_text_en || previewOverride.topbar_banner_text_ar, previewOverride.topbar_banner_text_ar || previewOverride.topbar_banner_text_en, (previewOverride as unknown as Record<string, unknown> | null | undefined)?.["topbar_banner_text_bd"])}
                   </span>
                 ) : topBanners[bannerIndex]?.link ? (
                   <Link href={topBanners[bannerIndex].link!} className="hover:text-white underline-offset-4 hover:underline">
@@ -459,7 +454,7 @@ export function StorefrontHeader({
               <button
                 type="button"
                 onClick={() => setTopbarVisible(false)}
-                aria-label="Close announcement"
+                aria-label={tr("Close announcement")}
                 className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
@@ -512,8 +507,8 @@ export function StorefrontHeader({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open menu"
-              className={`flex h-10 w-10 items-center justify-center rounded-lg border lg:hidden cursor-pointer ${
+              aria-label={tr("Open menu")}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border lg:hidden cursor-pointer ${
                 isDarkMega
                   ? "border-white/20 text-white"
                   : "border-[var(--sg-border)] text-[var(--sg-ink)]"
@@ -523,7 +518,7 @@ export function StorefrontHeader({
             </button>
 
             {/* Brand Logo (+25% size on default, white logo on dark mega_bar, compact on compact) */}
-            <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={bootstrap?.site.name || "ecomerceNext"}>
+            <Link href="/" className="flex min-w-0 items-center gap-2 sm:shrink-0" aria-label={bootstrap?.site.name || "ecomerceNext"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={
@@ -550,8 +545,8 @@ export function StorefrontHeader({
                 }}
                 className={
                   isCompact
-                    ? "h-11 w-auto max-w-[180px] object-contain sm:h-12 sm:max-w-[200px]"
-                    : "h-14 w-auto max-w-[225px] object-contain sm:h-15 sm:max-w-[265px]"
+                    ? "h-11 w-auto max-w-[180px] object-contain max-sm:max-w-full max-sm:min-w-0 sm:h-12 sm:max-w-[200px]"
+                    : "h-14 w-auto max-w-[225px] object-contain max-sm:max-w-full max-sm:min-w-0 sm:h-15 sm:max-w-[265px]"
                 }
               />
             </Link>
@@ -560,13 +555,13 @@ export function StorefrontHeader({
             {(isCompact || isGlassFloating) && (
               <nav className="hidden items-center gap-4 lg:flex">
                 <Link href="/categories" className="text-xs font-extrabold text-slate-700 hover:text-[var(--sg-red)]">
-                  {isArabic ? "الأقسام" : "Categories"}
+                  {tr("Categories")}
                 </Link>
                 <Link href="/brands" className="text-xs font-extrabold text-slate-700 hover:text-[var(--sg-red)]">
-                  {isArabic ? "الماركات" : "Brands"}
+                  {tr("Brands")}
                 </Link>
                 <Link href="/quick-order" className="text-xs font-extrabold text-slate-700 hover:text-[var(--sg-red)]">
-                  {isArabic ? "طلب سريع" : "Quick Order"}
+                  {tr("Quick Order")}
                 </Link>
                 <Link
                   href="/rfq"
@@ -576,7 +571,7 @@ export function StorefrontHeader({
                       : "text-xs font-extrabold text-[var(--sg-red)] hover:underline"
                   }
                 >
-                  {isArabic ? "تسعيرة B2B" : "B2B RFQ"}
+                  {tr("B2B RFQ")}
                 </Link>
               </nav>
             )}
@@ -585,13 +580,13 @@ export function StorefrontHeader({
             {isCenteredBrand && (
               <div className="hidden items-center gap-3 lg:flex order-first">
                 <Link href="/categories" className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-800 hover:border-[var(--sg-red)] hover:text-[var(--sg-red)]">
-                  {isArabic ? "الأقسام" : "Catalog"}
+                  {tr("Catalog")}
                 </Link>
                 <Link href="/brands" className="text-xs font-bold text-slate-600 hover:text-[var(--sg-red)]">
-                  {isArabic ? "الماركات" : "Brands"}
+                  {tr("Brands")}
                 </Link>
                 <Link href="/rfq" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-                  {isArabic ? "تسعيرة B2B" : "B2B RFQ"}
+                  {tr("B2B RFQ")}
                 </Link>
               </div>
             )}
@@ -610,9 +605,7 @@ export function StorefrontHeader({
                     onFocus={() => setShowSuggestions(true)}
                     onKeyDown={handleSearchKeyDown}
                     placeholder={
-                      isArabic
-                        ? "ابحث عن المنتجات أو الماركات أو الأقسام (مثال: iPhone, Headphones, Nike)"
-                        : "Search products, brands, SKU, or category (e.g. Headphones, iPhone, Nike)"
+                      tr("Search products, brands, SKU, or category (e.g. Headphones, iPhone, Nike)")
                     }
                     className="h-11 w-full rounded-s-xl border border-e-0 border-[var(--sg-border)] bg-[var(--sg-surface)] ps-4 pe-10 text-sm text-[var(--sg-ink)] placeholder:text-[var(--sg-subtle)] focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
                   />
@@ -625,7 +618,7 @@ export function StorefrontHeader({
                         setKeyword("");
                         setSuggestions(null);
                       }}
-                      aria-label="Clear search"
+                      aria-label={tr("Clear search")}
                       className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--sg-muted)] hover:bg-black/5 hover:text-[var(--sg-black)] cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -648,7 +641,7 @@ export function StorefrontHeader({
                     /* Empty focus: Popular Auto Parts Quick Chips */
                     <div className="p-4">
                       <div className="mb-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
-                        {isArabic ? "الأكثر بحثاً في المتجر" : "Popular Marketplace Searches"}
+                        {tr("Popular Marketplace Searches")}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {POPULAR_SEARCHES.map((item) => (
@@ -662,7 +655,7 @@ export function StorefrontHeader({
                             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sg-border)] bg-[var(--sg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--sg-ink)] hover:border-[var(--sg-red)] hover:bg-red-50 hover:text-[var(--sg-red)] transition cursor-pointer"
                           >
                             <Search className="h-3 w-3 text-[var(--sg-red)]" />
-                            <span>{isArabic ? item.labelAr : item.labelEn}</span>
+                            <span>{localizePair(item.labelEn, item.labelAr, (item as unknown as Record<string, unknown> | null | undefined)?.["labelBd"])}</span>
                           </button>
                         ))}
                       </div>
@@ -670,17 +663,15 @@ export function StorefrontHeader({
                   ) : searchLoading && !suggestions ? (
                     <div className="flex items-center justify-center gap-2 p-6 text-xs font-semibold text-[var(--sg-muted)]">
                       <Loader2 className="h-4 w-4 animate-spin text-[var(--sg-red)]" />
-                      <span>{isArabic ? "جاري البحث في الكتالوج..." : "Searching products catalog..."}</span>
+                      <span>{tr("Searching products catalog...")}</span>
                     </div>
                   ) : !hasAnyResults ? (
                     <div className="p-6 text-center">
                       <p className="text-sm font-bold text-[var(--sg-ink)]">
-                        {isArabic ? `لا توجد نتائج فورية لـ "${keyword}"` : `No instant matches for "${keyword}"`}
+                        {tr("No instant matches for \"{keyword}\"", { keyword: keyword })}
                       </p>
                       <p className="mt-1 text-xs text-[var(--sg-muted)]">
-                        {isArabic
-                          ? "اضغط Enter للبحث الموسّع أو جرّب رقم OEM آخر"
-                          : "Press Enter for full catalog search or try another OEM/part term."}
+                        {tr("Press Enter for full catalog search or try another OEM/part term.")}
                       </p>
                     </div>
                   ) : (
@@ -690,18 +681,18 @@ export function StorefrontHeader({
                         <div className="col-span-12 border-b border-[var(--sg-border)] p-3 md:col-span-8 md:border-b-0 md:border-e">
                           <div className="mb-2 flex items-center justify-between px-2">
                             <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
-                              {isArabic ? "المنتجات المطابقة" : "Matching Products"}
+                              {tr("Matching Products")}
                             </span>
                             {typeof suggestions?.total_products === "number" && suggestions.total_products > 0 && (
                               <span className="rounded-full bg-[var(--sg-surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--sg-ink-2)]">
-                                {suggestions.total_products} {isArabic ? "قطعة" : "found"}
+                                {suggestions.total_products} {tr("found")}
                               </span>
                             )}
                           </div>
 
                           {productList.length === 0 ? (
                             <p className="px-2 py-4 text-xs text-[var(--sg-muted)]">
-                              {isArabic ? "تصفح الأقسام المطابقة في القائمة المجاورة." : "Explore matching categories and brands on the side."}
+                              {tr("Explore matching categories and brands on the side.")}
                             </p>
                           ) : (
                             <div className="space-y-1">
@@ -738,13 +729,13 @@ export function StorefrontHeader({
                                         )}
                                         {p.part_type && (
                                           <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
-                                            {p.part_type}
+                                            {tr(p.part_type)}
                                           </span>
                                         )}
                                         {p.show_stock !== false && p.stock_status !== "hidden" && p.in_stock && (
                                           <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600">
                                             <CheckCircle2 className="h-3 w-3" />
-                                            {isArabic ? "متوفر" : "In Stock"}
+                                            {tr("In Stock")}
                                           </span>
                                         )}
                                       </div>
@@ -761,7 +752,7 @@ export function StorefrontHeader({
                                         </>
                                       ) : (
                                         <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 ring-1 ring-amber-200">
-                                          {isArabic ? "اطلب السعر" : "Ask for Price"}
+                                          {tr("Ask for Price")}
                                         </span>
                                       )}
                                       {p.rating > 0 && (
@@ -784,7 +775,7 @@ export function StorefrontHeader({
                             <div>
                               <div className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
                                 <Layers className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                                <span>{isArabic ? "الأقسام" : "Categories"}</span>
+                                <span>{tr("Categories")}</span>
                               </div>
                               <div className="space-y-1">
                                 {categoryList.map((c, idx) => {
@@ -832,7 +823,7 @@ export function StorefrontHeader({
                             <div>
                               <div className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
                                 <Award className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                                <span>{isArabic ? "الماركات" : "Brands"}</span>
+                                <span>{tr("Brands")}</span>
                               </div>
                               <div className="space-y-1">
                                 {brandList.map((b, idx) => {
@@ -868,7 +859,7 @@ export function StorefrontHeader({
                       {/* Footer Action Bar */}
                       <div className="flex items-center justify-between border-t border-[var(--sg-border)] bg-[var(--sg-surface)] px-4 py-2.5">
                         <span className="text-[11px] text-[var(--sg-muted)]">
-                          {isArabic ? "استخدم الأسهم للتنقل و Enter للفتح" : "Use ↑↓ arrows to navigate, Enter to open"}
+                          {tr("Use ↑↓ arrows to navigate, Enter to open")}
                         </span>
                         <button
                           type="button"
@@ -876,9 +867,7 @@ export function StorefrontHeader({
                           className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sg-red)] hover:underline cursor-pointer"
                         >
                           <span>
-                            {isArabic
-                              ? `عرض جميع النتائج (${suggestions?.total_products ?? productList.length})`
-                              : `View all ${suggestions?.total_products ?? productList.length} results`}
+                            {tr("View all {productList} results", { productList: suggestions?.total_products ?? productList.length })}
                           </span>
                           <ArrowRight className={`h-3.5 w-3.5 ${isArabic ? "rotate-180" : ""}`} />
                         </button>
@@ -900,7 +889,7 @@ export function StorefrontHeader({
                 </span>
                 <span className="leading-tight">
                   <span className="block text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">
-                    {isArabic ? "خط الدعم B2B" : "KSA B2B Helpline"}
+                    {tr("KSA B2B Helpline")}
                   </span>
                   <span className="block text-xs font-black" dir="ltr">
                     {helplineNumber}
@@ -910,37 +899,9 @@ export function StorefrontHeader({
             )}
 
             {/* Right Utility Icons (Matched to Reference Design) */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {/* Pill Language Switcher: Globe + EN | العربية */}
-              <div
-                className="hidden items-center gap-1 rounded-full border border-[var(--sg-border)] bg-[var(--sg-surface)] p-1 sm:inline-flex"
-                role="group"
-                aria-label="Language Switcher"
-              >
-                <Globe className="ms-1.5 h-3.5 w-3.5 text-[var(--sg-muted)]" />
-                <button
-                  type="button"
-                  onClick={() => switchLocale("en")}
-                  className={`rounded-full px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${
-                    !isArabic
-                      ? "bg-[#111111] text-white shadow-xs"
-                      : "text-[var(--sg-ink-2)] hover:text-[#111111]"
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchLocale("sa")}
-                  className={`rounded-full px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${
-                    isArabic
-                      ? "bg-[#111111] text-white shadow-xs"
-                      : "text-[var(--sg-ink-2)] hover:text-[#111111]"
-                  }`}
-                >
-                  العربية
-                </button>
-              </div>
+              <LanguageSwitcher className="max-sm:hidden" />
 
               {/* Currency Switch (Active/BDT Default First) */}
               {bootstrap?.currencies && bootstrap.currencies.length > 0 && (() => {
@@ -951,7 +912,7 @@ export function StorefrontHeader({
                 ].slice(0, 8);
                 return (
                   <select
-                    aria-label="Currency"
+                    aria-label={tr("Currency")}
                     value={activeCode}
                     onChange={(e) => switchCurrency(e.target.value)}
                     className="hidden h-9 rounded-full border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 text-xs font-extrabold text-[var(--sg-ink)] focus:border-[var(--sg-red)] focus:outline-none xl:block cursor-pointer"
@@ -1010,7 +971,7 @@ export function StorefrontHeader({
                           <div className="truncate text-sm font-bold text-[var(--sg-ink)]">{user.name}</div>
                           <div className="truncate text-xs text-[var(--sg-muted)]">{user.email}</div>
                           <span className="mt-1 inline-block rounded bg-[var(--sg-surface)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--sg-ink-2)]">
-                            {user.user_type}
+                            {tr(user.user_type.charAt(0).toUpperCase() + user.user_type.slice(1))}
                           </span>
                         </div>
                         <Link
@@ -1063,7 +1024,7 @@ export function StorefrontHeader({
                 data-cart-target="true"
                 onClick={openDrawer}
                 className="relative inline-flex h-10 items-center gap-2 rounded-lg bg-[#111111] px-3.5 text-xs font-bold text-white hover:bg-[#262930] cursor-pointer"
-                aria-label="Open Cart"
+                aria-label={tr("Open Cart")}
               >
                 <ShoppingCart className="h-4 w-4 text-[var(--sg-red)]" />
                 <span className="hidden sm:inline">{t("Cart", "السلة")}</span>
@@ -1083,23 +1044,24 @@ export function StorefrontHeader({
         )}
 
         {/* Mobile Search Bar + Quick Links (Car Parts, Shop by Brand, EN/AR) */}
-        <div className="border-t border-[var(--sg-border)] px-4 py-2 md:hidden">
-          <form onSubmit={handleSearchSubmit} className="flex items-center">
+        <div className="flex items-center gap-2 border-t border-[var(--sg-border)] px-4 py-2 md:hidden">
+          <form onSubmit={handleSearchSubmit} className="flex min-w-0 flex-1 items-center">
             <input
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder={isArabic ? "ابحث عن منتج أو ماركة أو SKU..." : "Search products, brands, or SKU..."}
-              className="h-10 flex-1 rounded-s-lg border border-e-0 border-[var(--sg-border)] bg-[var(--sg-surface)] px-3 text-sm focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
+              placeholder={tr("Search products, brands, or SKU...")}
+              className="h-10 min-w-0 flex-1 rounded-s-lg border border-e-0 border-[var(--sg-border)] bg-[var(--sg-surface)] px-3 text-sm focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
-              aria-label="Search"
+              aria-label={tr("Search")}
               className="flex h-10 w-11 items-center justify-center rounded-e-lg bg-[var(--sg-red)] text-white"
             >
               <Search className="h-4 w-4" />
             </button>
           </form>
+          <LanguageSwitcher className="!h-10 sm:hidden" />
         </div>
 
         {/* Tablet & Mobile Compact Sub-Header Strip so Shop by Brand is always visible */}
@@ -1109,7 +1071,7 @@ export function StorefrontHeader({
               href="/category/car-parts"
               className="rounded-lg bg-[#111111] px-3 py-1.5 text-xs font-extrabold text-white whitespace-nowrap"
             >
-              {isArabic ? "جميع المنتجات" : "Shop All"}
+              {tr("Shop All")}
             </Link>
             <Link
               href="/brands"
@@ -1122,20 +1084,20 @@ export function StorefrontHeader({
               href="/category/engine-oils"
               className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--sg-ink-2)] whitespace-nowrap"
             >
-              {isArabic ? "زيوت المحرك" : "Engine Oils"}
+              {tr("Engine Oils")}
             </Link>
             <Link
               href="/category/batteries"
               className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--sg-ink-2)] whitespace-nowrap"
             >
-              {isArabic ? "البطاريات" : "Batteries"}
+              {tr("Batteries")}
             </Link>
             {isFeatureEnabled("bulk_ordering") && (
               <Link
                 href="/quick-order"
                 className="inline-flex items-center gap-1 rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--sg-ink)] whitespace-nowrap"
               >
-                {isArabic ? "طلب سريع" : "Quick Order"}
+                {tr("Quick Order")}
               </Link>
             )}
             {isFeatureEnabled("rfq") && (
@@ -1143,7 +1105,7 @@ export function StorefrontHeader({
                 href="/rfq"
                 className="inline-flex items-center gap-1 rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--sg-ink)] whitespace-nowrap"
               >
-                {isArabic ? "تسعيرة" : "RFQ"}
+                {tr("RFQ")}
               </Link>
             )}
           </div>
@@ -1168,23 +1130,14 @@ export function StorefrontHeader({
 
             <div className="flex-1 overflow-y-auto p-4 space-y-5">
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    switchLocale(isArabic ? "en" : "sa");
-                    setMobileMenuOpen(false);
-                  }}
-                  className="flex-1 rounded-lg border border-[var(--sg-border)] py-2 text-xs font-bold"
-                >
-                  {isArabic ? "Switch to English" : "التبديل للعربية"}
-                </button>
+                <LanguageSwitcher className="flex-1" />
                 {isFeatureEnabled("business_buyer_registration") && (
                   <Link
                     href="/business/register"
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex-1 rounded-lg bg-[var(--sg-red)] py-2 text-center text-xs font-bold text-white"
                   >
-                    {isArabic ? "تسجيل أعمال" : "B2B Account"}
+                    {tr("B2B Account")}
                   </Link>
                 )}
               </div>
@@ -1193,7 +1146,7 @@ export function StorefrontHeader({
               {megaCategories.length > 0 && (
                 <div>
                   <div className="mb-2 px-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
-                    {isArabic ? "أقسام المتجر" : "Shop Categories"}
+                    {tr("Shop Categories")}
                   </div>
                   <div className="space-y-1">
                     {megaCategories.map((pillar) => {
@@ -1291,16 +1244,16 @@ export function StorefrontHeader({
               {/* Quick Store Links */}
               <nav className="border-t border-[var(--sg-border)] pt-3 space-y-1 text-sm font-semibold">
                 {[
-                  { href: "/search", label: isArabic ? "جميع المنتجات" : "Shop All Products", show: true },
-                  { href: "/brands", label: isArabic ? "الماركات" : "Shop by Brand", show: true },
-                  { href: "/quick-order", label: isArabic ? "طلب سريع SKU" : "Quick Order by SKU", show: isFeatureEnabled("bulk_ordering") },
-                  { href: "/rfq", label: isArabic ? "طلب عرض سعر RFQ" : "Request Quote (RFQ)", show: isFeatureEnabled("rfq") },
-                  { href: "/flash-deals", label: isArabic ? "العروض السريعة" : "Flash Deals", show: isFeatureEnabled("promotions") },
-                  { href: "/sellers", label: isArabic ? "الموردون" : "Suppliers", show: isFeatureEnabled("seller_storefronts") },
-                  { href: "/track-your-order", label: isArabic ? "تتبع الطلب" : "Track Order", show: true },
-                  { href: "/compare", label: isArabic ? "المقارنة" : "Compare", show: true },
-                  { href: "/blogs", label: isArabic ? "المدونة" : "Blog", show: true },
-                  { href: "/contact", label: isArabic ? "تواصل معنا" : "Contact Us", show: true },
+                  { href: "/search", label: tr("Shop All Products"), show: true },
+                  { href: "/brands", label: tr("Shop by Brand"), show: true },
+                  { href: "/quick-order", label: tr("Quick Order by SKU"), show: isFeatureEnabled("bulk_ordering") },
+                  { href: "/rfq", label: tr("Request Quote (RFQ)"), show: isFeatureEnabled("rfq") },
+                  { href: "/flash-deals", label: tr("Flash Deals"), show: isFeatureEnabled("promotions") },
+                  { href: "/sellers", label: tr("Suppliers"), show: isFeatureEnabled("seller_storefronts") },
+                  { href: "/track-your-order", label: tr("Track Order"), show: true },
+                  { href: "/compare", label: tr("Compare"), show: true },
+                  { href: "/blogs", label: tr("Blog"), show: true },
+                  { href: "/contact", label: tr("Contact Us"), show: true },
                 ].filter((item) => item.show).map((item) => (
                   <Link
                     key={item.href}

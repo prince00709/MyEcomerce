@@ -9,7 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class MailManager  extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, \App\Mail\Concerns\LocalizedMail;
     /**
      * Create a new message instance.
      *
@@ -20,6 +20,7 @@ class MailManager  extends Mailable
     public function __construct($array)
     {
         $this->array = $array;
+        $this->captureMailLocale();
     }
     /**
      * Build the message.
@@ -28,6 +29,7 @@ class MailManager  extends Mailable
      */
     public function build()
     {
+        $this->localizeMailSubject();
         return $this->view('emails.index')
                     ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'))
                     ->subject($this->array['subject'])

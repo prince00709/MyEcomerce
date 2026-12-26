@@ -31,6 +31,7 @@ import { ShadcnBadge } from "@/components/ui/shadcn-badge";
 import { Button, Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 type TabId =
   | "currency"
@@ -52,93 +53,93 @@ const TAB_META: Record<
   }
 > = {
   currency: {
-    title: "Currency Configuration",
-    subtitle: "Set the default store currency, price formatting rules, and exchange rates.",
+    get title() { return tr("Currency Configuration"); },
+    get subtitle() { return tr("Set the default store currency, price formatting rules, and exchange rates."); },
     guidelines: [
-      { title: "Default Currency", body: "All product base prices and order totals are stored in the default currency before conversion." },
-      { title: "Exchange Rates", body: "Keep exchange rates relative to your base currency (1.0) so multi-currency storefront prices stay accurate." },
-      { title: "Symbol & Decimals", body: "Choose symbol placement, decimal separator, and decimal precision to match your target market." },
-      { title: "Active Visibility", body: "Only active currencies appear in the storefront currency switcher; disabled ones stay preserved for past orders." },
+      { get title() { return tr("Default Currency"); }, get body() { return tr("All product base prices and order totals are stored in the default currency before conversion."); } },
+      { get title() { return tr("Exchange Rates"); }, get body() { return tr("Keep exchange rates relative to your base currency (1.0) so multi-currency storefront prices stay accurate."); } },
+      { get title() { return tr("Symbol & Decimals"); }, get body() { return tr("Choose symbol placement, decimal separator, and decimal precision to match your target market."); } },
+      { get title() { return tr("Active Visibility"); }, get body() { return tr("Only active currencies appear in the storefront currency switcher; disabled ones stay preserved for past orders."); } },
     ],
   },
   tax: {
-    title: "VAT & Tax Configuration",
-    subtitle: "Configure tax rates, VAT rules, and product tax classes for checkout and invoices.",
+    get title() { return tr("VAT & Tax Configuration"); },
+    get subtitle() { return tr("Configure tax rates, VAT rules, and product tax classes for checkout and invoices."); },
     guidelines: [
-      { title: "Tax Classes", body: "Create reusable tax classes (e.g. Standard VAT 15%, Zero-Rated) and assign them per product." },
-      { title: "Active vs Disabled", body: "Toggle a tax rule off to pause it without breaking historical invoice records." },
-      { title: "Invoice Accuracy", body: "Verify your store VAT number and tax rates before publishing so generated invoices remain compliant." },
-      { title: "Safe Deletion", body: "Deleting a tax class removes it from future product selection; double-check before confirming." },
+      { get title() { return tr("Tax Classes"); }, get body() { return tr("Create reusable tax classes (e.g. Standard VAT 15%, Zero-Rated) and assign them per product."); } },
+      { get title() { return tr("Active vs Disabled"); }, get body() { return tr("Toggle a tax rule off to pause it without breaking historical invoice records."); } },
+      { get title() { return tr("Invoice Accuracy"); }, get body() { return tr("Verify your store VAT number and tax rates before publishing so generated invoices remain compliant."); } },
+      { get title() { return tr("Safe Deletion"); }, get body() { return tr("Deleting a tax class removes it from future product selection; double-check before confirming."); } },
     ],
   },
   smtp: {
-    title: "SMTP Mail Settings",
-    subtitle: "Configure outgoing mail server credentials for order alerts, OTPs, and password resets.",
+    get title() { return tr("SMTP Mail Settings"); },
+    get subtitle() { return tr("Configure outgoing mail server credentials for order alerts, OTPs, and password resets."); },
     guidelines: [
-      { title: "Mail Driver & Host", body: "Use SMTP or a transactional provider (Mailgun, SES, Postmark) for reliable inbox delivery." },
-      { title: "Port & Encryption", body: "Port 587 pairs with TLS and port 465 pairs with SSL; mismatched encryption causes connection timeouts." },
-      { title: "Sender Identity", body: "Set a verified From Address matching your domain to avoid SPF/DKIM spam filtering." },
-      { title: "Send a Test Email", body: "Always run the Test Email tool after saving credentials to confirm delivery end-to-end." },
+      { get title() { return tr("Mail Driver & Host"); }, get body() { return tr("Use SMTP or a transactional provider (Mailgun, SES, Postmark) for reliable inbox delivery."); } },
+      { get title() { return tr("Port & Encryption"); }, get body() { return tr("Port 587 pairs with TLS and port 465 pairs with SSL; mismatched encryption causes connection timeouts."); } },
+      { get title() { return tr("Sender Identity"); }, get body() { return tr("Set a verified From Address matching your domain to avoid SPF/DKIM spam filtering."); } },
+      { get title() { return tr("Send a Test Email"); }, get body() { return tr("Always run the Test Email tool after saving credentials to confirm delivery end-to-end."); } },
     ],
   },
   "order-configuration": {
-    title: "Order Configuration",
-    subtitle: "Control minimum order rules, checkout options, invoice numbering, and fulfillment behavior.",
+    get title() { return tr("Order Configuration"); },
+    get subtitle() { return tr("Control minimum order rules, checkout options, invoice numbering, and fulfillment behavior."); },
     guidelines: [
-      { title: "Minimum Order Rules", body: "Enforce minimum order amounts when needed to protect shipping and fulfillment margins." },
-      { title: "Checkout Flexibility", body: "Enable guest checkout or cash-on-delivery carefully based on your fraud and return policies." },
-      { title: "Order & Invoice Prefix", body: "Keep prefixes short and alphanumeric so order codes remain easy to search and reference." },
-      { title: "Immediate Effect", body: "Saved order rules apply to all newly placed orders without altering existing order records." },
+      { get title() { return tr("Minimum Order Rules"); }, get body() { return tr("Enforce minimum order amounts when needed to protect shipping and fulfillment margins."); } },
+      { get title() { return tr("Checkout Flexibility"); }, get body() { return tr("Enable guest checkout or cash-on-delivery carefully based on your fraud and return policies."); } },
+      { get title() { return tr("Order & Invoice Prefix"); }, get body() { return tr("Keep prefixes short and alphanumeric so order codes remain easy to search and reference."); } },
+      { get title() { return tr("Immediate Effect"); }, get body() { return tr("Saved order rules apply to all newly placed orders without altering existing order records."); } },
     ],
   },
   "file-system": {
-    title: "File System & Cache Configuration",
-    subtitle: "Manage media storage drivers, cloud buckets, and application cache health.",
+    get title() { return tr("File System & Cache Configuration"); },
+    get subtitle() { return tr("Manage media storage drivers, cloud buckets, and application cache health."); },
     guidelines: [
-      { title: "Storage Driver", body: "Use Local storage for single-server setups or S3/Cloudflare R2 for scalable CDN-backed media." },
-      { title: "Bucket Credentials", body: "Verify region, bucket name, and public URL before switching away from local storage." },
-      { title: "Cache Flushing", body: "Use Clear Cache after changing environment-level settings so updated values take effect immediately." },
-      { title: "Backup First", body: "Existing uploaded files remain on their previous disk when you switch storage drivers." },
+      { get title() { return tr("Storage Driver"); }, get body() { return tr("Use Local storage for single-server setups or S3/Cloudflare R2 for scalable CDN-backed media."); } },
+      { get title() { return tr("Bucket Credentials"); }, get body() { return tr("Verify region, bucket name, and public URL before switching away from local storage."); } },
+      { get title() { return tr("Cache Flushing"); }, get body() { return tr("Use Clear Cache after changing environment-level settings so updated values take effect immediately."); } },
+      { get title() { return tr("Backup First"); }, get body() { return tr("Existing uploaded files remain on their previous disk when you switch storage drivers."); } },
     ],
   },
   "social-logins": {
-    title: "Social Media Logins",
-    subtitle: "Enable OAuth sign-in providers so customers can register and log in with one click.",
+    get title() { return tr("Social Media Logins"); },
+    get subtitle() { return tr("Enable OAuth sign-in providers so customers can register and log in with one click."); },
     guidelines: [
-      { title: "Callback URLs", body: "Copy each provider's exact redirect URI into your OAuth app console before enabling login." },
-      { title: "Secret Protection", body: "Keep Client Secrets private and rotate them immediately if an admin credential is compromised." },
-      { title: "Provider Toggles", body: "Only enable providers whose Client ID and Secret are verified to avoid broken login buttons." },
-      { title: "HTTPS Required", body: "Production OAuth providers require HTTPS callback URLs for Google, Facebook, and Apple sign-in." },
+      { get title() { return tr("Callback URLs"); }, get body() { return tr("Copy each provider's exact redirect URI into your OAuth app console before enabling login."); } },
+      { get title() { return tr("Secret Protection"); }, get body() { return tr("Keep Client Secrets private and rotate them immediately if an admin credential is compromised."); } },
+      { get title() { return tr("Provider Toggles"); }, get body() { return tr("Only enable providers whose Client ID and Secret are verified to avoid broken login buttons."); } },
+      { get title() { return tr("HTTPS Required"); }, get body() { return tr("Production OAuth providers require HTTPS callback URLs for Google, Facebook, and Apple sign-in."); } },
     ],
   },
   facebook: {
-    title: "Facebook Integrations",
-    subtitle: "Connect Facebook Pixel, Messenger chat, and social tracking for storefront campaigns.",
+    get title() { return tr("Facebook Integrations"); },
+    get subtitle() { return tr("Connect Facebook Pixel, Messenger chat, and social tracking for storefront campaigns."); },
     guidelines: [
-      { title: "Facebook Pixel", body: "Enter your Pixel ID to track PageView, AddToCart, and Purchase events for ad optimization." },
-      { title: "Messenger Chat", body: "Whitelist your storefront domain in Meta Business Suite so the chat widget loads cleanly." },
-      { title: "Event Verification", body: "Use Meta Pixel Helper in your browser to confirm events fire without duplicates." },
-      { title: "Toggle Anytime", body: "Disable Pixel or Chat toggles to pause scripts without losing your saved IDs." },
+      { get title() { return tr("Facebook Pixel"); }, get body() { return tr("Enter your Pixel ID to track PageView, AddToCart, and Purchase events for ad optimization."); } },
+      { get title() { return tr("Messenger Chat"); }, get body() { return tr("Whitelist your storefront domain in Meta Business Suite so the chat widget loads cleanly."); } },
+      { get title() { return tr("Event Verification"); }, get body() { return tr("Use Meta Pixel Helper in your browser to confirm events fire without duplicates."); } },
+      { get title() { return tr("Toggle Anytime"); }, get body() { return tr("Disable Pixel or Chat toggles to pause scripts without losing your saved IDs."); } },
     ],
   },
   google: {
-    title: "Google Integrations",
-    subtitle: "Configure Google Analytics, reCAPTCHA protection, and Google Maps API keys.",
+    get title() { return tr("Google Integrations"); },
+    get subtitle() { return tr("Configure Google Analytics, reCAPTCHA protection, and Google Maps API keys."); },
     guidelines: [
-      { title: "Google Analytics", body: "Use a GA4 Measurement ID (G-XXXXXXXXXX) to monitor storefront traffic and conversions." },
-      { title: "reCAPTCHA Keys", body: "Pair Site Key and Secret Key from the same reCAPTCHA version to prevent form lockouts." },
-      { title: "Maps API Restrictions", body: "Restrict your Google Maps key by HTTP referrer in Google Cloud to prevent unauthorized usage." },
-      { title: "Test After Saving", body: "Check login/checkout forms after enabling reCAPTCHA to ensure tokens validate cleanly." },
+      { get title() { return tr("Google Analytics"); }, body: "Use a GA4 Measurement ID (G-XXXXXXXXXX) to monitor storefront traffic and conversions." },
+      { get title() { return tr("reCAPTCHA Keys"); }, get body() { return tr("Pair Site Key and Secret Key from the same reCAPTCHA version to prevent form lockouts."); } },
+      { get title() { return tr("Maps API Restrictions"); }, get body() { return tr("Restrict your Google Maps key by HTTP referrer in Google Cloud to prevent unauthorized usage."); } },
+      { get title() { return tr("Test After Saving"); }, get body() { return tr("Check login/checkout forms after enabling reCAPTCHA to ensure tokens validate cleanly."); } },
     ],
   },
   general: {
-    title: "General Configuration",
-    subtitle: "Manage core storefront identity, contact info, SEO metadata, and maintenance mode.",
+    get title() { return tr("General Configuration"); },
+    get subtitle() { return tr("Manage core storefront identity, contact info, SEO metadata, and maintenance mode."); },
     guidelines: [
-      { title: "Brand Identity", body: "Website Name and Motto appear in browser titles, emails, and storefront headers." },
-      { title: "Contact Information", body: "Keep phone, support email, and address up to date for invoices and customer trust." },
-      { title: "SEO Defaults", body: "Write a clear Meta Title and Description as the fallback for pages without custom SEO tags." },
-      { title: "Maintenance Mode", body: "Enable Maintenance Mode during major upgrades; admin routes remain accessible to staff." },
+      { get title() { return tr("Brand Identity"); }, get body() { return tr("Website Name and Motto appear in browser titles, emails, and storefront headers."); } },
+      { get title() { return tr("Contact Information"); }, get body() { return tr("Keep phone, support email, and address up to date for invoices and customer trust."); } },
+      { get title() { return tr("SEO Defaults"); }, get body() { return tr("Write a clear Meta Title and Description as the fallback for pages without custom SEO tags."); } },
+      { get title() { return tr("Maintenance Mode"); }, get body() { return tr("Enable Maintenance Mode during major upgrades; admin routes remain accessible to staff."); } },
     ],
   },
 };
@@ -173,15 +174,15 @@ interface SettingsPayload {
 }
 
 const TABS: Array<{ id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: "currency", label: "Currency", icon: Coins },
-  { id: "tax", label: "Vat & TAX", icon: Percent },
-  { id: "smtp", label: "SMTP Settings", icon: Mail },
-  { id: "order-configuration", label: "Order Configuration", icon: ShoppingCart },
-  { id: "file-system", label: "File System & Cache", icon: HardDrive },
-  { id: "social-logins", label: "Social media Logins", icon: Share2 },
+  { id: "currency", get label() { return tr("Currency"); }, icon: Coins },
+  { id: "tax", get label() { return tr("Vat & TAX"); }, icon: Percent },
+  { id: "smtp", get label() { return tr("SMTP Settings"); }, icon: Mail },
+  { id: "order-configuration", get label() { return tr("Order Configuration"); }, icon: ShoppingCart },
+  { id: "file-system", get label() { return tr("File System & Cache"); }, icon: HardDrive },
+  { id: "social-logins", get label() { return tr("Social media Logins"); }, icon: Share2 },
   { id: "facebook", label: "Facebook", icon: Globe },
   { id: "google", label: "Google", icon: ShieldCheck },
-  { id: "general", label: "General", icon: Settings },
+  { id: "general", get label() { return tr("General"); }, icon: Settings },
 ];
 
 function ToggleSwitch({
@@ -243,7 +244,7 @@ function SecretInput({
         type="button"
         onClick={() => setVisible((v) => !v)}
         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-        aria-label={visible ? "Hide secret" : "Show secret"}
+        aria-label={visible ? tr("Hide secret") : tr("Show secret")}
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>
@@ -305,9 +306,9 @@ function AdminSettingsHubInner() {
 
   const saveKeys = async (keys: string[]) => {
     const ok = await confirmAction({
-      title: "Save these settings?",
-      text: "The updated configuration will be applied to your store.",
-      confirmButtonText: "Save changes",
+      title: tr("Save these settings?"),
+      text: tr("The updated configuration will be applied to your store."),
+      confirmButtonText: tr("Save changes"),
       icon: "question",
     });
     if (!ok) return;
@@ -318,7 +319,7 @@ function AdminSettingsHubInner() {
         payload[k] = settings[k] ?? "";
       });
       const r = await apiClient.put("/admin/settings", { settings: payload });
-      await notifySuccess(r.data.message || "Settings saved successfully.");
+      await notifySuccess(r.data.message || tr("Settings saved successfully."));
       qc.invalidateQueries({ queryKey: ["admin-settings"] });
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -329,7 +330,7 @@ function AdminSettingsHubInner() {
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
-    void notifySuccess("Copied to clipboard.");
+    void notifySuccess(tr("Copied to clipboard."));
   };
 
   const switchTab = (id: TabId) => {
@@ -356,14 +357,14 @@ function AdminSettingsHubInner() {
             type="button"
             onClick={async () => {
               const ok = await confirmAction({
-                title: "Clear application cache?",
-                text: "This flushes cached config, routes, and views so new settings take effect.",
-                confirmButtonText: "Clear Cache",
+                title: tr("Clear application cache?"),
+                text: tr("This flushes cached config, routes, and views so new settings take effect."),
+                confirmButtonText: tr("Clear Cache"),
               });
               if (!ok) return;
               try {
                 const r = await apiClient.post("/admin/system/clear-cache");
-                await notifySuccess(r.data.message || "Cache cleared.");
+                await notifySuccess(r.data.message || tr("Cache cleared."));
               } catch (err) {
                 await notifyError(getApiErrorMessage(err));
               }
@@ -371,8 +372,7 @@ function AdminSettingsHubInner() {
             className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Clear Cache
-          </button>
+            {tr("Clear Cache")}</button>
         }
       />
 
@@ -380,8 +380,8 @@ function AdminSettingsHubInner() {
 
       {isError ? (
         <AdminQueryError
-          title="Could not load settings"
-          message={getApiErrorMessage(error, "Settings did not load. Retry to fetch the current configuration.")}
+          title={tr("Could not load settings")}
+          message={getApiErrorMessage(error, tr("Settings did not load. Retry to fetch the current configuration."))}
           onRetry={() => void refetch()}
         />
       ) : isLoading && !data ? (
@@ -393,17 +393,17 @@ function AdminSettingsHubInner() {
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
-                  { label: "Total", value: String(data?.currencies?.length ?? 0), hint: "Configured currencies", tone: "var(--admin-dark)" },
-                  { label: "Active", value: String((data?.currencies || []).filter((c) => c.status).length), hint: "Visible on storefront", tone: "var(--admin-success)" },
+                  { label: tr("Total"), value: String(data?.currencies?.length ?? 0), hint: tr("Configured currencies"), tone: "var(--admin-dark)" },
+                  { label: tr("Active"), value: String((data?.currencies || []).filter((c) => c.status).length), hint: tr("Visible on storefront"), tone: "var(--admin-success)" },
                   {
-                    label: "Default",
+                    label: tr("Default"),
                     value:
                       (data?.currencies || []).find((c) => String(c.id) === String(settings.system_default_currency))?.code ||
                       "BDT",
-                    hint: "Base store currency",
+                    hint: tr("Base store currency"),
                     tone: "var(--admin-warning)",
                   },
-                  { label: "Decimals", value: settings.no_of_decimals || "2", hint: "Price precision", tone: "var(--admin-accent-strong)" },
+                  { label: tr("Decimals"), value: settings.no_of_decimals || "2", hint: tr("Price precision"), tone: "var(--admin-accent-strong)" },
                 ].map((card) => (
                   <div
                     key={card.label}
@@ -427,16 +427,14 @@ function AdminSettingsHubInner() {
                     <div className="flex items-center gap-2.5">
                       <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-emerald-500 to-teal-500" />
                       <CardTitle className="text-sm font-black text-slate-950">
-                        System Default Currency & Formatting
-                      </CardTitle>
+                        {tr("System Default Currency & Formatting")}</CardTitle>
                     </div>
                     <CardDescription className="text-xs text-slate-500">
-                      Configure the primary currency and how prices are displayed across the storefront.
-                    </CardDescription>
+                      {tr("Configure the primary currency and how prices are displayed across the storefront.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 pt-5">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Default Currency</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Default Currency")}</label>
                       <select
                         value={settings.system_default_currency || ""}
                         onChange={(e) => setField("system_default_currency", e.target.value)}
@@ -451,20 +449,20 @@ function AdminSettingsHubInner() {
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">Symbol Format</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Symbol Format")}</label>
                         <select
                           value={settings.symbol_format || "1"}
                           onChange={(e) => setField("symbol_format", e.target.value)}
                           className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
                         >
-                          <option value="1">[Symbol][Amount]</option>
-                          <option value="2">[Amount][Symbol]</option>
-                          <option value="3">[Symbol] [Amount]</option>
-                          <option value="4">[Amount] [Symbol]</option>
+                          <option value="1">{tr("[Symbol][Amount]")}</option>
+                          <option value="2">{tr("[Amount][Symbol]")}</option>
+                          <option value="3">{tr("[Symbol] [Amount]")}</option>
+                          <option value="4">{tr("[Amount] [Symbol]")}</option>
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">Decimal Separator</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Decimal Separator")}</label>
                         <select
                           value={settings.decimal_separator || "1"}
                           onChange={(e) => setField("decimal_separator", e.target.value)}
@@ -475,7 +473,7 @@ function AdminSettingsHubInner() {
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">No. of Decimals</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("No. of Decimals")}</label>
                         <select
                           value={settings.no_of_decimals || "2"}
                           onChange={(e) => setField("no_of_decimals", e.target.value)}
@@ -501,26 +499,24 @@ function AdminSettingsHubInner() {
                       }
                     >
                       <Save className="h-4 w-4" />
-                      Save Currency Settings
-                    </Button>
+                      {tr("Save Currency Settings")}</Button>
                   </CardContent>
                 </Card>
 
                 <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-6">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-black text-slate-950">Add New Currency</CardTitle>
+                    <CardTitle className="text-sm font-black text-slate-950">{tr("Add New Currency")}</CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Add a supported currency with its exchange rate relative to the system base currency.
-                    </CardDescription>
+                      {tr("Add a supported currency with its exchange rate relative to the system base currency.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="pt-5">
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
                         const ok = await confirmAction({
-                          title: `Add ${newCurr.name || "currency"}?`,
-                          text: `Currency ${newCurr.code || ""} will be added with an exchange rate of ${newCurr.exchange_rate || 1}.`,
-                          confirmButtonText: "Add currency",
+                          title: tr("Add {currency}?", { currency: newCurr.name || "currency" }),
+                          text: tr("Currency {code} will be added with an exchange rate of {exchange_rate}.", { code: newCurr.code || "", exchange_rate: newCurr.exchange_rate || 1 }),
+                          confirmButtonText: tr("Add currency"),
                           icon: "question",
                         });
                         if (!ok) return;
@@ -530,7 +526,7 @@ function AdminSettingsHubInner() {
                             exchange_rate: Number(newCurr.exchange_rate) || 1,
                           });
                           setNewCurr({ name: "", symbol: "", code: "", exchange_rate: "1" });
-                          await notifySuccess("Currency added.");
+                          await notifySuccess(tr("Currency added."));
                           qc.invalidateQueries({ queryKey: ["admin-settings"] });
                         } catch (err) {
                           await notifyError(getApiErrorMessage(err));
@@ -540,19 +536,19 @@ function AdminSettingsHubInner() {
                     >
                       <Input
                         required
-                        placeholder="Currency Name (e.g. UAE Dirham)"
+                        placeholder={tr("Currency Name (e.g. UAE Dirham)")}
                         value={newCurr.name}
                         onChange={(e) => setNewCurr((p) => ({ ...p, name: e.target.value }))}
                       />
                       <Input
                         required
-                        placeholder="Symbol (e.g. AED)"
+                        placeholder={tr("Symbol (e.g. AED)")}
                         value={newCurr.symbol}
                         onChange={(e) => setNewCurr((p) => ({ ...p, symbol: e.target.value }))}
                       />
                       <Input
                         required
-                        placeholder="ISO Code (e.g. AED)"
+                        placeholder={tr("ISO Code (e.g. AED)")}
                         value={newCurr.code}
                         onChange={(e) => setNewCurr((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
                       />
@@ -560,15 +556,14 @@ function AdminSettingsHubInner() {
                         required
                         type="number"
                         step="0.0001"
-                        placeholder="Exchange Rate (1 USD = ?)"
+                        placeholder={tr("Exchange Rate (1 USD = ?)")}
                         value={newCurr.exchange_rate}
                         onChange={(e) => setNewCurr((p) => ({ ...p, exchange_rate: e.target.value }))}
                       />
                       <div className="sm:col-span-2">
                         <Button type="submit" size="sm">
                           <Plus className="h-4 w-4" />
-                          Add Currency
-                        </Button>
+                          {tr("Add Currency")}</Button>
                       </div>
                     </form>
                   </CardContent>
@@ -581,10 +576,9 @@ function AdminSettingsHubInner() {
                   style={{ background: "linear-gradient(135deg, rgba(2, 132, 199, 0.09) 0%, rgba(5, 150, 105, 0.03) 65%, transparent 100%)" }}
                 >
                   <div>
-                    <CardTitle className="text-sm font-black text-[var(--admin-ink)]">All Currencies</CardTitle>
+                    <CardTitle className="text-sm font-black text-[var(--admin-ink)]">{tr("All Currencies")}</CardTitle>
                     <CardDescription className="text-xs text-[var(--admin-muted)]">
-                      Toggle individual currencies or select multiple to activate/deactivate in bulk.
-                    </CardDescription>
+                      {tr("Toggle individual currencies or select multiple to activate/deactivate in bulk.")}</CardDescription>
                   </div>
                   {selectedCurrIds.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
@@ -596,9 +590,9 @@ function AdminSettingsHubInner() {
                         disabled={bulkCurrBusy}
                         onClick={async () => {
                           const ok = await confirmAction({
-                            title: `Activate ${selectedCurrIds.length} currencies?`,
-                            text: "Selected currencies will become active on the storefront.",
-                            confirmButtonText: "Activate",
+                            title: tr("Activate {selectedCurrIds} currencies?", { selectedCurrIds: selectedCurrIds.length }),
+                            text: tr("Selected currencies will become active on the storefront."),
+                            confirmButtonText: tr("Activate"),
                           });
                           if (!ok) return;
                           setBulkCurrBusy(true);
@@ -618,7 +612,7 @@ function AdminSettingsHubInner() {
                                 : prev
                             );
                             setSelectedCurrIds([]);
-                            await notifySuccess("Selected currencies activated.");
+                            await notifySuccess(tr("Selected currencies activated."));
                             qc.invalidateQueries({ queryKey: ["admin-settings"] });
                           } catch (err) {
                             await notifyError(getApiErrorMessage(err));
@@ -628,16 +622,15 @@ function AdminSettingsHubInner() {
                         }}
                         className="inline-flex h-8 items-center rounded-full bg-emerald-600 px-3 text-[11px] font-bold text-white transition hover:brightness-105 disabled:opacity-50 cursor-pointer"
                       >
-                        Activate Selected
-                      </button>
+                        {tr("Activate Selected")}</button>
                       <button
                         type="button"
                         disabled={bulkCurrBusy}
                         onClick={async () => {
                           const ok = await confirmAction({
-                            title: `Deactivate ${selectedCurrIds.length} currencies?`,
-                            text: "Selected currencies will be hidden from the storefront currency switcher.",
-                            confirmButtonText: "Deactivate",
+                            title: tr("Deactivate {selectedCurrIds} currencies?", { selectedCurrIds: selectedCurrIds.length }),
+                            text: tr("Selected currencies will be hidden from the storefront currency switcher."),
+                            confirmButtonText: tr("Deactivate"),
                             danger: true,
                           });
                           if (!ok) return;
@@ -658,7 +651,7 @@ function AdminSettingsHubInner() {
                                 : prev
                             );
                             setSelectedCurrIds([]);
-                            await notifySuccess("Selected currencies deactivated.");
+                            await notifySuccess(tr("Selected currencies deactivated."));
                             qc.invalidateQueries({ queryKey: ["admin-settings"] });
                           } catch (err) {
                             await notifyError(getApiErrorMessage(err));
@@ -668,15 +661,13 @@ function AdminSettingsHubInner() {
                         }}
                         className="inline-flex h-8 items-center rounded-full bg-rose-600 px-3 text-[11px] font-bold text-white transition hover:brightness-105 disabled:opacity-50 cursor-pointer"
                       >
-                        Deactivate Selected
-                      </button>
+                        {tr("Deactivate Selected")}</button>
                       <button
                         type="button"
                         onClick={() => setSelectedCurrIds([])}
                         className="admin-cancel-btn-neutral inline-flex h-8 items-center rounded-full px-3 text-[11px] font-bold cursor-pointer"
                       >
-                        Clear
-                      </button>
+                        {tr("Clear")}</button>
                     </div>
                   )}
                 </CardHeader>
@@ -688,7 +679,7 @@ function AdminSettingsHubInner() {
                           <th className="w-10 px-4 py-3">
                             <input
                               type="checkbox"
-                              aria-label="Select all currencies"
+                              aria-label={tr("Select all currencies")}
                               checked={
                                 (data?.currencies || []).length > 0 &&
                                 selectedCurrIds.length === (data?.currencies || []).length
@@ -703,12 +694,12 @@ function AdminSettingsHubInner() {
                               className="h-4 w-4 cursor-pointer accent-[var(--admin-accent-strong)]"
                             />
                           </th>
-                          <th className="px-5 py-3">Currency Name</th>
-                          <th className="px-5 py-3">Symbol</th>
-                          <th className="px-5 py-3">Code</th>
-                          <th className="px-5 py-3">Exchange Rate</th>
-                          <th className="px-5 py-3">Status</th>
-                          <th className="px-5 py-3 text-right">Edit Rate</th>
+                          <th className="px-5 py-3">{tr("Currency Name")}</th>
+                          <th className="px-5 py-3">{tr("Symbol")}</th>
+                          <th className="px-5 py-3">{tr("Code")}</th>
+                          <th className="px-5 py-3">{tr("Exchange Rate")}</th>
+                          <th className="px-5 py-3">{tr("Status")}</th>
+                          <th className="px-5 py-3 text-right">{tr("Edit Rate")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--admin-line)]">
@@ -720,7 +711,7 @@ function AdminSettingsHubInner() {
                             <td className="px-4 py-3">
                               <input
                                 type="checkbox"
-                                aria-label={`Select ${c.name}`}
+                                aria-label={tr("Select {name}", { name: c.name })}
                                 checked={checked}
                                 onChange={(e) => {
                                   setSelectedCurrIds((prev) =>
@@ -747,9 +738,9 @@ function AdminSettingsHubInner() {
                                     size="sm"
                                     onClick={async () => {
                                       const ok = await confirmAction({
-                                        title: `Update ${c.name} exchange rate?`,
-                                        text: `The new rate will be ${Number(editCurrRate) || c.exchange_rate}.`,
-                                        confirmButtonText: "Update rate",
+                                        title: tr("Update {name} exchange rate?", { name: c.name }),
+                                        text: tr("The new rate will be {exchange_rate}.", { exchange_rate: Number(editCurrRate) || c.exchange_rate }),
+                                        confirmButtonText: tr("Update rate"),
                                         icon: "question",
                                       });
                                       if (!ok) return;
@@ -761,7 +752,7 @@ function AdminSettingsHubInner() {
                                           exchange_rate: Number(editCurrRate) || c.exchange_rate,
                                         });
                                         setEditingCurrId(null);
-                                        await notifySuccess("Exchange rate updated.");
+                                        await notifySuccess(tr("Exchange rate updated."));
                                         qc.invalidateQueries({ queryKey: ["admin-settings"] });
                                       } catch (err) {
                                         await notifyError(getApiErrorMessage(err));
@@ -775,8 +766,7 @@ function AdminSettingsHubInner() {
                                     onClick={() => setEditingCurrId(null)}
                                     className="admin-cancel-btn inline-flex h-8 items-center rounded-lg px-2.5 text-[11px] font-bold cursor-pointer"
                                   >
-                                    Cancel
-                                  </button>
+                                    {tr("Cancel")}</button>
                                 </div>
                               ) : (
                                 c.exchange_rate
@@ -787,15 +777,15 @@ function AdminSettingsHubInner() {
                                 type="button"
                                 role="switch"
                                 aria-checked={active}
-                                aria-label={`Toggle ${c.name} status`}
+                                aria-label={tr("Toggle {name} status", { name: c.name })}
                                 disabled={togglingCurrId === c.id}
                                 onClick={async () => {
                                   const ok = await confirmAction({
-                                    title: active ? `Deactivate ${c.name}?` : `Activate ${c.name}?`,
+                                    title: active ? tr("Deactivate {name}?", { name: c.name }) : tr("Activate {name}?", { name: c.name }),
                                     text: active
                                       ? `${c.name} will be hidden from the storefront.`
-                                      : `${c.name} will be available on the storefront.`,
-                                    confirmButtonText: active ? "Deactivate" : "Activate",
+                                      : tr("{name} will be available on the storefront.", { name: c.name }),
+                                    confirmButtonText: active ? tr("Deactivate") : tr("Activate"),
                                     icon: active ? "warning" : "question",
                                     danger: active,
                                   });
@@ -816,8 +806,8 @@ function AdminSettingsHubInner() {
                                     );
                                     await notifySuccess(
                                       Number(nextStatus) === 1
-                                        ? `${c.name} activated.`
-                                        : `${c.name} deactivated.`
+                                        ? tr("{name} activated.", { name: c.name })
+                                        : tr("{name} deactivated.", { name: c.name })
                                     );
                                     qc.invalidateQueries({ queryKey: ["admin-settings"] });
                                   } catch (err) {
@@ -840,15 +830,14 @@ function AdminSettingsHubInner() {
                             <td className="px-5 py-3 text-right">
                               <button
                                 type="button"
-                                title="Edit exchange rate"
+                                title={tr("Edit exchange rate")}
                                 onClick={() => {
                                   setEditingCurrId(c.id);
                                   setEditCurrRate(String(c.exchange_rate));
                                 }}
                                 className="admin-action-label admin-action-edit"
                               >
-                                Update Rate
-                              </button>
+                                {tr("Update Rate")}</button>
                             </td>
                           </tr>
                           );
@@ -871,15 +860,14 @@ function AdminSettingsHubInner() {
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-indigo-600 to-blue-500" />
-                    <CardTitle className="text-sm font-black text-slate-950">Default VAT Configuration</CardTitle>
+                    <CardTitle className="text-sm font-black text-slate-950">{tr("Default VAT Configuration")}</CardTitle>
                   </div>
                   <CardDescription className="text-xs text-slate-500">
-                    Configure KSA 15% VAT rate and tax-inclusive pricing behavior.
-                  </CardDescription>
+                    {tr("Configure KSA 15% VAT rate and tax-inclusive pricing behavior.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 pt-5">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">Default VAT Percentage (%)</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Default VAT Percentage (%)")}</label>
                     <Input
                       type="number"
                       step="0.1"
@@ -890,8 +878,8 @@ function AdminSettingsHubInner() {
                   <ToggleSwitch
                     checked={isOn("tax_included_in_price")}
                     onChange={(v) => setField("tax_included_in_price", v ? "1" : "0")}
-                    label="Prices Include VAT"
-                    description="Display product prices inclusive of VAT on storefront cards"
+                    label={tr("Prices Include VAT")}
+                    description={tr("Display product prices inclusive of VAT on storefront cards")}
                   />
                   <Button
                     size="sm"
@@ -899,8 +887,7 @@ function AdminSettingsHubInner() {
                     onClick={() => saveKeys(["vat_percentage", "tax_included_in_price"])}
                   >
                     <Save className="h-4 w-4" />
-                    Save VAT Settings
-                  </Button>
+                    {tr("Save VAT Settings")}</Button>
                 </CardContent>
               </Card>
 
@@ -911,11 +898,10 @@ function AdminSettingsHubInner() {
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-amber-500 to-orange-500" />
-                    <CardTitle className="text-sm font-black text-slate-950">Tax Types & Rules</CardTitle>
+                    <CardTitle className="text-sm font-black text-slate-950">{tr("Tax Types & Rules")}</CardTitle>
                   </div>
                   <CardDescription className="text-xs text-slate-500">
-                    Add or toggle tax classes assignable to products.
-                  </CardDescription>
+                    {tr("Add or toggle tax classes assignable to products.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-5">
                   <form
@@ -923,16 +909,16 @@ function AdminSettingsHubInner() {
                       e.preventDefault();
                       if (!newTaxName.trim()) return;
                       const ok = await confirmAction({
-                        title: `Add tax "${newTaxName.trim()}"?`,
-                        text: "This tax class will be available for product configuration.",
-                        confirmButtonText: "Add tax",
+                        title: tr("Add tax \"{newTaxName}\"?", { newTaxName: newTaxName.trim() }),
+                        text: tr("This tax class will be available for product configuration."),
+                        confirmButtonText: tr("Add tax"),
                         icon: "question",
                       });
                       if (!ok) return;
                       try {
                         await apiClient.post("/admin/taxes", { name: newTaxName.trim() });
                         setNewTaxName("");
-                        await notifySuccess("Tax added.");
+                        await notifySuccess(tr("Tax added."));
                         qc.invalidateQueries({ queryKey: ["admin-settings"] });
                       } catch (err) {
                         await notifyError(getApiErrorMessage(err));
@@ -942,20 +928,19 @@ function AdminSettingsHubInner() {
                   >
                     <Input
                       required
-                      placeholder="Tax Name (e.g. KSA VAT 15%)"
+                      placeholder={tr("Tax Name (e.g. KSA VAT 15%)")}
                       value={newTaxName}
                       onChange={(e) => setNewTaxName(e.target.value)}
                       className="flex-1"
                     />
                     <Button type="submit" size="sm">
                       <Plus className="h-4 w-4" />
-                      Add Tax
-                    </Button>
+                      {tr("Add Tax")}</Button>
                   </form>
 
                   <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {(data?.taxes || []).length === 0 ? (
-                      <p className="p-6 text-center text-xs text-slate-400">No tax rules configured yet.</p>
+                      <p className="p-6 text-center text-xs text-slate-400">{tr("No tax rules configured yet.")}</p>
                     ) : (
                       (data?.taxes || []).map((tax) => (
                         <div key={tax.id} className="flex items-center justify-between px-4 py-3 text-xs">
@@ -965,18 +950,18 @@ function AdminSettingsHubInner() {
                               type="button"
                               onClick={async () => {
                                 const ok = await confirmAction({
-                                  title: tax.tax_status ? `Disable "${tax.name}"?` : `Enable "${tax.name}"?`,
+                                  title: tax.tax_status ? tr("Disable \"{name}\"?", { name: tax.name }) : tr("Enable \"{name}\"?", { name: tax.name }),
                                   text: tax.tax_status
-                                    ? "This tax class will be disabled for new product configuration."
-                                    : "This tax class will be active for new product configuration.",
-                                  confirmButtonText: tax.tax_status ? "Disable" : "Enable",
+                                    ? tr("This tax class will be disabled for new product configuration.")
+                                    : tr("This tax class will be active for new product configuration."),
+                                  confirmButtonText: tax.tax_status ? tr("Disable") : tr("Enable"),
                                   icon: tax.tax_status ? "warning" : "question",
                                   danger: Boolean(tax.tax_status),
                                 });
                                 if (!ok) return;
                                 try {
                                   await apiClient.post(`/admin/taxes/${tax.id}/toggle`);
-                                  await notifySuccess("Tax status updated.");
+                                  await notifySuccess(tr("Tax status updated."));
                                   qc.invalidateQueries({ queryKey: ["admin-settings"] });
                                 } catch (err) {
                                   await notifyError(getApiErrorMessage(err));
@@ -988,23 +973,23 @@ function AdminSettingsHubInner() {
                                   : "border-slate-200 bg-slate-100 text-slate-500"
                               }`}
                             >
-                              {tax.tax_status ? "Active" : "Disabled"}
+                              {tax.tax_status ? tr("Active") : tr("Disabled")}
                             </button>
                             <button
                               type="button"
-                              title="Delete tax"
-                              aria-label={`Delete ${tax.name}`}
+                              title={tr("Delete tax")}
+                              aria-label={tr("Delete {name}", { name: tax.name })}
                               onClick={async () => {
                                 const ok = await confirmAction({
-                                  title: `Delete "${tax.name}"?`,
-                                  text: "This tax class will be removed from future product configuration.",
-                                  confirmButtonText: "Delete",
+                                  title: tr("Delete \"{name}\"?", { name: tax.name }),
+                                  text: tr("This tax class will be removed from future product configuration."),
+                                  confirmButtonText: tr("Delete"),
                                   danger: true,
                                 });
                                 if (!ok) return;
                                 try {
                                   await apiClient.delete(`/admin/taxes/${tax.id}`);
-                                  await notifySuccess("Tax deleted.");
+                                  await notifySuccess(tr("Tax deleted."));
                                   qc.invalidateQueries({ queryKey: ["admin-settings"] });
                                 } catch (err) {
                                   await notifyError(getApiErrorMessage(err));
@@ -1034,48 +1019,47 @@ function AdminSettingsHubInner() {
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-sky-500 to-indigo-600" />
-                    <CardTitle className="text-sm font-black text-slate-950">SMTP Mail Configuration</CardTitle>
+                    <CardTitle className="text-sm font-black text-slate-950">{tr("SMTP Mail Configuration")}</CardTitle>
                   </div>
                   <CardDescription className="text-xs text-slate-500">
-                    Configure outgoing transactional email server credentials for orders, RFQs, and OTPs.
-                  </CardDescription>
+                    {tr("Configure outgoing transactional email server credentials for orders, RFQs, and OTPs.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-5">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Mail Driver</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail Driver")}</label>
                       <select
                         value={settings.mail_driver || "smtp"}
                         onChange={(e) => setField("mail_driver", e.target.value)}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
                       >
                         <option value="smtp">SMTP</option>
-                        <option value="sendmail">Sendmail</option>
-                        <option value="mailgun">Mailgun</option>
+                        <option value="sendmail">{tr("Sendmail")}</option>
+                        <option value="mailgun">{tr("Mailgun")}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Encryption</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Encryption")}</label>
                       <select
                         value={settings.mail_encryption || "tls"}
                         onChange={(e) => setField("mail_encryption", e.target.value)}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
                       >
-                        <option value="tls">TLS (Port 587)</option>
-                        <option value="ssl">SSL (Port 465)</option>
-                        <option value="">None</option>
+                        <option value="tls">{tr("TLS (Port 587)")}</option>
+                        <option value="ssl">{tr("SSL (Port 465)")}</option>
+                        <option value="">{tr("None")}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Mail Host</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail Host")}</label>
                       <Input
-                        placeholder="smtp.mailtrap.io / smtp.gmail.com"
+                        placeholder={tr("smtp.mailtrap.io / smtp.gmail.com")}
                         value={settings.mail_host || ""}
                         onChange={(e) => setField("mail_host", e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Mail Port</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail Port")}</label>
                       <Input
                         placeholder="587"
                         value={settings.mail_port || ""}
@@ -1083,7 +1067,7 @@ function AdminSettingsHubInner() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Mail Username</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail Username")}</label>
                       <Input
                         placeholder="noreply@markethub.com"
                         value={settings.mail_username || ""}
@@ -1091,7 +1075,7 @@ function AdminSettingsHubInner() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Mail Password</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail Password")}</label>
                       <SecretInput
                         placeholder="••••••••••••"
                         value={settings.mail_password || ""}
@@ -1099,7 +1083,7 @@ function AdminSettingsHubInner() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Mail From Address</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail From Address")}</label>
                       <Input
                         placeholder="noreply@markethub.com"
                         value={settings.mail_from_address || ""}
@@ -1107,9 +1091,9 @@ function AdminSettingsHubInner() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Mail From Name</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail From Name")}</label>
                       <Input
-                        placeholder="MarketHub"
+                        placeholder={tr("MarketHub")}
                         value={settings.mail_from_name || ""}
                         onChange={(e) => setField("mail_from_name", e.target.value)}
                       />
@@ -1132,8 +1116,7 @@ function AdminSettingsHubInner() {
                     }
                   >
                     <Save className="h-4 w-4" />
-                    Save SMTP Settings
-                  </Button>
+                    {tr("Save SMTP Settings")}</Button>
                 </CardContent>
               </Card>
 
@@ -1144,11 +1127,10 @@ function AdminSettingsHubInner() {
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-emerald-500 to-teal-500" />
-                    <CardTitle className="text-sm font-black text-slate-950">Send Test Email</CardTitle>
+                    <CardTitle className="text-sm font-black text-slate-950">{tr("Send Test Email")}</CardTitle>
                   </div>
                   <CardDescription className="text-xs text-slate-500">
-                    Verify your active mail configuration by sending a test message.
-                  </CardDescription>
+                    {tr("Verify your active mail configuration by sending a test message.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 pt-5">
                   <Input
@@ -1162,16 +1144,16 @@ function AdminSettingsHubInner() {
                     disabled={testingSmtp || !testEmail.trim()}
                     onClick={async () => {
                       const ok = await confirmAction({
-                        title: "Send test email?",
-                        text: `A test email will be sent to ${testEmail.trim()}.`,
-                        confirmButtonText: "Send test email",
+                        title: tr("Send test email?"),
+                        text: tr("A test email will be sent to {testEmail}.", { testEmail: testEmail.trim() }),
+                        confirmButtonText: tr("Send test email"),
                         icon: "question",
                       });
                       if (!ok) return;
                       setTestingSmtp(true);
                       try {
                         const r = await apiClient.post("/admin/settings/test-smtp", { email: testEmail.trim() });
-                        await notifySuccess(r.data.message || "Test email sent.");
+                        await notifySuccess(r.data.message || tr("Test email sent."));
                       } catch (err) {
                         await notifyError(getApiErrorMessage(err));
                       } finally {
@@ -1181,7 +1163,7 @@ function AdminSettingsHubInner() {
                     className="admin-accent-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold shadow-sm transition hover:brightness-95 disabled:opacity-50 cursor-pointer"
                   >
                     <Send className="h-4 w-4" />
-                    {testingSmtp ? "Sending..." : "Send Test Email"}
+                    {testingSmtp ? tr("Sending...") : tr("Send Test Email")}
                   </button>
                 </CardContent>
               </Card>
@@ -1197,24 +1179,22 @@ function AdminSettingsHubInner() {
               >
                 <div className="flex items-center gap-2.5">
                   <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-orange-500 to-amber-500" />
-                  <CardTitle className="text-sm font-black text-slate-950">Order Configuration</CardTitle>
+                  <CardTitle className="text-sm font-black text-slate-950">{tr("Order Configuration")}</CardTitle>
                 </div>
                 <CardDescription className="text-xs text-slate-500">
-                  Control minimum order thresholds, guest checkout, and order numbering rules.
-                </CardDescription>
+                  {tr("Control minimum order thresholds, guest checkout, and order numbering rules.")}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 pt-5">
                 <ToggleSwitch
                   checked={isOn("minimum_order_amount_check")}
                   onChange={(v) => setField("minimum_order_amount_check", v ? "1" : "0")}
-                  label="Minimum Order Amount Check"
-                  description="Require customers to meet a minimum cart subtotal before checkout"
+                  label={tr("Minimum Order Amount Check")}
+                  description={tr("Require customers to meet a minimum cart subtotal before checkout")}
                 />
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-700">
-                      Minimum Order Amount (SAR)
-                    </label>
+                      {tr("Minimum Order Amount (SAR)")}</label>
                     <Input
                       type="number"
                       min="0"
@@ -1223,7 +1203,7 @@ function AdminSettingsHubInner() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">Order Code Prefix</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Order Code Prefix")}</label>
                     <Input
                       placeholder="SG-"
                       value={settings.order_prefix || "SG-"}
@@ -1232,8 +1212,7 @@ function AdminSettingsHubInner() {
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-700">
-                      Auto-Cancel Unpaid (Hours)
-                    </label>
+                      {tr("Auto-Cancel Unpaid (Hours)")}</label>
                     <Input
                       type="number"
                       min="0"
@@ -1246,8 +1225,8 @@ function AdminSettingsHubInner() {
                 <ToggleSwitch
                   checked={isOn("guest_checkout_activation")}
                   onChange={(v) => setField("guest_checkout_activation", v ? "1" : "0")}
-                  label="Guest Checkout Activation"
-                  description="Allow retail shoppers to complete checkout without creating an account"
+                  label={tr("Guest Checkout Activation")}
+                  description={tr("Allow retail shoppers to complete checkout without creating an account")}
                 />
                 <Button
                   size="sm"
@@ -1263,8 +1242,7 @@ function AdminSettingsHubInner() {
                   }
                 >
                   <Save className="h-4 w-4" />
-                  Save Order Configuration
-                </Button>
+                  {tr("Save Order Configuration")}</Button>
               </CardContent>
             </Card>
           )}
@@ -1274,10 +1252,10 @@ function AdminSettingsHubInner() {
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-4">
                 {[
-                  { label: "PHP Runtime", value: data?.system?.php_version || "8.2" },
-                  { label: "Laravel Framework", value: data?.system?.laravel_version || "11.x" },
-                  { label: "Active Cache Driver", value: data?.system?.cache_driver || "file" },
-                  { label: "Active Filesystem", value: data?.system?.filesystem_driver || "local" },
+                  { label: tr("PHP Runtime"), value: data?.system?.php_version || "8.2" },
+                  { label: tr("Laravel Framework"), value: data?.system?.laravel_version || "11.x" },
+                  { label: tr("Active Cache Driver"), value: data?.system?.cache_driver || "file" },
+                  { label: tr("Active Filesystem"), value: data?.system?.filesystem_driver || "local" },
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-4">
                     <p className="text-[11px] font-bold uppercase text-slate-400">{item.label}</p>
@@ -1295,42 +1273,40 @@ function AdminSettingsHubInner() {
                     <div className="flex items-center gap-2.5">
                       <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-cyan-500 to-sky-600" />
                       <CardTitle className="text-sm font-black text-slate-950">
-                        S3 File System Configuration
-                      </CardTitle>
+                        {tr("S3 File System Configuration")}</CardTitle>
                     </div>
                     <CardDescription className="text-xs text-slate-500">
-                      Switch between local public storage and Amazon S3 / S3-compatible object storage.
-                    </CardDescription>
+                      {tr("Switch between local public storage and Amazon S3 / S3-compatible object storage.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 pt-5">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Filesystem Driver</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Filesystem Driver")}</label>
                       <select
                         value={settings.FILESYSTEM_DRIVER || "local"}
                         onChange={(e) => setField("FILESYSTEM_DRIVER", e.target.value)}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
                       >
-                        <option value="local">Local Storage</option>
-                        <option value="s3">Amazon S3 / Compatible</option>
+                        <option value="local">{tr("Local Storage")}</option>
+                        <option value="s3">{tr("Amazon S3 / Compatible")}</option>
                       </select>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">AWS Access Key ID</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("AWS Access Key ID")}</label>
                         <Input
                           value={settings.AWS_ACCESS_KEY_ID || ""}
                           onChange={(e) => setField("AWS_ACCESS_KEY_ID", e.target.value)}
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">AWS Secret Access Key</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("AWS Secret Access Key")}</label>
                         <SecretInput
                           value={settings.AWS_SECRET_ACCESS_KEY || ""}
                           onChange={(v) => setField("AWS_SECRET_ACCESS_KEY", v)}
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">AWS Default Region</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("AWS Default Region")}</label>
                         <Input
                           placeholder="me-central-1"
                           value={settings.AWS_DEFAULT_REGION || ""}
@@ -1338,14 +1314,14 @@ function AdminSettingsHubInner() {
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">AWS Bucket</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("AWS Bucket")}</label>
                         <Input
                           value={settings.AWS_BUCKET || ""}
                           onChange={(e) => setField("AWS_BUCKET", e.target.value)}
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="mb-1 block text-xs font-bold text-slate-700">AWS CDN / Public URL</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("AWS CDN / Public URL")}</label>
                         <Input
                           placeholder="https://cdn.markethub.com"
                           value={settings.AWS_URL || ""}
@@ -1368,8 +1344,7 @@ function AdminSettingsHubInner() {
                       }
                     >
                       <Save className="h-4 w-4" />
-                      Save File System Settings
-                    </Button>
+                      {tr("Save File System Settings")}</Button>
                   </CardContent>
                 </Card>
 
@@ -1381,41 +1356,39 @@ function AdminSettingsHubInner() {
                     <div className="flex items-center gap-2.5">
                       <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-rose-500 to-red-600" />
                       <CardTitle className="text-sm font-black text-slate-950">
-                        Cache & Session Configuration
-                      </CardTitle>
+                        {tr("Cache & Session Configuration")}</CardTitle>
                     </div>
                     <CardDescription className="text-xs text-slate-500">
-                      Configure file or Redis caching for high-traffic catalog and search lookups.
-                    </CardDescription>
+                      {tr("Configure file or Redis caching for high-traffic catalog and search lookups.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 pt-5">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">Cache Driver</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Cache Driver")}</label>
                         <select
                           value={settings.CACHE_DRIVER || "file"}
                           onChange={(e) => setField("CACHE_DRIVER", e.target.value)}
                           className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
                         >
-                          <option value="file">File</option>
-                          <option value="redis">Redis</option>
+                          <option value="file">{tr("File")}</option>
+                          <option value="redis">{tr("Redis")}</option>
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">Session Driver</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Session Driver")}</label>
                         <select
                           value={settings.SESSION_DRIVER || "file"}
                           onChange={(e) => setField("SESSION_DRIVER", e.target.value)}
                           className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
                         >
-                          <option value="file">File</option>
-                          <option value="redis">Redis</option>
-                          <option value="database">Database</option>
+                          <option value="file">{tr("File")}</option>
+                          <option value="redis">{tr("Redis")}</option>
+                          <option value="database">{tr("Database")}</option>
                         </select>
                       </div>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Redis Host</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Redis Host")}</label>
                       <Input
                         placeholder="127.0.0.1"
                         value={settings.REDIS_HOST || "127.0.0.1"}
@@ -1424,7 +1397,7 @@ function AdminSettingsHubInner() {
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">Redis Port</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Redis Port")}</label>
                         <Input
                           placeholder="6379"
                           value={settings.REDIS_PORT || "6379"}
@@ -1432,7 +1405,7 @@ function AdminSettingsHubInner() {
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">Redis Password</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Redis Password")}</label>
                         <SecretInput
                           value={settings.REDIS_PASSWORD || ""}
                           onChange={(v) => setField("REDIS_PASSWORD", v)}
@@ -1453,8 +1426,7 @@ function AdminSettingsHubInner() {
                       }
                     >
                       <Save className="h-4 w-4" />
-                      Save Cache Settings
-                    </Button>
+                      {tr("Save Cache Settings")}</Button>
                   </CardContent>
                 </Card>
               </div>
@@ -1468,8 +1440,8 @@ function AdminSettingsHubInner() {
                 {
                   id: "google",
                   name: "Google",
-                  title: "Google Login",
-                  subtitle: "Sign in with Google OAuth 2.0",
+                  title: tr("Google Login"),
+                  subtitle: tr("Sign in with Google OAuth 2.0"),
                   toggleKey: "google_login",
                   idKey: "GOOGLE_CLIENT_ID",
                   secretKey: "GOOGLE_CLIENT_SECRET",
@@ -1491,8 +1463,8 @@ function AdminSettingsHubInner() {
                 {
                   id: "facebook",
                   name: "Facebook",
-                  title: "Facebook Login",
-                  subtitle: "Meta OAuth social authentication",
+                  title: tr("Facebook Login"),
+                  subtitle: tr("Meta OAuth social authentication"),
                   toggleKey: "facebook_login",
                   idKey: "FACEBOOK_CLIENT_ID",
                   secretKey: "FACEBOOK_CLIENT_SECRET",
@@ -1511,8 +1483,8 @@ function AdminSettingsHubInner() {
                 {
                   id: "twitter",
                   name: "X",
-                  title: "X (Twitter) Login",
-                  subtitle: "Sign in with X OAuth 2.0",
+                  title: tr("X (Twitter) Login"),
+                  subtitle: tr("Sign in with X OAuth 2.0"),
                   toggleKey: "twitter_login",
                   idKey: "TWITTER_CLIENT_ID",
                   secretKey: "TWITTER_CLIENT_SECRET",
@@ -1531,8 +1503,8 @@ function AdminSettingsHubInner() {
                 {
                   id: "apple",
                   name: "Apple",
-                  title: "Sign in with Apple",
-                  subtitle: "Privacy-first Apple ID authentication",
+                  title: tr("Sign in with Apple"),
+                  subtitle: tr("Privacy-first Apple ID authentication"),
                   toggleKey: "apple_login",
                   idKey: "SIGN_IN_WITH_APPLE_CLIENT_ID",
                   secretKey: "SIGN_IN_WITH_APPLE_CLIENT_SECRET",
@@ -1568,7 +1540,7 @@ function AdminSettingsHubInner() {
                         </div>
                       </div>
                       <ShadcnBadge variant={isOn(provider.toggleKey) ? "success" : "secondary"}>
-                        {isOn(provider.toggleKey) ? "Enabled" : "Disabled"}
+                        {isOn(provider.toggleKey) ? tr("Enabled") : tr("Disabled")}
                       </ShadcnBadge>
                     </div>
                   </CardHeader>
@@ -1576,18 +1548,18 @@ function AdminSettingsHubInner() {
                     <ToggleSwitch
                       checked={isOn(provider.toggleKey)}
                       onChange={(v) => setField(provider.toggleKey, v ? "1" : "0")}
-                      label={`Enable ${provider.name} Sign-In`}
+                      label={tr("Enable {name} Sign-In", { name: provider.name })}
                     />
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Client ID</label>
+                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Client ID")}</label>
                       <Input
                         value={settings[provider.idKey] || ""}
                         onChange={(e) => setField(provider.idKey, e.target.value)}
-                        placeholder={`Enter ${provider.name} Client ID`}
+                        placeholder={tr("Enter {name} Client ID", { name: provider.name })}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Client Secret</label>
+                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Client Secret")}</label>
                       <SecretInput
                         value={settings[provider.secretKey] || ""}
                         onChange={(v) => setField(provider.secretKey, v)}
@@ -1601,8 +1573,7 @@ function AdminSettingsHubInner() {
                         className="admin-action-label admin-action-copy shrink-0"
                       >
                         <Copy className="h-3 w-3" />
-                        Copy
-                      </button>
+                        {tr("Copy")}</button>
                     </div>
                     <button
                       type="button"
@@ -1612,8 +1583,7 @@ function AdminSettingsHubInner() {
                       className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
                     >
                       <Save className="h-3.5 w-3.5" />
-                      Save {provider.name} Credentials
-                    </button>
+                      {tr("Save")}{" "}{provider.name} {tr("Credentials")}</button>
                   </CardContent>
                 </Card>
               ))}
@@ -1626,11 +1596,11 @@ function AdminSettingsHubInner() {
               {[
                 {
                   id: "messenger",
-                  title: "Facebook Messenger Chat",
-                  desc: "Embed live Messenger chat widget on storefront pages.",
+                  title: tr("Facebook Messenger Chat"),
+                  desc: tr("Embed live Messenger chat widget on storefront pages."),
                   toggleKey: "facebook_chat",
                   fieldKey: "FACEBOOK_PAGE_ID",
-                  fieldLabel: "Facebook Page ID",
+                  fieldLabel: tr("Facebook Page ID"),
                   placeholder: "102938475610293",
                   topBar: "linear-gradient(90deg, #00B2FF 0%, #006AFF 50%, #A033FF 100%)",
                   headerBg: "rgba(0, 106, 255, 0.08)",
@@ -1644,11 +1614,11 @@ function AdminSettingsHubInner() {
                 },
                 {
                   id: "comments",
-                  title: "Facebook Comments",
-                  desc: "Enable Facebook social comment plugin on product pages.",
+                  title: tr("Facebook Comments"),
+                  desc: tr("Enable Facebook social comment plugin on product pages."),
                   toggleKey: "facebook_comment",
                   fieldKey: "FACEBOOK_APP_ID",
-                  fieldLabel: "Facebook App ID",
+                  fieldLabel: tr("Facebook App ID"),
                   placeholder: "987654321098765",
                   topBar: "linear-gradient(90deg, #1877F2 0%, #3B82F6 100%)",
                   headerBg: "rgba(24, 119, 242, 0.08)",
@@ -1662,11 +1632,11 @@ function AdminSettingsHubInner() {
                 },
                 {
                   id: "pixel",
-                  title: "Meta / Facebook Pixel",
-                  desc: "Track conversions, add-to-cart, and ad attribution events.",
+                  title: tr("Meta / Facebook Pixel"),
+                  desc: tr("Track conversions, add-to-cart, and ad attribution events."),
                   toggleKey: "facebook_pixel",
                   fieldKey: "FACEBOOK_PIXEL_ID",
-                  fieldLabel: "Facebook Pixel ID",
+                  fieldLabel: tr("Facebook Pixel ID"),
                   placeholder: "123456789012345",
                   topBar: "linear-gradient(90deg, #0668E1 0%, #4F46E5 100%)",
                   headerBg: "rgba(6, 104, 225, 0.08)",
@@ -1704,7 +1674,7 @@ function AdminSettingsHubInner() {
                     <ToggleSwitch
                       checked={isOn(fb.toggleKey)}
                       onChange={(v) => setField(fb.toggleKey, v ? "1" : "0")}
-                      label="Activation Status"
+                      label={tr("Activation Status")}
                     />
                     <div>
                       <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{fb.fieldLabel}</label>
@@ -1722,7 +1692,7 @@ function AdminSettingsHubInner() {
                       className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
                     >
                       <Save className="h-3.5 w-3.5" />
-                      Save {fb.title.split(" ")[1] || "Settings"}
+                      {tr("Save")}{" "}{fb.title.split(" ")[1] || tr("Settings")}
                     </button>
                   </CardContent>
                 </Card>
@@ -1745,14 +1715,13 @@ function AdminSettingsHubInner() {
                         </svg>
                       </span>
                       <div>
-                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">Google Analytics (GA4)</CardTitle>
+                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">{tr("Google Analytics (GA4)")}</CardTitle>
                         <CardDescription className="text-[11px] text-[var(--admin-muted)]">
-                          Measure storefront traffic, funnel drop-off, and ecommerce events.
-                        </CardDescription>
+                          {tr("Measure storefront traffic, funnel drop-off, and ecommerce events.")}</CardDescription>
                       </div>
                     </div>
                     <ShadcnBadge variant={isOn("google_analytics") ? "success" : "secondary"}>
-                      {isOn("google_analytics") ? "Active" : "Off"}
+                      {isOn("google_analytics") ? tr("Active") : tr("Off")}
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
@@ -1760,12 +1729,12 @@ function AdminSettingsHubInner() {
                   <ToggleSwitch
                     checked={isOn("google_analytics")}
                     onChange={(v) => setField("google_analytics", v ? "1" : "0")}
-                    label="Enable Google Analytics"
+                    label={tr("Enable Google Analytics")}
                   />
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Measurement / Tracking ID</label>
+                    <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Measurement / Tracking ID")}</label>
                     <Input
-                      placeholder="G-XXXXXXXXXX"
+                      placeholder={tr("G-XXXXXXXXXX")}
                       value={settings.TRACKING_ID || ""}
                       onChange={(e) => setField("TRACKING_ID", e.target.value)}
                     />
@@ -1777,8 +1746,7 @@ function AdminSettingsHubInner() {
                     className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#E37400] px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    Save Analytics
-                  </button>
+                    {tr("Save Analytics")}</button>
                 </CardContent>
               </Card>
 
@@ -1790,14 +1758,13 @@ function AdminSettingsHubInner() {
                         <ShieldCheck className="h-5 w-5 text-white" />
                       </span>
                       <div>
-                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">Google reCAPTCHA v3</CardTitle>
+                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">{tr("Google reCAPTCHA v3")}</CardTitle>
                         <CardDescription className="text-[11px] text-[var(--admin-muted)]">
-                          Protect registration and login forms against automated bots.
-                        </CardDescription>
+                          {tr("Protect registration and login forms against automated bots.")}</CardDescription>
                       </div>
                     </div>
                     <ShadcnBadge variant={isOn("google_recaptcha") ? "success" : "secondary"}>
-                      {isOn("google_recaptcha") ? "Active" : "Off"}
+                      {isOn("google_recaptcha") ? tr("Active") : tr("Off")}
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
@@ -1805,18 +1772,18 @@ function AdminSettingsHubInner() {
                   <ToggleSwitch
                     checked={isOn("google_recaptcha")}
                     onChange={(v) => setField("google_recaptcha", v ? "1" : "0")}
-                    label="Enable Google reCAPTCHA"
+                    label={tr("Enable Google reCAPTCHA")}
                   />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Site Key</label>
+                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Site Key")}</label>
                       <Input
                         value={settings.CAPTCHA_KEY || ""}
                         onChange={(e) => setField("CAPTCHA_KEY", e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Secret Key</label>
+                      <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Secret Key")}</label>
                       <SecretInput
                         value={settings.RECAPTCHA_SECRET_KEY || ""}
                         onChange={(v) => setField("RECAPTCHA_SECRET_KEY", v)}
@@ -1825,9 +1792,9 @@ function AdminSettingsHubInner() {
                   </div>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {[
-                      { k: "recaptcha_customer_register", label: "Customer Register" },
-                      { k: "recaptcha_customer_login", label: "Customer Login" },
-                      { k: "recaptcha_seller_register", label: "Seller Register" },
+                      { k: "recaptcha_customer_register", label: tr("Customer Register") },
+                      { k: "recaptcha_customer_login", label: tr("Customer Login") },
+                      { k: "recaptcha_seller_register", label: tr("Seller Register") },
                     ].map((item) => (
                       <label
                         key={item.k}
@@ -1859,8 +1826,7 @@ function AdminSettingsHubInner() {
                     className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#4285F4] px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    Save reCAPTCHA
-                  </button>
+                    {tr("Save reCAPTCHA")}</button>
                 </CardContent>
               </Card>
 
@@ -1874,14 +1840,13 @@ function AdminSettingsHubInner() {
                         </svg>
                       </span>
                       <div>
-                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">Google Maps</CardTitle>
+                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">{tr("Google Maps")}</CardTitle>
                         <CardDescription className="text-[11px] text-[var(--admin-muted)]">
-                          Enable address autocomplete and delivery pin selection at checkout.
-                        </CardDescription>
+                          {tr("Enable address autocomplete and delivery pin selection at checkout.")}</CardDescription>
                       </div>
                     </div>
                     <ShadcnBadge variant={isOn("google_map") ? "success" : "secondary"}>
-                      {isOn("google_map") ? "Active" : "Off"}
+                      {isOn("google_map") ? tr("Active") : tr("Off")}
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
@@ -1889,10 +1854,10 @@ function AdminSettingsHubInner() {
                   <ToggleSwitch
                     checked={isOn("google_map")}
                     onChange={(v) => setField("google_map", v ? "1" : "0")}
-                    label="Enable Google Maps"
+                    label={tr("Enable Google Maps")}
                   />
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Maps API Key</label>
+                    <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Maps API Key")}</label>
                     <SecretInput
                       value={settings.MAP_API_KEY || ""}
                       onChange={(v) => setField("MAP_API_KEY", v)}
@@ -1905,8 +1870,7 @@ function AdminSettingsHubInner() {
                     className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#34A853] px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    Save Google Maps
-                  </button>
+                    {tr("Save Google Maps")}</button>
                 </CardContent>
               </Card>
 
@@ -1920,14 +1884,13 @@ function AdminSettingsHubInner() {
                         </svg>
                       </span>
                       <div>
-                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">Google Firebase (FCM Push)</CardTitle>
+                        <CardTitle className="text-sm font-black text-[var(--admin-ink)]">{tr("Google Firebase (FCM Push)")}</CardTitle>
                         <CardDescription className="text-[11px] text-[var(--admin-muted)]">
-                          Send real-time order &amp; RFQ push notifications to web and mobile apps.
-                        </CardDescription>
+                          {tr("Send real-time order & RFQ push notifications to web and mobile apps.")}</CardDescription>
                       </div>
                     </div>
                     <ShadcnBadge variant={isOn("google_firebase") ? "success" : "secondary"}>
-                      {isOn("google_firebase") ? "Active" : "Off"}
+                      {isOn("google_firebase") ? tr("Active") : tr("Off")}
                     </ShadcnBadge>
                   </div>
                 </CardHeader>
@@ -1935,10 +1898,10 @@ function AdminSettingsHubInner() {
                   <ToggleSwitch
                     checked={isOn("google_firebase")}
                     onChange={(v) => setField("google_firebase", v ? "1" : "0")}
-                    label="Enable Firebase Push Notifications"
+                    label={tr("Enable Firebase Push Notifications")}
                   />
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">FCM Server Key</label>
+                    <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("FCM Server Key")}</label>
                     <SecretInput
                       value={settings.FCM_SERVER_KEY || ""}
                       onChange={(v) => setField("FCM_SERVER_KEY", v)}
@@ -1951,8 +1914,7 @@ function AdminSettingsHubInner() {
                     className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F57C00] px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    Save Firebase
-                  </button>
+                    {tr("Save Firebase")}</button>
                 </CardContent>
               </Card>
             </div>
@@ -1967,23 +1929,22 @@ function AdminSettingsHubInner() {
               >
                 <div className="flex items-center gap-2.5">
                   <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-violet-600 to-indigo-500" />
-                  <CardTitle className="text-sm font-black text-slate-950">General Business Settings</CardTitle>
+                  <CardTitle className="text-sm font-black text-slate-950">{tr("General Business Settings")}</CardTitle>
                 </div>
                 <CardDescription className="text-xs text-slate-500">
-                  Core identity, contact metadata, and storefront maintenance mode.
-                </CardDescription>
+                  {tr("Core identity, contact metadata, and storefront maintenance mode.")}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 pt-5">
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[
-                    { key: "website_name", label: "Website Name" },
-                    { key: "site_motto", label: "Site Motto" },
-                    { key: "contact_phone", label: "Contact Phone" },
-                    { key: "contact_email", label: "Contact Email" },
-                    { key: "contact_address", label: "Contact Address" },
-                    { key: "meta_title", label: "Default Meta Title" },
-                    { key: "meta_description", label: "Default Meta Description" },
-                    { key: "frontend_copyright_text", label: "Footer Copyright Text" },
+                    { key: "website_name", label: tr("Website Name") },
+                    { key: "site_motto", label: tr("Site Motto") },
+                    { key: "contact_phone", label: tr("Contact Phone") },
+                    { key: "contact_email", label: tr("Contact Email") },
+                    { key: "contact_address", label: tr("Contact Address") },
+                    { key: "meta_title", label: tr("Default Meta Title") },
+                    { key: "meta_description", label: tr("Default Meta Description") },
+                    { key: "frontend_copyright_text", label: tr("Footer Copyright Text") },
                   ].map((f) => (
                     <div key={f.key}>
                       <label className="mb-1 block text-xs font-bold text-slate-700">{f.label}</label>
@@ -1997,8 +1958,8 @@ function AdminSettingsHubInner() {
                 <ToggleSwitch
                   checked={isOn("maintenance_mode")}
                   onChange={(v) => setField("maintenance_mode", v ? "1" : "0")}
-                  label="Maintenance Mode"
-                  description="Temporarily pause public storefront access during upgrades"
+                  label={tr("Maintenance Mode")}
+                  description={tr("Temporarily pause public storefront access during upgrades")}
                 />
                 <Button
                   size="sm"
@@ -2018,8 +1979,7 @@ function AdminSettingsHubInner() {
                   }
                 >
                   <Save className="h-4 w-4" />
-                  Save General Settings
-                </Button>
+                  {tr("Save General Settings")}</Button>
               </CardContent>
             </Card>
           )}
@@ -2031,7 +1991,7 @@ function AdminSettingsHubInner() {
                 <Info className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-sm font-bold text-[var(--admin-ink)]">Configuration Guidelines</h2>
+                <h2 className="text-sm font-bold text-[var(--admin-ink)]">{tr("Configuration Guidelines")}</h2>
                 <p className="text-xs text-[var(--admin-muted)]">{tabMeta.subtitle}</p>
               </div>
             </div>

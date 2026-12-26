@@ -39,6 +39,9 @@ import { useApp } from "@/providers/AppProviders";
 import { useAdminThemeColors } from "@/components/admin/AdminViewPrimitives";
 import { DashboardHeroMotionScene } from "@/components/admin/DashboardHeroMotionScene";
 import type { ApiResponse } from "@/types";
+import { tr, localizeDigits, formatLocaleDate } from "@/lib/i18n";
+import { formatStatusLabel } from "@/lib/utils";
+import { intlLocale, currentLocale } from "@/lib/i18n";
 
 interface AdminOverview {
   kpis: {
@@ -108,13 +111,35 @@ const DEMO_ORDER_STATUSES = [
 ];
 
 const DEMO_CATEGORY_SALES = [
-  { name: "Electronics", sales: 482000, units: 412 },
-  { name: "Fashion", sales: 394000, units: 638 },
-  { name: "Home & Living", sales: 318000, units: 289 },
-  { name: "Beauty & Care", sales: 264000, units: 518 },
-  { name: "Smartphones", sales: 245000, units: 144 },
-  { name: "Sports & Fitness", sales: 189000, units: 315 },
+  { get name() { return tr("Electronics"); }, sales: 482000, units: 412 },
+  { get name() { return tr("Fashion"); }, sales: 394000, units: 638 },
+  { get name() { return tr("Home & Living"); }, sales: 318000, units: 289 },
+  { get name() { return tr("Beauty & Care"); }, sales: 264000, units: 518 },
+  { get name() { return tr("Smartphones"); }, sales: 245000, units: 144 },
+  { get name() { return tr("Sports & Fitness"); }, sales: 189000, units: 315 },
 ];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function dashboardMonth(value: unknown): string {
+  const text = String(value ?? "");
+  if (currentLocale() === "en") return text;
+  const match = /^([A-Za-z]{3})(?:\s+(\d{4}))?$/.exec(text);
+  if (!match || !MONTHS.includes(match[1])) return tr(text);
+  const date = new Date(Number(match[2] || 2026), MONTHS.indexOf(match[1]), 1);
+  return formatLocaleDate(date, match[2] ? { month: "short", year: "numeric" } : { month: "short" });
+}
+function dashboardDay(value: unknown): string {
+  const text = String(value ?? "");
+  if (currentLocale() === "en") return text;
+  const index = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(text);
+  return index < 0 ? tr(text) : formatLocaleDate(new Date(2026, 11, 20 + index), { weekday: "short" });
+}
+function dashboardCompact(value: number, alwaysThousands = false): string {
+  if (currentLocale() === "en") {
+    return alwaysThousands || value >= 1000 ? `${Math.round(value / 1000)}k` : String(value);
+  }
+  return new Intl.NumberFormat(intlLocale(), { notation: "compact", maximumFractionDigits: 1 }).format(value);
+}
 
 const DEMO_WEEKLY_PULSE = [
   { day: "Sat", visits: 1240, quotes: 24 },
@@ -131,7 +156,7 @@ const DEMO_RECENT_ORDERS = [
     id: 901,
     code: "MH-2026-4819",
     customer_name: "Tanvir Ahmed — Dhaka",
-    date: "Today, 09:42 AM",
+    get date() { return tr("Today, 09:42 AM"); },
     grand_total: 18450,
     grand_total_formatted: "৳18,450",
     payment_status: "paid",
@@ -141,7 +166,7 @@ const DEMO_RECENT_ORDERS = [
     id: 902,
     code: "MH-2026-4818",
     customer_name: "Nusrat Jahan — Chattogram",
-    date: "Today, 08:15 AM",
+    get date() { return tr("Today, 08:15 AM"); },
     grand_total: 6290,
     grand_total_formatted: "৳6,290",
     payment_status: "paid",
@@ -151,7 +176,7 @@ const DEMO_RECENT_ORDERS = [
     id: 903,
     code: "MH-2026-4817",
     customer_name: "Apex Retail Supply — Sylhet",
-    date: "Yesterday, 06:30 PM",
+    get date() { return tr("Yesterday, 06:30 PM"); },
     grand_total: 42600,
     grand_total_formatted: "৳42,600",
     payment_status: "paid",
@@ -161,7 +186,7 @@ const DEMO_RECENT_ORDERS = [
     id: 904,
     code: "MH-2026-4816",
     customer_name: "Farhan Karim — Dhaka",
-    date: "Yesterday, 03:18 PM",
+    get date() { return tr("Yesterday, 03:18 PM"); },
     grand_total: 4180,
     grand_total_formatted: "৳4,180",
     payment_status: "unpaid",
@@ -171,7 +196,7 @@ const DEMO_RECENT_ORDERS = [
     id: 905,
     code: "MH-2026-4815",
     customer_name: "Liam Chen — International (USD)",
-    date: "23 Dec, 11:05 AM",
+    get date() { return tr("23 Dec, 11:05 AM"); },
     grand_total: 24720,
     grand_total_formatted: "৳24,720",
     payment_status: "paid",
@@ -233,9 +258,9 @@ function AnimatedValue({ value }: { value: string | number }) {
     return () => cancelAnimationFrame(frame);
   }, [canAnimate, numeric, reduceMotion]);
 
-  if (!canAnimate || done) return <>{value}</>;
-  if (isMoney) return <>{`৳${shown.toLocaleString("en-US", { maximumFractionDigits: 0 })}`}</>;
-  return <>{Math.round(shown).toLocaleString("en-US")}</>;
+  if (!canAnimate || done) return <>{localizeDigits(value)}</>;
+  if (isMoney) return <>{`৳${shown.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })}`}</>;
+  return <>{Math.round(shown).toLocaleString(intlLocale())}</>;
 }
 
 function AnimatedHeroMetric({
@@ -276,8 +301,8 @@ function AnimatedHeroMetric({
 
   const formatted =
     decimals > 0
-      ? display.toFixed(decimals)
-      : Math.round(display).toLocaleString("en-US");
+      ? localizeDigits(display.toFixed(decimals))
+      : Math.round(display).toLocaleString(intlLocale());
 
   return (
     <span className="tabular-nums">
@@ -350,7 +375,7 @@ export default function AdminDashboardPage() {
   const totalChartRevenue = revenueSeries.reduce((sum, row) => sum + Number(row.revenue || 0), 0);
   const totalChartOrders = revenueSeries.reduce((sum, row) => sum + Number(row.orders || 0), 0);
 
-  const todayLabel = new Date().toLocaleDateString("en-GB", {
+  const todayLabel = new Date().toLocaleDateString((currentLocale() === "en" ? "en-GB" : intlLocale()), {
     timeZone: "Asia/Dhaka",
     weekday: "long",
     day: "numeric",
@@ -360,33 +385,33 @@ export default function AdminDashboardPage() {
 
   const attentionItems = [
     {
-      label: isArabic ? "طلبات بانتظار المعالجة" : "Orders waiting",
+      label: tr("Orders waiting"),
       value: useDemo && k.pending_orders === 0 ? 18 : k.pending_orders,
-      hint: isArabic ? "افتح الطلبات وابدأ المعالجة" : "Open orders and start processing",
+      hint: tr("Open orders and start processing"),
       href: "/admin/orders",
       icon: ShoppingBag,
       tone: "text-amber-600 bg-amber-500/12",
     },
     {
-      label: isArabic ? "منتجات بانتظار الموافقة" : "Products to approve",
+      label: tr("Products to approve"),
       value: useDemo && k.pending_products === 0 ? 7 : k.pending_products,
-      hint: isArabic ? "راجع المنتجات الجديدة" : "Review newly submitted products",
+      hint: tr("Review newly submitted products"),
       href: "/admin/products",
       icon: Package,
       tone: "text-sky-600 bg-sky-500/12",
     },
     {
-      label: isArabic ? "موردون بانتظار الموافقة" : "Sellers to approve",
+      label: tr("Sellers to approve"),
       value: k.pending_sellers,
-      hint: isArabic ? "راجع طلبات الموردين" : "Review seller applications",
+      hint: tr("Review seller applications"),
       href: "/admin/sellers?tab=applied",
       icon: Store,
       tone: "text-violet-600 bg-violet-500/12",
     },
     {
-      label: isArabic ? "طلبات عرض سعر مفتوحة" : "Open quote requests",
+      label: tr("Open quote requests"),
       value: useDemo && k.pending_rfqs === 0 ? 12 : k.pending_rfqs,
-      hint: isArabic ? `${k.quoted_rfqs ?? 0} تم الرد عليها` : `${useDemo ? 29 : k.quoted_rfqs ?? 0} already quoted`,
+      hint: tr("{quoted_rfqs} already quoted", { quoted_rfqs: useDemo ? 29 : k.quoted_rfqs ?? 0 }),
       href: "/admin/ecomercenext/b2b?tab=rfqs",
       icon: FileSpreadsheet,
       tone: "text-emerald-600 bg-emerald-500/12",
@@ -395,63 +420,59 @@ export default function AdminDashboardPage() {
 
   const overviewItems = [
     {
-      label: isArabic ? "مبيعات اليوم" : "Today's sales",
+      label: tr("Today's sales"),
       value: useDemo && !liveHasChartData ? "৳84,820" : k.today_revenue_formatted ?? "৳0",
       delta: "+18.4%",
-      hint: isArabic ? `${k.today_orders ?? 0} طلب اليوم` : `${useDemo && !liveHasChartData ? 23 : k.today_orders ?? 0} orders today`,
+      hint: tr("{today_orders} orders today", { today_orders: useDemo && !liveHasChartData ? 23 : k.today_orders ?? 0 }),
       href: "/admin/orders",
     },
     {
-      label: isArabic ? "مبيعات هذا الشهر" : "This month's sales",
+      label: tr("This month's sales"),
       value: useDemo && !liveHasChartData ? "৳1,364,000" : k.monthly_revenue_formatted ?? k.total_revenue_formatted,
       delta: "+15.1%",
-      hint: isArabic ? "الشهر الحالي" : "Current calendar month",
+      hint: tr("Current calendar month"),
       href: "/admin/reports?tab=earnings",
     },
     {
-      label: isArabic ? "كل الطلبات" : "All orders",
+      label: tr("All orders"),
       value: useDemo && k.total_orders === 0 ? 229 : k.total_orders,
       delta: "+12.8%",
-      hint: isArabic ? `${k.delivered_orders ?? 0} تم التسليم` : `${useDemo && k.total_orders === 0 ? 142 : k.delivered_orders ?? 0} delivered`,
+      hint: tr("{delivered_orders} delivered", { delivered_orders: useDemo && k.total_orders === 0 ? 142 : k.delivered_orders ?? 0 }),
       href: "/admin/orders",
     },
     {
-      label: isArabic ? "العملاء" : "Customers",
+      label: tr("Customers"),
       value: k.total_customers,
       delta: `+${k.new_customers_30d ?? 0}`,
-      hint: isArabic ? `${k.new_customers_30d ?? 0} جديد خلال 30 يوماً` : `${k.new_customers_30d ?? 0} new in last 30 days`,
+      hint: tr("{new_customers_30d} new in last 30 days", { new_customers_30d: k.new_customers_30d ?? 0 }),
       href: "/admin/customers",
     },
     {
-      label: isArabic ? "المنتجات" : "Products",
+      label: tr("Products"),
       value: k.total_products,
-      delta: `${k.total_brands} brands`,
-      hint: isArabic
-        ? `${k.active_products ?? k.total_products} نشط • ${k.total_categories} قسم`
-        : `${k.active_products ?? k.total_products} active • ${k.total_categories} categories`,
+      delta: tr("{count} brands", { count: k.total_brands }),
+      hint: tr("{total_products} active • {total_categories} categories", { total_products: k.active_products ?? k.total_products, total_categories: k.total_categories }),
       href: "/admin/products",
     },
     {
-      label: isArabic ? "منتجات الجملة" : "Wholesale products",
+      label: tr("Wholesale products"),
       value: k.wholesale_count ?? 0,
-      delta: `${k.total_sellers} sellers`,
-      hint: isArabic ? `${k.total_sellers} مورد مسجل` : `${k.total_sellers} registered sellers`,
+      delta: tr("{count} sellers", { count: k.total_sellers }),
+      hint: tr("{total_sellers} registered sellers", { total_sellers: k.total_sellers }),
       href: "/admin/products?wholesale=1",
     },
     {
-      label: isArabic ? "تنبيهات المخزون" : "Stock alerts",
+      label: tr("Stock alerts"),
       value: (k.out_of_stock_count ?? 0) + (k.low_stock_count ?? 0),
-      delta: `${k.out_of_stock_count ?? 0} OOS`,
-      hint: isArabic
-        ? `${k.out_of_stock_count ?? 0} نفد • ${k.low_stock_count ?? 0} منخفض`
-        : `${k.out_of_stock_count ?? 0} out of stock • ${k.low_stock_count ?? 0} low`,
+      delta: tr("{count} out of stock", { count: k.out_of_stock_count ?? 0 }),
+      hint: tr("{out_of_stock_count} out of stock • {low_stock_count} low", { out_of_stock_count: k.out_of_stock_count ?? 0, low_stock_count: k.low_stock_count ?? 0 }),
       href: "/admin/reports?tab=stock",
     },
     {
-      label: isArabic ? "طلبات سحب الأرباح" : "Payout requests",
+      label: tr("Payout requests"),
       value: k.pending_withdrawals,
-      delta: k.pending_withdrawals > 0 ? "Action" : "Clear",
-      hint: isArabic ? "راجع طلبات سحب الموردين" : "Seller payout queue",
+      delta: k.pending_withdrawals > 0 ? tr("Action") : tr("No pending requests"),
+      hint: tr("Seller payout queue"),
       href: "/admin/sellers?tab=payout-requests",
     },
   ];
@@ -524,9 +545,7 @@ export default function AdminDashboardPage() {
               transition={{ duration: 0.4, delay: 0.1 }}
               className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl"
             >
-              {isArabic
-                ? `مرحباً بعودتك، ${user?.name || "المدير"}`
-                : `Welcome back, ${user?.name || "Super Admin"}`}
+              {tr("Welcome back, {Admin}", { Admin: user?.name || "Super Admin" })}
             </motion.h1>
             <motion.p
               initial={reduceMotion ? false : { opacity: 0, y: 8 }}
@@ -534,9 +553,7 @@ export default function AdminDashboardPage() {
               transition={{ duration: 0.4, delay: 0.15 }}
               className="mt-1.5 max-w-xl text-sm text-white/75"
             >
-              {isArabic
-                ? "نظرة شاملة على المبيعات، الطلبات، أداء البائعين وحركة المتجر المباشرة."
-                : "Executive pulse across revenue performance, fulfillment velocity, top marketplace categories, and wholesale demand."}
+              {tr("Executive pulse across revenue performance, fulfillment velocity, top marketplace categories, and wholesale demand.")}
             </motion.p>
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 8 }}
@@ -548,25 +565,25 @@ export default function AdminDashboardPage() {
                 href="/admin/products/create"
                 className="admin-btn admin-accent-btn rounded-full px-4 py-2 text-xs font-bold transition-transform hover:-translate-y-0.5"
               >
-                {isArabic ? "إضافة منتج" : "+ Add Product"}
+                {tr("+ Add Product")}
               </Link>
               <Link
                 href="/admin/orders"
                 className="admin-btn rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
               >
-                {isArabic ? "عرض الطلبات" : "View Orders"}
+                {tr("View Orders")}
               </Link>
               <Link
                 href="/admin/ecomercenext/b2b?tab=rfqs"
                 className="admin-btn rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
               >
-                {isArabic ? "طلبات عروض الأسعار" : "Quote Requests"}
+                {tr("Quote Requests")}
               </Link>
               <Link
                 href="/admin/reports?tab=earnings"
                 className="admin-btn rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
               >
-                {isArabic ? "التقارير" : "Full Reports"}
+                {tr("Full Reports")}
               </Link>
             </motion.div>
           </div>
@@ -593,7 +610,7 @@ export default function AdminDashboardPage() {
                     className="absolute inset-0 -z-10 rounded-full bg-[var(--admin-accent)] shadow-sm"
                   />
                 )}
-                {isArabic ? "بيانات تجريبية" : "Demo Preview"}
+                {tr("Demo Preview")}
               </button>
               <button
                 type="button"
@@ -609,13 +626,13 @@ export default function AdminDashboardPage() {
                     className="absolute inset-0 -z-10 rounded-full bg-[var(--admin-accent)] shadow-sm"
                   />
                 )}
-                {isArabic ? "بيانات مباشرة" : "Live Data"}
+                {tr("Live Data")}
               </button>
             </div>
             <div className="grid grid-cols-3 gap-2 text-start">
               <div className="admin-hero-kpi-card rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm">
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
-                  {isArabic ? "التحويل" : "Conversion"}
+                  {tr("Conversion")}
                 </div>
                 <div className="mt-0.5 text-sm font-bold text-white">
                   <AnimatedHeroMetric value={heroConversion} suffix="%" decimals={1} reduceMotion={reduceMotion} />
@@ -626,7 +643,7 @@ export default function AdminDashboardPage() {
                 style={{ animationDelay: "1.2s" }}
               >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
-                  {isArabic ? "متوسط الطلب" : "Avg Order"}
+                  {tr("Avg Order")}
                 </div>
                 <div className="mt-0.5 text-sm font-bold text-white">
                   <AnimatedHeroMetric value={heroAvgOrder} prefix="৳" reduceMotion={reduceMotion} />
@@ -637,7 +654,7 @@ export default function AdminDashboardPage() {
                 style={{ animationDelay: "2.4s" }}
               >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
-                  {isArabic ? "التوصيل" : "On-Time"}
+                  {tr("On-Time")}
                 </div>
                 <div className="mt-0.5 text-sm font-bold text-emerald-300">
                   <AnimatedHeroMetric value={heroOnTime} suffix="%" decimals={1} reduceMotion={reduceMotion} />
@@ -662,13 +679,11 @@ export default function AdminDashboardPage() {
               <div className="flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 opacity-70" />
                 <h2 className="text-base font-bold">
-                  {isArabic ? "نمو الإيرادات والطلبات (BDT)" : "Revenue & Orders Performance (BDT)"}
+                  {tr("Revenue & Orders Performance (BDT)")}
                 </h2>
               </div>
               <p className="mt-0.5 text-xs opacity-65">
-                {isArabic
-                  ? `الإجمالي: ৳${totalChartRevenue.toLocaleString()} • ${totalChartOrders} طلب`
-                  : `Total: ৳${totalChartRevenue.toLocaleString()} across ${totalChartOrders} orders`}
+                {tr("Total: ৳{totalChartRevenue} across {totalChartOrders} orders", { totalChartRevenue: totalChartRevenue.toLocaleString(intlLocale()), totalChartOrders: totalChartOrders })}
               </p>
             </div>
             <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -682,7 +697,7 @@ export default function AdminDashboardPage() {
                       : "opacity-65 hover:opacity-100"
                   }`}
                 >
-                  6M
+                  {currentLocale() === "en" ? "6M" : tr("6 months")}
                 </button>
                 <button
                   type="button"
@@ -693,17 +708,17 @@ export default function AdminDashboardPage() {
                       : "opacity-65 hover:opacity-100"
                   }`}
                 >
-                  12M
+                  {currentLocale() === "en" ? "12M" : tr("12 months")}
                 </button>
               </div>
-              <Link href="/admin/reports?tab=earnings" className="admin-arrow" aria-label="Full reports">
+              <Link href="/admin/reports?tab=earnings" className="admin-arrow" aria-label={tr("Full reports")}>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
           <div className="h-72 w-full cursor-pointer">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
+              <ComposedChart key={currentLocale()}
                 data={revenueSeries}
                 margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
                 onClick={() => router.push("/admin/reports?tab=earnings")}
@@ -717,6 +732,7 @@ export default function AdminDashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-line)" vertical={false} />
                 <XAxis
                   dataKey="month"
+                  tickFormatter={dashboardMonth}
                   tick={{ fontSize: 11, fill: theme.muted }}
                   axisLine={false}
                   tickLine={false}
@@ -726,10 +742,11 @@ export default function AdminDashboardPage() {
                   tick={{ fontSize: 11, fill: theme.muted }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}
+                  tickFormatter={(v) => dashboardCompact(v)}
                 />
                 <YAxis
                   yAxisId="ord"
+                  tickFormatter={(v) => localizeDigits(v)}
                   orientation="right"
                   tick={{ fontSize: 11, fill: theme.muted }}
                   axisLine={false}
@@ -737,18 +754,19 @@ export default function AdminDashboardPage() {
                 />
                 <Tooltip
                   contentStyle={tooltipStyle}
+                  labelFormatter={dashboardMonth}
                   formatter={(value, name) => {
                     const num = Number(value || 0);
-                    if (String(name).toLowerCase().includes("revenue") || String(name).includes("الإيرادات")) {
-                      return [`৳${num.toLocaleString("en-US")}`, String(name)];
+                    if (String(name).toLowerCase().includes("revenue") || String(name) === tr("Revenue (BDT)") || String(name).includes("الإيرادات")) {
+                      return [`৳${num.toLocaleString(intlLocale())}`, String(name)];
                     }
-                    return [`${num.toLocaleString("en-US")}`, String(name)];
+                    return [`${num.toLocaleString(intlLocale())}`, String(name)];
                   }}
                 />
                 <Bar
                   yAxisId="ord"
                   dataKey="orders"
-                  name={isArabic ? "الطلبات" : "Orders"}
+                  name={tr("Orders")}
                   fill={theme.dark}
                   fillOpacity={0.18}
                   radius={[8, 8, 0, 0]}
@@ -760,7 +778,7 @@ export default function AdminDashboardPage() {
                   yAxisId="rev"
                   type="monotone"
                   dataKey="revenue"
-                  name={isArabic ? "الإيرادات (BDT)" : "Revenue (BDT)"}
+                  name={tr("Revenue (BDT)")}
                   stroke={theme.accent}
                   strokeWidth={3}
                   fill="url(#dashRevGrad)"
@@ -783,21 +801,21 @@ export default function AdminDashboardPage() {
               <div className="flex items-center gap-2">
                 <PieChartIcon className="h-4 w-4 opacity-70" />
                 <h2 className="text-base font-bold">
-                  {isArabic ? "توزيع حالات الطلبات" : "Order Lifecycle"}
+                  {tr("Order Lifecycle")}
                 </h2>
               </div>
               <p className="mt-0.5 text-xs opacity-65">
-                {isArabic ? `${statusTotal} طلب في المسار` : `${statusTotal} orders in pipeline · click any status`}
+                {tr("{statusTotal} orders in pipeline · click any status", { statusTotal: statusTotal })}
               </p>
             </div>
-            <Link href="/admin/orders" className="admin-arrow cursor-pointer" aria-label="Manage orders">
+            <Link href="/admin/orders" className="admin-arrow cursor-pointer" aria-label={tr("Manage orders")}>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
 
           <div className="relative h-52 w-full cursor-pointer">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
+              <PieChart key={currentLocale()}>
                 <Pie
                   data={orderStatuses}
                   dataKey="total"
@@ -830,14 +848,14 @@ export default function AdminDashboardPage() {
                   formatter={(value, name) => {
                     const num = Number(value || 0);
                     const pct = statusTotal > 0 ? Math.round((num / statusTotal) * 100) : 0;
-                    return [`${num} orders (${pct}%)`, String(name).replace(/_/g, " ")];
+                    return [tr("{total} orders ({pct}%)", { total: num, pct }), formatStatusLabel(String(name))];
                   }}
                 />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-extrabold tabular-nums">{statusTotal}</span>
-              <span className="text-[11px] opacity-60">{isArabic ? "طلب" : "Orders"}</span>
+              <span className="text-2xl font-extrabold tabular-nums">{localizeDigits(statusTotal)}</span>
+              <span className="text-[11px] opacity-60">{tr("Orders")}</span>
             </div>
           </div>
 
@@ -849,7 +867,7 @@ export default function AdminDashboardPage() {
                   key={row.status}
                   href={`/admin/orders?delivery_status=${encodeURIComponent(row.status)}`}
                   onClick={(e) => e.stopPropagation()}
-                  title={`${row.status.replace(/_/g, " ")}: ${row.total} orders (${pct}%)`}
+                  title={tr("{g}: {total} orders ({pct}%)", { g: formatStatusLabel(row.status), total: row.total, pct: pct })}
                   className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--admin-line)] px-2.5 py-1.5 text-[11px] transition hover:border-[var(--admin-accent)] hover:bg-[var(--admin-accent-soft)]"
                 >
                   <span className="flex items-center gap-1.5 truncate capitalize">
@@ -857,10 +875,10 @@ export default function AdminDashboardPage() {
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ background: STATUS_COLORS[row.status] || theme.accent }}
                     />
-                    <span className="truncate">{row.status.replace(/_/g, " ")}</span>
+                    <span className="truncate">{formatStatusLabel(row.status)}</span>
                   </span>
                   <span className="font-bold tabular-nums opacity-85">
-                    {row.total} · {pct}%
+                    {localizeDigits(row.total)} · {localizeDigits(pct)}%
                   </span>
                 </Link>
               );
@@ -880,21 +898,21 @@ export default function AdminDashboardPage() {
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 opacity-70" />
                 <h2 className="text-base font-bold">
-                  {isArabic ? "أفضل الفئات مبيعاً" : "Top Marketplace Categories (BDT)"}
+                  {tr("Top Marketplace Categories (BDT)")}
                 </h2>
               </div>
               <p className="mt-0.5 text-xs opacity-65">
-                {isArabic ? "المبيعات حسب القسم الرئيسي" : "Click any category bar to inspect products"}
+                {tr("Click any category bar to inspect products")}
               </p>
             </div>
-            <Link href="/admin/categories" className="admin-arrow cursor-pointer" aria-label="Categories">
+            <Link href="/admin/categories" className="admin-arrow cursor-pointer" aria-label={tr("Categories")}>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
           <div className="h-64 w-full cursor-pointer">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={DEMO_CATEGORY_SALES}
+              <BarChart key={currentLocale()}
+                data={DEMO_CATEGORY_SALES.map((category) => ({ ...category }))}
                 layout="vertical"
                 margin={{ top: 0, right: 16, left: 8, bottom: 0 }}
                 onClick={(state) => {
@@ -908,7 +926,7 @@ export default function AdminDashboardPage() {
                   tick={{ fontSize: 11, fill: theme.muted }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => `${Math.round(v / 1000)}k`}
+                  tickFormatter={(v) => dashboardCompact(v, true)}
                 />
                 <YAxis
                   type="category"
@@ -923,12 +941,12 @@ export default function AdminDashboardPage() {
                   formatter={(value, _name, item) => {
                     const num = Number(value || 0);
                     const units = (item?.payload as { units?: number } | undefined)?.units ?? 0;
-                    return [`৳${num.toLocaleString("en-US")} (${units} units sold)`, "Sales"];
+                    return [tr("৳{amount} ({units} units sold)", { amount: num.toLocaleString(intlLocale()), units }), tr("Sales")];
                   }}
                 />
                 <Bar
                   dataKey="sales"
-                  name="Sales (BDT)"
+                  name={tr("Sales (BDT)")}
                   radius={[0, 10, 10, 0]}
                   barSize={20}
                   cursor="pointer"
@@ -957,20 +975,20 @@ export default function AdminDashboardPage() {
               <div className="flex items-center gap-2">
                 <Activity className="h-4 w-4 opacity-70" />
                 <h2 className="text-base font-bold">
-                  {isArabic ? "زيارات المتجر وطلبات الجملة الأسبوعية" : "Weekly Storefront Visits & B2B Quotes"}
+                  {tr("Weekly Storefront Visits & B2B Quotes")}
                 </h2>
               </div>
               <p className="mt-0.5 text-xs opacity-65">
-                {isArabic ? "السبت – الجمعة • تفاعل العملاء والشركات" : "Sat–Fri storefront traffic vs wholesale RFQ volume"}
+                {tr("Sat–Fri storefront traffic vs wholesale RFQ volume")}
               </p>
             </div>
-            <Link href="/admin/ecomercenext/b2b?tab=rfqs" className="admin-arrow cursor-pointer" aria-label="B2B RFQs">
+            <Link href="/admin/ecomercenext/b2b?tab=rfqs" className="admin-arrow cursor-pointer" aria-label={tr("B2B RFQs")}>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
           <div className="h-64 w-full cursor-pointer">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
+              <AreaChart key={currentLocale()}
                 data={DEMO_WEEKLY_PULSE}
                 margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
                 onClick={() => router.push("/admin/reports?tab=earnings")}
@@ -988,18 +1006,21 @@ export default function AdminDashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-line)" vertical={false} />
                 <XAxis
                   dataKey="day"
+                  tickFormatter={dashboardDay}
                   tick={{ fontSize: 11, fill: theme.muted }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   yAxisId="v"
+                  tickFormatter={(v) => localizeDigits(v)}
                   tick={{ fontSize: 11, fill: theme.muted }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   yAxisId="q"
+                  tickFormatter={(v) => localizeDigits(v)}
                   orientation="right"
                   tick={{ fontSize: 11, fill: theme.muted }}
                   axisLine={false}
@@ -1007,13 +1028,14 @@ export default function AdminDashboardPage() {
                 />
                 <Tooltip
                   contentStyle={tooltipStyle}
-                  formatter={(value, name) => [Number(value || 0).toLocaleString("en-US"), String(name)]}
+                  labelFormatter={dashboardDay}
+                  formatter={(value, name) => [Number(value || 0).toLocaleString(intlLocale()), String(name)]}
                 />
                 <Area
                   yAxisId="v"
                   type="monotone"
                   dataKey="visits"
-                  name={isArabic ? "الزيارات" : "Storefront Visits"}
+                  name={tr("Storefront Visits")}
                   stroke="#3B82F6"
                   strokeWidth={2.5}
                   fill="url(#dashVisitGrad)"
@@ -1025,7 +1047,7 @@ export default function AdminDashboardPage() {
                   yAxisId="q"
                   type="monotone"
                   dataKey="quotes"
-                  name={isArabic ? "طلبات عروض الأسعار" : "B2B Quotes"}
+                  name={tr("B2B Quotes")}
                   stroke={theme.accent}
                   strokeWidth={2.5}
                   fill="url(#dashQuoteGrad)"
@@ -1044,10 +1066,10 @@ export default function AdminDashboardPage() {
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold">
-              {isArabic ? "يحتاج انتباهك" : "Needs your attention"}
+              {tr("Needs your attention")}
             </h2>
             <p className="text-xs opacity-65">
-              {isArabic ? "عناصر تنتظر إجراء سريع منك الآن." : "Actionable queues waiting for review."}
+              {tr("Actionable queues waiting for review.")}
             </p>
           </div>
         </div>
@@ -1085,10 +1107,10 @@ export default function AdminDashboardPage() {
       <section>
         <div className="mb-3">
           <h2 className="text-base font-bold">
-            {isArabic ? "نظرة على المتجر" : "Store overview"}
+            {tr("Store overview")}
           </h2>
           <p className="text-xs opacity-65">
-            {isArabic ? "الأرقام الأساسية للمبيعات والعملاء والمنتجات." : "Core commercial, catalog, and customer metrics."}
+            {tr("Core commercial, catalog, and customer metrics.")}
           </p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1102,7 +1124,7 @@ export default function AdminDashboardPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold opacity-75">{item.label}</span>
                   <span className="rounded-full bg-[var(--admin-accent-soft)] px-2 py-0.5 text-[10px] font-bold">
-                    {item.delta}
+                    {localizeDigits(item.delta)}
                   </span>
                 </div>
                 <div className="mt-2 text-2xl font-extrabold tabular-nums">
@@ -1125,16 +1147,12 @@ export default function AdminDashboardPage() {
             <Clock className="h-4 w-4 opacity-70" />
             <div>
               <h2 className="text-base font-bold">
-                {isArabic ? "أحدث الطلبات" : "Recent Orders"}
+                {tr("Recent Orders")}
               </h2>
               <p className="text-xs opacity-60">
                 {useDemo
-                  ? isArabic
-                    ? "عرض تجريبي لطلبات الجملة والتجزئة"
-                    : "Preview of latest wholesale & retail orders"
-                  : isArabic
-                  ? "أحدث الطلبات المسجلة في المتجر"
-                  : "Latest live orders placed on MarketHub"}
+                  ? tr("Preview of latest wholesale & retail orders")
+                  : tr("Latest live orders placed on MarketHub")}
               </p>
             </div>
           </div>
@@ -1142,7 +1160,7 @@ export default function AdminDashboardPage() {
             href="/admin/orders"
             className="inline-flex items-center gap-1 rounded-full bg-[var(--admin-accent-soft)] px-3 py-1.5 text-xs font-bold transition hover:opacity-90"
           >
-            <span>{isArabic ? "عرض الكل" : "All Orders"}</span>
+            <span>{tr("All Orders")}</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -1151,19 +1169,19 @@ export default function AdminDashboardPage() {
           <table className="w-full text-start text-xs">
             <thead>
               <tr className="border-b border-[var(--admin-line)] text-[11px] uppercase tracking-wider opacity-60">
-                <th className="px-5 py-3 text-start font-semibold">{isArabic ? "رقم الطلب" : "Order"}</th>
-                <th className="px-5 py-3 text-start font-semibold">{isArabic ? "العميل" : "Customer"}</th>
-                <th className="px-5 py-3 text-start font-semibold">{isArabic ? "التاريخ" : "Date"}</th>
-                <th className="px-5 py-3 text-start font-semibold">{isArabic ? "الإجمالي" : "Total"}</th>
-                <th className="px-5 py-3 text-start font-semibold">{isArabic ? "الدفع" : "Payment"}</th>
-                <th className="px-5 py-3 text-start font-semibold">{isArabic ? "التوصيل" : "Fulfillment"}</th>
+                <th className="px-5 py-3 text-start font-semibold">{tr("Order")}</th>
+                <th className="px-5 py-3 text-start font-semibold">{tr("Customer")}</th>
+                <th className="px-5 py-3 text-start font-semibold">{tr("Date")}</th>
+                <th className="px-5 py-3 text-start font-semibold">{tr("Total")}</th>
+                <th className="px-5 py-3 text-start font-semibold">{tr("Payment")}</th>
+                <th className="px-5 py-3 text-start font-semibold">{tr("Fulfillment")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--admin-line)]">
               {recentOrders.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-8 text-center text-xs opacity-60">
-                    {isArabic ? "لا توجد طلبات حتى الآن." : "No orders placed yet."}
+                    {tr("No orders placed yet.")}
                   </td>
                 </tr>
               ) : (
@@ -1180,16 +1198,16 @@ export default function AdminDashboardPage() {
                         {order.customer_name}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 opacity-70">{order.date}</td>
-                    <td className="px-5 py-3.5 font-bold tabular-nums">{order.grand_total_formatted}</td>
+                    <td className="px-5 py-3.5 opacity-70">{localizeDigits(useDemo || currentLocale() === "en" ? order.date : formatLocaleDate(order.date))}</td>
+                    <td className="px-5 py-3.5 font-bold tabular-nums">{localizeDigits(order.grand_total_formatted)}</td>
                     <td className="px-5 py-3.5">
                       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${statusPill(order.payment_status)}`}>
-                        {order.payment_status}
+                        {formatStatusLabel(order.payment_status)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${statusPill(order.delivery_status)}`}>
-                        {order.delivery_status.replace(/_/g, " ")}
+                        {formatStatusLabel(order.delivery_status)}
                       </span>
                     </td>
                   </tr>

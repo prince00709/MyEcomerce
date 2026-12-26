@@ -4,6 +4,8 @@ import React, { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useApp } from "@/providers/AppProviders";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { tr } from "@/lib/i18n";
 
 type AuthLayoutId = "boxed" | "free" | "focused";
 
@@ -47,9 +49,7 @@ function AuthVisual({ imageUrl }: { imageUrl: string }) {
           {siteName}
         </p>
         <h2 className="mt-2 max-w-sm text-2xl font-black leading-tight">
-          {isArabic
-            ? "قطع غيار أصلية للورش وتجار الجملة"
-            : "Genuine parts for workshops and wholesale buyers"}
+          {tr("Genuine parts for workshops and wholesale buyers")}
         </h2>
       </div>
     </div>
@@ -99,9 +99,12 @@ function AuthShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-screen flex-col">
           <header className="flex items-center justify-between px-6 py-5">
             {logo}
+            <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <Link href="/" className="text-xs font-bold text-[var(--sg-muted)] hover:text-[var(--sg-red)]">
-              {isArabic ? "العودة للمتجر" : "Back to Storefront"}
+              {tr("Back to Storefront")}
             </Link>
+            </div>
           </header>
           <main className="flex flex-1 items-center justify-center px-4 py-8">{children}</main>
         </div>
@@ -112,7 +115,10 @@ function AuthShell({ children }: { children: React.ReactNode }) {
   if (layout === "focused") {
     return (
       <div className="flex min-h-screen flex-col bg-[var(--sg-surface)]">
-        <header className="flex items-center justify-center py-6">{logo}</header>
+        <header className="flex items-center justify-between gap-3 px-4 py-6 sm:px-6">
+          {logo}
+          <LanguageSwitcher />
+        </header>
         <main className="flex flex-1 items-start justify-center px-4 pb-12">{children}</main>
       </div>
     );
@@ -123,9 +129,12 @@ function AuthShell({ children }: { children: React.ReactNode }) {
       <header className="border-b border-[var(--sg-border)] bg-white py-4">
         <div className="sg-container flex items-center justify-between">
           {logo}
+          <div className="flex items-center gap-3">
+          <LanguageSwitcher />
           <Link href="/" className="text-xs font-bold text-[var(--sg-muted)] hover:text-[var(--sg-red)]">
-            {isArabic ? "العودة للمتجر" : "Back to Storefront"}
+            {tr("Back to Storefront")}
           </Link>
+          </div>
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-10">

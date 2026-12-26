@@ -43,6 +43,8 @@ import type {
   UploadedFileItem,
   VariantRow,
 } from "./product-editor/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface ProductEditorFormProps {
   mode: "create" | "edit";
@@ -59,13 +61,13 @@ const TABS: Array<{
   description: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "general", label: "General", description: "Title, category, status & tax", icon: FileText },
-  { id: "files_and_media", label: "Files & Media", description: "Gallery, videos & PDF", icon: ImageIcon },
-  { id: "price_and_stocks", label: "Price & Stock", description: "Pricing, discounts & variants", icon: CircleDollarSign },
-  { id: "seo", label: "SEO", description: "Meta tags & search preview", icon: Search },
-  { id: "shipping", label: "Shipping", description: "COD, flat rate & ETA", icon: Truck },
-  { id: "warranty", label: "Warranty", description: "Warranty policy & notes", icon: ShieldCheck },
-  { id: "frequently_bought", label: "Frequently Bought", description: "Cross-sell bundles", icon: Sparkles },
+  { id: "general", get label() { return tr("General"); }, get description() { return tr("Title, category, status & tax"); }, icon: FileText },
+  { id: "files_and_media", get label() { return tr("Files & Media"); }, get description() { return tr("Gallery, videos & PDF"); }, icon: ImageIcon },
+  { id: "price_and_stocks", get label() { return tr("Price & Stock"); }, get description() { return tr("Pricing, discounts & variants"); }, icon: CircleDollarSign },
+  { id: "seo", label: "SEO", get description() { return tr("Meta tags & search preview"); }, icon: Search },
+  { id: "shipping", get label() { return tr("Shipping"); }, get description() { return tr("COD, flat rate & ETA"); }, icon: Truck },
+  { id: "warranty", get label() { return tr("Warranty"); }, get description() { return tr("Warranty policy & notes"); }, icon: ShieldCheck },
+  { id: "frequently_bought", get label() { return tr("Frequently Bought"); }, get description() { return tr("Cross-sell bundles"); }, icon: Sparkles },
 ];
 
 function createInitialFormState(): ProductFormState {
@@ -275,7 +277,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
       try {
         localStorage.setItem(TEMPDATA_KEY, JSON.stringify(form));
         setLastSavedAt(
-          new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          new Date().toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" })
         );
       } catch {
         // ignore
@@ -518,46 +520,46 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
     setForm(fresh);
     setValidationErrors([]);
     setLastSavedAt(null);
-    notify.success("Temporary draft data cleared.");
+    notify.success(tr("Temporary draft data cleared."));
   };
 
   const validate = (): Array<{ tab: EditorTabId; field: string; message: string }> => {
     const errs: Array<{ tab: EditorTabId; field: string; message: string }> = [];
     if (!form.name.trim()) {
-      errs.push({ tab: "general", field: "name", message: "Product name is required." });
+      errs.push({ tab: "general", field: "name", message: tr("Product name is required.") });
     }
     if (!form.unit.trim()) {
-      errs.push({ tab: "general", field: "unit", message: "Product unit is required (e.g. Pc, KG, Set)." });
+      errs.push({ tab: "general", field: "unit", message: tr("Product unit is required (e.g. Pc, KG, Set).") });
     }
     if (!form.min_qty || Number(form.min_qty) < 1) {
-      errs.push({ tab: "general", field: "min_qty", message: "Minimum purchase quantity must be at least 1." });
+      errs.push({ tab: "general", field: "min_qty", message: tr("Minimum purchase quantity must be at least 1.") });
     }
     if (form.category_ids.length === 0 || !form.category_id) {
       errs.push({
         tab: "general",
         field: "category",
-        message: "Please select at least one category and mark a Main Category.",
+        message: tr("Please select at least one category and mark a Main Category."),
       });
     }
     if (!form.unit_price || Number(form.unit_price) <= 0) {
-      errs.push({ tab: "price_and_stocks", field: "unit_price", message: "Unit price must be greater than 0." });
+      errs.push({ tab: "price_and_stocks", field: "unit_price", message: tr("Unit price must be greater than 0.") });
     }
     const discountNum = Number(form.discount || 0);
     const priceNum = Number(form.unit_price || 0);
     if (form.discount_type === "amount" && priceNum > 0 && discountNum >= priceNum) {
-      errs.push({ tab: "price_and_stocks", field: "discount", message: "Flat discount must be less than unit price." });
+      errs.push({ tab: "price_and_stocks", field: "discount", message: tr("Flat discount must be less than unit price.") });
     }
     if (form.discount_type === "percent" && discountNum >= 100) {
-      errs.push({ tab: "price_and_stocks", field: "discount", message: "Percent discount must be less than 100%." });
+      errs.push({ tab: "price_and_stocks", field: "discount", message: tr("Percent discount must be less than 100%.") });
     }
     if (form.has_warranty && !form.warranty_id) {
-      errs.push({ tab: "warranty", field: "warranty_id", message: "Please select a warranty option." });
+      errs.push({ tab: "warranty", field: "warranty_id", message: tr("Please select a warranty option.") });
     }
     if (form.frequently_bought_selection_type === "category" && !form.fq_bought_product_category_id) {
       errs.push({
         tab: "frequently_bought",
         field: "fq_bought_product_category_id",
-        message: "Please select a Frequently Bought category.",
+        message: tr("Please select a Frequently Bought category."),
       });
     }
     return errs;
@@ -568,7 +570,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
     if (errs.length > 0) {
       setValidationErrors(errs);
       setActiveTab(errs[0].tab);
-      notify.error("Please fix the highlighted validation errors.");
+      notify.error(tr("Please fix the highlighted validation errors."));
       return;
     }
     setValidationErrors([]);
@@ -692,7 +694,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         }
       }
 
-      notify.success(res.data.message || "Product saved successfully.");
+      notify.success(res.data.message || tr("Product saved successfully."));
       router.push(basePath);
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -726,14 +728,14 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
             <Link
               href={basePath}
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--sg-border)] bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-900"
-              title="Back to Products"
+              title={tr("Back to Products")}
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="truncate text-lg font-extrabold text-slate-900">
-                  {mode === "edit" ? `Edit Product #${productId}` : "Add New Product"}
+                  {mode === "edit" ? tr("Edit Product #{productId}", { productId: productId }) : tr("Add New Product")}
                 </h1>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
@@ -743,11 +745,11 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                   }`}
                 >
                   {requiredProgress.done === requiredProgress.total && <CheckCircle2 className="h-3 w-3" />}
-                  Required: {requiredProgress.done}/{requiredProgress.total}
+                  {tr("Required:")}{" "}{requiredProgress.done}/{requiredProgress.total}
                 </span>
                 {mode === "create" && lastSavedAt && (
                   <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">
-                    Draft saved {lastSavedAt}
+                    {tr("Draft saved")}{" "}{lastSavedAt}
                   </span>
                 )}
               </div>
@@ -763,11 +765,10 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                 type="button"
                 onClick={clearTempdata}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-sky-50 px-3 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 cursor-pointer"
-                title="Clear saved draft and reset form"
+                title={tr("Clear saved draft and reset form")}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Clear Tempdata
-              </button>
+                {tr("Clear Tempdata")}</button>
             )}
             <button
               type="button"
@@ -775,7 +776,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
               onClick={() => handleSave(false)}
               className="h-9 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
             >
-              {savingAction === "unpublish" ? "Saving..." : "Save & Unpublish"}
+              {savingAction === "unpublish" ? tr("Saving...") : tr("Save & Unpublish")}
             </button>
             <button
               type="button"
@@ -783,7 +784,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
               onClick={() => handleSave(true)}
               className="h-9 rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
             >
-              {savingAction === "publish" ? "Saving..." : "Save & Publish"}
+              {savingAction === "publish" ? tr("Saving...") : tr("Save & Publish")}
             </button>
           </div>
         </div>
@@ -795,7 +796,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         <aside className="w-full shrink-0 rounded-2xl border border-[var(--sg-border)] bg-white p-3 shadow-2xs lg:sticky lg:top-36 lg:w-64">
           <div className="mb-3 hidden px-1 lg:block">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-500">
-              <span>Completion</span>
+              <span>{tr("Completion")}</span>
               <span>{requiredProgress.pct}%</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -844,7 +845,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {hasErr ? (
-                      <span className="h-2.5 w-2.5 rounded-full bg-red-500" title="Validation error" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-red-500" title={tr("Validation error")} />
                     ) : badge === "done" ? (
                       <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                         <Check className="h-2.5 w-2.5" />
@@ -868,7 +869,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">
               <div className="mb-1.5 flex items-center gap-1.5 font-bold">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                Please fix the following {validationErrors.length} error{validationErrors.length === 1 ? "" : "s"}:
+                {tr("Please fix the following")}{" "}{validationErrors.length} error{validationErrors.length === 1 ? "" : "s"}:
               </div>
               <ul className="list-disc space-y-1 pl-5">
                 {validationErrors.map((e, i) => (
@@ -890,8 +891,8 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
           {activeTab === "general" && (
             <div className="space-y-5">
               <SectionCard
-                title="Product Information"
-                subtitle="Core details customers see on product cards and search results."
+                title={tr("Product Information")}
+                subtitle={tr("Core details customers see on product cards and search results.")}
               >
                 <div className="grid gap-6 xl:grid-cols-12">
                   {/* Left Fields */}
@@ -899,13 +900,13 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     {/* Product Name */}
                     <div className="grid gap-1.5 sm:grid-cols-12 sm:items-center">
                       <label className="text-xs font-semibold text-slate-700 sm:col-span-4">
-                        Product Name <span className="text-red-500">*</span>
+                        {tr("Product Name")}{" "}<span className="text-red-500">*</span>
                       </label>
                       <div className="sm:col-span-8">
                         <Input
                           value={form.name}
                           onChange={(e) => setForm({ ...form, name: e.target.value })}
-                          placeholder="e.g. Toyota Genuine Front Brake Pads Set"
+                          placeholder={tr("e.g. Toyota Genuine Front Brake Pads Set")}
                           className={errorMap.name ? "border-red-500" : ""}
                         />
                         {errorMap.name && <p className="mt-1 text-[11px] text-red-600">{errorMap.name}</p>}
@@ -914,13 +915,13 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
                     {/* Brand */}
                     <div className="grid gap-1.5 sm:grid-cols-12 sm:items-start">
-                      <label className="text-xs font-semibold text-slate-700 sm:col-span-4 sm:pt-3">Brand</label>
+                      <label className="text-xs font-semibold text-slate-700 sm:col-span-4 sm:pt-3">{tr("Brand")}</label>
                       <div className="sm:col-span-8">
                         <Select
                           value={form.brand_id}
                           onChange={(e) => setForm({ ...form, brand_id: e.target.value })}
                         >
-                          <option value="">Select Brand</option>
+                          <option value="">{tr("Select Brand")}</option>
                           {(meta?.brands || []).map((b) => (
                             <option key={b.id} value={b.id}>
                               {b.name}
@@ -928,21 +929,20 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                           ))}
                         </Select>
                         <p className="mt-1 text-[11px] text-slate-400">
-                          Optional — lets buyers filter and browse by brand.
-                        </p>
+                          {tr("Optional — lets buyers filter and browse by brand.")}</p>
                       </div>
                     </div>
 
                     {/* Unit + Quick Presets */}
                     <div className="grid gap-1.5 sm:grid-cols-12 sm:items-start">
                       <label className="text-xs font-semibold text-slate-700 sm:col-span-4 sm:pt-3">
-                        Unit <span className="text-red-500">*</span>
+                        {tr("Unit")}{" "}<span className="text-red-500">*</span>
                       </label>
                       <div className="sm:col-span-8">
                         <Input
                           value={form.unit}
                           onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                          placeholder="Unit (e.g. Pc, Set, KG)"
+                          placeholder={tr("Unit (e.g. Pc, Set, KG)")}
                           className={errorMap.unit ? "border-red-500" : ""}
                         />
                         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -969,7 +969,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
                         <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          Weight <span className="font-normal text-slate-400">(In Kg)</span>
+                          {tr("Weight")}{" "}<span className="font-normal text-slate-400">{tr("(In Kg)")}</span>
                         </label>
                         <Input
                           type="number"
@@ -982,7 +982,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       </div>
                       <div>
                         <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          Minimum Purchase Qty <span className="text-red-500">*</span>
+                          {tr("Minimum Purchase Qty")}{" "}<span className="text-red-500">*</span>
                         </label>
                         <Input
                           type="number"
@@ -998,28 +998,27 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
                     {/* Tags */}
                     <div className="grid gap-1.5 sm:grid-cols-12 sm:items-start">
-                      <label className="text-xs font-semibold text-slate-700 sm:col-span-4 sm:pt-3">Tags</label>
+                      <label className="text-xs font-semibold text-slate-700 sm:col-span-4 sm:pt-3">{tr("Tags")}</label>
                       <div className="sm:col-span-8">
                         <TagInput
                           tags={form.tags}
                           onChange={(tags) => setForm({ ...form, tags })}
-                          placeholder="Type and hit enter to add a tag"
+                          placeholder={tr("Type and hit enter to add a tag")}
                         />
                         <p className="mt-1 text-[11px] text-slate-400">
-                          Search keywords customers use to find this product.
-                        </p>
+                          {tr("Search keywords customers use to find this product.")}</p>
                       </div>
                     </div>
 
                     {/* Barcode */}
                     {settings?.pos_system_active && (
                       <div className="grid gap-1.5 sm:grid-cols-12 sm:items-center">
-                        <label className="text-xs font-semibold text-slate-700 sm:col-span-4">Barcode</label>
+                        <label className="text-xs font-semibold text-slate-700 sm:col-span-4">{tr("Barcode")}</label>
                         <div className="sm:col-span-8">
                           <Input
                             value={form.barcode}
                             onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-                            placeholder="Barcode"
+                            placeholder={tr("Barcode")}
                           />
                         </div>
                       </div>
@@ -1042,24 +1041,24 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
                 {/* Description */}
                 <div className="mt-6">
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">Description</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">{tr("Description")}</label>
                   <Textarea
                     rows={5}
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    placeholder="Write detailed product description, specifications, and highlights..."
+                    placeholder={tr("Write detailed product description, specifications, and highlights...")}
                   />
                 </div>
               </SectionCard>
 
               {/* Refund */}
               {settings?.refund_request_active && (
-                <SectionCard title="Refund">
+                <SectionCard title={tr("Refund")}>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <div className="text-xs font-bold text-slate-800">Refundable?</div>
-                        <p className="text-[11px] text-slate-400">Allow customers to request a refund for this item.</p>
+                        <div className="text-xs font-bold text-slate-800">{tr("Refundable?")}</div>
+                        <p className="text-[11px] text-slate-400">{tr("Allow customers to request a refund for this item.")}</p>
                       </div>
                       <ToggleSwitch
                         checked={form.refundable}
@@ -1068,7 +1067,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     </div>
                     {form.refundable && (
                       <div className="space-y-2 border-t border-slate-100 pt-3">
-                        <div className="text-xs font-bold text-slate-700">Refund Note (Preset)</div>
+                        <div className="text-xs font-bold text-slate-700">{tr("Refund Note (Preset)")}</div>
                         {form.refund_note_text && (
                           <div className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
                             <span>{form.refund_note_text}</span>
@@ -1086,8 +1085,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                           onClick={() => setNoteModalType("refund")}
                           className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                         >
-                          <Plus className="h-3.5 w-3.5" /> Select Refund Note
-                        </button>
+                          <Plus className="h-3.5 w-3.5" /> {tr("Select Refund Note")}</button>
                       </div>
                     )}
                   </div>
@@ -1097,14 +1095,13 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
               {/* Status & Flash Deal (Admin) */}
               {scope === "admin" && (
                 <div className="grid gap-5 xl:grid-cols-2">
-                  <SectionCard title="Status" subtitle="Highlight this product in storefront sections.">
+                  <SectionCard title={tr("Status")} subtitle={tr("Highlight this product in storefront sections.")}>
                     <div className="space-y-4">
                       <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                         <div>
-                          <div className="text-xs font-bold text-slate-800">Featured Product</div>
+                          <div className="text-xs font-bold text-slate-800">{tr("Featured Product")}</div>
                           <p className="text-[11px] text-slate-500">
-                            Show in featured carousels and priority placements.
-                          </p>
+                            {tr("Show in featured carousels and priority placements.")}</p>
                         </div>
                         <ToggleSwitch
                           checked={form.featured}
@@ -1114,10 +1111,9 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
                       <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                         <div>
-                          <div className="text-xs font-bold text-slate-800">Todays Deal</div>
+                          <div className="text-xs font-bold text-slate-800">{tr("Todays Deal")}</div>
                           <p className="text-[11px] text-slate-500">
-                            Display in the Today&apos;s Deal promotional showcase.
-                          </p>
+                            {tr("Display in the Today's Deal promotional showcase.")}</p>
                         </div>
                         <ToggleSwitch
                           checked={form.todays_deal}
@@ -1128,17 +1124,17 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                   </SectionCard>
 
                   <SectionCard
-                    title="Flash Deal"
-                    subtitle="Optionally attach this product to an active flash sale."
+                    title={tr("Flash Deal")}
+                    subtitle={tr("Optionally attach this product to an active flash sale.")}
                   >
                     <div className="space-y-3">
                       <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-700">Add To Flash</label>
+                        <label className="mb-1 block text-xs font-semibold text-slate-700">{tr("Add To Flash")}</label>
                         <Select
                           value={form.flash_deal_id}
                           onChange={(e) => setForm({ ...form, flash_deal_id: e.target.value })}
                         >
-                          <option value="">Choose Flash Title</option>
+                          <option value="">{tr("Choose Flash Title")}</option>
                           {(meta?.flash_deals || []).map((fd) => (
                             <option key={fd.id} value={fd.id}>
                               {fd.title}
@@ -1148,7 +1144,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-semibold text-slate-700">Discount</label>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">{tr("Discount")}</label>
                           <Input
                             type="number"
                             min={0}
@@ -1158,7 +1154,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-semibold text-slate-700">Discount Type</label>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">{tr("Discount Type")}</label>
                           <Select
                             value={form.flash_discount_type}
                             onChange={(e) =>
@@ -1168,9 +1164,9 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                               })
                             }
                           >
-                            <option value="">Choose Type</option>
-                            <option value="amount">Flat</option>
-                            <option value="percent">Percent</option>
+                            <option value="">{tr("Choose Type")}</option>
+                            <option value="amount">{tr("Flat")}</option>
+                            <option value="percent">{tr("Percent")}</option>
                           </Select>
                         </div>
                       </div>
@@ -1181,7 +1177,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
               {/* Vat & TAX */}
               {(meta?.taxes?.length || 0) > 0 && (
-                <SectionCard title="Vat & TAX" subtitle="Configure applicable taxes for this product.">
+                <SectionCard title={tr("Vat & TAX")} subtitle={tr("Configure applicable taxes for this product.")}>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {(meta?.taxes || []).map((taxMeta) => {
                       const row = form.taxes.find((t) => t.tax_id === taxMeta.id) || {
@@ -1218,8 +1214,8 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                                 updateTax({ tax_type: e.target.value as "amount" | "percent" })
                               }
                             >
-                              <option value="amount">Flat</option>
-                              <option value="percent">Percent (%)</option>
+                              <option value="amount">{tr("Flat")}</option>
+                              <option value="percent">{tr("Percent (%)")}</option>
                             </Select>
                           </div>
                         </div>
@@ -1234,57 +1230,54 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
           {/* TAB 2: FILES & MEDIA */}
           {activeTab === "files_and_media" && (
             <SectionCard
-              title="Product Files & Media"
-              subtitle="Upload new files or pick directly from the media library."
+              title={tr("Product Files & Media")}
+              subtitle={tr("Upload new files or pick directly from the media library.")}
             >
               <div className="space-y-6">
                 <div className="grid gap-2 md:grid-cols-12 md:items-start">
                   <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-2.5">
-                    Gallery Images
-                  </label>
+                    {tr("Gallery Images")}</label>
                   <div className="md:col-span-9">
                     <MediaUploaderField
                       acceptType="image"
                       multiple
                       files={form.photos_files}
                       onChange={(photos_files) => setForm({ ...form, photos_files })}
-                      helperText="Visible in the product detail gallery. Recommended minimum: 900 × 900 px."
+                      helperText={tr("Visible in the product detail gallery. Recommended minimum: 900 × 900 px.")}
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-2 md:grid-cols-12 md:items-start">
                   <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-2.5">
-                    Thumbnail Image
-                  </label>
+                    {tr("Thumbnail Image")}</label>
                   <div className="md:col-span-9">
                     <MediaUploaderField
                       acceptType="image"
                       multiple={false}
                       files={form.thumbnail_files}
                       onChange={(thumbnail_files) => setForm({ ...form, thumbnail_files })}
-                      helperText="Used on product cards. Falls back to the first gallery image if empty."
+                      helperText={tr("Used on product cards. Falls back to the first gallery image if empty.")}
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-2 md:grid-cols-12 md:items-start">
-                  <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-2.5">Videos</label>
+                  <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-2.5">{tr("Videos")}</label>
                   <div className="md:col-span-9">
                     <MediaUploaderField
                       acceptType="video"
                       multiple
                       files={form.short_video_files}
                       onChange={(short_video_files) => setForm({ ...form, short_video_files })}
-                      helperText="Short MP4/WebM clips under 30 seconds load fastest."
+                      helperText={tr("Short MP4/WebM clips under 30 seconds load fastest.")}
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-2 md:grid-cols-12 md:items-start">
                   <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-2.5">
-                    Video Thumbnails
-                  </label>
+                    {tr("Video Thumbnails")}</label>
                   <div className="md:col-span-9">
                     <MediaUploaderField
                       acceptType="image"
@@ -1293,15 +1286,14 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       onChange={(short_video_thumbnail_files) =>
                         setForm({ ...form, short_video_thumbnail_files })
                       }
-                      helperText="Add thumbnails in the same order as your videos."
+                      helperText={tr("Add thumbnails in the same order as your videos.")}
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-2 md:grid-cols-12 md:items-start">
                   <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-2.5">
-                    Youtube Video / Shorts Link
-                  </label>
+                    {tr("Youtube Video / Shorts Link")}</label>
                   <div className="space-y-2.5 md:col-span-9">
                     {form.video_link.map((link, idx) => (
                       <div key={idx} className="flex gap-2">
@@ -1332,31 +1324,28 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     ))}
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[11px] text-slate-400">
-                        Paste standard YouTube or Shorts URLs (no iframe embed code).
-                      </p>
+                        {tr("Paste standard YouTube or Shorts URLs (no iframe embed code).")}</p>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => setForm({ ...form, video_link: [...form.video_link, ""] })}
                       >
-                        <Plus className="h-3.5 w-3.5" /> Add Another
-                      </Button>
+                        <Plus className="h-3.5 w-3.5" /> {tr("Add Another")}</Button>
                     </div>
                   </div>
                 </div>
 
                 <div className="grid gap-2 md:grid-cols-12 md:items-start">
                   <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-2.5">
-                    PDF Specification
-                  </label>
+                    {tr("PDF Specification")}</label>
                   <div className="md:col-span-9">
                     <MediaUploaderField
                       acceptType="document"
                       multiple={false}
                       files={form.pdf_files}
                       onChange={(pdf_files) => setForm({ ...form, pdf_files })}
-                      helperText="Attach a technical datasheet or installation guide (PDF)."
+                      helperText={tr("Attach a technical datasheet or installation guide (PDF).")}
                     />
                   </div>
                 </div>
@@ -1370,34 +1359,34 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
               {/* Live Price & Inventory Summary Banner */}
               <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-900 p-4 text-white sm:grid-cols-4">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Unit Price</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">{tr("Unit Price")}</div>
                   <div className="mt-0.5 text-lg font-extrabold tabular-nums">
                     BDT {priceSummary.base.toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Discount</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">{tr("Discount")}</div>
                   <div className="mt-0.5 text-lg font-extrabold text-amber-300 tabular-nums">
-                    - BDT {priceSummary.discountAmount.toFixed(2)}
+                    {tr("- BDT")}{" "}{priceSummary.discountAmount.toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Final Price</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">{tr("Final Price")}</div>
                   <div className="mt-0.5 text-lg font-extrabold text-emerald-400 tabular-nums">
                     BDT {priceSummary.finalPrice.toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Total Stock</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">{tr("Total Stock")}</div>
                   <div className="mt-0.5 text-lg font-extrabold tabular-nums">
-                    {priceSummary.totalStock} {form.unit || "Pc"}
+                    {priceSummary.totalStock} {form.unit || tr("Pc")}
                   </div>
                 </div>
               </div>
 
               <SectionCard
-                title="Product Price & Stock"
-                subtitle="Set base pricing, promotional discounts, and optional color/attribute variants."
+                title={tr("Product Price & Stock")}
+                subtitle={tr("Set base pricing, promotional discounts, and optional color/attribute variants.")}
               >
                 <div className="space-y-5">
                   <VariantMatrix
@@ -1417,7 +1406,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     {/* Unit Price */}
                     <div className="grid gap-2 md:grid-cols-12 md:items-center">
                       <label className="text-xs font-semibold text-slate-700 md:col-span-3">
-                        Unit Price (BDT) <span className="text-red-500">*</span>
+                        {tr("Unit Price (BDT)")}{" "}<span className="text-red-500">*</span>
                       </label>
                       <div className="md:col-span-6">
                         <Input
@@ -1438,7 +1427,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     {/* Discount */}
                     <div className="grid gap-2 md:grid-cols-12 md:items-center">
                       <label className="text-xs font-semibold text-slate-700 md:col-span-3">
-                        Discount <span className="text-red-500">*</span>
+                        {tr("Discount")}{" "}<span className="text-red-500">*</span>
                       </label>
                       <div className="md:col-span-6">
                         <Input
@@ -1461,8 +1450,8 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                             setForm({ ...form, discount_type: e.target.value as "amount" | "percent" })
                           }
                         >
-                          <option value="amount">Flat (BDT)</option>
-                          <option value="percent">Percent (%)</option>
+                          <option value="amount">{tr("Flat (BDT)")}</option>
+                          <option value="percent">{tr("Percent (%)")}</option>
                         </Select>
                       </div>
                     </div>
@@ -1470,8 +1459,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     {/* Discount Date Range */}
                     <div className="grid gap-2 md:grid-cols-12 md:items-center">
                       <label className="text-xs font-semibold text-slate-700 md:col-span-3">
-                        Discount Date Range
-                      </label>
+                        {tr("Discount Date Range")}</label>
                       <div className="grid gap-2 sm:grid-cols-2 md:col-span-9">
                         <Input
                           type="datetime-local"
@@ -1489,7 +1477,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     {/* Club Point */}
                     {settings?.club_point_active && (
                       <div className="grid gap-2 md:grid-cols-12 md:items-center">
-                        <label className="text-xs font-semibold text-slate-700 md:col-span-3">Set Point</label>
+                        <label className="text-xs font-semibold text-slate-700 md:col-span-3">{tr("Set Point")}</label>
                         <div className="md:col-span-6">
                           <Input
                             type="number"
@@ -1506,7 +1494,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       <>
                         <div className="grid gap-2 md:grid-cols-12 md:items-center">
                           <label className="text-xs font-semibold text-slate-700 md:col-span-3">
-                            Quantity <span className="text-red-500">*</span>
+                            {tr("Quantity")}{" "}<span className="text-red-500">*</span>
                           </label>
                           <div className="md:col-span-6">
                             <Input
@@ -1514,7 +1502,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                               min={0}
                               value={form.current_stock}
                               onChange={(e) => setForm({ ...form, current_stock: e.target.value })}
-                              placeholder="Quantity"
+                              placeholder={tr("Quantity")}
                             />
                           </div>
                         </div>
@@ -1525,7 +1513,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                             <Input
                               value={form.sku}
                               onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                              placeholder="e.g. SG-BRK-001"
+                              placeholder={tr("e.g. SG-BRK-001")}
                             />
                           </div>
                         </div>
@@ -1535,8 +1523,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     {/* External Link */}
                     <div className="grid gap-2 md:grid-cols-12 md:items-start">
                       <label className="text-xs font-semibold text-slate-700 md:col-span-3 md:pt-3">
-                        External Link
-                      </label>
+                        {tr("External Link")}</label>
                       <div className="grid gap-2 sm:grid-cols-2 md:col-span-9">
                         <Input
                           value={form.external_link}
@@ -1546,7 +1533,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                         <Input
                           value={form.external_link_btn}
                           onChange={(e) => setForm({ ...form, external_link_btn: e.target.value })}
-                          placeholder="Button text (optional)"
+                          placeholder={tr("Button text (optional)")}
                         />
                       </div>
                     </div>
@@ -1555,10 +1542,9 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
               </SectionCard>
 
               <div className="grid gap-5 xl:grid-cols-2">
-                <SectionCard title="Low Stock Quantity Warning">
+                <SectionCard title={tr("Low Stock Quantity Warning")}>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    Alert when stock drops to or below
-                  </label>
+                    {tr("Alert when stock drops to or below")}</label>
                   <Input
                     type="number"
                     min={0}
@@ -1567,13 +1553,13 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                   />
                 </SectionCard>
 
-                <SectionCard title="Stock Visibility State">
+                <SectionCard title={tr("Stock Visibility State")}>
                   <div className="space-y-2.5">
                     {(
                       [
-                        { value: "quantity", label: "Show Stock Quantity" },
-                        { value: "text", label: "Show Stock With Text Only" },
-                        { value: "hide", label: "Hide Stock" },
+                        { value: "quantity", label: tr("Show Stock Quantity") },
+                        { value: "text", label: tr("Show Stock With Text Only") },
+                        { value: "hide", label: tr("Hide Stock") },
                       ] as const
                     ).map((opt) => (
                       <div
@@ -1599,10 +1585,9 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
               {/* Live Search Snippet Preview */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
                 <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Live Search Engine Preview
-                </div>
+                  {tr("Live Search Engine Preview")}</div>
                 <div className="text-xs text-emerald-700">
-                  ecomercenext.com › product › {seoSlugPreview}
+                  {tr("ecomercenext.com › product ›")}{" "}{seoSlugPreview}
                 </div>
                 <div className="mt-0.5 truncate text-base font-bold text-blue-700">
                   {seoTitlePreview}
@@ -1613,13 +1598,13 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
               </div>
 
               <SectionCard
-                title="SEO Meta Tags"
-                subtitle="Leave blank to automatically use the product name, description, and thumbnail."
+                title={tr("SEO Meta Tags")}
+                subtitle={tr("Leave blank to automatically use the product name, description, and thumbnail.")}
               >
                 <div className="space-y-5">
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-700">Meta Title</label>
+                      <label className="text-xs font-semibold text-slate-700">{tr("Meta Title")}</label>
                       <span
                         className={`text-[11px] font-semibold ${
                           seoTitlePreview.length > 60 ? "text-amber-600" : "text-slate-400"
@@ -1631,13 +1616,13 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     <Input
                       value={form.meta_title}
                       onChange={(e) => setForm({ ...form, meta_title: e.target.value })}
-                      placeholder={form.name || "Meta Title"}
+                      placeholder={form.name || tr("Meta Title")}
                     />
                   </div>
 
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-700">Meta Description</label>
+                      <label className="text-xs font-semibold text-slate-700">{tr("Meta Description")}</label>
                       <span
                         className={`text-[11px] font-semibold ${
                           form.meta_description.length > 160 ? "text-amber-600" : "text-slate-400"
@@ -1650,18 +1635,18 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       rows={5}
                       value={form.meta_description}
                       onChange={(e) => setForm({ ...form, meta_description: e.target.value })}
-                      placeholder="Concise summary shown in Google search results..."
+                      placeholder={tr("Concise summary shown in Google search results...")}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">Meta Image</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">{tr("Meta Image")}</label>
                     <MediaUploaderField
                       acceptType="image"
                       multiple={false}
                       files={form.meta_img_files}
                       onChange={(meta_img_files) => setForm({ ...form, meta_img_files })}
-                      helperText="Used for OpenGraph / social sharing previews."
+                      helperText={tr("Used for OpenGraph / social sharing previews.")}
                     />
                   </div>
                 </div>
@@ -1672,12 +1657,12 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
           {/* TAB 5: SHIPPING */}
           {activeTab === "shipping" && (
             <div className="space-y-5">
-              <SectionCard title="Shipping Configuration">
+              <SectionCard title={tr("Shipping Configuration")}>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3">
                     <div>
-                      <div className="text-xs font-bold text-slate-800">Cash On Delivery</div>
-                      <p className="text-[11px] text-slate-500">Allow COD payment for this product.</p>
+                      <div className="text-xs font-bold text-slate-800">{tr("Cash On Delivery")}</div>
+                      <p className="text-[11px] text-slate-500">{tr("Allow COD payment for this product.")}</p>
                     </div>
                     <ToggleSwitch
                       checked={form.cash_on_delivery}
@@ -1696,8 +1681,8 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       }`}
                     >
                       <div>
-                        <div className="text-xs font-bold text-slate-900">Free Shipping</div>
-                        <div className="text-[11px] text-slate-500">No per-product shipping fee</div>
+                        <div className="text-xs font-bold text-slate-900">{tr("Free Shipping")}</div>
+                        <div className="text-[11px] text-slate-500">{tr("No per-product shipping fee")}</div>
                       </div>
                       <ToggleSwitch
                         checked={form.shipping_type === "free"}
@@ -1715,8 +1700,8 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       }`}
                     >
                       <div>
-                        <div className="text-xs font-bold text-slate-900">Flat Rate</div>
-                        <div className="text-[11px] text-slate-500">Fixed shipping cost in BDT</div>
+                        <div className="text-xs font-bold text-slate-900">{tr("Flat Rate")}</div>
+                        <div className="text-[11px] text-slate-500">{tr("Fixed shipping cost in BDT")}</div>
                       </div>
                       <ToggleSwitch
                         checked={form.shipping_type === "flat_rate"}
@@ -1728,8 +1713,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                   {form.shipping_type === "flat_rate" && (
                     <div className="grid gap-2 pt-2 md:grid-cols-12 md:items-center">
                       <label className="text-xs font-semibold text-slate-700 md:col-span-3">
-                        Shipping Cost (BDT)
-                      </label>
+                        {tr("Shipping Cost (BDT)")}</label>
                       <div className="md:col-span-9">
                         <Input
                           type="number"
@@ -1745,10 +1729,9 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
                   <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3">
                     <div>
-                      <div className="text-xs font-bold text-slate-800">Is Product Quantity Multiply</div>
+                      <div className="text-xs font-bold text-slate-800">{tr("Is Product Quantity Multiply")}</div>
                       <p className="text-[11px] text-slate-500">
-                        Multiply shipping cost by the ordered quantity.
-                      </p>
+                        {tr("Multiply shipping cost by the ordered quantity.")}</p>
                     </div>
                     <ToggleSwitch
                       checked={form.is_quantity_multiplied}
@@ -1758,9 +1741,9 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                 </div>
               </SectionCard>
 
-              <SectionCard title="Estimate Shipping Time">
+              <SectionCard title={tr("Estimate Shipping Time")}>
                 <div className="grid gap-2 md:grid-cols-12 md:items-center">
-                  <label className="text-xs font-semibold text-slate-700 md:col-span-3">Shipping Days</label>
+                  <label className="text-xs font-semibold text-slate-700 md:col-span-3">{tr("Shipping Days")}</label>
                   <div className="flex md:col-span-6">
                     <Input
                       type="number"
@@ -1771,8 +1754,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       className="rounded-r-none"
                     />
                     <span className="inline-flex items-center rounded-r-lg border border-l-0 border-[var(--sg-border)] bg-slate-100 px-4 text-xs font-semibold text-slate-600">
-                      Days
-                    </span>
+                      {tr("Days")}</span>
                   </div>
                 </div>
               </SectionCard>
@@ -1781,12 +1763,12 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
           {/* TAB 7: WARRANTY */}
           {activeTab === "warranty" && (
-            <SectionCard title="Warranty" subtitle="Enable and configure product warranty coverage.">
+            <SectionCard title={tr("Warranty")} subtitle={tr("Enable and configure product warranty coverage.")}>
               <div className="space-y-5">
                 <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3">
                   <div>
-                    <div className="text-xs font-bold text-slate-800">Enable Warranty</div>
-                    <p className="text-[11px] text-slate-500">Attach a structured warranty plan and note.</p>
+                    <div className="text-xs font-bold text-slate-800">{tr("Enable Warranty")}</div>
+                    <p className="text-[11px] text-slate-500">{tr("Attach a structured warranty plan and note.")}</p>
                   </div>
                   <ToggleSwitch
                     checked={form.has_warranty}
@@ -1798,14 +1780,14 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                   <div className="space-y-4">
                     <div>
                       <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Warranty Plan <span className="text-red-500">*</span>
+                        {tr("Warranty Plan")}{" "}<span className="text-red-500">*</span>
                       </label>
                       <Select
                         value={form.warranty_id}
                         onChange={(e) => setForm({ ...form, warranty_id: e.target.value })}
                         className={errorMap.warranty_id ? "border-red-500" : ""}
                       >
-                        <option value="">Select Warranty</option>
+                        <option value="">{tr("Select Warranty")}</option>
                         {(meta?.warranties || []).map((w) => (
                           <option key={w.id} value={w.id}>
                             {w.text}
@@ -1818,7 +1800,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     </div>
 
                     <div className="space-y-2">
-                      <label className="block text-xs font-bold text-slate-800">Warranty Note</label>
+                      <label className="block text-xs font-bold text-slate-800">{tr("Warranty Note")}</label>
                       {form.warranty_note_text && (
                         <div className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
                           <span>{form.warranty_note_text}</span>
@@ -1838,8 +1820,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                         onClick={() => setNoteModalType("warranty")}
                         className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                       >
-                        <Plus className="h-3.5 w-3.5" /> Select Warranty Note
-                      </button>
+                        <Plus className="h-3.5 w-3.5" /> {tr("Select Warranty Note")}</button>
                     </div>
                   </div>
                 )}
@@ -1850,8 +1831,8 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
           {/* TAB 8: FREQUENTLY BOUGHT */}
           {activeTab === "frequently_bought" && (
             <SectionCard
-              title="Frequently Bought Together"
-              subtitle="Cross-sell companion parts or an entire related category on the product page."
+              title={tr("Frequently Bought Together")}
+              subtitle={tr("Cross-sell companion parts or an entire related category on the product page.")}
             >
               <FrequentlyBoughtSelector
                 scope={scope}
@@ -1891,7 +1872,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                 >
-                  Next: {nextTab.label}
+                  {tr("Next:")}{" "}{nextTab.label}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               )}
@@ -1904,7 +1885,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                 onClick={() => handleSave(false)}
                 className="h-10 min-w-[160px] rounded-lg border border-slate-200 bg-slate-50 px-5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
               >
-                {savingAction === "unpublish" ? "Saving..." : "Save & Unpublish"}
+                {savingAction === "unpublish" ? tr("Saving...") : tr("Save & Unpublish")}
               </button>
               <button
                 type="button"
@@ -1912,7 +1893,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                 onClick={() => handleSave(true)}
                 className="h-10 min-w-[160px] rounded-lg bg-emerald-600 px-5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
               >
-                {savingAction === "publish" ? "Saving..." : "Save & Publish"}
+                {savingAction === "publish" ? tr("Saving...") : tr("Save & Publish")}
               </button>
             </div>
           </div>
@@ -1922,7 +1903,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
       {/* Preset Note Modal */}
       <PresetNoteModal
         open={noteModalType !== null}
-        title={noteModalType === "refund" ? "Select Refund Note" : "Select Warranty Note"}
+        title={noteModalType === "refund" ? tr("Select Refund Note") : tr("Select Warranty Note")}
         notes={noteModalType === "refund" ? meta?.notes?.refund || [] : meta?.notes?.warranty || []}
         selectedId={noteModalType === "refund" ? form.refund_note_id : form.warranty_note_id}
         onSelect={(note) => {

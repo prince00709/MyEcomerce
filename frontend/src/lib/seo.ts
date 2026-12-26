@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import type { BootstrapData } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export const SITE_FALLBACK = {
   name: "ecomerceNext",
-  title: "ecomerceNext | Multi-Vendor Online Marketplace",
-  description:
-    "Shop Electronics, Fashion, Home & Living, Beauty, and Sports from verified sellers across Bangladesh and worldwide.",
+  get title() { return tr("ecomerceNext | Multi-Vendor Online Marketplace"); },
+  get description() { return tr("Shop Electronics, Fashion, Home & Living, Beauty, and Sports from verified sellers across Bangladesh and worldwide."); },
 };
 
 export interface GlobalSeo {

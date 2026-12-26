@@ -22,12 +22,54 @@ class AdminWebsiteSetupController extends Controller
         Cache::forget('api_v1_footer_pages_en');
         Cache::forget('api_v1_footer_pages_sa');
         Cache::forget('api_v1_footer_pages_ar');
+        Cache::forget('api_v1_footer_pages_bd');
+        \App\Services\ContentTranslations::forgetSettings();
         HomepageService::clearCache();
+    }
+
+    private function preserveTranslations(array $incoming, array $previous): array
+    {
+        foreach ($incoming as $key => $value) {
+            if (is_array($value)) {
+                $old = $previous[$key] ?? null;
+                if (is_int($key) && isset($value['id'])) {
+                    foreach ($previous as $candidate) {
+                        if (is_array($candidate) && isset($candidate['id']) && $candidate['id'] == $value['id']) {
+                            $old = $candidate;
+                            break;
+                        }
+                    }
+                }
+                if (is_array($old)) {
+                    $incoming[$key] = $this->preserveTranslations($value, $old);
+                }
+                continue;
+            }
+            if (is_string($key) && \App\Services\ContentTranslations::isEnglishKey($key)) {
+                foreach (['bd', 'sa'] as $lang) {
+                    $translatedKey = \App\Services\ContentTranslations::fieldKeys($key)[$lang];
+                    if (!array_key_exists($translatedKey, $incoming) && isset($previous[$translatedKey])) {
+                        // Keep the translation only while the English source is unchanged.
+                        if (($previous[$key] ?? null) === $value) {
+                            $incoming[$translatedKey] = $previous[$translatedKey];
+                        }
+                    }
+                }
+            }
+        }
+        return $incoming;
     }
 
     protected function saveSettingsMap(array $data): void
     {
         foreach ($data as $key => $value) {
+            if (is_array($value) && in_array($key, \App\Services\ContentTranslations::JSON_SETTINGS, true)) {
+                $raw = BusinessSetting::where('type', $key)->value('value');
+                $previous = is_string($raw) ? json_decode($raw, true) : null;
+                if (is_array($previous)) {
+                    $value = $this->preserveTranslations($value, $previous);
+                }
+            }
             $stored = is_array($value)
                 ? json_encode($value, JSON_UNESCAPED_UNICODE)
                 : (is_bool($value) ? ($value ? '1' : '0') : (string) ($value ?? ''));
@@ -1023,6 +1065,8 @@ class AdminWebsiteSetupController extends Controller
             'slug' => ['nullable', 'string', 'max:255'],
             'content' => ['nullable', 'string'],
             'content_ar' => ['nullable', 'string'],
+            'title_bd' => ['nullable', 'string', 'max:255'],
+            'content_bd' => ['nullable', 'string'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'keywords' => ['nullable', 'string', 'max:500'],
@@ -1055,6 +1099,7 @@ class AdminWebsiteSetupController extends Controller
             );
         }
 
+        $this->saveBanglaPage($page, $validated);
         $this->clearWebsiteCaches();
 
         return $this->successResponse($page, translate('Page created successfully.'), 201);
@@ -1070,6 +1115,8 @@ class AdminWebsiteSetupController extends Controller
             'slug' => ['nullable', 'string', 'max:255'],
             'content' => ['nullable', 'string'],
             'content_ar' => ['nullable', 'string'],
+            'title_bd' => ['nullable', 'string', 'max:255'],
+            'content_bd' => ['nullable', 'string'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'keywords' => ['nullable', 'string', 'max:500'],
@@ -1088,6 +1135,11 @@ class AdminWebsiteSetupController extends Controller
         $page->keywords = $validated['keywords'] ?? '';
         $page->save();
 
+        PageTranslation::where('page_id', $page->id)->where('lang', 'en')->update([
+            'title' => $page->title,
+            'content' => $page->content ?? '',
+        ]);
+
         if (array_key_exists('title_ar', $validated) || array_key_exists('content_ar', $validated)) {
             PageTranslation::updateOrCreate(
                 ['page_id' => $page->id, 'lang' => 'sa'],
@@ -1098,9 +1150,29 @@ class AdminWebsiteSetupController extends Controller
             );
         }
 
+        $this->saveBanglaPage($page, $validated);
         $this->clearWebsiteCaches();
 
         return $this->successResponse($page, translate('Page updated successfully.'));
+    }
+
+    private function saveBanglaPage(Page $page, array $validated): void
+    {
+        if (!array_key_exists('title_bd', $validated) && !array_key_exists('content_bd', $validated)) {
+            return;
+        }
+        $translation = PageTranslation::firstOrNew(['page_id' => $page->id, 'lang' => 'bd']);
+        if (array_key_exists('title_bd', $validated)) {
+            $translation->title = (string) ($validated['title_bd'] ?? '');
+        } elseif (!$translation->exists) {
+            $translation->title = '';
+        }
+        if (array_key_exists('content_bd', $validated)) {
+            $translation->content = (string) ($validated['content_bd'] ?? '');
+        } elseif (!$translation->exists) {
+            $translation->content = '';
+        }
+        $translation->save();
     }
 
     public function deletePage(int $id)

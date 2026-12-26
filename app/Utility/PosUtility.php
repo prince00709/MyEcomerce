@@ -301,7 +301,7 @@ class PosUtility
                     $order->save();
 
                     $array['view']      = 'emails.invoice';
-                    $array['subject']   = 'Your order has been placed - ' . $order->code;
+                    $array['subject']   = \App\Services\BackendMessages::translate('Your order has been placed - {value1}', null, ['value1' => $order->code]);
                     $array['from']      = env('MAIL_USERNAME');
                     $array['order']     = $order;
 

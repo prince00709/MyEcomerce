@@ -599,13 +599,18 @@ class ExtendedPortalController extends Controller
 
     public function sellerNotifications(Request $request)
     {
-        $notifications = $request->user()->notifications()->latest()->limit(40)->get()->map(fn ($n) => [
-            'id' => $n->id,
-            'type' => class_basename($n->type),
-            'data' => $n->data,
-            'read_at' => optional($n->read_at)->format('Y-m-d H:i'),
-            'created_at' => optional($n->created_at)->format('Y-m-d H:i'),
-        ])->values();
+        $notifications = $request->user()->notifications()->latest()->limit(40)->get()->map(function ($n) {
+            $localized = \App\Services\BackendMessages::notification($n);
+            return [
+                'id' => $n->id,
+                'type' => class_basename($n->type),
+                'data' => $localized['data'],
+                'title' => $localized['title'],
+                'notification_text' => $localized['notification_text'],
+                'read_at' => optional($n->read_at)->format('Y-m-d H:i'),
+                'created_at' => optional($n->created_at)->format('Y-m-d H:i'),
+            ];
+        })->values();
 
         return $this->successResponse($notifications);
     }

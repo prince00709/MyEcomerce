@@ -53,6 +53,9 @@ import {
   type AddToCartButtonStyle,
 } from "@/components/product/AddToCartButton";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
+import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 interface AppearanceForm {
   website_name: string;
@@ -137,11 +140,11 @@ const DEFAULT_FORM: AppearanceForm = {
 };
 
 const THEME_PRESETS = [
-  { name: "ecomerceNext Red", base_color: "#E31824", base_hov_color: "#B9121C", secondary_base_color: "#111111", secondary_base_hov_color: "#262626" },
-  { name: "NAPA Blue & Gold", base_color: "#0B1B7A", base_hov_color: "#081259", secondary_base_color: "#F6BE13", secondary_base_hov_color: "#D9A408" },
-  { name: "Royal Cobalt", base_color: "#2563EB", base_hov_color: "#1D4ED8", secondary_base_color: "#0F172A", secondary_base_hov_color: "#1E293B" },
-  { name: "Emerald OEM", base_color: "#059669", base_hov_color: "#047857", secondary_base_color: "#064E3B", secondary_base_hov_color: "#065F46" },
-  { name: "Amber Torque", base_color: "#D97706", base_hov_color: "#B45309", secondary_base_color: "#1C1917", secondary_base_hov_color: "#292524" },
+  { get name() { return tr("ecomerceNext Red"); }, base_color: "#E31824", base_hov_color: "#B9121C", secondary_base_color: "#111111", secondary_base_hov_color: "#262626" },
+  { get name() { return tr("NAPA Blue & Gold"); }, base_color: "#0B1B7A", base_hov_color: "#081259", secondary_base_color: "#F6BE13", secondary_base_hov_color: "#D9A408" },
+  { get name() { return tr("Royal Cobalt"); }, base_color: "#2563EB", base_hov_color: "#1D4ED8", secondary_base_color: "#0F172A", secondary_base_hov_color: "#1E293B" },
+  { get name() { return tr("Emerald OEM"); }, base_color: "#059669", base_hov_color: "#047857", secondary_base_color: "#064E3B", secondary_base_hov_color: "#065F46" },
+  { get name() { return tr("Amber Torque"); }, base_color: "#D97706", base_hov_color: "#B45309", secondary_base_color: "#1C1917", secondary_base_hov_color: "#292524" },
 ];
 
 function previewInk(hex: string): string {
@@ -166,131 +169,131 @@ const APPEARANCE_TAB_GUIDES: Record<
   }
 > = {
   theme: {
-    title: "Why this tab exists",
+    get title() { return tr("Why this tab exists"); },
     titleAr: "لماذا هذه التبويبة",
-    subtitle: "This tab sets the storefront name, logos, favicon, and the colors shoppers see.",
+    get subtitle() { return tr("This tab sets the storefront name, logos, favicon, and the colors shoppers see."); },
     subtitleAr: "هذه التبويبة تضبط اسم المتجر والشعارات وأيقونة المتصفح والألوان التي يراها المتسوق.",
     items: [
       {
-        title: "Why use it",
+        get title() { return tr("Why use it"); },
         titleAr: "لماذا تستخدمها",
-        text: "Shoppers recognize the store from the name, header logo, footer logo, browser icon, and theme colors saved here.",
+        get text() { return tr("Shoppers recognize the store from the name, header logo, footer logo, browser icon, and theme colors saved here."); },
         textAr: "يتعرف المتسوق على المتجر من الاسم وشعار الرأس وشعار التذييل وأيقونة المتصفح وألوان الثيم المحفوظة هنا.",
       },
       {
-        title: "When to use it",
+        get title() { return tr("When to use it"); },
         titleAr: "متى تستخدمها",
-        text: "Use it when launching the store, rebranding, or when the header, footer, or browser icon looks wrong.",
+        get text() { return tr("Use it when launching the store, rebranding, or when the header, footer, or browser icon looks wrong."); },
         textAr: "استخدمها عند إطلاق المتجر أو إعادة الهوية، أو عندما يظهر الرأس أو التذييل أو أيقونة المتصفح بشكل خاطئ.",
       },
       {
-        title: "What changes",
+        get title() { return tr("What changes"); },
         titleAr: "ما الذي يتغير",
-        text: "Saved identity and colors apply on the storefront. Admin panel colors stay in the header theme panel.",
+        get text() { return tr("Saved identity and colors apply on the storefront. Admin panel colors stay in the header theme panel."); },
         textAr: "الهوية والألوان المحفوظة تظهر في المتجر. ألوان لوحة الإدارة تبقى في لوحة الثيم أعلى الصفحة.",
       },
     ],
   },
   watermark: {
-    title: "Why this tab exists",
+    get title() { return tr("Why this tab exists"); },
     titleAr: "لماذا هذه التبويبة",
-    subtitle: "This tab stamps your brand on new product photos so catalog images stay identifiable.",
+    get subtitle() { return tr("This tab stamps your brand on new product photos so catalog images stay identifiable."); },
     subtitleAr: "هذه التبويبة تضع علامتك التجارية على صور المنتجات الجديدة حتى تبقى صور الكتالوج معروفة.",
     items: [
       {
-        title: "Why use it",
+        get title() { return tr("Why use it"); },
         titleAr: "لماذا تستخدمها",
-        text: "A watermark helps protect product photos when they are copied or shared outside the store.",
+        get text() { return tr("A watermark helps protect product photos when they are copied or shared outside the store."); },
         textAr: "العلامة المائية تساعد على حماية صور المنتجات عند نسخها أو مشاركتها خارج المتجر.",
       },
       {
-        title: "When to use it",
+        get title() { return tr("When to use it"); },
         titleAr: "متى تستخدمها",
-        text: "Turn it on when catalog images need protection. Leave it off if product photos should stay unmarked.",
+        get text() { return tr("Turn it on when catalog images need protection. Leave it off if product photos should stay unmarked."); },
         textAr: "شغّلها عندما تحتاج صور الكتالوج إلى حماية. اتركها مطفأة إذا كان يجب أن تبقى صور المنتجات بلا علامة.",
       },
       {
-        title: "What stays unchanged",
+        get title() { return tr("What stays unchanged"); },
         titleAr: "ما الذي لا يتغير",
-        text: "Turning the watermark off leaves later uploads unmarked. GIF and SVG files stay unchanged either way.",
+        get text() { return tr("Turning the watermark off leaves later uploads unmarked. GIF and SVG files stay unchanged either way."); },
         textAr: "إيقاف العلامة المائية يترك الرفعات اللاحقة بلا علامة. ملفات GIF و SVG تبقى كما هي في الحالتين.",
       },
     ],
   },
   seo: {
-    title: "Why this tab exists",
+    get title() { return tr("Why this tab exists"); },
     titleAr: "لماذا هذه التبويبة",
-    subtitle: "This tab stores the fallback title, description, and share image used when a page has none of its own.",
+    get subtitle() { return tr("This tab stores the fallback title, description, and share image used when a page has none of its own."); },
     subtitleAr: "هذه التبويبة تحفظ العنوان والوصف وصورة المشاركة الاحتياطية عندما لا تملك الصفحة قيمها الخاصة.",
     items: [
       {
-        title: "Why use it",
+        get title() { return tr("Why use it"); },
         titleAr: "لماذا تستخدمها",
-        text: "Search results and shared links need a clear title, description, and image even for pages that were saved without SEO fields.",
+        get text() { return tr("Search results and shared links need a clear title, description, and image even for pages that were saved without SEO fields."); },
         textAr: "نتائج البحث والروابط المشاركة تحتاج عنواناً ووصفاً وصورة واضحة حتى للصفحات التي حُفظت بلا حقول سيو.",
       },
       {
-        title: "When to use it",
+        get title() { return tr("When to use it"); },
         titleAr: "متى تستخدمها",
-        text: "Set these defaults before launch, and update them when search snippets or shared previews look generic.",
+        get text() { return tr("Set these defaults before launch, and update them when search snippets or shared previews look generic."); },
         textAr: "اضبط هذه القيم الافتراضية قبل الإطلاق، وحدّثها عندما تبدو نتائج البحث أو معاينات المشاركة عامة.",
       },
       {
-        title: "What it does not replace",
+        get title() { return tr("What it does not replace"); },
         titleAr: "ما الذي لا تستبدله",
-        text: "A page that already has its own SEO title and description keeps those values. These fields fill the gaps.",
+        get text() { return tr("A page that already has its own SEO title and description keeps those values. These fields fill the gaps."); },
         textAr: "الصفحة التي تملك عنوان سيو ووصفاً خاصين بها تحتفظ بهما. هذه الحقول تملأ الفراغات فقط.",
       },
     ],
   },
   engagement: {
-    title: "Why this tab exists",
+    get title() { return tr("Why this tab exists"); },
     titleAr: "لماذا هذه التبويبة",
-    subtitle: "This tab controls shopper cookie consent and the welcome popup on the storefront.",
+    get subtitle() { return tr("This tab controls shopper cookie consent and the welcome popup on the storefront."); },
     subtitleAr: "هذه التبويبة تتحكم في موافقة ملفات تعريف الارتباط والنافذة الترحيبية للمتسوق في المتجر.",
     items: [
       {
-        title: "Why use it",
+        get title() { return tr("Why use it"); },
         titleAr: "لماذا تستخدمها",
-        text: "The cookie banner asks shoppers for consent, and the popup can show a first-visit message or offer.",
+        get text() { return tr("The cookie banner asks shoppers for consent, and the popup can show a first-visit message or offer."); },
         textAr: "شريط الكوكيز يطلب موافقة المتسوق، والنافذة المنبثقة يمكن أن تعرض رسالة أو عرضاً في الزيارة الأولى.",
       },
       {
-        title: "When to use it",
+        get title() { return tr("When to use it"); },
         titleAr: "متى تستخدمها",
-        text: "Use the banner when tracking needs consent, and use the popup when a first visit needs a message.",
+        get text() { return tr("Use the banner when tracking needs consent, and use the popup when a first visit needs a message."); },
         textAr: "استخدم الشريط عندما يحتاج التتبع إلى موافقة، واستخدم النافذة عندما تحتاج الزيارة الأولى إلى رسالة.",
       },
       {
-        title: "Where it appears",
+        get title() { return tr("Where it appears"); },
         titleAr: "أين تظهر",
-        text: "Both appear for shoppers on the storefront only. They never show inside this admin panel.",
+        get text() { return tr("Both appear for shoppers on the storefront only. They never show inside this admin panel."); },
         textAr: "كلاهما يظهر للمتسوق في المتجر فقط. لا يظهران داخل لوحة الإدارة هذه.",
       },
     ],
   },
   custom_code: {
-    title: "Why this tab exists",
+    get title() { return tr("Why this tab exists"); },
     titleAr: "لماذا هذه التبويبة",
-    subtitle: "This tab adds small storefront CSS and tracking snippets without a code deploy.",
+    get subtitle() { return tr("This tab adds small storefront CSS and tracking snippets without a code deploy."); },
     subtitleAr: "هذه التبويبة تضيف CSS صغيراً وسكربتات تتبع للمتجر دون نشر كود.",
     items: [
       {
-        title: "Why use it",
+        get title() { return tr("Why use it"); },
         titleAr: "لماذا تستخدمها",
-        text: "Use custom CSS for small visual tweaks, and header or footer scripts for analytics, pixels, or tag managers.",
+        get text() { return tr("Use custom CSS for small visual tweaks, and header or footer scripts for analytics, pixels, or tag managers."); },
         textAr: "استخدم CSS المخصص لتعديلات بصرية صغيرة، وسكربتات الرأس أو التذييل للتحليلات أو البكسلات أو مديري الوسوم.",
       },
       {
-        title: "When to use it",
+        get title() { return tr("When to use it"); },
         titleAr: "متى تستخدمها",
-        text: "Use it when a storefront change is too small for a release, or when a tracking tool must load on every shop page.",
+        get text() { return tr("Use it when a storefront change is too small for a release, or when a tracking tool must load on every shop page."); },
         textAr: "استخدمها عندما يكون تعديل المتجر أصغر من أن يحتاج إصداراً، أو عندما يجب أن يعمل أداة تتبع في كل صفحات المتجر.",
       },
       {
-        title: "Safe use",
+        get title() { return tr("Safe use"); },
         titleAr: "الاستخدام الآمن",
-        text: "Paste only code you trust. When the cookie banner is on, scripts wait for analytics or marketing consent.",
+        get text() { return tr("Paste only code you trust. When the cookie banner is on, scripts wait for analytics or marketing consent."); },
         textAr: "الصق كوداً تثق به فقط. عند تشغيل شريط الكوكيز تنتظر السكربتات موافقة التحليلات أو التسويق.",
       },
     ],
@@ -306,15 +309,15 @@ function AppearanceTabGuide({ tab, isArabic }: { tab: TabKey; isArabic: boolean 
           <Info className="h-4 w-4" />
         </span>
         <div>
-          <h3 className="text-sm font-black text-[var(--admin-ink)]">{isArabic ? guide.titleAr : guide.title}</h3>
-          <p className="text-xs text-[var(--admin-muted)]">{isArabic ? guide.subtitleAr : guide.subtitle}</p>
+          <h3 className="text-sm font-black text-[var(--admin-ink)]">{localizePair(guide.title, guide.titleAr, (guide as unknown as Record<string, unknown> | null | undefined)?.["titleBd"])}</h3>
+          <p className="text-xs text-[var(--admin-muted)]">{localizePair(guide.subtitle, guide.subtitleAr, (guide as unknown as Record<string, unknown> | null | undefined)?.["subtitleBd"])}</p>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {guide.items.map((item) => (
           <div key={item.title} className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/50 p-3.5">
-            <div className="text-xs font-bold text-[var(--admin-ink)]">{isArabic ? item.titleAr : item.title}</div>
-            <p className="mt-1 text-[11px] leading-relaxed text-[var(--admin-muted)]">{isArabic ? item.textAr : item.text}</p>
+            <div className="text-xs font-bold text-[var(--admin-ink)]">{localizePair(item.title, item.titleAr, (item as unknown as Record<string, unknown> | null | undefined)?.["titleBd"])}</div>
+            <p className="mt-1 text-[11px] leading-relaxed text-[var(--admin-muted)]">{localizePair(item.text, item.textAr, (item as unknown as Record<string, unknown> | null | undefined)?.["textBd"])}</p>
           </div>
         ))}
       </div>
@@ -412,12 +415,10 @@ export default function AppearanceSettingsPage() {
 
   const handleSave = async () => {
     const ok = await confirmAction({
-      title: isArabic ? "حفظ إعدادات المظهر؟" : "Save appearance settings?",
-      text: isArabic
-        ? "سيتم تطبيق الهوية والشعارات والألوان والعلامة المائية والسيو والأكواد على الموقع."
-        : "Identity, logos, theme, watermark, SEO, cookies, and scripts will be applied to the storefront.",
-      confirmButtonText: isArabic ? "حفظ" : "Save settings",
-      cancelButtonText: isArabic ? "إلغاء" : "Cancel",
+      title: tr("Save appearance settings?"),
+      text: tr("Identity, logos, theme, watermark, SEO, cookies, and scripts will be applied to the storefront."),
+      confirmButtonText: tr("Save settings"),
+      cancelButtonText: tr("Cancel"),
       icon: "question",
     });
     if (!ok) return;
@@ -429,8 +430,8 @@ export default function AppearanceSettingsPage() {
       await refreshBootstrap();
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
       await notifySuccess(
-        isArabic ? "تم حفظ إعدادات المظهر" : "Appearance saved",
-        isArabic ? "التغييرات ظاهرة الآن في المتجر." : "The storefront is using these settings now."
+        tr("Appearance saved"),
+        tr("The storefront is using these settings now.")
       );
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -441,31 +442,27 @@ export default function AppearanceSettingsPage() {
 
   const handleReset = async () => {
     const ok = await confirmAction({
-      title: isArabic ? "تجاهل التغييرات؟" : "Discard unsaved changes?",
-      text: isArabic
-        ? "ستعود كل تبويبات المظهر إلى آخر نسخة محفوظة."
-        : "Every appearance tab will return to the last saved version.",
-      confirmButtonText: isArabic ? "تجاهل" : "Discard",
-      cancelButtonText: isArabic ? "الإبقاء" : "Keep editing",
+      title: tr("Discard unsaved changes?"),
+      text: tr("Every appearance tab will return to the last saved version."),
+      confirmButtonText: tr("Discard"),
+      cancelButtonText: tr("Keep editing"),
       icon: "warning",
       danger: true,
     });
     if (!ok) return;
     setForm(savedSnapshot);
     await notifySuccess(
-      isArabic ? "تمت استعادة الإعدادات" : "Changes discarded",
-      isArabic ? "عادت الحقول إلى آخر حفظ." : "Fields match the last saved settings."
+      tr("Changes discarded"),
+      tr("Fields match the last saved settings.")
     );
   };
 
   const handleRemoveImage = async (key: ImageFieldKey, label: string) => {
     const ok = await confirmAction({
-      title: isArabic ? `إزالة ${label}؟` : `Remove ${label}?`,
-      text: isArabic
-        ? "ستُمسح الصورة من النموذج. احفظ لتطبيق الإزالة."
-        : "The image will be cleared from this form. Save to apply the removal.",
-      confirmButtonText: isArabic ? "إزالة" : "Remove",
-      cancelButtonText: isArabic ? "إلغاء" : "Cancel",
+      title: tr("Remove {label}?", { label: label }),
+      text: tr("The image will be cleared from this form. Save to apply the removal."),
+      confirmButtonText: tr("Remove"),
+      cancelButtonText: tr("Cancel"),
       icon: "warning",
       danger: true,
     });
@@ -473,8 +470,8 @@ export default function AppearanceSettingsPage() {
     setForm((prev) => ({ ...prev, [key]: "" }));
     setImagePreviews((prev) => ({ ...prev, [key]: "" }));
     await notifySuccess(
-      isArabic ? "تمت إزالة الصورة" : "Image removed",
-      isArabic ? "احفظ لتطبيق الإزالة على الموقع." : "Save to apply the removal on the storefront."
+      tr("Image removed"),
+      tr("Save to apply the removal on the storefront.")
     );
   };
 
@@ -508,7 +505,7 @@ export default function AppearanceSettingsPage() {
           </div>
           <div className="flex items-center gap-1.5">
             <ImagePickButton
-              label={val ? "Change" : "Upload"}
+              label={val ? tr("Change") : tr("Upload")}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-[11px] font-extrabold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E31824] cursor-pointer"
               onSelect={(file) => {
                 setForm((prev) => ({ ...prev, [key]: file.url }));
@@ -520,8 +517,8 @@ export default function AppearanceSettingsPage() {
                 type="button"
                 onClick={() => void handleRemoveImage(key, label)}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 cursor-pointer"
-                title="Remove"
-                aria-label={`Remove ${label}`}
+                title={tr("Remove")}
+                aria-label={tr("Remove {label}", { label: label })}
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -547,7 +544,7 @@ export default function AppearanceSettingsPage() {
           ) : (
             <span className="admin-logo-preview-empty inline-flex items-center gap-1.5 text-[11px] font-semibold">
               <ImageIcon className="h-4 w-4" />
-              {val ? "Image preview unavailable" : "No custom image"}
+              {val ? tr("Image preview unavailable") : tr("No custom image")}
             </span>
           )}
         </div>
@@ -566,11 +563,9 @@ export default function AppearanceSettingsPage() {
   return (
     <div className="space-y-6 pb-24">
       <AdminPageHeader
-        title={isArabic ? "مظهر الموقع (Appearance)" : "Website Appearance & Branding Studio"}
+        title={tr("Website Appearance & Branding Studio")}
         subtitle={
-          isArabic
-            ? "تخصيص الهوية والشعارات والألوان والعلامة المائية والسيو والكوكيز والأكواد المخصصة."
-            : "Manage brand logos, favicon, theme colors, flash deal banners, image watermark, global SEO, cookies, popup & custom scripts."
+          tr("Manage brand logos, favicon, theme colors, flash deal banners, image watermark, global SEO, cookies, popup & custom scripts.")
         }
         actions={
           <Link
@@ -579,20 +574,21 @@ export default function AppearanceSettingsPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-[#E31824]"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            {isArabic ? "فتح المتجر" : "Open Storefront"}
+            {tr("Open Storefront")}
           </Link>
         }
       />
+      <ContentTranslationsPanel embedded prefix="setting:" />
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
         {(
           [
-            { id: "theme", label: isArabic ? "الهوية والألوان والشعارات" : "Identity, Logos & Theme", icon: Palette },
-            { id: "watermark", label: isArabic ? "العلامة المائية" : "Image Watermark", icon: Stamp },
-            { id: "seo", label: isArabic ? "السيو العالمي" : "Global SEO", icon: Globe },
-            { id: "engagement", label: isArabic ? "الكوكيز والنافذة المنبثقة" : "Cookies & Popup", icon: Cookie },
-            { id: "custom_code", label: isArabic ? "CSS والأكواد" : "CSS & Scripts", icon: Code2 },
+            { id: "theme", label: tr("Identity, Logos & Theme"), icon: Palette },
+            { id: "watermark", label: tr("Image Watermark"), icon: Stamp },
+            { id: "seo", label: tr("Global SEO"), icon: Globe },
+            { id: "engagement", label: tr("Cookies & Popup"), icon: Cookie },
+            { id: "custom_code", label: tr("CSS & Scripts"), icon: Code2 },
           ] as const
         ).map((t) => {
           const Icon = t.icon;
@@ -622,12 +618,12 @@ export default function AppearanceSettingsPage() {
             <AppearanceSectionCard
               className="xl:col-span-7"
               icon={<Palette className="h-4 w-4" />}
-              title="Brand identity"
-              description="Name, motto, upload format, and the storefront color system."
+              title={tr("Brand identity")}
+              description={tr("Name, motto, upload format, and the storefront color system.")}
               bodyClassName="space-y-5"
             >
               <div className="grid gap-4 md:grid-cols-2">
-                <AppearanceField label="Website Name">
+                <AppearanceField label={tr("Website Name")}>
                   <input
                     type="text"
                     value={form.website_name}
@@ -635,7 +631,7 @@ export default function AppearanceSettingsPage() {
                     className={APPEARANCE_INPUT_CLASS}
                   />
                 </AppearanceField>
-                <AppearanceField label="Site Motto">
+                <AppearanceField label={tr("Site Motto")}>
                   <input
                     type="text"
                     value={form.site_motto}
@@ -646,8 +642,8 @@ export default function AppearanceSettingsPage() {
               </div>
 
               <AppearanceField
-                label="Uploaded Image Format"
-                hint="New product images are converted to this format when they are saved."
+                label={tr("Uploaded Image Format")}
+                hint={tr("New product images are converted to this format when they are saved.")}
               >
                 <select
                   value={form.uploaded_image_format}
@@ -659,18 +655,17 @@ export default function AppearanceSettingsPage() {
                   }
                   className={APPEARANCE_INPUT_CLASS}
                 >
-                  <option value="default">Default (Keep Original)</option>
-                  <option value="webp">WebP (Recommended for Speed)</option>
+                  <option value="default">{tr("Default (Keep Original)")}</option>
+                  <option value="webp">{tr("WebP (Recommended for Speed)")}</option>
                   <option value="png">PNG</option>
                   <option value="jpg">JPEG</option>
                 </select>
               </AppearanceField>
 
               <div>
-                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">Quick Theme Presets</p>
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">{tr("Quick Theme Presets")}</p>
                 <p className="mb-2 text-[11px] leading-relaxed text-slate-500">
-                  A preset fills Primary, Hover, and Secondary colors and the live preview on this tab. Save stores them as website brand colors.
-                </p>
+                  {tr("A preset fills Primary, Hover, and Secondary colors and the live preview on this tab. Save stores them as website brand colors.")}</p>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   {THEME_PRESETS.map((preset) => {
                     const selected =
@@ -708,10 +703,10 @@ export default function AppearanceSettingsPage() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
-                  { key: "base_color" as const, label: "Primary Base Color" },
-                  { key: "base_hov_color" as const, label: "Primary Hover Color" },
-                  { key: "secondary_base_color" as const, label: "Secondary Base Color" },
-                  { key: "secondary_base_hov_color" as const, label: "Secondary Hover Color" },
+                  { key: "base_color" as const, label: tr("Primary Base Color") },
+                  { key: "base_hov_color" as const, label: tr("Primary Hover Color") },
+                  { key: "secondary_base_color" as const, label: tr("Secondary Base Color") },
+                  { key: "secondary_base_hov_color" as const, label: tr("Secondary Hover Color") },
                 ].map((c) => (
                   <AppearanceField key={c.key} label={c.label}>
                     <div className="flex items-center gap-2">
@@ -738,8 +733,8 @@ export default function AppearanceSettingsPage() {
             <AppearanceSectionCard
               className="xl:col-span-5"
               icon={<Sparkles className="h-4 w-4" />}
-              title="Live storefront preview"
-              description="Colors and the add-to-cart button update here before you save."
+              title={tr("Live storefront preview")}
+              description={tr("Colors and the add-to-cart button update here before you save.")}
             >
               <div className="admin-logo-preview-light overflow-hidden rounded-2xl border">
                 <div
@@ -747,15 +742,15 @@ export default function AppearanceSettingsPage() {
                   style={{ backgroundColor: form.secondary_base_color, color: previewInk(form.secondary_base_color) }}
                 >
                   <p className="text-sm font-black">{form.website_name || "ecomerceNext"}</p>
-                  <p className="text-[11px] opacity-75">{form.site_motto || "Genuine Auto Parts"}</p>
+                  <p className="text-[11px] opacity-75">{form.site_motto || tr("Genuine Auto Parts")}</p>
                 </div>
                 <div className="admin-logo-preview-light space-y-3 p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     {[
-                      { label: "Primary CTA", color: form.base_color },
-                      { label: "Hover", color: form.base_hov_color },
-                      { label: "Secondary", color: form.secondary_base_color },
-                      { label: "Sec. Hover", color: form.secondary_base_hov_color },
+                      { label: tr("Primary CTA"), color: form.base_color },
+                      { label: tr("Hover"), color: form.base_hov_color },
+                      { label: tr("Secondary"), color: form.secondary_base_color },
+                      { label: tr("Sec. Hover"), color: form.secondary_base_hov_color },
                     ].map((chip) => (
                       <span
                         key={chip.label}
@@ -769,9 +764,8 @@ export default function AppearanceSettingsPage() {
                   <div className="admin-logo-preview-light space-y-2.5 rounded-xl border p-3.5">
                     <div>
                       <span style={{ color: form.base_color }} className="text-[10px] font-extrabold uppercase tracking-wider">
-                        MARKETHUB FEATURED
-                      </span>
-                      <p className="mt-0.5 text-xs font-extrabold text-slate-900">Samsung Galaxy S25 Ultra 512GB 5G</p>
+                        {tr("MARKETHUB FEATURED")}</span>
+                      <p className="mt-0.5 text-xs font-extrabold text-slate-900">{tr("Samsung Galaxy S25 Ultra 512GB 5G")}</p>
                       <p className="mt-1 text-sm font-black" style={{ color: form.base_color }}>
                         ৳142,000
                       </p>
@@ -779,7 +773,7 @@ export default function AppearanceSettingsPage() {
                     <AddToCartButton
                       quantity={previewCartQty}
                       inStock
-                      label="Add to cart"
+                      label={tr("Add to cart")}
                       styleOverride={form.add_to_cart_style}
                       colorOverride={form.add_to_cart_color}
                       textColorOverride={form.add_to_cart_text_color}
@@ -797,19 +791,19 @@ export default function AppearanceSettingsPage() {
 
           <AppearanceSectionCard
             icon={<ShoppingBag className="h-4 w-4" />}
-            title="Add to Cart Button Style"
-            description="Preset, colors, radius, and size apply across every product card after Save."
+            title={tr("Add to Cart Button Style")}
+            description={tr("Preset, colors, radius, and size apply across every product card after Save.")}
             bodyClassName="space-y-5"
           >
             <div className="grid gap-4 md:grid-cols-2">
-              <AppearanceField label="Button Color">
+              <AppearanceField label={tr("Button Color")}>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={form.add_to_cart_color}
                     onChange={(e) => setForm({ ...form, add_to_cart_color: e.target.value })}
                     className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
-                    aria-label="Button color"
+                    aria-label={tr("Button color")}
                   />
                   <input
                     type="text"
@@ -820,14 +814,14 @@ export default function AppearanceSettingsPage() {
                   />
                 </div>
               </AppearanceField>
-              <AppearanceField label="Text Color">
+              <AppearanceField label={tr("Text Color")}>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={form.add_to_cart_text_color}
                     onChange={(e) => setForm({ ...form, add_to_cart_text_color: e.target.value })}
                     className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
-                    aria-label="Text color"
+                    aria-label={tr("Text color")}
                   />
                   <input
                     type="text"
@@ -843,11 +837,11 @@ export default function AppearanceSettingsPage() {
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {(
                 [
-                  { id: "3d-raised", label: "3D Tactile Push", desc: "Bevel highlight and a pressed edge" },
-                  { id: "glass-pill", label: "Apple Liquid Glass", desc: "Frosted sheen with a light rim" },
-                  { id: "neon-gradient", label: "Aurora Gradient", desc: "Dual-tone fill with a soft glow" },
-                  { id: "minimal-outline", label: "Editorial Crisp", desc: "Open fill and a clear border" },
-                  { id: "dark-luxury", label: "Obsidian Pro", desc: "Dark metal with an accent rim" },
+                  { id: "3d-raised", label: tr("3D Tactile Push"), desc: tr("Bevel highlight and a pressed edge") },
+                  { id: "glass-pill", label: tr("Apple Liquid Glass"), desc: tr("Frosted sheen with a light rim") },
+                  { id: "neon-gradient", label: tr("Aurora Gradient"), desc: tr("Dual-tone fill with a soft glow") },
+                  { id: "minimal-outline", label: tr("Editorial Crisp"), desc: tr("Open fill and a clear border") },
+                  { id: "dark-luxury", label: tr("Obsidian Pro"), desc: tr("Dark metal with an accent rim") },
                 ] as const
               ).map((preset) => {
                 const active = form.add_to_cart_style === preset.id;
@@ -872,8 +866,7 @@ export default function AppearanceSettingsPage() {
                       <span className="text-sm font-extrabold text-slate-900">{preset.label}</span>
                       {active && (
                         <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                          Active
-                        </span>
+                          {tr("Active")}</span>
                       )}
                     </div>
                     <p className="mb-3 text-[11px] leading-relaxed text-slate-500">{preset.desc}</p>
@@ -881,7 +874,7 @@ export default function AppearanceSettingsPage() {
                       <AddToCartButton
                         quantity={0}
                         inStock
-                        label="Add to cart"
+                        label={tr("Add to cart")}
                         styleOverride={preset.id}
                         colorOverride={form.add_to_cart_color}
                         textColorOverride={form.add_to_cart_text_color}
@@ -899,13 +892,13 @@ export default function AppearanceSettingsPage() {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">Corner Radius</p>
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">{tr("Corner Radius")}</p>
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { id: "rounded", label: "Rounded" },
-                      { id: "pill", label: "Full Pill" },
-                      { id: "sharp", label: "Sharp" },
+                      { id: "rounded", label: tr("Rounded") },
+                      { id: "pill", label: tr("Full Pill") },
+                      { id: "sharp", label: tr("Sharp") },
                     ] as const
                   ).map((r) => (
                     <button
@@ -924,13 +917,13 @@ export default function AppearanceSettingsPage() {
                 </div>
               </div>
               <div>
-                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">Button Size</p>
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">{tr("Button Size")}</p>
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { id: "sm", label: "Compact" },
-                      { id: "md", label: "Standard" },
-                      { id: "lg", label: "Large" },
+                      { id: "sm", label: tr("Compact") },
+                      { id: "md", label: tr("Standard") },
+                      { id: "lg", label: tr("Large") },
                     ] as const
                   ).map((szOpt) => (
                     <button
@@ -953,18 +946,18 @@ export default function AppearanceSettingsPage() {
 
           <AppearanceSectionCard
             icon={<ImageIcon className="h-4 w-4" />}
-            title="System logos, favicon, and banners"
-            description="Collapsed admin rail shows the site favicon. Expanded rail shows the system logo that matches the sidebar color."
+            title={tr("System logos, favicon, and banners")}
+            description={tr("Collapsed admin rail shows the site favicon. Expanded rail shows the system logo that matches the sidebar color.")}
             bodyClassName="space-y-4"
           >
             <div className="grid gap-4 md:grid-cols-3">
-              {renderUploadCard("site_icon", "Site Favicon", "32×32 PNG or ICO for the browser tab")}
-              {renderUploadCard("system_logo_white", "System Logo (White)", "Dark admin rail, dark footer, and night surfaces", true)}
-              {renderUploadCard("system_logo_black", "System Logo (Black)", "Light surfaces, invoices, and light sidebars")}
+              {renderUploadCard("site_icon", tr("Site Favicon"), tr("32×32 PNG or ICO for the browser tab"))}
+              {renderUploadCard("system_logo_white", tr("System Logo (White)"), tr("Dark admin rail, dark footer, and night surfaces"), true)}
+              {renderUploadCard("system_logo_black", tr("System Logo (Black)"), tr("Light surfaces, invoices, and light sidebars"))}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              {renderUploadCard("flash_deal_banner", "Flash Deal Banner (Large)", "Desktop banner for the Flash Deals page")}
-              {renderUploadCard("flash_deal_banner_small", "Flash Deal Banner (Small)", "Mobile banner for the Flash Deals page")}
+              {renderUploadCard("flash_deal_banner", tr("Flash Deal Banner (Large)"), tr("Desktop banner for the Flash Deals page"))}
+              {renderUploadCard("flash_deal_banner_small", tr("Flash Deal Banner (Small)"), tr("Mobile banner for the Flash Deals page"))}
             </div>
           </AppearanceSectionCard>
         </div>
@@ -976,36 +969,36 @@ export default function AppearanceSettingsPage() {
           <div className="space-y-5 xl:col-span-7">
             <AppearanceSectionCard
               icon={<Stamp className="h-4 w-4" />}
-              title="Watermark Engine"
-              description="Stamp your brand on every new product image upload. GIF and SVG files stay unchanged."
-              badge={form.use_image_watermark ? "Active" : "Off"}
+              title={tr("Watermark Engine")}
+              description={tr("Stamp your brand on every new product image upload. GIF and SVG files stay unchanged.")}
+              badge={form.use_image_watermark ? tr("Active") : tr("Off")}
               badgeTone={form.use_image_watermark ? "green" : "slate"}
               bodyClassName="space-y-5"
             >
               <AppearanceToggleCard
                 icon={<Stamp className="h-4 w-4" />}
-                label={isArabic ? "تفعيل العلامة المائية على الصور" : "Enable Product Image Watermark"}
-                description="Applied once when an image is uploaded. Existing images are not changed."
+                label={tr("Enable Product Image Watermark")}
+                description={tr("Applied once when an image is uploaded. Existing images are not changed.")}
                 checked={form.use_image_watermark}
                 onChange={(v) => setForm({ ...form, use_image_watermark: v })}
               />
 
               <div className="space-y-2">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">Watermark Style</p>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">{tr("Watermark Style")}</p>
                 <AppearanceSegmented
                   value={form.image_watermark_type}
                   onChange={(id) => setForm({ ...form, image_watermark_type: id === "image" ? "image" : "text" })}
                   options={[
                     {
                       id: "text",
-                      label: "Text Watermark",
-                      description: "Brand name with custom font size and color",
+                      label: tr("Text Watermark"),
+                      description: tr("Brand name with custom font size and color"),
                       icon: <Type className="h-4 w-4" />,
                     },
                     {
                       id: "image",
-                      label: "Image / Logo",
-                      description: "Transparent PNG or logo overlay",
+                      label: tr("Image / Logo"),
+                      description: tr("Transparent PNG or logo overlay"),
                       icon: <ImageIcon className="h-4 w-4" />,
                     },
                   ]}
@@ -1021,24 +1014,24 @@ export default function AppearanceSettingsPage() {
                   <div className="space-y-4">
                     {renderUploadCard(
                       "watermark_image",
-                      "Watermark PNG Image",
-                      "Transparent PNG recommended. Must be a local upload.",
+                      tr("Watermark PNG Image"),
+                      tr("Transparent PNG recommended. Must be a local upload."),
                       true
                     )}
                     <AppearanceSlider
-                      label="Watermark Image Size"
+                      label={tr("Watermark Image Size")}
                       value={form.watermark_image_size}
                       min={5}
                       max={100}
                       unit="%"
                       onChange={(v) => setForm({ ...form, watermark_image_size: v })}
-                      hint="Percent of the product image width. The watermark always stays inside the image."
+                      hint={tr("Percent of the product image width. The watermark always stays inside the image.")}
                     />
                   </div>
                 ) : (
                   <div className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <AppearanceField label="Watermark Text" hint="Short brand name works best.">
+                      <AppearanceField label={tr("Watermark Text")} hint={tr("Short brand name works best.")}>
                         <input
                           type="text"
                           value={form.watermark_text}
@@ -1046,7 +1039,7 @@ export default function AppearanceSettingsPage() {
                           className={APPEARANCE_INPUT_CLASS}
                         />
                       </AppearanceField>
-                      <AppearanceField label="Font Size" hint="8 to 72 pixels. Auto shrinks on small images.">
+                      <AppearanceField label={tr("Font Size")} hint={tr("8 to 72 pixels. Auto shrinks on small images.")}>
                         <div className="relative">
                           <input
                             type="number"
@@ -1062,7 +1055,7 @@ export default function AppearanceSettingsPage() {
                         </div>
                       </AppearanceField>
                     </div>
-                    <AppearanceField label="Text Color">
+                    <AppearanceField label={tr("Text Color")}>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
@@ -1085,13 +1078,13 @@ export default function AppearanceSettingsPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <AppearanceSlider
-                  label="Opacity"
+                  label={tr("Opacity")}
                   value={form.watermark_opacity}
                   min={0}
                   max={100}
                   unit="%"
                   onChange={(v) => setForm({ ...form, watermark_opacity: v })}
-                  hint="Lower opacity keeps product details visible."
+                  hint={tr("Lower opacity keeps product details visible.")}
                 />
                 <AppearancePositionGrid
                   value={form.watermark_position}
@@ -1104,20 +1097,19 @@ export default function AppearanceSettingsPage() {
           <div className="space-y-5 xl:sticky xl:top-6 xl:col-span-5">
             <AppearanceSectionCard
               icon={<Eye className="h-4 w-4" />}
-              title="Live Watermark Preview"
-              description="This is how the watermark will sit on a product photo."
+              title={tr("Live Watermark Preview")}
+              description={tr("This is how the watermark will sit on a product photo.")}
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/watermark-sample.jpg"
-                  alt="Sample product photo for watermark preview"
+                  alt={tr("Sample product photo for watermark preview")}
                   draggable={false}
                   className="absolute inset-0 h-full w-full select-none object-cover"
                 />
                 <span className="absolute left-3 top-3 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-700 shadow-sm backdrop-blur">
-                  Sample Product
-                </span>
+                  {tr("Sample Product")}</span>
                 {form.use_image_watermark && (
                   <div
                     className={`absolute ${WATERMARK_POS_CLASSES[form.watermark_position]} pointer-events-none transition-all duration-300`}
@@ -1127,7 +1119,7 @@ export default function AppearanceSettingsPage() {
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={imagePreviews.watermark_image || form.watermark_image}
-                        alt="Watermark"
+                        alt={tr("Watermark")}
                         style={{ width: `${Math.max(5, Math.min(100, form.watermark_image_size))}%` }}
                         className="h-auto max-h-28 w-auto object-contain"
                       />
@@ -1147,17 +1139,16 @@ export default function AppearanceSettingsPage() {
                 {!form.use_image_watermark && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4">
                     <span className="rounded-full bg-slate-950/85 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-lg">
-                      Watermark is disabled — photo preview shown
-                    </span>
+                      {tr("Watermark is disabled — photo preview shown")}</span>
                   </div>
                 )}
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <PreviewStat label="Type" value={form.image_watermark_type === "image" ? "Image" : "Text"} />
-                <PreviewStat label="Position" value={formatWatermarkPosition(form.watermark_position)} />
-                <PreviewStat label="Opacity" value={`${form.watermark_opacity}%`} />
+                <PreviewStat label={tr("Type")} value={form.image_watermark_type === "image" ? "Image" : "Text"} />
+                <PreviewStat label={tr("Position")} value={formatWatermarkPosition(form.watermark_position)} />
+                <PreviewStat label={tr("Opacity")} value={`${form.watermark_opacity}%`} />
                 <PreviewStat
-                  label={form.image_watermark_type === "image" ? "Size" : "Font"}
+                  label={form.image_watermark_type === "image" ? tr("Size") : tr("Font")}
                   value={
                     form.image_watermark_type === "image" ? `${form.watermark_image_size}%` : `${form.watermark_text_size}px`
                   }
@@ -1174,60 +1165,59 @@ export default function AppearanceSettingsPage() {
           <div className="space-y-5 xl:col-span-7">
             <AppearanceSectionCard
               icon={<Globe className="h-4 w-4" />}
-              title="Global SEO Defaults"
-              description="Used as fallback for pages that do not have their own SEO title and description."
-              badge="Fallback"
+              title={tr("Global SEO Defaults")}
+              description={tr("Used as fallback for pages that do not have their own SEO title and description.")}
+              badge={tr("Fallback")}
               bodyClassName="space-y-5"
             >
               <AppearanceField
-                label="Global Meta Title"
-                hint="Shown as the browser tab title and search result heading. Keep it under 60 characters."
+                label={tr("Global Meta Title")}
+                hint={tr("Shown as the browser tab title and search result heading. Keep it under 60 characters.")}
                 counter={<AppearanceCounter value={form.meta_title.length} max={60} />}
               >
                 <input
                   type="text"
                   value={form.meta_title}
                   onChange={(e) => setForm({ ...form, meta_title: e.target.value })}
-                  placeholder="MarketHub | Multi-Vendor Marketplace"
+                  placeholder={tr("MarketHub | Multi-Vendor Marketplace")}
                   className={`${APPEARANCE_INPUT_CLASS} text-[15px] font-bold`}
                 />
               </AppearanceField>
 
               <AppearanceField
-                label="Global Meta Description"
-                hint="Shown under the title in search results. Keep it under 160 characters for full display."
+                label={tr("Global Meta Description")}
+                hint={tr("Shown under the title in search results. Keep it under 160 characters for full display.")}
                 counter={<AppearanceCounter value={form.meta_description.length} max={160} />}
               >
                 <textarea
                   rows={4}
                   value={form.meta_description}
                   onChange={(e) => setForm({ ...form, meta_description: e.target.value })}
-                  placeholder="Shop electronics, fashion and more from verified sellers..."
+                  placeholder={tr("Shop electronics, fashion and more from verified sellers...")}
                   className={APPEARANCE_TEXTAREA_CLASS}
                 />
               </AppearanceField>
 
               <AppearanceField
-                label="Meta Keywords"
-                hint="Comma separated keywords. Most search engines ignore this field; kept for older systems."
+                label={tr("Meta Keywords")}
+                hint={tr("Comma separated keywords. Most search engines ignore this field; kept for older systems.")}
               >
                 <input
                   type="text"
                   value={form.meta_keywords}
                   onChange={(e) => setForm({ ...form, meta_keywords: e.target.value })}
-                  placeholder="electronics, fashion, marketplace"
+                  placeholder={tr("electronics, fashion, marketplace")}
                   className={APPEARANCE_INPUT_CLASS}
                 />
               </AppearanceField>
 
               <div className="space-y-2">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                  Social Share Image (Open Graph)
-                </p>
+                  {tr("Social Share Image (Open Graph)")}</p>
                 {renderUploadCard(
                   "meta_image",
-                  "Meta / OpenGraph Share Image",
-                  "1200×630 recommended for WhatsApp, X and LinkedIn"
+                  tr("Meta / OpenGraph Share Image"),
+                  tr("1200×630 recommended for WhatsApp, X and LinkedIn")
                 )}
               </div>
             </AppearanceSectionCard>
@@ -1236,8 +1226,8 @@ export default function AppearanceSettingsPage() {
           <div className="space-y-5 xl:sticky xl:top-6 xl:col-span-5">
             <AppearanceSectionCard
               icon={<Search className="h-4 w-4" />}
-              title="Google Search Preview"
-              description="Approximate result on Google."
+              title={tr("Google Search Preview")}
+              description={tr("Approximate result on Google.")}
             >
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.45)]">
                 <div className="flex items-center gap-2.5">
@@ -1245,24 +1235,24 @@ export default function AppearanceSettingsPage() {
                     {(form.website_name || "M").trim().charAt(0).toUpperCase()}
                   </span>
                   <div className="min-w-0 leading-tight">
-                    <p className="truncate text-xs font-bold text-slate-800">{form.website_name || "MarketHub"}</p>
+                    <p className="truncate text-xs font-bold text-slate-800">{form.website_name || tr("MarketHub")}</p>
                     <p className="truncate text-[11px] text-slate-500">{sitePreviewHost}</p>
                   </div>
                 </div>
                 <p className="mt-2.5 line-clamp-2 text-[17px] font-medium leading-snug text-[#1a0dab]">
-                  {form.meta_title || "MarketHub | Multi-Vendor Online Marketplace"}
+                  {form.meta_title || tr("MarketHub | Multi-Vendor Online Marketplace")}
                 </p>
                 <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-slate-600">
                   {form.meta_description ||
-                    "Shop Electronics, Fashion, Home & Living, Beauty, and Sports from verified sellers across Bangladesh and worldwide."}
+                    tr("Shop Electronics, Fashion, Home & Living, Beauty, and Sports from verified sellers across Bangladesh and worldwide.")}
                 </p>
               </div>
             </AppearanceSectionCard>
 
             <AppearanceSectionCard
               icon={<Share2 className="h-4 w-4" />}
-              title="Social Share Card"
-              description="How the link preview looks on WhatsApp and Facebook."
+              title={tr("Social Share Card")}
+              description={tr("How the link preview looks on WhatsApp and Facebook.")}
             >
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_-18px_rgba(15,23,42,0.45)]">
                 <div className="relative aspect-[1.91/1] w-full overflow-hidden bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950">
@@ -1270,7 +1260,7 @@ export default function AppearanceSettingsPage() {
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={imagePreviews.meta_image || form.meta_image}
-                      alt="Social share preview"
+                      alt={tr("Social share preview")}
                       className="h-full w-full object-cover object-center"
                       onError={(event) => {
                         event.currentTarget.style.display = "none";
@@ -1279,17 +1269,17 @@ export default function AppearanceSettingsPage() {
                   ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-white/40">
                       <ImageIcon className="h-7 w-7" aria-hidden="true" />
-                      <span className="text-[11px] font-bold">No share image uploaded</span>
+                      <span className="text-[11px] font-bold">{tr("No share image uploaded")}</span>
                     </div>
                   )}
                 </div>
                 <div className="space-y-1 px-3.5 py-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{sitePreviewHost}</p>
                   <p className="line-clamp-2 text-sm font-extrabold leading-snug text-slate-900">
-                    {form.meta_title || "MarketHub | Multi-Vendor Online Marketplace"}
+                    {form.meta_title || tr("MarketHub | Multi-Vendor Online Marketplace")}
                   </p>
                   <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-500">
-                    {form.meta_description || "Shop verified sellers across Bangladesh and worldwide."}
+                    {form.meta_description || tr("Shop verified sellers across Bangladesh and worldwide.")}
                   </p>
                 </div>
               </div>
@@ -1306,34 +1296,32 @@ export default function AppearanceSettingsPage() {
               <Sparkles className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-sm font-extrabold text-slate-900">Storefront only</p>
+              <p className="text-sm font-extrabold text-slate-900">{tr("Storefront only")}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
-                The cookie banner and welcome popup appear for shoppers on the storefront. They never appear in this
-                admin panel. When the cookie banner is on, custom scripts wait for analytics or marketing consent.
-              </p>
+                {tr("The cookie banner and welcome popup appear for shoppers on the storefront. They never appear in this admin panel. When the cookie banner is on, custom scripts wait for analytics or marketing consent.")}</p>
             </div>
           </div>
 
           <div className="grid items-start gap-6 xl:grid-cols-2">
             <AppearanceSectionCard
               icon={<Cookie className="h-4 w-4" />}
-              title="Cookies Agreement Banner"
-              description="Cookie consent bar with Accept, Reject and Preferences."
-              badge={form.show_cookies_agreement ? "Active" : "Off"}
+              title={tr("Cookies Agreement Banner")}
+              description={tr("Cookie consent bar with Accept, Reject and Preferences.")}
+              badge={form.show_cookies_agreement ? tr("Active") : tr("Off")}
               badgeTone={form.show_cookies_agreement ? "green" : "slate"}
               bodyClassName="space-y-4"
             >
               <AppearanceToggleCard
                 icon={<Cookie className="h-4 w-4" />}
-                label={isArabic ? "إظهار شريط موافقة الكوكيز" : "Show Cookies Agreement Banner"}
-                description="Visitors pick which cookies they allow. Their choice is saved for 180 days."
+                label={tr("Show Cookies Agreement Banner")}
+                description={tr("Visitors pick which cookies they allow. Their choice is saved for 180 days.")}
                 checked={form.show_cookies_agreement}
                 onChange={(v) => setForm({ ...form, show_cookies_agreement: v })}
               />
 
               <AppearanceField
-                label="Banner Message"
-                hint="Keep it short and clear. Tell visitors why you use cookies."
+                label={tr("Banner Message")}
+                hint={tr("Keep it short and clear. Tell visitors why you use cookies.")}
                 counter={<AppearanceCounter value={form.cookies_agreement_text.length} max={1000} />}
               >
                 <textarea
@@ -1341,7 +1329,7 @@ export default function AppearanceSettingsPage() {
                   value={form.cookies_agreement_text}
                   onChange={(e) => setForm({ ...form, cookies_agreement_text: e.target.value })}
                   className={APPEARANCE_TEXTAREA_CLASS}
-                  placeholder="We use cookies to improve your browsing experience..."
+                  placeholder={tr("We use cookies to improve your browsing experience...")}
                 />
               </AppearanceField>
 
@@ -1350,7 +1338,7 @@ export default function AppearanceSettingsPage() {
                   form.show_cookies_agreement ? "" : "opacity-50 grayscale"
                 }`}
               >
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Live preview</span>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">{tr("Live preview")}</span>
                 <div className="mt-3 rounded-2xl border border-white/70 bg-white/95 p-3 shadow-[0_14px_34px_-18px_rgba(15,23,42,0.5)]">
                   <div className="flex items-start gap-2.5">
                     <span
@@ -1360,26 +1348,23 @@ export default function AppearanceSettingsPage() {
                       <Cookie className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-slate-900">We value your privacy</p>
+                      <p className="text-xs font-extrabold text-slate-900">{tr("We value your privacy")}</p>
                       <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
                         {form.cookies_agreement_text ||
-                          "We use cookies to improve your browsing experience and show relevant offers."}
+                          tr("We use cookies to improve your browsing experience and show relevant offers.")}
                       </p>
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
                     <span className="rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-600">
-                      Preferences
-                    </span>
+                      {tr("Preferences")}</span>
                     <span className="rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-600">
-                      Reject
-                    </span>
+                      {tr("Reject")}</span>
                     <span
                       className="rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-white shadow-sm"
                       style={{ background: `linear-gradient(135deg, ${form.base_color}, ${form.base_hov_color})` }}
                     >
-                      Accept All
-                    </span>
+                      {tr("Accept All")}</span>
                   </div>
                 </div>
               </div>
@@ -1387,36 +1372,36 @@ export default function AppearanceSettingsPage() {
 
             <AppearanceSectionCard
               icon={<Megaphone className="h-4 w-4" />}
-              title="Website Welcome Popup"
-              description="A friendly greeting card that opens once for new visitors."
-              badge={form.show_website_popup ? "Active" : "Off"}
+              title={tr("Website Welcome Popup")}
+              description={tr("A friendly greeting card that opens once for new visitors.")}
+              badge={form.show_website_popup ? tr("Active") : tr("Off")}
               badgeTone={form.show_website_popup ? "green" : "slate"}
               bodyClassName="space-y-4"
             >
               <AppearanceToggleCard
                 icon={<Megaphone className="h-4 w-4" />}
-                label={isArabic ? "إظهار النافذة الترحيبية المنبثقة" : "Show Website Popup"}
-                description="Opens 1.8 seconds after load. Hidden for 30 days after a visitor closes it."
+                label={tr("Show Website Popup")}
+                description={tr("Opens 1.8 seconds after load. Hidden for 30 days after a visitor closes it.")}
                 checked={form.show_website_popup}
                 onChange={(v) => setForm({ ...form, show_website_popup: v })}
               />
 
               <AppearanceField
-                label="Popup Title"
+                label={tr("Popup Title")}
                 counter={<AppearanceCounter value={form.website_popup_title.length} max={120} />}
               >
                 <input
                   type="text"
                   value={form.website_popup_title}
                   onChange={(e) => setForm({ ...form, website_popup_title: e.target.value })}
-                  placeholder="Welcome to MarketHub"
+                  placeholder={tr("Welcome to MarketHub")}
                   className={`${APPEARANCE_INPUT_CLASS} font-bold`}
                 />
               </AppearanceField>
 
               <AppearanceField
-                label="Popup Content"
-                hint="Plain text. Line breaks are kept."
+                label={tr("Popup Content")}
+                hint={tr("Plain text. Line breaks are kept.")}
                 counter={<AppearanceCounter value={form.website_popup_content.length} max={1500} />}
               >
                 <textarea
@@ -1424,7 +1409,7 @@ export default function AppearanceSettingsPage() {
                   value={form.website_popup_content}
                   onChange={(e) => setForm({ ...form, website_popup_content: e.target.value })}
                   className={APPEARANCE_TEXTAREA_CLASS}
-                  placeholder="Tell visitors about your best offers or new arrivals..."
+                  placeholder={tr("Tell visitors about your best offers or new arrivals...")}
                 />
               </AppearanceField>
 
@@ -1433,7 +1418,7 @@ export default function AppearanceSettingsPage() {
                   form.show_website_popup ? "" : "opacity-50 grayscale"
                 }`}
               >
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Live preview</span>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">{tr("Live preview")}</span>
                 <div className="mt-3 overflow-hidden rounded-2xl border border-white/70 bg-white shadow-[0_14px_34px_-18px_rgba(15,23,42,0.5)]">
                   <div
                     className="flex h-14 items-center justify-center text-white"
@@ -1443,18 +1428,17 @@ export default function AppearanceSettingsPage() {
                   </div>
                   <div className="p-3">
                     <p className="text-sm font-black text-slate-900">
-                      {form.website_popup_title || "Welcome to MarketHub"}
+                      {form.website_popup_title || tr("Welcome to MarketHub")}
                     </p>
                     <p className="mt-1 line-clamp-2 whitespace-pre-line text-[11px] leading-relaxed text-slate-600">
-                      {form.website_popup_content || "Discover the best offers from verified sellers."}
+                      {form.website_popup_content || tr("Discover the best offers from verified sellers.")}
                     </p>
                     <div className="mt-3 flex justify-end">
                       <span
                         className="rounded-lg px-3 py-1 text-[10px] font-extrabold text-white shadow-sm"
                         style={{ background: `linear-gradient(135deg, ${form.base_color}, ${form.base_hov_color})` }}
                       >
-                        Got it
-                      </span>
+                        {tr("Got it")}</span>
                     </div>
                   </div>
                 </div>
@@ -1472,49 +1456,46 @@ export default function AppearanceSettingsPage() {
               <ShieldCheck className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-sm font-extrabold">Storefront only, trusted code</p>
+              <p className="text-sm font-extrabold">{tr("Storefront only, trusted code")}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-white/65">
-                CSS and scripts load on the storefront only, never in the admin panel. Custom JavaScript runs as trusted
-                code, so paste only scripts you trust. When the cookie banner is enabled, scripts wait for analytics or
-                marketing consent.
-              </p>
+                {tr("CSS and scripts load on the storefront only, never in the admin panel. Custom JavaScript runs as trusted code, so paste only scripts you trust. When the cookie banner is enabled, scripts wait for analytics or marketing consent.")}</p>
             </div>
           </div>
 
           <AppearanceCodePanel
-            title="Custom Storefront CSS"
-            description="Added as one style tag on every storefront page. Use it for small visual tweaks."
-            badge="Storefront only"
+            title={tr("Custom Storefront CSS")}
+            description={tr("Added as one style tag on every storefront page. Use it for small visual tweaks.")}
+            badge={tr("Storefront only")}
             tone="emerald"
             value={form.custom_css}
             onChange={(v) => setForm({ ...form, custom_css: v })}
             rows={7}
             placeholder={"/* Example: .sg-container { max-width: 1440px; } */"}
-            hint="Saved with the appearance settings"
+            hint={tr("Saved with the appearance settings")}
           />
 
           <div className="grid gap-5 lg:grid-cols-2">
             <AppearanceCodePanel
-              title="Header Script"
-              description="Loads inside the document head. Use for Google Tag Manager, Analytics or Meta Pixel."
+              title={tr("Header Script")}
+              description={tr("Loads inside the document head. Use for Google Tag Manager, Analytics or Meta Pixel.")}
               badge="<head>"
               tone="sky"
               value={form.header_script}
               onChange={(v) => setForm({ ...form, header_script: v })}
               rows={8}
               placeholder={"<script>...</script>"}
-              hint="Runs in the order written"
+              hint={tr("Runs in the order written")}
             />
             <AppearanceCodePanel
-              title="Footer Script"
-              description="Loads at the end of the body. Use for chat widgets or deferred third-party scripts."
-              badge="Before </body>"
+              title={tr("Footer Script")}
+              description={tr("Loads at the end of the body. Use for chat widgets or deferred third-party scripts.")}
+              badge={tr("Before </body>")}
               tone="amber"
               value={form.footer_script}
               onChange={(v) => setForm({ ...form, footer_script: v })}
               rows={8}
               placeholder={"<script>...</script>"}
-              hint="Runs in the order written"
+              hint={tr("Runs in the order written")}
             />
           </div>
         </div>
@@ -1530,12 +1511,8 @@ export default function AppearanceSettingsPage() {
           />
           <span className="font-bold text-slate-700">
             {isDirty
-              ? isArabic
-                ? "لديك تغييرات غير محفوظة في المظهر"
-                : "You have unsaved appearance changes"
-              : isArabic
-                ? "جميع إعدادات المظهر محفوظة"
-                : "Appearance settings are up to date"}
+              ? tr("You have unsaved appearance changes")
+              : tr("Appearance settings are up to date")}
           </span>
         </div>
 
@@ -1547,8 +1524,7 @@ export default function AppearanceSettingsPage() {
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
+              {tr("Reset")}</button>
           )}
           <button
             type="button"
@@ -1557,7 +1533,7 @@ export default function AppearanceSettingsPage() {
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#E31824] px-5 text-xs font-extrabold text-white shadow-sm hover:bg-[#B9121C] disabled:opacity-60 cursor-pointer"
           >
             <Save className="h-4 w-4" />
-            {saving ? "Saving..." : isArabic ? "حفظ إعدادات المظهر" : "Save Appearance Settings"}
+            {saving ? tr("Saving...") : tr("Save Appearance Settings")}
           </button>
         </div>
       </div>

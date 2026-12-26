@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export type HeaderPreviewDirection = "ltr" | "rtl";
 
@@ -53,7 +54,7 @@ export function HeaderTemplateThumbnail({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
-        alt={alt || `${headerId} header layout preview (${direction.toUpperCase()})`}
+        alt={alt || tr("{headerId} header layout preview ({direction})", { headerId: headerId, direction: direction.toUpperCase() })}
         loading="lazy"
         className="mx-auto block w-full h-auto object-top object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
       />
@@ -86,9 +87,7 @@ export function HeaderTemplatePreview({
     <div className="flex flex-col items-center gap-3">
       <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2">
         <span className="text-xs font-bold text-slate-700">
-          {isArabic
-            ? "صورة معاينة حقيقية لتخطيط الهيدر في المتجر"
-            : "Real Storefront Header Preview — Inspect topbar, search, logo & navigation"}
+          {tr("Real Storefront Header Preview — Inspect topbar, search, logo & navigation")}
         </span>
 
         <div className="flex items-center gap-2">
@@ -102,8 +101,7 @@ export function HeaderTemplatePreview({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              LTR (EN)
-            </button>
+              {tr("LTR (EN)")}</button>
             <button
               type="button"
               onClick={() => onDirectionChange("rtl")}
@@ -113,8 +111,7 @@ export function HeaderTemplatePreview({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              RTL (AR)
-            </button>
+              {tr("RTL (AR)")}</button>
           </div>
 
           <button
@@ -124,12 +121,8 @@ export function HeaderTemplatePreview({
           >
             {fullWidth ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             {fullWidth
-              ? isArabic
-                ? "ملاءمة العرض"
-                : "Fit Width"
-              : isArabic
-              ? "تكبير كامل"
-              : "Full Width"}
+              ? tr("Fit Width")
+              : tr("Full Width")}
           </button>
         </div>
       </div>
@@ -144,7 +137,7 @@ export function HeaderTemplatePreview({
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           <div className="ml-2 flex-1 rounded-md bg-white px-3 py-0.5 text-center font-mono text-[10px] text-slate-500 truncate">
-            {`${headerId} • ${direction.toUpperCase()} Header Preview`}
+            {tr("{headerId} • {direction} Header Preview", { headerId: headerId, direction: direction.toUpperCase() })}
           </div>
         </div>
 
@@ -152,7 +145,7 @@ export function HeaderTemplatePreview({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
-            alt={`${headerId} header layout preview (${direction.toUpperCase()})`}
+            alt={tr("{headerId} header layout preview ({direction})", { headerId: headerId, direction: direction.toUpperCase() })}
             className="mx-auto block w-full h-auto object-center"
           />
         </div>

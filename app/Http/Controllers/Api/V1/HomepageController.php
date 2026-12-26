@@ -33,10 +33,10 @@ class HomepageController extends Controller
                 'id' => $section->id,
                 'key' => $section->key,
                 'sort_order' => (int) $section->sort_order,
-                'title' => $isAr ? ($section->title_ar ?: $section->title_en) : ($section->title_en ?: $section->title_ar),
-                'subtitle' => $isAr ? ($section->subtitle_ar ?: $section->subtitle_en) : ($section->subtitle_en ?: $section->subtitle_ar),
+                'title' => $section->localizedTitle(),
+                'subtitle' => $section->localizedSubtitle(),
                 'badge' => $isAr ? ($section->badge_ar ?: $section->badge_en) : ($section->badge_en ?: $section->badge_ar),
-                'config' => $section->config ?? [],
+                'config' => \App\Services\ContentTranslations::fillJson($section->config ?? []),
                 'data' => $serialized,
             ];
         })->values();
@@ -51,6 +51,12 @@ class HomepageController extends Controller
         switch ($key) {
             case 'hero':
                 $slides = collect($data['slides'] ?? [])->map(function ($slide) use ($isAr) {
+                    if (App::getLocale() === 'bd') {
+                        $slide = \App\Services\ContentTranslations::fillJson((array) $slide);
+                        foreach (['badge', 'title', 'desc', 'cta1_label', 'cta2_label'] as $field) {
+                            $slide[$field . '_en'] = !empty($slide[$field . '_bd']) ? $slide[$field . '_bd'] : ($slide[$field . '_en'] ?? '');
+                        }
+                    }
                     return [
                         'badge' => $isAr ? ($slide['badge_ar'] ?? $slide['badge_en'] ?? '') : ($slide['badge_en'] ?? $slide['badge_ar'] ?? ''),
                         'title' => $isAr ? ($slide['title_ar'] ?? $slide['title_en'] ?? '') : ($slide['title_en'] ?? $slide['title_ar'] ?? ''),
@@ -133,11 +139,19 @@ class HomepageController extends Controller
                 return ['brands' => $brands];
 
             case 'why_ecomercenext':
-                $pillars = collect($data['pillars'] ?? [])->map(fn ($p) => [
-                    'icon' => $p['icon'] ?? 'shield-check',
-                    'title' => $isAr ? ($p['title_ar'] ?? $p['title_en'] ?? '') : ($p['title_en'] ?? $p['title_ar'] ?? ''),
-                    'desc' => $isAr ? ($p['desc_ar'] ?? $p['desc_en'] ?? '') : ($p['desc_en'] ?? $p['desc_ar'] ?? ''),
-                ])->values();
+                $pillars = collect($data['pillars'] ?? [])->map(function ($p) use ($isAr) {
+                    if (App::getLocale() === 'bd') {
+                        $p = \App\Services\ContentTranslations::fillJson((array) $p);
+                        foreach (['title', 'desc'] as $field) {
+                            $p[$field . '_en'] = !empty($p[$field . '_bd']) ? $p[$field . '_bd'] : ($p[$field . '_en'] ?? '');
+                        }
+                    }
+                    return [
+                        'icon' => $p['icon'] ?? 'shield-check',
+                        'title' => $isAr ? ($p['title_ar'] ?? $p['title_en'] ?? '') : ($p['title_en'] ?? $p['title_ar'] ?? ''),
+                        'desc' => $isAr ? ($p['desc_ar'] ?? $p['desc_en'] ?? '') : ($p['desc_en'] ?? $p['desc_ar'] ?? ''),
+                    ];
+                })->values();
                 return ['pillars' => $pillars];
 
             case 'testimonials':

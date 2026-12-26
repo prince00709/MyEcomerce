@@ -32,6 +32,9 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
+import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 type FooterTemplateId =
   | "classic_dark"
@@ -110,35 +113,35 @@ const DEFAULT_FORM: FooterSettingsForm = {
 
 const FOOTER_COLOR_PRESETS = [
   {
-    name: "ecomerceNext Obsidian",
+    get name() { return tr("ecomerceNext Obsidian"); },
     footer_bg_color: "#111111",
     footer_text_color: "#CBD5E1",
     footer_heading_color: "#FFFFFF",
     footer_accent_color: "#E31824",
   },
   {
-    name: "Deep Navy",
+    get name() { return tr("Deep Navy"); },
     footer_bg_color: "#0B1F3A",
     footer_text_color: "#CBD5E1",
     footer_heading_color: "#FFFFFF",
     footer_accent_color: "#F59E0B",
   },
   {
-    name: "Charcoal Slate",
+    get name() { return tr("Charcoal Slate"); },
     footer_bg_color: "#1E293B",
     footer_text_color: "#E2E8F0",
     footer_heading_color: "#FFFFFF",
     footer_accent_color: "#38BDF8",
   },
   {
-    name: "Clean Light",
+    get name() { return tr("Clean Light"); },
     footer_bg_color: "#F8FAFC",
     footer_text_color: "#475569",
     footer_heading_color: "#0F172A",
     footer_accent_color: "#E31824",
   },
   {
-    name: "Motorsport Red",
+    get name() { return tr("Motorsport Red"); },
     footer_bg_color: "#7F1D1D",
     footer_text_color: "#FEE2E2",
     footer_heading_color: "#FFFFFF",
@@ -179,7 +182,7 @@ function LiveFooterRender({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewLogo}
-              alt="Footer Logo"
+              alt={tr("Footer Logo")}
               onError={(e) => {
                 if (e.currentTarget.src !== defaultWhiteLogo) e.currentTarget.src = defaultWhiteLogo;
               }}
@@ -187,15 +190,15 @@ function LiveFooterRender({
             />
             {form.cr_number && (
               <span className="rounded border border-current/20 px-2 py-0.5 text-[10px] font-bold">
-                CR: {form.cr_number}
+                {tr("CR:")}{" "}{form.cr_number}
               </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[11px] font-bold">
-            <span>{previewIsAr ? "جميع الأقسام" : "All Categories"}</span>
-            <span>{previewIsAr ? "طلب تسعير" : "Request RFQ"}</span>
-            <span>{previewIsAr ? "تتبع الطلب" : "Track Order"}</span>
-            <span>{previewIsAr ? "اتصل بنا" : "Contact Us"}</span>
+            <span>{previewIsAr ? "جميع الأقسام" : tr("All Categories")}</span>
+            <span>{previewIsAr ? "طلب تسعير" : tr("Request RFQ")}</span>
+            <span>{previewIsAr ? "تتبع الطلب" : tr("Track Order")}</span>
+            <span>{previewIsAr ? "اتصل بنا" : tr("Contact Us")}</span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-extrabold" style={{ color: heading }} dir="ltr">
             <Phone className="h-3.5 w-3.5" style={{ color: accent }} />
@@ -203,7 +206,7 @@ function LiveFooterRender({
           </span>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-80">
-          <span>{form.copyright_text || "© 2026 ecomerceNext. All rights reserved."}</span>
+          <span>{form.copyright_text || tr("© 2026 ecomerceNext. All rights reserved.")}</span>
           <div className="flex items-center gap-1.5 text-[10px] font-bold">
             <span>mada</span>
             <span>•</span>
@@ -226,19 +229,19 @@ function LiveFooterRender({
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-current/15 bg-white/5 p-4">
           <div>
             <span style={{ color: accent }} className="text-[10px] font-extrabold uppercase tracking-wider">
-              {previewIsAr ? "عروض الجملة والقطع الأصلية" : "WHOLESALE & OEM ALERTS"}
+              {previewIsAr ? "عروض الجملة والقطع الأصلية" : tr("WHOLESALE & OEM ALERTS")}
             </span>
             <p className="text-sm font-black" style={{ color: heading }}>
               {previewIsAr
                 ? "اشترك للحصول على أحدث عروض قطع الغيار للورش والشركات"
-                : "Get Weekly OEM Stock & Wholesale Pricing Updates"}
+                : tr("Get Weekly OEM Stock & Wholesale Pricing Updates")}
             </p>
           </div>
           <span
             style={{ backgroundColor: accent }}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold text-white"
           >
-            <span>{previewIsAr ? "سجّل حساب أعمال B2B" : "Register B2B Account"}</span>
+            <span>{previewIsAr ? "سجّل حساب أعمال B2B" : tr("Register B2B Account")}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </div>
@@ -249,7 +252,7 @@ function LiveFooterRender({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewLogo}
-            alt="Footer Logo"
+            alt={tr("Footer Logo")}
             onError={(e) => {
               if (e.currentTarget.src !== defaultWhiteLogo) e.currentTarget.src = defaultWhiteLogo;
             }}
@@ -258,17 +261,17 @@ function LiveFooterRender({
           <p className="text-xs leading-relaxed opacity-80">
             {previewIsAr
               ? form.about_ar || "منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال."
-              : form.about_en || "ecomerceNext — Saudi Arabia's dedicated B2B & retail automotive spare parts marketplace."}
+              : form.about_en || tr("ecomerceNext — Saudi Arabia's dedicated B2B & retail automotive spare parts marketplace.")}
           </p>
           <div className="flex flex-wrap gap-2 text-[10px] font-bold">
             {form.cr_number && (
               <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
-                CR: {form.cr_number}
+                {tr("CR:")}{" "}{form.cr_number}
               </span>
             )}
             {form.vat_number && (
               <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
-                VAT: {form.vat_number}
+                {tr("VAT:")}{" "}{form.vat_number}
               </span>
             )}
           </div>
@@ -276,7 +279,7 @@ function LiveFooterRender({
 
         <div className="md:col-span-3 space-y-2">
           <h4 className="text-xs font-black uppercase tracking-wider" style={{ color: heading }}>
-            {previewIsAr ? form.widget_one_title_ar || "روابط سريعة" : form.widget_one_title_en || "Quick Links"}
+            {previewIsAr ? form.widget_one_title_ar || "روابط سريعة" : form.widget_one_title_en || tr("Quick Links")}
           </h4>
           <ul className="space-y-1.5 text-xs opacity-85">
             {(form.widget_one_links.length > 0
@@ -303,11 +306,11 @@ function LiveFooterRender({
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold text-white"
             >
               <ShieldCheck className="h-3 w-3" />
-              {previewIsAr ? "دعم الورش والأساطيل" : "B2B FLEET DESK"}
+              {previewIsAr ? "دعم الورش والأساطيل" : tr("B2B FLEET DESK")}
             </span>
           )}
           <h4 className="text-xs font-black uppercase tracking-wider" style={{ color: heading }}>
-            {previewIsAr ? "تواصل معنا" : "KSA Wholesale Desk"}
+            {previewIsAr ? "تواصل معنا" : tr("KSA Wholesale Desk")}
           </h4>
           {form.contact_address && (
             <p className="flex items-start gap-2 opacity-85">
@@ -331,10 +334,10 @@ function LiveFooterRender({
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-current/15 pt-4 text-[11px] opacity-80">
-        <span>{form.copyright_text || "© 2026 ecomerceNext. All rights reserved."}</span>
+        <span>{form.copyright_text || tr("© 2026 ecomerceNext. All rights reserved.")}</span>
         <div className="flex items-center gap-2 text-[10px] font-bold">
           <span>mada</span>
-          <span>Apple Pay</span>
+          <span>{tr("Apple Pay")}</span>
           <span>VISA</span>
           <span>SAR</span>
         </div>
@@ -447,7 +450,7 @@ export default function FooterSettingsPage() {
       setSavedSnapshot(payload);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-footer"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(isArabic ? "تم حفظ إعدادات التذييل بنجاح" : "Footer settings saved successfully.");
+      notify.success(tr("Footer settings saved successfully."));
     } catch (err) {
       notify.error(getApiErrorMessage(err));
     } finally {
@@ -471,11 +474,9 @@ export default function FooterSettingsPage() {
   return (
     <div className="space-y-6 pb-24">
       <AdminPageHeader
-        title={isArabic ? "تذييل الموقع والقوالب والألوان" : "Website Footer & Template Studio"}
+        title={tr("Website Footer & Template Studio")}
         subtitle={
-          isArabic
-            ? "اختر قالب التذييل وخصّص ألوان الخلفية والخطوط والشعار والروابط مع معاينة فورية حية."
-            : "Select a footer template, customize background & font colors, upload your logo, and preview live in LTR/RTL."
+          tr("Select a footer template, customize background & font colors, upload your logo, and preview live in LTR/RTL.")
         }
         badge={form.footer_template.replace(/_/g, " ")}
         actions={
@@ -485,17 +486,18 @@ export default function FooterSettingsPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-[#E31824]"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            {isArabic ? "فتح المتجر" : "Open Storefront"}
+            {tr("Open Storefront")}
           </Link>
         }
       />
+      <ContentTranslationsPanel embedded prefix="settings:website_footer_settings:,setting:" />
 
       {/* LIVE INTERACTIVE FOOTER PREVIEW */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            <span className="text-xs font-black text-slate-900">Live Footer Preview</span>
+            <span className="text-xs font-black text-slate-900">{tr("Live Footer Preview")}</span>
             <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
               {form.footer_template}
             </span>
@@ -508,8 +510,7 @@ export default function FooterSettingsPage() {
                 previewDir === "ltr" ? "bg-slate-950 text-white" : "text-slate-500"
               }`}
             >
-              LTR (EN)
-            </button>
+              {tr("LTR (EN)")}</button>
             <button
               type="button"
               onClick={() => setPreviewDir("rtl")}
@@ -517,8 +518,7 @@ export default function FooterSettingsPage() {
                 previewDir === "rtl" ? "bg-slate-950 text-white" : "text-slate-500"
               }`}
             >
-              RTL (AR)
-            </button>
+              {tr("RTL (AR)")}</button>
           </div>
         </div>
 
@@ -535,10 +535,10 @@ export default function FooterSettingsPage() {
       <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
         {(
           [
-            { id: "templates", label: isArabic ? "القوالب والألوان" : "Templates & Colors", icon: LayoutTemplate },
-            { id: "brand", label: isArabic ? "الشعار وبيانات التواصل" : "Logo & Contact", icon: Building2 },
-            { id: "links", label: isArabic ? "روابط التذييل" : `Quick Links (${form.widget_one_links.length})`, icon: Link2 },
-            { id: "social", label: isArabic ? "التواصل والنشرة" : "Social & Newsletter", icon: Share2 },
+            { id: "templates", label: tr("Templates & Colors"), icon: LayoutTemplate },
+            { id: "brand", label: tr("Logo & Contact"), icon: Building2 },
+            { id: "links", label: tr("Quick Links ({widget_one_links})", { widget_one_links: form.widget_one_links.length }), icon: Link2 },
+            { id: "social", label: tr("Social & Newsletter"), icon: Share2 },
           ] as const
         ).map((t) => {
           const Icon = t.icon;
@@ -566,11 +566,10 @@ export default function FooterSettingsPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-sm font-black text-slate-950">
-                {isArabic ? "اختيار قالب التذييل" : "Select Footer Template"}
+                {tr("Select Footer Template")}
               </h2>
               <span className="text-xs text-slate-500">
-                Click any card to preview live above, or View for full-size modal inspection
-              </span>
+                {tr("Click any card to preview live above, or View for full-size modal inspection")}</span>
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">
@@ -607,8 +606,7 @@ export default function FooterSettingsPage() {
                         )}
                         {isApplied && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
-                            <CheckCircle2 className="h-3 w-3" /> Active
-                          </span>
+                            <CheckCircle2 className="h-3 w-3" /> {tr("Active")}</span>
                         )}
                       </div>
                     </div>
@@ -617,10 +615,10 @@ export default function FooterSettingsPage() {
                     <div className="flex flex-1 flex-col justify-between p-4">
                       <div>
                         <h3 className="text-sm font-black text-slate-950">
-                          {isArabic ? tpl.name_ar : tpl.name}
+                          {localizePair(tpl.name, tpl.name_ar, (tpl as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                         </h3>
                         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                          {isArabic ? tpl.description_ar : tpl.description}
+                          {localizePair(tpl.description, tpl.description_ar, (tpl as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
                         </p>
                       </div>
 
@@ -635,8 +633,7 @@ export default function FooterSettingsPage() {
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-slate-900 cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            View
-                          </button>
+                            {tr("View")}</button>
                           <Link
                             href={`/?preview_footer=${tpl.id}`}
                             target="_blank"
@@ -644,8 +641,7 @@ export default function FooterSettingsPage() {
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
                           >
                             <ExternalLink className="h-3 w-3" />
-                            Live
-                          </Link>
+                            {tr("Live")}</Link>
                         </div>
 
                         <button
@@ -662,7 +658,7 @@ export default function FooterSettingsPage() {
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
-                          {isApplied ? "Applied" : "Apply"}
+                          {isApplied ? tr("Applied") : tr("Apply")}
                         </button>
                       </div>
                     </div>
@@ -679,11 +675,10 @@ export default function FooterSettingsPage() {
                 <Palette className="h-4 w-4 text-[#E31824]" />
                 <div>
                   <h3 className="text-sm font-black text-slate-950">
-                    {isArabic ? "ألوان التذييل والخطوط" : "Footer Background & Font Colors"}
+                    {tr("Footer Background & Font Colors")}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Customize background, body font, heading font, and accent colors dynamically.
-                  </p>
+                    {tr("Customize background, body font, heading font, and accent colors dynamically.")}</p>
                 </div>
               </div>
               <button
@@ -700,8 +695,7 @@ export default function FooterSettingsPage() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
-                Reset Colors
-              </button>
+                {tr("Reset Colors")}</button>
             </div>
 
             {/* Quick Presets */}
@@ -734,10 +728,10 @@ export default function FooterSettingsPage() {
             {/* Individual Pickers */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { key: "footer_bg_color" as const, label: "Footer Background" },
-                { key: "footer_text_color" as const, label: "Body Font Color" },
-                { key: "footer_heading_color" as const, label: "Heading Font Color" },
-                { key: "footer_accent_color" as const, label: "Accent / Icon Color" },
+                { key: "footer_bg_color" as const, label: tr("Footer Background") },
+                { key: "footer_text_color" as const, label: tr("Body Font Color") },
+                { key: "footer_heading_color" as const, label: tr("Heading Font Color") },
+                { key: "footer_accent_color" as const, label: tr("Accent / Icon Color") },
               ].map((c) => (
                 <div key={c.key} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5">
                   <label className="mb-2 block text-xs font-extrabold text-slate-900">{c.label}</label>
@@ -769,10 +763,10 @@ export default function FooterSettingsPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-bold text-slate-700">Footer Logo</label>
+                <label className="text-xs font-bold text-slate-700">{tr("Footer Logo")}</label>
                 <div className="flex items-center gap-1.5">
                   <ImagePickButton
-                    label={form.footer_logo ? "Change Logo" : "Upload Logo"}
+                    label={form.footer_logo ? tr("Change Logo") : tr("Upload Logo")}
                     className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer"
                     onSelect={(file) => setForm((prev) => ({ ...prev, footer_logo: file.url }))}
                   />
@@ -782,8 +776,7 @@ export default function FooterSettingsPage() {
                       onClick={() => setForm({ ...form, footer_logo: "" })}
                       className="inline-flex h-7 items-center rounded-lg border border-red-200 bg-red-50 px-2 text-[11px] font-bold text-red-600 cursor-pointer"
                     >
-                      Clear
-                    </button>
+                      {tr("Clear")}</button>
                   )}
                 </div>
               </div>
@@ -795,7 +788,7 @@ export default function FooterSettingsPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewLogo}
-                  alt="Footer Logo Preview"
+                  alt={tr("Footer Logo Preview")}
                   onError={(e) => {
                     const img = e.currentTarget;
                     if (img.src !== defaultWhiteLogo) img.src = defaultWhiteLogo;
@@ -806,7 +799,7 @@ export default function FooterSettingsPage() {
 
               <input
                 type="text"
-                placeholder="Leave blank to use default white logo"
+                placeholder={tr("Leave blank to use default white logo")}
                 value={form.footer_logo}
                 onChange={(e) => setForm({ ...form, footer_logo: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:border-[#E31824] focus:outline-none"
@@ -814,7 +807,7 @@ export default function FooterSettingsPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Copyright Text</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Copyright Text")}</label>
               <input
                 type="text"
                 value={form.copyright_text}
@@ -824,7 +817,7 @@ export default function FooterSettingsPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">About Description (EN)</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("About Description (EN)")}</label>
               <textarea
                 rows={3}
                 value={form.about_en}
@@ -833,7 +826,7 @@ export default function FooterSettingsPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">About Description (AR)</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("About Description (AR)")}</label>
               <textarea
                 rows={3}
                 dir="rtl"
@@ -844,7 +837,7 @@ export default function FooterSettingsPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Contact Address</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Contact Address")}</label>
               <input
                 type="text"
                 value={form.contact_address}
@@ -854,7 +847,7 @@ export default function FooterSettingsPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">Phone</label>
+                <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Phone")}</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -864,7 +857,7 @@ export default function FooterSettingsPage() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">Email</label>
+                <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Email")}</label>
                 <input
                   type="email"
                   dir="ltr"
@@ -876,7 +869,7 @@ export default function FooterSettingsPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">KSA Commercial Registration (CR)</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("KSA Commercial Registration (CR)")}</label>
               <input
                 type="text"
                 dir="ltr"
@@ -886,7 +879,7 @@ export default function FooterSettingsPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">KSA VAT Registration Number</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("KSA VAT Registration Number")}</label>
               <input
                 type="text"
                 dir="ltr"
@@ -904,8 +897,8 @@ export default function FooterSettingsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
-              <h3 className="text-sm font-black text-slate-950">Footer Quick Links Column</h3>
-              <p className="text-xs text-slate-500">Add bilingual links shown in the footer navigation column.</p>
+              <h3 className="text-sm font-black text-slate-950">{tr("Footer Quick Links Column")}</h3>
+              <p className="text-xs text-slate-500">{tr("Add bilingual links shown in the footer navigation column.")}</p>
             </div>
             <button
               type="button"
@@ -913,13 +906,12 @@ export default function FooterSettingsPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-[#E31824] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Link
-            </button>
+              {tr("Add Link")}</button>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Widget Title (EN)</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Widget Title (EN)")}</label>
               <input
                 type="text"
                 value={form.widget_one_title_en}
@@ -928,7 +920,7 @@ export default function FooterSettingsPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Widget Title (AR)</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Widget Title (AR)")}</label>
               <input
                 type="text"
                 dir="rtl"
@@ -942,8 +934,7 @@ export default function FooterSettingsPage() {
           <div className="space-y-2.5">
             {form.widget_one_links.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-xs text-slate-500">
-                No custom links yet — click <strong>Add Link</strong> to create one.
-              </div>
+                {tr("No custom links yet — click")}{" "}<strong>{tr("Add Link")}</strong> {tr("to create one.")}</div>
             ) : (
               form.widget_one_links.map((link, idx) => (
                 <div
@@ -952,7 +943,7 @@ export default function FooterSettingsPage() {
                 >
                   <input
                     type="text"
-                    placeholder="Label (EN)"
+                    placeholder={tr("Label (EN)")}
                     value={link.label_en}
                     onChange={(e) => updateLink(idx, "label_en", e.target.value)}
                     className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs md:col-span-4 focus:border-[#E31824] focus:outline-none"
@@ -992,12 +983,12 @@ export default function FooterSettingsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
             <WebsiteToggleRow
-              label={isArabic ? "إظهار روابط التواصل الاجتماعي" : "Show Social Media Links"}
+              label={tr("Show Social Media Links")}
               checked={form.show_social_links}
               onChange={(v) => setForm({ ...form, show_social_links: v })}
             />
             <WebsiteToggleRow
-              label={isArabic ? "إظهار الاشتراك بالنشرة البريدية" : "Show Newsletter Subscription"}
+              label={tr("Show Newsletter Subscription")}
               checked={form.show_newsletter}
               onChange={(v) => setForm({ ...form, show_newsletter: v })}
             />
@@ -1005,11 +996,11 @@ export default function FooterSettingsPage() {
 
           <div className="grid gap-4 md:grid-cols-2">
             {[
-              { key: "facebook_link" as const, label: "Facebook URL" },
-              { key: "twitter_link" as const, label: "X / Twitter URL" },
-              { key: "instagram_link" as const, label: "Instagram URL" },
-              { key: "youtube_link" as const, label: "YouTube URL" },
-              { key: "linkedin_link" as const, label: "LinkedIn URL" },
+              { key: "facebook_link" as const, label: tr("Facebook URL") },
+              { key: "twitter_link" as const, label: tr("X / Twitter URL") },
+              { key: "instagram_link" as const, label: tr("Instagram URL") },
+              { key: "youtube_link" as const, label: tr("YouTube URL") },
+              { key: "linkedin_link" as const, label: tr("LinkedIn URL") },
             ].map((s) => (
               <div key={s.key}>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">{s.label}</label>
@@ -1037,12 +1028,8 @@ export default function FooterSettingsPage() {
           />
           <span className="font-bold text-slate-700">
             {isDirty
-              ? isArabic
-                ? "لديك تغييرات غير محفوظة في التذييل"
-                : "You have unsaved footer changes"
-              : isArabic
-                ? "جميع إعدادات التذييل محفوظة"
-                : "Footer settings are up to date"}
+              ? tr("You have unsaved footer changes")
+              : tr("Footer settings are up to date")}
           </span>
         </div>
 
@@ -1054,8 +1041,7 @@ export default function FooterSettingsPage() {
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
+              {tr("Reset")}</button>
           )}
           <button
             type="button"
@@ -1064,7 +1050,7 @@ export default function FooterSettingsPage() {
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#E31824] px-5 text-xs font-extrabold text-white shadow-sm hover:bg-[#B9121C] disabled:opacity-60 cursor-pointer"
           >
             <Save className="h-4 w-4" />
-            {saving ? "Saving..." : isArabic ? "حفظ إعدادات التذييل" : "Save Footer Settings"}
+            {saving ? tr("Saving...") : tr("Save Footer Settings")}
           </button>
         </div>
       </div>
@@ -1082,10 +1068,10 @@ export default function FooterSettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
               <div>
                 <h3 className="text-base font-black text-slate-950">
-                  {isArabic ? viewingTemplate.name_ar : viewingTemplate.name}
+                  {localizePair(viewingTemplate.name, viewingTemplate.name_ar, (viewingTemplate as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {isArabic ? viewingTemplate.description_ar : viewingTemplate.description}
+                  {localizePair(viewingTemplate.description, viewingTemplate.description_ar, (viewingTemplate as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1097,8 +1083,7 @@ export default function FooterSettingsPage() {
                       previewDir === "ltr" ? "bg-slate-950 text-white" : "text-slate-500"
                     }`}
                   >
-                    LTR (EN)
-                  </button>
+                    {tr("LTR (EN)")}</button>
                   <button
                     type="button"
                     onClick={() => setPreviewDir("rtl")}
@@ -1106,8 +1091,7 @@ export default function FooterSettingsPage() {
                       previewDir === "rtl" ? "bg-slate-950 text-white" : "text-slate-500"
                     }`}
                   >
-                    RTL (AR)
-                  </button>
+                    {tr("RTL (AR)")}</button>
                 </div>
                 <Link
                   href={`/?preview_footer=${viewingTemplate.id}`}
@@ -1115,8 +1099,7 @@ export default function FooterSettingsPage() {
                   className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Live Storefront
-                </Link>
+                  {tr("Live Storefront")}</Link>
                 <button
                   type="button"
                   disabled={saving}
@@ -1127,8 +1110,7 @@ export default function FooterSettingsPage() {
                   className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#E31824] px-3.5 text-xs font-extrabold text-white hover:bg-[#B9121C] cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  Apply Template
-                </button>
+                  {tr("Apply Template")}</button>
                 <button
                   type="button"
                   onClick={() => setViewingTemplate(null)}

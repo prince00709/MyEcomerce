@@ -22,6 +22,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiProviderRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
 
 interface ProvidersResponse {
   providers: AiProviderRecord[];
@@ -95,13 +96,13 @@ export default function AdminAiProvidersPage() {
       return (await apiClient.post("/admin/ai/providers", payload)).data;
     },
     onSuccess: async (res) => {
-      notify.success(res.message || "Provider saved");
+      notify.success(res.message || tr("Provider saved"));
       setShowForm(false);
       setEditing(null);
       setForm(emptyForm);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to save provider")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save provider"))),
   });
 
   const testMutation = useMutation({
@@ -113,36 +114,36 @@ export default function AdminAiProvidersPage() {
       else notify.error(msg);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Connection test failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Connection test failed"))),
   });
 
   const discoverMutation = useMutation({
     mutationFn: async (id: number) => (await apiClient.post(`/admin/ai/providers/${id}/discover-models`, { activate_new: true })).data,
     onSuccess: async (res) => {
-      notify.success(res.message || "Models discovered");
+      notify.success(res.message || tr("Models discovered"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Model discovery failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Model discovery failed"))),
   });
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, is_active }: { id: number; is_active: boolean }) =>
       (await apiClient.put(`/admin/ai/providers/${id}`, { is_active })).data,
     onSuccess: async () => {
-      notify.success("Provider status updated");
+      notify.success(tr("Provider status updated"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Update failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Update failed"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => (await apiClient.delete(`/admin/ai/providers/${id}`)).data,
     onSuccess: async () => {
-      notify.success("Provider removed");
+      notify.success(tr("Provider removed"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Delete failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
   });
 
   const startCreate = () => {
@@ -191,21 +192,19 @@ export default function AdminAiProvidersPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={isArabic ? "إعدادات مزودي الذكاء الاصطناعي" : "AI Provider Settings"}
+        title={tr("AI Provider Settings")}
         subtitle={
-          isArabic
-            ? "إضافة وإدارة مزودي الذكاء الاصطناعي وتشفير مفاتيح API واختبار الاتصال واكتشاف النماذج."
-            : "Configure OpenAI, Google Gemini / AI Studio, DeepSeek, Anthropic Claude, and Custom HTTPS endpoints with encrypted keys."
+          tr("Configure OpenAI, Google Gemini / AI Studio, DeepSeek, Anthropic Claude, and Custom HTTPS endpoints with encrypted keys.")
         }
         actions={
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-              {isArabic ? "تحديث" : "Refresh"}
+              {tr("Refresh")}
             </Button>
             <Button size="sm" onClick={startCreate}>
               <Plus className="me-1.5 h-3.5 w-3.5" />
-              {isArabic ? "إضافة مزود" : "Add Provider"}
+              {tr("Add Provider")}
             </Button>
           </div>
         }
@@ -216,11 +215,11 @@ export default function AdminAiProvidersPage() {
       {showForm && (
         <div className="rounded-2xl border border-[#CBD1DC] bg-white p-5 shadow-sm">
           <h3 className="mb-4 text-sm font-bold text-[#111111]">
-            {editing ? `Edit Provider: ${editing.display_name}` : "Add New AI Provider"}
+            {editing ? tr("Edit Provider: {display_name}", { display_name: editing.display_name }) : tr("Add New AI Provider")}
           </h3>
           <div className="grid gap-4 md:grid-cols-3">
             <Select
-              label="Provider Driver"
+              label={tr("Provider Driver")}
               value={form.driver}
               onChange={(e) => onDriverChange(e.target.value)}
             >
@@ -231,82 +230,82 @@ export default function AdminAiProvidersPage() {
               ))}
             </Select>
             <Input
-              label="Display Name"
+              label={tr("Display Name")}
               value={form.display_name}
               onChange={(e) => setForm({ ...form, display_name: e.target.value })}
-              placeholder="e.g. Google AI Studio (Production)"
+              placeholder={tr("e.g. Google AI Studio (Production)")}
             />
             <Input
-              label={editing ? "New API Key (leave blank to keep existing)" : "API Key (Encrypted at Rest)"}
+              label={editing ? tr("New API Key (leave blank to keep existing)") : tr("API Key (Encrypted at Rest)")}
               type="password"
               value={form.api_key}
               onChange={(e) => setForm({ ...form, api_key: e.target.value })}
-              placeholder={editing?.masked_api_key || "Enter API key"}
+              placeholder={editing?.masked_api_key || tr("Enter API key")}
             />
             <Input
-              label="HTTPS API Base URL (SSRF-Validated)"
+              label={tr("HTTPS API Base URL (SSRF-Validated)")}
               value={form.api_base_url}
               onChange={(e) => setForm({ ...form, api_base_url: e.target.value })}
               placeholder="https://api.openai.com/v1"
             />
             <Select
-              label="Authentication Header Mode"
+              label={tr("Authentication Header Mode")}
               value={form.auth_type}
               onChange={(e) => setForm({ ...form, auth_type: e.target.value })}
             >
-              <option value="bearer">Authorization: Bearer</option>
-              <option value="x_goog_api_key">x-goog-api-key (Google Gemini / AI Studio)</option>
-              <option value="query_key">Query Parameter (?key=)</option>
-              <option value="x_api_key">x-api-key (Anthropic)</option>
+              <option value="bearer">{tr("Authorization: Bearer")}</option>
+              <option value="x_goog_api_key">{tr("x-goog-api-key (Google Gemini / AI Studio)")}</option>
+              <option value="query_key">{tr("Query Parameter (?key=)")}</option>
+              <option value="x_api_key">{tr("x-api-key (Anthropic)")}</option>
             </Select>
             <Select
-              label="Tier Classification"
+              label={tr("Tier Classification")}
               value={form.classification}
               onChange={(e) => setForm({ ...form, classification: e.target.value })}
             >
-              <option value="free">Free</option>
-              <option value="paid">Paid</option>
-              <option value="custom">Custom</option>
+              <option value="free">{tr("Free")}</option>
+              <option value="paid">{tr("Paid")}</option>
+              <option value="custom">{tr("Custom")}</option>
             </Select>
             <Input
-              label="Priority (Lower = Higher Priority)"
+              label={tr("Priority (Lower = Higher Priority)")}
               type="number"
               value={form.priority}
               onChange={(e) => setForm({ ...form, priority: e.target.value })}
             />
             <Input
-              label="Default Temperature (0 - 2)"
+              label={tr("Default Temperature (0 - 2)")}
               type="number"
               step="0.1"
               value={form.default_temperature}
               onChange={(e) => setForm({ ...form, default_temperature: e.target.value })}
             />
             <Input
-              label="Max Output Tokens"
+              label={tr("Max Output Tokens")}
               type="number"
               value={form.max_output_tokens}
               onChange={(e) => setForm({ ...form, max_output_tokens: e.target.value })}
             />
             <Input
-              label="Timeout (Seconds)"
+              label={tr("Timeout (Seconds)")}
               type="number"
               value={form.timeout_seconds}
               onChange={(e) => setForm({ ...form, timeout_seconds: e.target.value })}
             />
             <Input
-              label="Daily Request Limit (Optional)"
+              label={tr("Daily Request Limit (Optional)")}
               type="number"
               value={form.daily_request_limit}
               onChange={(e) => setForm({ ...form, daily_request_limit: e.target.value })}
             />
             <Input
-              label="Monthly Request Limit (Optional)"
+              label={tr("Monthly Request Limit (Optional)")}
               type="number"
               value={form.monthly_request_limit}
               onChange={(e) => setForm({ ...form, monthly_request_limit: e.target.value })}
             />
             <Input
-              label="Monthly Spending Limit USD (Optional)"
+              label={tr("Monthly Spending Limit USD (Optional)")}
               type="number"
               step="0.01"
               value={form.monthly_spending_limit_usd}
@@ -314,10 +313,10 @@ export default function AdminAiProvidersPage() {
             />
             {!editing && (
               <Input
-                label="Initial Model Identifier (Optional)"
+                label={tr("Initial Model Identifier (Optional)")}
                 value={form.default_model_identifier}
                 onChange={(e) => setForm({ ...form, default_model_identifier: e.target.value })}
-                placeholder="e.g. gemini-2.5-flash"
+                placeholder={tr("e.g. gemini-2.5-flash")}
               />
             )}
           </div>
@@ -328,23 +327,20 @@ export default function AdminAiProvidersPage() {
                 checked={form.is_active}
                 onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
               />
-              Active Provider
-            </label>
+              {tr("Active Provider")}</label>
             <label className="flex items-center gap-2 font-medium text-[#181A1F]">
               <input
                 type="checkbox"
                 checked={form.is_default}
                 onChange={(e) => setForm({ ...form, is_default: e.target.checked })}
               />
-              Default Provider
-            </label>
+              {tr("Default Provider")}</label>
           </div>
           <div className="mt-5 flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowForm(false)}>
-              Cancel
-            </Button>
+              {tr("Cancel")}</Button>
             <Button size="sm" loading={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
-              {editing ? "Save Changes" : "Create Provider"}
+              {editing ? tr("Save Changes") : tr("Create Provider")}
             </Button>
           </div>
         </div>
@@ -353,7 +349,7 @@ export default function AdminAiProvidersPage() {
       {isLoading ? (
         <TableSkeleton rows={5} cols={6} />
       ) : isError || !data ? (
-        <ErrorState title="Failed to load providers" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load providers")} onRetry={() => refetch()} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {providersList.map((p) => (
@@ -366,24 +362,23 @@ export default function AdminAiProvidersPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <h3 className="text-sm font-bold text-[#111111]">{p.display_name}</h3>
-                      {p.is_default && <Badge variant="info">Default</Badge>}
-                      <Badge variant={p.is_active ? "success" : "default"}>{p.is_active ? "Active" : "Inactive"}</Badge>
+                      {p.is_default && <Badge variant="info">{tr("Default")}</Badge>}
+                      <Badge variant={p.is_active ? "success" : "default"}>{p.is_active ? tr("Active") : tr("Inactive")}</Badge>
                       <Badge variant="default" className="uppercase">{p.classification}</Badge>
                     </div>
                     <p className="mt-0.5 font-mono text-[11px] text-[#666D7A]">
-                      {p.driver} • Priority {p.priority} • {p.api_base_url || "Default endpoint"}
+                      {p.driver} {tr("• Priority")}{" "}{p.priority} • {p.api_base_url || tr("Default endpoint")}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Button variant="outline" size="sm" onClick={() => startEdit(p)}>
-                    Edit
-                  </Button>
+                    {tr("Edit")}</Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      if (window.confirm(`Delete provider ${p.display_name}?`)) {
+                      if (window.confirm(tr("Delete provider {display_name}?", { display_name: p.display_name }))) {
                         deleteMutation.mutate(p.id);
                       }
                     }}
@@ -395,14 +390,14 @@ export default function AdminAiProvidersPage() {
 
               <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl bg-[#F5F6F8] p-3 text-xs sm:grid-cols-4">
                 <div>
-                  <div className="text-[10px] text-[#666D7A]">API Credential</div>
+                  <div className="text-[10px] text-[#666D7A]">{tr("API Credential")}</div>
                   <div className="mt-0.5 flex items-center gap-1 font-mono font-semibold text-[#111111]">
                     <KeyRound className="h-3 w-3 text-[#666D7A]" />
-                    {p.has_api_key ? p.masked_api_key : "Not Set"}
+                    {p.has_api_key ? p.masked_api_key : tr("Not Set")}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-[#666D7A]">Connection</div>
+                  <div className="text-[10px] text-[#666D7A]">{tr("Connection")}</div>
                   <div className="mt-0.5 flex items-center gap-1 font-semibold">
                     {p.connection_status === "connected" ? (
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -410,17 +405,17 @@ export default function AdminAiProvidersPage() {
                       <XCircle className="h-3.5 w-3.5 text-red-600" />
                     ) : null}
                     <span className="capitalize">{p.connection_status}</span>
-                    {p.last_test_latency_ms ? <span className="text-[10px] text-[#666D7A]">({p.last_test_latency_ms}ms)</span> : null}
+                    {p.last_test_latency_ms ? <span className="text-[10px] text-[#666D7A]">({p.last_test_latency_ms}{tr("ms)")}</span> : null}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-[#666D7A]">Timeout / Tokens</div>
+                  <div className="text-[10px] text-[#666D7A]">{tr("Timeout / Tokens")}</div>
                   <div className="mt-0.5 font-semibold">
                     {p.timeout_seconds}s / {p.max_output_tokens}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-[#666D7A]">Models</div>
+                  <div className="text-[10px] text-[#666D7A]">{tr("Models")}</div>
                   <div className="mt-0.5 font-semibold">{p.models?.length || 0} registered</div>
                 </div>
               </div>
@@ -437,8 +432,7 @@ export default function AdminAiProvidersPage() {
                   onClick={() => testMutation.mutate(p.id)}
                 >
                   <Wifi className="me-1.5 h-3.5 w-3.5" />
-                  Test Connection
-                </Button>
+                  {tr("Test Connection")}</Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -446,14 +440,13 @@ export default function AdminAiProvidersPage() {
                   onClick={() => discoverMutation.mutate(p.id)}
                 >
                   <Search className="me-1.5 h-3.5 w-3.5" />
-                  Discover Models
-                </Button>
+                  {tr("Discover Models")}</Button>
                 <Button
                   variant={p.is_active ? "ghost" : "primary"}
                   size="sm"
                   onClick={() => toggleMutation.mutate({ id: p.id, is_active: !p.is_active })}
                 >
-                  {p.is_active ? "Deactivate" : "Activate"}
+                  {p.is_active ? tr("Deactivate") : tr("Activate")}
                 </Button>
               </div>
             </div>

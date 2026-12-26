@@ -25,6 +25,9 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse, WebsiteHeaderMenuItem } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
+import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 interface HeaderMegaMenuConfig {
   visible_category_ids: number[];
@@ -297,7 +300,7 @@ export default function HeaderMenuPage() {
       await queryClient.invalidateQueries({ queryKey: ["admin-website-header-menu"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
       notify.success(
-        isArabic ? "تم حفظ إعدادات الهيدر والميجا منيو بنجاح" : "Header & Mega Menu saved successfully."
+        tr("Header & Mega Menu saved successfully.")
       );
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -313,11 +316,9 @@ export default function HeaderMenuPage() {
   return (
     <div className="space-y-6 pb-20">
       <AdminPageHeader
-        title={isArabic ? "منشئ الهيدر والميجا منيو التفاعلي" : "Visual Header & Mega Menu Builder"}
+        title={tr("Visual Header & Mega Menu Builder")}
         subtitle={
-          isArabic
-            ? "اسحب وأفلت لترتيب الأقسام، واختر ما يظهر في الهيدر وما يظهر داخل الميجا منيو عبر جميع المستويات الأربعة."
-            : "Drag & drop to reorder, toggle Header vs Mega Menu visibility, and control all 4 category levels visually."
+          tr("Drag & drop to reorder, toggle Header vs Mega Menu visibility, and control all 4 category levels visually.")
         }
         actions={
           <button
@@ -326,10 +327,11 @@ export default function HeaderMenuPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-[#E31824] px-4 py-2 text-xs font-bold text-white hover:bg-[#B9121C] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            {isArabic ? "إضافة رابط مخصص" : "Add Custom Link"}
+            {tr("Add Custom Link")}
           </button>
         }
       />
+      <ContentTranslationsPanel embedded prefix="settings:header_menu_items:" />
 
       {/* VISUAL MIRROR OF STOREFRONT HEADER & MEGA MENU */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -338,12 +340,9 @@ export default function HeaderMenuPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
               <span className="inline-flex h-6 items-center rounded-md bg-slate-950 px-2 text-[10px] font-black uppercase text-white">
-                Level 1
-              </span>
+                {tr("Level 1")}</span>
               <span className="font-extrabold text-slate-900">
-                {isArabic
-                  ? "شريط الهيدر الرئيسي (اسحب وأفلت لترتيب الأقسام، انقر لتعديل الميجا منيو)"
-                  : "Storefront Header Bar (Drag pills to reorder • Click any pill to edit its Mega Menu)"}
+                {tr("Storefront Header Bar (Drag pills to reorder • Click any pill to edit its Mega Menu)")}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -359,7 +358,7 @@ export default function HeaderMenuPage() {
                 }
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-slate-900 cursor-pointer"
               >
-                {isArabic ? "إظهار الكل" : "Show All"}
+                {tr("Show All")}
               </button>
             </div>
           </div>
@@ -402,7 +401,7 @@ export default function HeaderMenuPage() {
                       key={link.id}
                       className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-bold text-indigo-900"
                     >
-                      {isArabic && link.label_ar ? link.label_ar : link.label_en}
+                      {localizePair(link.label_en, (isArabic && link.label_ar) ? link.label_ar : undefined, (link as unknown as Record<string, unknown> | null | undefined)?.["label_bd"])}
                     </span>
                   ))}
             </div>
@@ -411,8 +410,8 @@ export default function HeaderMenuPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  { key: "show_shop_by_brand" as const, label: isArabic ? "تسوق بالماركة" : "Shop by Brand", icon: Award },
-                  { key: "show_quick_order" as const, label: isArabic ? "طلب سريع" : "Quick Order", icon: FileSpreadsheet },
+                  { key: "show_shop_by_brand" as const, label: tr("Shop by Brand"), icon: Award },
+                  { key: "show_quick_order" as const, label: tr("Quick Order"), icon: FileSpreadsheet },
                   { key: "show_rfq" as const, label: "RFQ", icon: FileText },
                 ] as const
               ).map((btn) => {
@@ -423,7 +422,7 @@ export default function HeaderMenuPage() {
                     key={btn.key}
                     type="button"
                     onClick={() => setConfig((prev) => ({ ...prev, [btn.key]: !prev[btn.key] }))}
-                    title={on ? "Click to hide from header" : "Click to show on header"}
+                    title={on ? tr("Click to hide from header") : tr("Click to show on header")}
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                       on
                         ? "border-emerald-200 bg-emerald-50/60 text-slate-900 hover:border-rose-300"
@@ -442,7 +441,7 @@ export default function HeaderMenuPage() {
           {hiddenMain.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
               <span className="font-bold text-slate-500">
-                {isArabic ? "أقسام مخفية من الهيدر:" : "Hidden from Header:"}
+                {tr("Hidden from Header:")}
               </span>
               {hiddenMain.map((cat) => (
                 <button
@@ -481,7 +480,7 @@ export default function HeaderMenuPage() {
                 <div>
                   <h2 className="text-sm font-black text-slate-950">{activeMain.name}</h2>
                   <p className="text-[11px] text-slate-500">
-                    {orderedSubcategories.length} {isArabic ? "أقسام فرعية (المستوى 2)" : "Level 2 Subcategories"}
+                    {orderedSubcategories.length} {tr("Level 2 Subcategories")}
                   </p>
                 </div>
               </div>
@@ -498,12 +497,8 @@ export default function HeaderMenuPage() {
                 >
                   {activeMainOnHeader ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                   {activeMainOnHeader
-                    ? isArabic
-                      ? "ظاهر في الهيدر"
-                      : "Shown on Header"
-                    : isArabic
-                      ? "مخفي من الهيدر"
-                      : "Hidden from Header"}
+                    ? tr("Shown on Header")
+                    : tr("Hidden from Header")}
                 </button>
 
                 <button
@@ -517,12 +512,8 @@ export default function HeaderMenuPage() {
                 >
                   {activeMainMegaEnabled ? <Check className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                   {activeMainMegaEnabled
-                    ? isArabic
-                      ? "الميجا منيو مفعل"
-                      : "Mega Menu Dropdown: ON"
-                    : isArabic
-                      ? "رابط مباشر بدون ميجا منيو"
-                      : "Mega Menu Dropdown: OFF (Direct Link)"}
+                    ? tr("Mega Menu Dropdown: ON")
+                    : tr("Mega Menu Dropdown: OFF (Direct Link)")}
                 </button>
               </div>
             </div>
@@ -533,7 +524,7 @@ export default function HeaderMenuPage() {
                 type="text"
                 value={megaSearch}
                 onChange={(e) => setMegaSearch(e.target.value)}
-                placeholder={isArabic ? "بحث داخل الميجا منيو..." : "Filter groups & parts..."}
+                placeholder={tr("Filter groups & parts...")}
                 className="h-8 w-52 rounded-lg border border-slate-200 bg-slate-50 ps-8 pe-3 text-xs font-medium focus:border-slate-900 focus:bg-white focus:outline-none"
               />
             </div>
@@ -550,13 +541,13 @@ export default function HeaderMenuPage() {
                   <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
                     L2
                   </span>
-                  {isArabic ? "القائمة الجانبية (اسحب للترتيب)" : "Left Rail Subcategories (Drag to reorder)"}
+                  {tr("Left Rail Subcategories (Drag to reorder)")}
                 </span>
               </div>
 
               {orderedSubcategories.length === 0 ? (
                 <p className="py-10 text-center text-xs text-slate-400">
-                  {isArabic ? "لا توجد أقسام فرعية تحت هذا القسم." : "No subcategories under this main category."}
+                  {tr("No subcategories under this main category.")}
                 </p>
               ) : (
                 <div className="max-h-[440px] space-y-1.5 overflow-y-auto pe-1">
@@ -611,7 +602,7 @@ export default function HeaderMenuPage() {
                               e.stopPropagation();
                               toggleSubOrChildVisibility(sub.id);
                             }}
-                            title={isVisible ? "Hide from Mega Menu" : "Show in Mega Menu"}
+                            title={isVisible ? tr("Hide from Mega Menu") : tr("Show in Mega Menu")}
                             className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition cursor-pointer ${
                               isSelected
                                 ? "bg-white/20 text-white hover:bg-white/30"
@@ -635,7 +626,7 @@ export default function HeaderMenuPage() {
             <div className="p-5 lg:col-span-8">
               {!activeSub ? (
                 <p className="py-12 text-center text-xs text-slate-400">
-                  {isArabic ? "اختر قسماً فرعياً من اليمين لعرض مجموعاته." : "Select a subcategory on the left to manage its Mega Menu groups and parts."}
+                  {tr("Select a subcategory on the left to manage its Mega Menu groups and parts.")}
                 </p>
               ) : (
                 <div className="space-y-4">
@@ -652,21 +643,21 @@ export default function HeaderMenuPage() {
                         <h3 className="text-sm font-black text-slate-950">{activeSub.name}</h3>
                         <p className="text-[11px] text-slate-500">
                           {activeMain.name} • {activeSub.children.length}{" "}
-                          {isArabic ? "مجموعات (المستوى 3)" : "sub-sections (Level 3 Groups)"}
+                          {tr("sub-sections (Level 3 Groups)")}
                         </p>
                       </div>
                     </div>
 
                     {!activeSubVisible && (
                       <span className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-700">
-                        {isArabic ? "هذا القسم الفرعي مخفي حالياً من الميجا منيو" : "This Subcategory is currently HIDDEN in Mega Menu"}
+                        {tr("This Subcategory is currently HIDDEN in Mega Menu")}
                       </span>
                     )}
                   </div>
 
                   {filteredLevel3Groups.length === 0 ? (
                     <p className="py-10 text-center text-xs text-slate-400">
-                      {isArabic ? "لا توجد مجموعات فرعية مطابقة." : "No Level 3 groups found under this subcategory."}
+                      {tr("No Level 3 groups found under this subcategory.")}
                     </p>
                   ) : (
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -709,7 +700,7 @@ export default function HeaderMenuPage() {
                                     : "bg-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
                                 }`}
                               >
-                                {groupVisible ? (isArabic ? "ظاهر" : "Shown") : isArabic ? "مخفي" : "Hidden"}
+                                {groupVisible ? (tr("Shown")) : tr("Hidden")}
                               </button>
                             </div>
 
@@ -717,7 +708,7 @@ export default function HeaderMenuPage() {
                             <div className="mt-2 space-y-1">
                               {(group.children || []).length === 0 ? (
                                 <p className="text-[11px] text-slate-400">
-                                  {isArabic ? "رابط مباشر للقسم" : "Direct category link"}
+                                  {tr("Direct category link")}
                                 </p>
                               ) : (
                                 group.children.map((leaf) => {
@@ -766,11 +757,9 @@ export default function HeaderMenuPage() {
 
       {/* DRAGGABLE CUSTOM HEADER & PAGE LINKS */}
       <WebsiteSectionCard
-        title={isArabic ? "روابط الصفحات المخصصة في الهيدر (اسحب وأفلت للترتيب)" : "Custom Header & Page Links (Drag & Drop to Reorder)"}
+        title={tr("Custom Header & Page Links (Drag & Drop to Reorder)")}
         description={
-          isArabic
-            ? "أضف أي صفحة من الموقع أو رابط مخصص ليظهر بجانب الأقسام في الهيدر."
-            : "Add CMS pages or custom URLs to appear alongside categories on the header bar."
+          tr("Add CMS pages or custom URLs to appear alongside categories on the header bar.")
         }
         icon={<Menu className="h-4 w-4" />}
       >
@@ -781,10 +770,10 @@ export default function HeaderMenuPage() {
               onChange={(e) => setSelectedPageSlug(e.target.value)}
               className="h-9 min-w-[220px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800"
             >
-              <option value="">{isArabic ? "اختر صفحة لإضافتها سريعاً..." : "Quick add from CMS Pages..."}</option>
+              <option value="">{tr("Quick add from CMS Pages...")}</option>
               {pages.map((p) => (
                 <option key={p.id} value={p.slug}>
-                  {p.title} (/pages/{p.slug})
+                  {p.title} {tr("(/pages/")}{p.slug})
                 </option>
               ))}
             </select>
@@ -795,7 +784,7 @@ export default function HeaderMenuPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              {isArabic ? "إضافة الصفحة" : "Add Page"}
+              {tr("Add Page")}
             </button>
           </div>
 
@@ -806,14 +795,14 @@ export default function HeaderMenuPage() {
               onChange={(e) => setConfig((prev) => ({ ...prev, show_custom_links: e.target.checked }))}
               className="h-4 w-4 accent-[#E31824]"
             />
-            {isArabic ? "إظهار الروابط المخصصة في الهيدر" : "Show custom links on header"}
+            {tr("Show custom links on header")}
           </label>
         </div>
 
         <div className="space-y-2.5">
           {items.length === 0 ? (
             <p className="py-6 text-center text-xs font-semibold text-slate-400">
-              {isArabic ? "لا توجد روابط مخصصة حالياً." : "No custom links yet. Add one above."}
+              {tr("No custom links yet. Add one above.")}
             </p>
           ) : (
             items.map((item, idx) => (
@@ -832,7 +821,7 @@ export default function HeaderMenuPage() {
                   <input
                     type="text"
                     value={item.label_en}
-                    placeholder="Label (EN)"
+                    placeholder={tr("Label (EN)")}
                     onChange={(e) =>
                       setItems((prev) =>
                         prev.map((it, i) => (i === idx ? { ...it, label_en: e.target.value } : it))
@@ -872,7 +861,7 @@ export default function HeaderMenuPage() {
                   <input
                     type="text"
                     value={item.badge || ""}
-                    placeholder="Hot"
+                    placeholder={tr("Hot")}
                     onChange={(e) =>
                       setItems((prev) =>
                         prev.map((it, i) => (i === idx ? { ...it, badge: e.target.value } : it))
@@ -895,7 +884,7 @@ export default function HeaderMenuPage() {
                       item.enabled !== false ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"
                     }`}
                   >
-                    {item.enabled !== false ? (isArabic ? "ظاهر" : "Shown") : isArabic ? "مخفي" : "Hidden"}
+                    {item.enabled !== false ? (tr("Shown")) : tr("Hidden")}
                   </button>
                   <button
                     type="button"

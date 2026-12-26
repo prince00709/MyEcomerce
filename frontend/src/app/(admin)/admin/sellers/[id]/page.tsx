@@ -34,6 +34,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface SellerDetailPayload {
   id: number;
@@ -163,18 +164,18 @@ export default function AdminSellerViewPage() {
   const impersonateMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/sellers/${sellerId}/impersonate`),
     onSuccess: async (res) => {
-      notify.success(res.data?.message || "Logged in as seller");
+      notify.success(res.data?.message || tr("Logged in as seller"));
       await qc.cancelQueries();
       qc.clear();
       window.location.assign(res.data?.data?.redirect || "/seller/dashboard");
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to login as seller")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to login as seller"))),
   });
 
   const toggleBanMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/sellers/${sellerId}/toggle-ban`),
     onSuccess: (res) => {
-      notify.success(res.data?.message || "Status updated");
+      notify.success(res.data?.message || tr("Status updated"));
       qc.invalidateQueries({ queryKey: ["admin-seller-detail", sellerId] });
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
     },
@@ -184,7 +185,7 @@ export default function AdminSellerViewPage() {
   const toggleSuspiciousMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/sellers/${sellerId}/toggle-suspicious`),
     onSuccess: (res) => {
-      notify.success(res.data?.message || "Updated suspicious status");
+      notify.success(res.data?.message || tr("Updated suspicious status"));
       qc.invalidateQueries({ queryKey: ["admin-seller-detail", sellerId] });
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
     },
@@ -200,7 +201,7 @@ export default function AdminSellerViewPage() {
         payment_details: payForm.payment_details || undefined,
       }),
     onSuccess: () => {
-      notify.success("Payout recorded successfully");
+      notify.success(tr("Payout recorded successfully"));
       setPayOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-seller-detail", sellerId] });
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
@@ -212,15 +213,13 @@ export default function AdminSellerViewPage() {
   if (isError || !seller) {
     return (
       <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] px-6 py-12 text-center">
-        <h2 className="text-base font-bold text-[var(--admin-ink)]">Could not load this seller</h2>
-        <p className="mt-1 text-sm text-[var(--admin-muted)]">The seller record did not load. Retry, or return to the seller list.</p>
+        <h2 className="text-base font-bold text-[var(--admin-ink)]">{tr("Could not load this seller")}</h2>
+        <p className="mt-1 text-sm text-[var(--admin-muted)]">{tr("The seller record did not load. Retry, or return to the seller list.")}</p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <button type="button" onClick={() => void refetch()} className="admin-accent-btn inline-flex h-9 items-center rounded-full px-4 text-xs font-bold">
-            Retry
-          </button>
+            {tr("Retry")}</button>
           <Link href="/admin/sellers" className="inline-flex h-9 items-center rounded-full border border-[var(--admin-line)] px-4 text-xs font-bold text-[var(--admin-ink)]">
-            Back to sellers
-          </Link>
+            {tr("Back to sellers")}</Link>
         </div>
       </div>
     );
@@ -243,8 +242,7 @@ export default function AdminSellerViewPage() {
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-bold text-slate-700 hover:bg-slate-50"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Sellers
-        </Link>
+          {tr("Back to Sellers")}</Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -254,7 +252,7 @@ export default function AdminSellerViewPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 font-extrabold text-white shadow-2xs transition hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
           >
             <LogIn className="h-3.5 w-3.5" />
-            {impersonateMutation.isPending ? "Logging in..." : "Log in as this Seller"}
+            {impersonateMutation.isPending ? tr("Logging in...") : tr("Log in as this Seller")}
           </button>
           <button
             type="button"
@@ -270,8 +268,7 @@ export default function AdminSellerViewPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 font-extrabold text-white hover:bg-emerald-700 cursor-pointer"
           >
             <DollarSign className="h-3.5 w-3.5" />
-            Go to Payment
-          </button>
+            {tr("Go to Payment")}</button>
           <button
             type="button"
             disabled={toggleSuspiciousMutation.isPending}
@@ -283,7 +280,7 @@ export default function AdminSellerViewPage() {
             }`}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
-            {seller.is_suspicious ? "Unmark Suspicious" : "Mark as Suspicious"}
+            {seller.is_suspicious ? tr("Unmark Suspicious") : tr("Mark as Suspicious")}
           </button>
           <button
             type="button"
@@ -296,7 +293,7 @@ export default function AdminSellerViewPage() {
             }`}
           >
             {seller.banned ? <ShieldCheck className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-            {seller.banned ? "Unban Seller" : "Ban this Seller"}
+            {seller.banned ? tr("Unban Seller") : tr("Ban this Seller")}
           </button>
         </div>
       </div>
@@ -314,13 +311,13 @@ export default function AdminSellerViewPage() {
           <div>
             <div className="font-extrabold">
               {seller.banned
-                ? "This seller account is currently BANNED"
-                : "This seller is flagged as SUSPICIOUS"}
+                ? tr("This seller account is currently BANNED")
+                : tr("This seller is flagged as SUSPICIOUS")}
             </div>
             <div className="text-[11px] opacity-85">
               {seller.banned
-                ? "Seller login and storefront operations are disabled until unbanned."
-                : "Monitor orders, payouts, and product listings closely."}
+                ? tr("Seller login and storefront operations are disabled until unbanned.")
+                : tr("Monitor orders, payouts, and product listings closely.")}
             </div>
           </div>
         </div>
@@ -356,7 +353,7 @@ export default function AdminSellerViewPage() {
                       : "bg-emerald-100 text-emerald-700"
                   }`}
                 >
-                  {seller.banned ? "Banned" : seller.is_suspicious ? "Suspicious" : "Regular"}
+                  {seller.banned ? tr("Banned") : seller.is_suspicious ? tr("Suspicious") : tr("Regular")}
                 </span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
@@ -365,7 +362,7 @@ export default function AdminSellerViewPage() {
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {seller.verification_status ? "Verified By Admin" : "Unverified"}
+                  {seller.verification_status ? tr("Verified By Admin") : tr("Unverified")}
                 </span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
@@ -374,13 +371,13 @@ export default function AdminSellerViewPage() {
                       : "bg-slate-100 text-slate-600"
                   }`}
                 >
-                  Email: {seller.email_verified ? "Verified" : "Unverified"}
+                  {tr("Email:")}{" "}{seller.email_verified ? tr("Verified") : tr("Unverified")}
                 </span>
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-500">
                 <span className="inline-flex items-center gap-1">
-                  <Store className="h-3.5 w-3.5" /> Owner: <strong className="text-slate-700">{seller.owner_name || "—"}</strong>
+                  <Store className="h-3.5 w-3.5" /> {tr("Owner:")}{" "}<strong className="text-slate-700">{seller.owner_name || "—"}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Mail className="h-3.5 w-3.5" /> {seller.email || "—"}
@@ -396,7 +393,7 @@ export default function AdminSellerViewPage() {
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" /> Joined {seller.created_at_formatted}
+                  <Calendar className="h-3.5 w-3.5" /> {tr("Joined")}{" "}{seller.created_at_formatted}
                 </span>
               </div>
             </div>
@@ -416,7 +413,7 @@ export default function AdminSellerViewPage() {
                 <Users className="h-4 w-4 text-indigo-500" />
                 {seller.total_followers}
               </div>
-              <div className="text-[10px] text-slate-400">Followers</div>
+              <div className="text-[10px] text-slate-400">{tr("Followers")}</div>
             </div>
           </div>
         </div>
@@ -425,33 +422,33 @@ export default function AdminSellerViewPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">Products</div>
+          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Products")}</div>
           <div className="mt-1 text-xl font-black tabular-nums text-slate-900">
             {seller.products_count}
           </div>
           <div className="text-[10px] text-slate-400">{seller.published_products_count} published</div>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">Total Orders</div>
+          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Total Orders")}</div>
           <div className="mt-1 text-xl font-black tabular-nums text-slate-900">
             {seller.orders_count}
           </div>
           <div className="text-[10px] text-emerald-600">{seller.delivered_orders_count} delivered</div>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">Total Sales</div>
+          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Total Sales")}</div>
           <div className="mt-1 text-lg font-black tabular-nums text-slate-900">
             {seller.total_sales_formatted}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">Due to Seller</div>
+          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Due to Seller")}</div>
           <div className="mt-1 text-lg font-black tabular-nums text-amber-700">
             {seller.admin_to_pay_formatted}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">Total Paid Out</div>
+          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Total Paid Out")}</div>
           <div className="mt-1 text-lg font-black tabular-nums text-emerald-700">
             {seller.total_paid_out_formatted}
           </div>
@@ -463,7 +460,7 @@ export default function AdminSellerViewPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-indigo-600" />
-            <h2 className="text-sm font-extrabold text-slate-900">Seller Lifecycle &amp; Performance</h2>
+            <h2 className="text-sm font-extrabold text-slate-900">{tr("Seller Lifecycle & Performance")}</h2>
           </div>
           <span
             className={`inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-[11px] font-extrabold ${getStageClasses(
@@ -497,7 +494,7 @@ export default function AdminSellerViewPage() {
               </div>
               <div className="mt-1.5 font-extrabold text-slate-900">{step.label}</div>
               <div className="mt-0.5 text-[10px] text-slate-500">
-                {step.date || (step.completed ? "Completed" : "Pending")}
+                {step.date || (step.completed ? tr("Completed") : tr("Pending"))}
               </div>
             </div>
           ))}
@@ -506,35 +503,35 @@ export default function AdminSellerViewPage() {
         {/* Lifecycle Metrics */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">Account Age</div>
+            <div className="text-[10px] font-bold text-slate-400">{tr("Account Age")}</div>
             <div className="mt-0.5 font-extrabold text-slate-900">
               {seller.lifecycle.metrics.account_age_days} days
             </div>
           </div>
           <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">Fulfillment Rate</div>
+            <div className="text-[10px] font-bold text-slate-400">{tr("Fulfillment Rate")}</div>
             <div className="mt-0.5 font-extrabold text-emerald-700">
               {seller.lifecycle.metrics.fulfillment_rate}%
             </div>
           </div>
           <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">Cancellation Rate</div>
+            <div className="text-[10px] font-bold text-slate-400">{tr("Cancellation Rate")}</div>
             <div className="mt-0.5 font-extrabold text-slate-900">
               {seller.lifecycle.metrics.cancellation_rate}%
             </div>
           </div>
           <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">Payouts Sent</div>
+            <div className="text-[10px] font-bold text-slate-400">{tr("Payouts Sent")}</div>
             <div className="mt-0.5 font-extrabold text-slate-900">
               {seller.lifecycle.metrics.payouts_count}
             </div>
           </div>
           <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">Commission Rate</div>
+            <div className="text-[10px] font-bold text-slate-400">{tr("Commission Rate")}</div>
             <div className="mt-0.5 font-extrabold text-indigo-700">
               {seller.commission_percentage !== null && seller.commission_percentage !== undefined
                 ? `${seller.commission_percentage}%`
-                : "Global Default"}
+                : tr("Global Default")}
             </div>
           </div>
         </div>
@@ -543,7 +540,7 @@ export default function AdminSellerViewPage() {
         <div className="space-y-3">
           <h3 className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
             <Clock className="h-3.5 w-3.5" />
-            Seller Lifecycle Timeline ({seller.lifecycle.timeline.length})
+            {tr("Seller Lifecycle Timeline (")}{seller.lifecycle.timeline.length})
           </h3>
           <div className="relative space-y-3 ps-5 before:absolute before:bottom-2 before:start-[11px] before:top-2 before:w-px before:bg-slate-200">
             {seller.lifecycle.timeline.map((ev) => (
@@ -575,7 +572,7 @@ export default function AdminSellerViewPage() {
                         href={`/admin/orders/${encodeURIComponent(ev.order_encrypted_id)}`}
                         className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-violet-700 hover:underline"
                       >
-                        View Order <ExternalLink className="h-2.5 w-2.5" />
+                        {tr("View Order")}{" "}<ExternalLink className="h-2.5 w-2.5" />
                       </Link>
                     )}
                   </div>
@@ -590,12 +587,11 @@ export default function AdminSellerViewPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3">
           <h3 className="text-sm font-extrabold text-slate-900">
-            Recent Products ({seller.recent_products.length})
+            {tr("Recent Products (")}{seller.recent_products.length})
           </h3>
           {seller.recent_products.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-400">
-              No products listed yet.
-            </div>
+              {tr("No products listed yet.")}</div>
           ) : (
             <div className="divide-y divide-slate-100">
               {seller.recent_products.map((p) => (
@@ -603,7 +599,7 @@ export default function AdminSellerViewPage() {
                   <div className="min-w-0">
                     <div className="truncate font-bold text-slate-900">{p.name}</div>
                     <div className="text-[10px] text-slate-400">
-                      Stock: {p.current_stock} · {p.created_at_formatted}
+                      {tr("Stock:")}{" "}{p.current_stock} · {p.created_at_formatted}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
@@ -615,7 +611,7 @@ export default function AdminSellerViewPage() {
                         p.published ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
                       }`}
                     >
-                      {p.published ? "Published" : "Draft"}
+                      {p.published ? tr("Published") : tr("Draft")}
                     </span>
                   </div>
                 </div>
@@ -626,12 +622,11 @@ export default function AdminSellerViewPage() {
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3">
           <h3 className="text-sm font-extrabold text-slate-900">
-            Payment &amp; Payout History ({seller.payments.length})
+            {tr("Payment & Payout History (")}{seller.payments.length})
           </h3>
           {seller.payments.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-400">
-              No payouts recorded for this seller yet.
-            </div>
+              {tr("No payouts recorded for this seller yet.")}</div>
           ) : (
             <div className="divide-y divide-slate-100">
               {seller.payments.map((p) => (
@@ -640,7 +635,7 @@ export default function AdminSellerViewPage() {
                     <div className="font-extrabold text-emerald-700">{p.amount_formatted}</div>
                     <div className="text-[10px] text-slate-500">
                       {p.payment_method.replace(/_/g, " ").toUpperCase()}
-                      {p.txn_code ? ` · TXN ${p.txn_code}` : ""}
+                      {p.txn_code ? tr(" · TXN {txn_code}", { txn_code: p.txn_code }) : ""}
                     </div>
                   </div>
                   <div className="text-right text-[10px] text-slate-400">{p.created_at_formatted}</div>
@@ -656,7 +651,7 @@ export default function AdminSellerViewPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-extrabold text-slate-900">Pay Seller — {seller.name}</h3>
+              <h3 className="text-sm font-extrabold text-slate-900">{tr("Pay Seller —")}{" "}{seller.name}</h3>
               <button
                 type="button"
                 onClick={() => setPayOpen(false)}
@@ -667,7 +662,7 @@ export default function AdminSellerViewPage() {
             </div>
             <div className="space-y-3">
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Amount (SAR) *</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Amount (SAR) *")}</label>
                 <input
                   type="number"
                   min="0.01"
@@ -678,20 +673,20 @@ export default function AdminSellerViewPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Payment Method</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Payment Method")}</label>
                 <select
                   value={payForm.payment_method}
                   onChange={(e) => setPayForm((f) => ({ ...f, payment_method: e.target.value }))}
                   className="h-9 w-full rounded-lg border border-slate-200 px-3"
                 >
-                  <option value="bank_transfer">Bank Transfer</option>
-                  <option value="cash">Cash</option>
-                  <option value="stc_pay">STC Pay</option>
-                  <option value="cheque">Cheque</option>
+                  <option value="bank_transfer">{tr("Bank Transfer")}</option>
+                  <option value="cash">{tr("Cash")}</option>
+                  <option value="stc_pay">{tr("STC Pay")}</option>
+                  <option value="cheque">{tr("Cheque")}</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Transaction Code</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Transaction Code")}</label>
                 <input
                   value={payForm.txn_code}
                   onChange={(e) => setPayForm((f) => ({ ...f, txn_code: e.target.value }))}
@@ -699,7 +694,7 @@ export default function AdminSellerViewPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Notes</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Notes")}</label>
                 <input
                   value={payForm.payment_details}
                   onChange={(e) => setPayForm((f) => ({ ...f, payment_details: e.target.value }))}
@@ -713,15 +708,14 @@ export default function AdminSellerViewPage() {
                 onClick={() => setPayOpen(false)}
                 className="h-9 rounded-xl border border-slate-200 px-4 font-bold text-slate-600 cursor-pointer"
               >
-                Cancel
-              </button>
+                {tr("Cancel")}</button>
               <button
                 type="button"
                 disabled={payMutation.isPending}
                 onClick={() => payMutation.mutate()}
                 className="h-9 rounded-xl bg-emerald-600 px-4 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
               >
-                {payMutation.isPending ? "Recording..." : "Record Payout"}
+                {payMutation.isPending ? tr("Recording...") : tr("Record Payout")}
               </button>
             </div>
           </div>

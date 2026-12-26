@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -35,9 +36,7 @@ export default function ForgotPasswordPage() {
         {t("Reset Your Password", "استعادة كلمة المرور")}
       </h1>
       <p className="mt-1 mb-6 text-center text-xs text-[var(--sg-muted)]">
-        {isArabic
-          ? "أدخل بريدك الإلكتروني وسنرسل لك رمز التحقق."
-          : "Enter your account email and we will send a verification code."}
+        {tr("Enter your account email and we will send a verification code.")}
       </p>
       <form onSubmit={onSubmit} className="space-y-4">
         <div>

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 interface TagInputProps {
   tags: string[];
@@ -12,7 +13,7 @@ interface TagInputProps {
 export function TagInput({
   tags,
   onChange,
-  placeholder = "Type and hit enter to add a tag",
+  placeholder = tr("Type and hit enter to add a tag"),
 }: TagInputProps) {
   const [draft, setDraft] = useState("");
 
@@ -46,7 +47,7 @@ export function TagInput({
             type="button"
             onClick={() => onChange(tags.filter((t) => t !== tag))}
             className="text-slate-400 hover:text-red-600"
-            aria-label={`Remove ${tag}`}
+            aria-label={tr("Remove {tag}", { tag: tag })}
           >
             <X className="h-3 w-3" />
           </button>
@@ -58,7 +59,7 @@ export function TagInput({
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={() => addTag(draft)}
-        placeholder={tags.length === 0 ? placeholder : "Add tag..."}
+        placeholder={tags.length === 0 ? placeholder : tr("Add tag...")}
         className="min-w-[140px] flex-1 bg-transparent py-1 text-sm text-[var(--sg-ink)] placeholder:text-[var(--sg-subtle)] focus:outline-none"
       />
     </div>

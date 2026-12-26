@@ -13,6 +13,7 @@ import {
   type ProductCardImageStyle,
   type ProductCardTheme,
 } from "./ProductCard3D";
+import { tr } from "@/lib/i18n";
 
 export interface Demo3DProduct {
   id: string;
@@ -33,7 +34,7 @@ export const DEMO_3D_PRODUCTS: Demo3DProduct[] = [
   {
     id: "samsung-s25-ultra",
     brand: "Samsung",
-    name: "Samsung Galaxy S25 Ultra 512GB 5G",
+    get name() { return tr("Samsung Galaxy S25 Ultra 512GB 5G"); },
     price: 142000,
     stock: 30,
     image:
@@ -43,7 +44,7 @@ export const DEMO_3D_PRODUCTS: Demo3DProduct[] = [
   {
     id: "bose-qc-ultra",
     brand: "Bose",
-    name: "Bose QuietComfort Ultra Bluetooth Earbuds",
+    get name() { return tr("Bose QuietComfort Ultra Bluetooth Earbuds"); },
     price: 29900,
     stock: 60,
     image:
@@ -53,7 +54,7 @@ export const DEMO_3D_PRODUCTS: Demo3DProduct[] = [
   {
     id: "sony-wh-1000xm5",
     brand: "Sony",
-    name: "Sony WH-1000XM5 Wireless Noise Canceling Headphones",
+    get name() { return tr("Sony WH-1000XM5 Wireless Noise Canceling Headphones"); },
     price: 38500,
     stock: 45,
     image:
@@ -63,7 +64,7 @@ export const DEMO_3D_PRODUCTS: Demo3DProduct[] = [
   {
     id: "apple-watch-s10",
     brand: "Apple",
-    name: "Apple Watch Series 10 GPS 46mm Aluminum",
+    get name() { return tr("Apple Watch Series 10 GPS 46mm Aluminum"); },
     price: 54000,
     stock: 32,
     image:
@@ -73,7 +74,7 @@ export const DEMO_3D_PRODUCTS: Demo3DProduct[] = [
   {
     id: "zara-trench-coat",
     brand: "Zara",
-    name: "Zara Minimalist Cotton Oversized Trench Coat",
+    get name() { return tr("Zara Minimalist Cotton Oversized Trench Coat"); },
     price: 9400,
     stock: 42,
     image:
@@ -95,7 +96,7 @@ export function ProductCard3DDemo({
   catalogProducts = [],
   defaultTheme = "dark",
   defaultImageStyle = "pop-out",
-  title = "3D Product Showcase",
+  title = tr("3D Product Showcase"),
 }: ProductCard3DDemoProps) {
   const [theme, setTheme] = useState<ProductCardTheme>(defaultTheme);
   const [imageStyle, setImageStyle] = useState<ProductCardImageStyle>(defaultImageStyle);
@@ -206,7 +207,7 @@ export function ProductCard3DDemo({
               ) : (
                 <Sun className="h-4 w-4 text-amber-500" />
               )}
-              <span>{isDark ? "Dark mode" : "Light mode"}</span>
+              <span>{isDark ? tr("Dark mode") : tr("Light mode")}</span>
               <span
                 aria-hidden="true"
                 className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-300 ${
@@ -239,7 +240,7 @@ export function ProductCard3DDemo({
               ) : (
                 <Sparkles className="h-4 w-4 text-violet-400" />
               )}
-              <span>{isFloating ? "3D floating" : "3D pop-out"}</span>
+              <span>{isFloating ? tr("3D floating") : tr("3D pop-out")}</span>
               <span
                 aria-hidden="true"
                 className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-300 ${

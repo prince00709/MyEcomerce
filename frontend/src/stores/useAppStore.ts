@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import type { ApiResponse, SelectedVehicle } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AppStoreState {
   compareIds: number[];
@@ -42,7 +43,7 @@ export const useAppStore = create<AppStoreState>((set) => ({
         notify.info(res.data.message);
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not update comparison list"));
+      notify.error(getApiErrorMessage(err, tr("Could not update comparison list")));
     }
   },
 
@@ -50,7 +51,7 @@ export const useAppStore = create<AppStoreState>((set) => ({
 
   toggleWishlist: async (productId, isLoggedIn) => {
     if (!isLoggedIn) {
-      notify.warning("Please sign in to save items to your wishlist.");
+      notify.warning(tr("Please sign in to save items to your wishlist."));
       return false;
     }
     try {
@@ -65,7 +66,7 @@ export const useAppStore = create<AppStoreState>((set) => ({
       }
       return false;
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not update wishlist"));
+      notify.error(getApiErrorMessage(err, tr("Could not update wishlist")));
       return false;
     }
   },

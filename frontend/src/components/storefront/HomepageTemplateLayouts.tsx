@@ -49,6 +49,7 @@ import {
   toDemoProductCards,
 } from "@/lib/homepage-demo-data";
 import type { BootstrapData, CategoryItem, HomepageSectionEntry, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface TemplateProps {
   template: "classic" | "metro" | "minima" | "megamart" | "reclassic";
@@ -82,14 +83,12 @@ function extractSectionsData(
   const heroSection = byKey.get("hero");
   const heroSlides = ((heroSection?.data as { slides?: HeroSlide[] } | undefined)?.slides || []) as HeroSlide[];
   const leadSlide: HeroSlide = heroSlides[0] || {
-    badge: isArabic ? "قطع غيار أصلية معتمدة" : "Genuine OEM & OES Auto Parts",
-    title: isArabic ? "منصة إيكوميرس نكست لقطع غيار السيارات في السعودية" : "Saudi Arabia's Dedicated Auto Parts Marketplace",
-    desc: isArabic
-      ? "قطع غيار أصلية وبديلة معتمدة، توافق دقيق مع مركبتك، وأسعار جملة للورش والشركات."
-      : "Direct wholesale & retail spare parts with verified vehicle fitment and fast KSA delivery.",
-    cta1_label: isArabic ? "تصفح الكتالوج" : "Shop Catalog",
+    badge: tr("Genuine OEM & OES Auto Parts"),
+    title: tr("Saudi Arabia's Dedicated Auto Parts Marketplace"),
+    desc: tr("Direct wholesale & retail spare parts with verified vehicle fitment and fast KSA delivery."),
+    cta1_label: tr("Shop Catalog"),
     cta1_url: "/search",
-    cta2_label: isArabic ? "طلب تسعير RFQ" : "Request RFQ",
+    cta2_label: tr("Request RFQ"),
     cta2_url: "/rfq",
   };
 
@@ -137,15 +136,15 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
           >
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-white/80">
-                {isArabic ? "عروض الموسم" : "SEASONAL TECH & FASHION DEALS"}
+                {tr("SEASONAL TECH & FASHION DEALS")}
               </span>
               <h3 className="mt-1 text-xl font-black">
-                {isArabic ? "خصم حتى 40% على الإلكترونيات والأزياء" : "Up to 40% Off Electronics & Fashion"}
+                {tr("Up to 40% Off Electronics & Fashion")}
               </h3>
-              <p className="mt-1 text-xs text-white/85">Apple • Samsung • Sony • Nike • Dyson</p>
+              <p className="mt-1 text-xs text-white/85">{tr("Apple • Samsung • Sony • Nike • Dyson")}</p>
             </div>
             <span className="shrink-0 rounded-xl bg-white px-4 py-2 text-xs font-black text-[var(--sg-red)]">
-              {isArabic ? "تسوق الآن" : "Shop Deals"}
+              {tr("Shop Deals")}
             </span>
           </Link>
         }
@@ -156,17 +155,17 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
           >
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">
-                {isArabic ? "شحن محلي ودولي" : "BANGLADESH & WORLDWIDE DELIVERY"}
+                {tr("BANGLADESH & WORLDWIDE DELIVERY")}
               </span>
               <h3 className="mt-1 text-xl font-black">
-                {isArabic ? "توصيل سريع في بنغلاديش وحول العالم" : "Express Delivery Across 64 Districts & Global"}
+                {tr("Express Delivery Across 64 Districts & Global")}
               </h3>
               <p className="mt-1 text-xs text-white/75">
-                {isArabic ? "ادفع عبر bKash أو Nagad أو البطاقات الدولية" : "Pay with bKash, Nagad, SSLCommerz, Stripe or PayPal"}
+                {tr("Pay with bKash, Nagad, SSLCommerz, Stripe or PayPal")}
               </p>
             </div>
             <span className="shrink-0 rounded-xl bg-[var(--sg-red)] px-4 py-2 text-xs font-black text-white">
-              {isArabic ? "تصفح المتجر" : "Explore Now"}
+              {tr("Explore Now")}
             </span>
           </Link>
         }
@@ -178,35 +177,35 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
           <div className="flex items-center gap-2">
             <Wrench className="h-4 w-4 text-[var(--sg-red)]" />
             <h2 className="text-base font-black text-slate-900">
-              {isArabic ? "لماذا تتسوق من MarketHub" : "Why Shop with MarketHub"}
+              {tr("Why Shop with MarketHub")}
             </h2>
           </div>
           <Link href="/sellers" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-            {isArabic ? "جميع البائعين" : "Verified Sellers"}
+            {tr("Verified Sellers")}
           </Link>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {[
             {
               id: "bd-express",
-              badge: isArabic ? "بنغلاديش • 64 مقاطعة" : "Bangladesh · 64 Districts",
+              badge: tr("Bangladesh · 64 Districts"),
               rating: "4.9",
-              title: isArabic ? "توصيل سريع عبر Pathao و Steadfast" : "Fast Doorstep Delivery",
-              desc: isArabic ? "توصيل في نفس اليوم داخل دكا وشحن سريع لباقي المناطق" : "Same-day Dhaka metro dispatch & nationwide courier tracking",
+              title: tr("Fast Doorstep Delivery"),
+              desc: tr("Same-day Dhaka metro dispatch & nationwide courier tracking"),
             },
             {
               id: "global-ship",
-              badge: isArabic ? "شحن دولي • DHL" : "International · DHL Express",
+              badge: tr("International · DHL Express"),
               rating: "4.9",
-              title: isArabic ? "شحن عالمي ودفع بالـ USD" : "Worldwide Shipping & Multi-Currency",
-              desc: isArabic ? "بدّل بسهولة بين التاكا البنغلاديشية والدولار الأمريكي" : "Switch seamlessly between BDT (৳) and USD ($) at checkout",
+              title: tr("Worldwide Shipping & Multi-Currency"),
+              desc: tr("Switch seamlessly between BDT (৳) and USD ($) at checkout"),
             },
             {
               id: "secure-pay",
-              badge: isArabic ? "دفع آمن 100%" : "100% Buyer Protection",
+              badge: tr("100% Buyer Protection"),
               rating: "5.0",
-              title: isArabic ? "منتجات أصلية ودفع مرن" : "Authentic Brands & Flexible Payments",
-              desc: isArabic ? "bKash و Nagad و SSLCommerz و Stripe و PayPal و COD" : "bKash, Nagad, SSLCommerz, Cash on Delivery, Stripe & PayPal",
+              title: tr("Authentic Brands & Flexible Payments"),
+              desc: tr("bKash, Nagad, SSLCommerz, Cash on Delivery, Stripe & PayPal"),
             },
           ].map((item, idx) => (
             <CoordinatedPillarItem key={item.id} index={idx}>
@@ -234,7 +233,7 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
         <div className="mb-4 flex items-center gap-2">
           <Quote className="h-4 w-4 text-[var(--sg-red)]" />
           <h2 className="text-base font-black text-slate-900">
-            {isArabic ? "آراء عملائنا الموثقين" : "Trusted by Shoppers in Bangladesh & Worldwide"}
+            {tr("Trusted by Shoppers in Bangladesh & Worldwide")}
           </h2>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
@@ -242,23 +241,23 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
             {
               id: 1,
               rating: 5,
-              quote: "Ordered Sony WH-1000XM5 headphones and a Logitech mouse — delivered inside Dhaka in under 24 hours with official warranty seal.",
+              quote: tr("Ordered Sony WH-1000XM5 headphones and a Logitech mouse — delivered inside Dhaka in under 24 hours with official warranty seal."),
               author: "Tanvir Ahmed",
-              role: "Verified Buyer · Dhaka, Bangladesh",
+              role: tr("Verified Buyer · Dhaka, Bangladesh"),
             },
             {
               id: 2,
               rating: 5,
-              quote: "Super smooth checkout with bKash and Cash on Delivery. My Dyson and Philips kitchen appliances arrived safely packed.",
+              quote: tr("Super smooth checkout with bKash and Cash on Delivery. My Dyson and Philips kitchen appliances arrived safely packed."),
               author: "Nusrat Jahan",
-              role: "Verified Buyer · Chattogram, Bangladesh",
+              role: tr("Verified Buyer · Chattogram, Bangladesh"),
             },
             {
               id: 3,
               rating: 5,
-              quote: "Seamless international USD checkout with Stripe and fast DHL Express tracking. Great multi-vendor selection and genuine brands.",
+              quote: tr("Seamless international USD checkout with Stripe and fast DHL Express tracking. Great multi-vendor selection and genuine brands."),
               author: "Liam Chen",
-              role: "International Buyer · Singapore",
+              role: tr("International Buyer · Singapore"),
             },
           ].map((t, idx) => (
             <DepthBlurTestimonialItem key={t.id} index={idx}>
@@ -290,10 +289,10 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
             </div>
             <div>
               <h3 className="text-sm font-black">
-                {isArabic ? "اشترك في نشرة العروض والمنتجات الجديدة" : "Subscribe for Exclusive Deals & New Arrivals"}
+                {tr("Subscribe for Exclusive Deals & New Arrivals")}
               </h3>
               <p className="text-xs text-white/70">
-                {isArabic ? "عروض أسبوعية حصرية وتنبيهات التخفيضات" : "Weekly flash deals and curated brand drops across Bangladesh & worldwide."}
+                {tr("Weekly flash deals and curated brand drops across Bangladesh & worldwide.")}
               </p>
             </div>
           </div>
@@ -301,7 +300,7 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
             href="/contact"
             className="rounded-xl bg-[var(--sg-red)] px-5 py-2.5 text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)]"
           >
-            {isArabic ? "اشترك الآن" : "Subscribe Now"}
+            {tr("Subscribe Now")}
           </Link>
         </section>
       </CurtainClipReveal>
@@ -316,14 +315,14 @@ function PreviewNoticeBar({ template, isArabic }: { template: string; isArabic: 
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[#E31824]" />
           <span className="font-bold">
-            {isArabic ? `معاينة حية للقالب: ${template}` : `Live Template Preview: ${template.toUpperCase()}`}
+            {tr("Live Template Preview: {template}", { template: template.toUpperCase() })}
           </span>
         </div>
         <Link
           href="/admin/website/select-homepage"
           className="rounded-lg bg-[#E31824] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#B9121C]"
         >
-          {isArabic ? "العودة لاختيار القالب" : "Back to Select Homepage"}
+          {tr("Back to Select Homepage")}
         </Link>
       </div>
     </div>
@@ -346,10 +345,10 @@ export function DynamicHomepageTemplate({
   );
 
   const trustItems = [
-    { icon: ShieldCheck, title: isArabic ? "قطع أصلية معتمدة" : "100% Genuine OEM", sub: isArabic ? "ضمان الأصالة والتوافق" : "Verified authenticity" },
-    { icon: Truck, title: isArabic ? "شحن سريع لكافة المناطق" : "Express KSA Delivery", sub: isArabic ? "توصيل للرياض وجدة والدمام" : "Riyadh, Jeddah & Dammam" },
-    { icon: Wrench, title: isArabic ? "أسعار جملة للورش" : "B2B Workshop Pricing", sub: isArabic ? "خصومات متدرجة وطلبات RFQ" : "Tiered wholesale & RFQ" },
-    { icon: Award, title: isArabic ? "موردون موثوقون" : "Verified Sellers", sub: isArabic ? "مخزون مباشر جاهز للشحن" : "Live stock availability" },
+    { icon: ShieldCheck, title: tr("100% Genuine OEM"), sub: tr("Verified authenticity") },
+    { icon: Truck, title: tr("Express KSA Delivery"), sub: tr("Riyadh, Jeddah & Dammam") },
+    { icon: Wrench, title: tr("B2B Workshop Pricing"), sub: tr("Tiered wholesale & RFQ") },
+    { icon: Award, title: tr("Verified Sellers"), sub: tr("Live stock availability") },
   ];
 
   // ===========================================================================
@@ -367,7 +366,7 @@ export function DynamicHomepageTemplate({
             <aside className="hidden lg:flex lg:col-span-3 flex-col rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
               <div className="bg-[#1D4ED8] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
                 <Layers className="h-4 w-4" />
-                {isArabic ? "جميع الأقسام" : "All Categories"}
+                {tr("All Categories")}
               </div>
               <div className="divide-y divide-slate-100 flex-1">
                 {categories.slice(0, 8).map((cat) => (
@@ -387,7 +386,7 @@ export function DynamicHomepageTemplate({
             <div className="lg:col-span-6 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-slate-900 p-8 text-white flex flex-col justify-between min-h-[340px] shadow-sm">
               <div className="space-y-3 max-w-lg">
                 <span className="inline-flex rounded-full bg-amber-400 px-3 py-1 text-[11px] font-black uppercase text-slate-950">
-                  {leadSlide.badge || "MEGAMART MARKETPLACE"}
+                  {leadSlide.badge || tr("MEGAMART MARKETPLACE")}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black leading-tight">{leadSlide.title}</h1>
                 <p className="text-sm text-blue-100/90">{leadSlide.desc}</p>
@@ -397,14 +396,14 @@ export function DynamicHomepageTemplate({
                   href={leadSlide.cta1_url || "/search"}
                   className="inline-flex items-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 py-2.5 text-sm font-bold text-white hover:opacity-95"
                 >
-                  {leadSlide.cta1_label || (isArabic ? "تسوق الآن" : "Shop Now")}
+                  {leadSlide.cta1_label || (tr("Shop Now"))}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/rfq"
                   className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/25"
                 >
-                  {isArabic ? "طلب تسعير B2B" : "Request B2B Quote"}
+                  {tr("Request B2B Quote")}
                 </Link>
               </div>
             </div>
@@ -414,17 +413,17 @@ export function DynamicHomepageTemplate({
               <div className="flex items-center justify-between mb-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-extrabold text-[var(--sg-red)]">
                   <Zap className="h-3 w-3" />
-                  {isArabic ? "عرض اليوم" : "Deal of the Day"}
+                  {tr("Deal of the Day")}
                 </span>
                 <Link href="/flash-deals" className="text-[11px] font-bold text-[#1D4ED8] hover:underline">
-                  {isArabic ? "الكل" : "View All"}
+                  {tr("View All")}
                 </Link>
               </div>
               {dealProduct ? (
                 <EcomerceNextProductCard product={dealProduct} />
               ) : (
                 <div className="flex flex-1 items-center justify-center rounded-xl bg-slate-50 p-6 text-center text-xs text-slate-500">
-                  {isArabic ? "تصفح العروض السريعة" : "Explore live marketplace flash deals"}
+                  {tr("Explore live marketplace flash deals")}
                 </div>
               )}
             </div>
@@ -435,10 +434,10 @@ export function DynamicHomepageTemplate({
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
               <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-lg font-black text-slate-900">
-                  {isArabic ? "منتجات مميزة في السوق" : "Marketplace Featured Parts"}
+                  {tr("Marketplace Featured Parts")}
                 </h2>
                 <Link href="/search" className="text-xs font-bold text-[#1D4ED8] hover:underline">
-                  {isArabic ? "عرض الكل" : "View All Parts"}
+                  {tr("View All Parts")}
                 </Link>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -454,10 +453,10 @@ export function DynamicHomepageTemplate({
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
               <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-lg font-black text-slate-900">
-                  {isArabic ? "الأكثر مبيعاً للورش والشركات" : "Best Selling Parts"}
+                  {tr("Best Selling Parts")}
                 </h2>
                 <Link href="/search?sort=best_selling" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-                  {isArabic ? "المزيد" : "See More"}
+                  {tr("See More")}
                 </Link>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -485,25 +484,21 @@ export function DynamicHomepageTemplate({
           {/* 1. Bento 3-Col Image & Video Hero with Scrubbed Parallax & Masked Word Reveal */}
           <HeroParallaxStage
             leftBgImage="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1600&q=85"
-            leftBgAlt="MarketHub Curated Marketplace"
+            leftBgAlt={tr("MarketHub Curated Marketplace")}
             leftContent={
               <>
                 <div className="relative z-10 max-w-xl space-y-3">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-zinc-950">
-                    {isArabic ? "سوق متعدد البائعين" : "BANGLADESH & GLOBAL MARKETPLACE"}
+                    {tr("BANGLADESH & GLOBAL MARKETPLACE")}
                   </span>
                   <MaskedWordReveal
                     text={
-                      isArabic
-                        ? "تسوق أحدث الإلكترونيات والأزياء والمنزل"
-                        : "Discover Electronics, Fashion & Everyday Essentials"
+                      tr("Discover Electronics, Fashion & Everyday Essentials")
                     }
                     className="text-3xl sm:text-5xl font-black leading-[1.08] tracking-tight"
                   />
                   <p className="text-sm sm:text-base text-zinc-200/90 max-w-lg">
-                    {isArabic
-                      ? "منتجات أصلية من بائعين موثوقين مع توصيل سريع في بنغلاديش وشحن دولي."
-                      : "Curated brands and verified sellers with fast doorstep delivery across Bangladesh and worldwide shipping."}
+                    {tr("Curated brands and verified sellers with fast doorstep delivery across Bangladesh and worldwide shipping.")}
                   </p>
                 </div>
 
@@ -512,13 +507,13 @@ export function DynamicHomepageTemplate({
                     href="/search"
                     className="rounded-full bg-amber-400 px-6 py-3 text-xs font-black uppercase tracking-wider text-zinc-950 shadow-lg transition hover:bg-amber-300"
                   >
-                    {isArabic ? "تسوق الآن" : "Explore Catalog"}
+                    {tr("Explore Catalog")}
                   </Link>
                   <Link
                     href="/flash-deals"
                     className="rounded-full border border-white/30 bg-white/10 px-6 py-3 text-xs font-black uppercase tracking-wider text-white backdrop-blur-md transition hover:bg-white/20"
                   >
-                    {isArabic ? "عروض اليوم" : "Today's Flash Deals"}
+                    {tr("Today's Flash Deals")}
                   </Link>
                 </div>
               </>
@@ -546,14 +541,14 @@ export function DynamicHomepageTemplate({
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-zinc-950/20" />
                   <span className="relative z-10 inline-flex w-fit items-center gap-1.5 rounded-full bg-rose-500 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                    {isArabic ? "فيديو العروض" : "LIVE SHOWCASE · FLASH DEALS"}
+                    {tr("LIVE SHOWCASE · FLASH DEALS")}
                   </span>
                   <div className="relative z-10">
                     <h2 className="text-xl font-black leading-tight">
-                      {isArabic ? "عروض التقنية والصوتيات" : "Tech & Audio Flash Offers"}
+                      {tr("Tech & Audio Flash Offers")}
                     </h2>
                     <p className="mt-1 text-xs text-white/80">
-                      {isArabic ? "خصومات تصل إلى 40% على أفضل الماركات" : "Up to 40% off Sony, Apple, Bose & more"}
+                      {tr("Up to 40% off Sony, Apple, Bose & more")}
                     </p>
                   </div>
                 </Link>
@@ -565,19 +560,19 @@ export function DynamicHomepageTemplate({
                 >
                   <img
                     src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80"
-                    alt="New Season Fashion & Home"
+                    alt={tr("New Season Fashion & Home")}
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-65 transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent" />
                   <span className="relative z-10 inline-flex w-fit rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-950">
-                    {isArabic ? "وصل حديثاً" : "NEW SEASON DROPS"}
+                    {tr("NEW SEASON DROPS")}
                   </span>
                   <div className="relative z-10">
                     <h2 className="text-xl font-black leading-tight">
-                      {isArabic ? "الأزياء والمنزل العصري" : "Fashion, Sneakers & Home"}
+                      {tr("Fashion, Sneakers & Home")}
                     </h2>
                     <p className="mt-1 text-xs text-white/85">
-                      {isArabic ? "تصفح المجموعات المختارة بعناية" : "Shop Nike, Adidas, Zara & Dyson"}
+                      {tr("Shop Nike, Adidas, Zara & Dyson")}
                     </p>
                   </div>
                 </Link>
@@ -594,10 +589,10 @@ export function DynamicHomepageTemplate({
           {featuredProducts.length > 0 && (
             <section>
               <AnimatedSectionHeader
-                title={isArabic ? "المنتجات المميزة" : "Featured Products"}
+                title={tr("Featured Products")}
                 action={
                   <Link href="/search" className="text-xs font-bold text-[var(--sg-red)]">
-                    {isArabic ? "عرض الكل" : "View All"}
+                    {tr("View All")}
                   </Link>
                 }
               />
@@ -615,10 +610,10 @@ export function DynamicHomepageTemplate({
           {featuredProducts.length > 5 && (
             <ScrubbedDriftSection>
               <AnimatedSectionHeader
-                title={isArabic ? "الأكثر مبيعاً" : "Trending & Best Sellers"}
+                title={tr("Trending & Best Sellers")}
                 action={
                   <Link href="/flash-deals" className="text-xs font-bold text-[var(--sg-red)]">
-                    {isArabic ? "عروض اليوم" : "Shop Flash Deals"}
+                    {tr("Shop Flash Deals")}
                   </Link>
                 }
               />
@@ -634,10 +629,10 @@ export function DynamicHomepageTemplate({
           {featuredProducts.length > 10 && (
             <section>
               <AnimatedSectionHeader
-                title={isArabic ? "وصل حديثاً" : "New Arrivals"}
+                title={tr("New Arrivals")}
                 action={
                   <Link href="/search?sort=newest" className="text-xs font-bold text-[var(--sg-red)]">
-                    {isArabic ? "اكتشف المزيد" : "Explore More"}
+                    {tr("Explore More")}
                   </Link>
                 }
               />
@@ -663,7 +658,7 @@ export function DynamicHomepageTemplate({
             catalogProducts={[...featuredProducts, ...bestSelling, ...newArrivals]}
             defaultTheme="dark"
             defaultImageStyle="pop-out"
-            title={isArabic ? "عرض ثلاثي الأبعاد للمنتجات" : "3D Product Showcase"}
+            title={tr("3D Product Showcase")}
           />
         </ShowcaseStageElevation>
 
@@ -686,7 +681,7 @@ export function DynamicHomepageTemplate({
           {/* Editorial Centered Hero */}
           <section className="rounded-3xl border border-slate-200/80 bg-slate-50 px-6 py-16 text-center">
             <span className="inline-flex rounded-full bg-red-50 px-3.5 py-1 text-xs font-bold text-[var(--sg-red)]">
-              {leadSlide.badge || "ecomerceNext EDITORIAL"}
+              {leadSlide.badge || tr("ecomerceNext EDITORIAL")}
             </span>
             <h1 className="mx-auto mt-4 max-w-2xl text-3xl sm:text-5xl font-black tracking-tight text-slate-950">
               {leadSlide.title}
@@ -697,13 +692,13 @@ export function DynamicHomepageTemplate({
                 href={leadSlide.cta1_url || "/search"}
                 className="rounded-full bg-slate-950 px-7 py-3 text-sm font-bold text-white hover:bg-slate-800"
               >
-                {leadSlide.cta1_label || (isArabic ? "استكشف الكتالوج" : "Explore Catalog")}
+                {leadSlide.cta1_label || (tr("Explore Catalog"))}
               </Link>
               <Link
                 href="/categories"
                 className="rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
               >
-                {isArabic ? "تصفح الأقسام" : "Browse Categories"}
+                {tr("Browse Categories")}
               </Link>
             </div>
           </section>
@@ -713,10 +708,10 @@ export function DynamicHomepageTemplate({
             <section>
               <div className="mb-8 text-center">
                 <h2 className="text-2xl font-black text-slate-950">
-                  {isArabic ? "مختارات قطع الغيار الأصلية" : "Curated OEM Selection"}
+                  {tr("Curated OEM Selection")}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  {isArabic ? "توافق موثوق وتسليم سريع" : "Precision-matched parts with verified availability"}
+                  {tr("Precision-matched parts with verified availability")}
                 </p>
               </div>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -731,7 +726,7 @@ export function DynamicHomepageTemplate({
           {brands.length > 0 && (
             <section className="border-y border-slate-100 py-10">
               <p className="mb-6 text-center text-xs font-bold uppercase tracking-widest text-slate-400">
-                {isArabic ? "الشركات المصنعة المعتمدة" : "Trusted Automotive Brands"}
+                {tr("Trusted Automotive Brands")}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-4">
                 {brands.slice(0, 8).map((b) => (
@@ -772,7 +767,7 @@ export function DynamicHomepageTemplate({
           >
             <div className={isReclassic ? "lg:col-span-7 space-y-4" : "lg:col-span-8 space-y-4"}>
               <span className="inline-flex rounded-full bg-[var(--sg-red)] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
-                {leadSlide.badge || (isReclassic ? "RE-CLASSIC AUTOMOTIVE" : "CLASSIC STOREFRONT")}
+                {leadSlide.badge || (isReclassic ? tr("RE-CLASSIC AUTOMOTIVE") : tr("CLASSIC STOREFRONT"))}
               </span>
               <h1 className="text-2xl sm:text-4xl font-black leading-tight">{leadSlide.title}</h1>
               <p className="max-w-xl text-sm text-white/75">{leadSlide.desc}</p>
@@ -781,14 +776,14 @@ export function DynamicHomepageTemplate({
                   href={leadSlide.cta1_url || "/search"}
                   className="inline-flex items-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--sg-red-dark)]"
                 >
-                  {leadSlide.cta1_label || (isArabic ? "تسوق الآن" : "Shop Now")}
+                  {leadSlide.cta1_label || (tr("Shop Now"))}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href={leadSlide.cta2_url || "/categories"}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/20"
                 >
-                  {leadSlide.cta2_label || (isArabic ? "الأقسام" : "Browse Categories")}
+                  {leadSlide.cta2_label || (tr("Browse Categories"))}
                 </Link>
               </div>
             </div>
@@ -798,26 +793,24 @@ export function DynamicHomepageTemplate({
                 <div className="flex items-center gap-2 mb-3">
                   <Car className="h-5 w-5 text-[var(--sg-red)]" />
                   <h2 className="text-sm font-black uppercase tracking-wide">
-                    {isArabic ? "ابحث عن قطع مركبتك" : "Quick Vehicle Fitment"}
+                    {tr("Quick Vehicle Fitment")}
                   </h2>
                 </div>
                 <p className="text-xs text-slate-500 mb-4">
-                  {isArabic
-                    ? "تصفح القطع المتوافقة مع سيارتك بدقة أو ابحث برقم الهيكل VIN / رقم القطعة OEM."
-                    : "Match genuine parts to your exact make, model, and year or search by OEM part number."}
+                  {tr("Match genuine parts to your exact make, model, and year or search by OEM part number.")}
                 </p>
                 <div className="grid gap-2.5">
                   <Link
                     href="/search"
                     className="w-full rounded-xl bg-[var(--sg-red)] py-2.5 text-center text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)]"
                   >
-                    {isArabic ? "فتح البحث المتقدم للمركبات" : "Launch Vehicle Part Finder"}
+                    {tr("Launch Vehicle Part Finder")}
                   </Link>
                   <Link
                     href="/rfq"
                     className="w-full rounded-xl border border-slate-200 py-2.5 text-center text-xs font-extrabold text-slate-800 hover:bg-slate-50"
                   >
-                    {isArabic ? "طلب تسعير B2B" : "Submit B2B RFQ"}
+                    {tr("Submit B2B RFQ")}
                   </Link>
                 </div>
               </div>
@@ -857,10 +850,10 @@ export function DynamicHomepageTemplate({
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-black text-slate-900">
-                {isArabic ? "تسوق حسب القسم" : "Shop by Category"}
+                {tr("Shop by Category")}
               </h2>
               <Link href="/categories" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-                {isArabic ? "عرض الكل" : "All Categories"}
+                {tr("All Categories")}
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
@@ -882,10 +875,10 @@ export function DynamicHomepageTemplate({
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
             <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-black text-slate-900">
-                {isArabic ? "المنتجات المميزة" : "Featured Products"}
+                {tr("Featured Products")}
               </h2>
               <Link href="/search" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-                {isArabic ? "عرض الكل" : "View All"}
+                {tr("View All")}
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -901,10 +894,10 @@ export function DynamicHomepageTemplate({
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
             <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-black text-slate-900">
-                {isArabic ? "الأكثر مبيعاً" : "Best Selling Parts"}
+                {tr("Best Selling Parts")}
               </h2>
               <Link href="/search" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-                {isArabic ? "المزيد" : "See More"}
+                {tr("See More")}
               </Link>
             </div>
               <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">

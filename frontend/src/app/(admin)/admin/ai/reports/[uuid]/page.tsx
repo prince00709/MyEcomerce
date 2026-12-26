@@ -12,6 +12,7 @@ import { TableSkeleton } from "@/components/skeletons";
 import { apiClient } from "@/lib/api-client";
 import type { ApiResponse } from "@/types";
 import type { AiGeneratedReportRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
 
 export default function AdminAiReportDetailPage() {
   const params = useParams();
@@ -34,11 +35,10 @@ export default function AdminAiReportDetailPage() {
           <div className="flex items-center gap-2">
             <Link href="/admin/ai/reports/history">
               <Button size="sm" variant="outline">
-                <ArrowLeft className="me-1.5 h-3.5 w-3.5" /> Back to History
-              </Button>
+                <ArrowLeft className="me-1.5 h-3.5 w-3.5" /> {tr("Back to History")}</Button>
             </Link>
             <Link href="/admin/ai/reports">
-              <Button size="sm" variant="outline">New AI Report</Button>
+              <Button size="sm" variant="outline">{tr("New AI Report")}</Button>
             </Link>
           </div>
           {data?.parent_report && (
@@ -46,7 +46,7 @@ export default function AdminAiReportDetailPage() {
               href={`/admin/ai/reports/${data.parent_report.uuid}`}
               className="text-xs font-semibold text-[#E31824] hover:underline"
             >
-              Refined from: {data.parent_report.title}
+              {tr("Refined from:")}{" "}{data.parent_report.title}
             </Link>
           )}
         </div>
@@ -56,18 +56,18 @@ export default function AdminAiReportDetailPage() {
       {isLoading ? (
         <TableSkeleton rows={8} cols={4} />
       ) : isError || !data ? (
-        <ErrorState title="Failed to load AI report snapshot" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load AI report snapshot")} onRetry={() => refetch()} />
       ) : !data.is_relevant || data.status === "out_of_scope" ? (
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-6">
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-amber-700" />
             <div>
               <h2 className="text-sm font-bold text-amber-950">
-                {data.out_of_scope_payload?.warning_title || "Out-of-Scope Prompt"}
+                {data.out_of_scope_payload?.warning_title || tr("Out-of-Scope Prompt")}
               </h2>
               <p className="mt-1 text-xs text-amber-900">{data.out_of_scope_payload?.message}</p>
               <p className="mt-2 text-xs text-[#3F444E]">
-                <strong>Prompt:</strong> {data.original_prompt}
+                <strong>{tr("Prompt:")}</strong> {data.original_prompt}
               </p>
             </div>
           </div>
@@ -88,7 +88,7 @@ export default function AdminAiReportDetailPage() {
                 onClick={() => setShowSteps((v) => !v)}
                 className="flex w-full items-center justify-between text-xs font-bold text-[#111111]"
               >
-                <span>12-Step Pipeline Audit Trail ({data.steps.length} steps)</span>
+                <span>{tr("12-Step Pipeline Audit Trail (")}{data.steps.length} {tr("steps)")}</span>
                 {showSteps ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
               {showSteps && (

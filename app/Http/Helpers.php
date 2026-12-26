@@ -102,7 +102,7 @@ if (!function_exists('areActiveRoutesHome')) {
 if (!function_exists('default_language')) {
     function default_language()
     {
-        return env("DEFAULT_LANGUAGE");
+        return \App\Services\Localization::defaultLanguage();
     }
 }
 
@@ -297,7 +297,18 @@ if (!function_exists('format_price')) {
             }
         }
 
+        if (\App\Services\Localization::normalize(app()->getLocale()) === 'bd') {
+            $fomated_price = str_replace(
+                ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+                ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'],
+                $fomated_price
+            );
+        }
+
         $activeCode = Session::get('currency_code', optional(get_system_default_currency())->code);
+        if ($activeCode !== 'SAR' && \App\Services\Localization::normalize(app()->getLocale()) === 'sa') {
+            $fomated_price = sg_to_arabic_digits($fomated_price);
+        }
         if ($activeCode === 'SAR') {
             if (sg_is_arabic()) {
                 return sg_to_arabic_digits($fomated_price) . ' ر.س';
@@ -892,66 +903,9 @@ if (!function_exists('renderStarRating')) {
 
 function translate($key, $lang = null, $addslashes = false)
 {
-    // Request-scoped memo of the translation maps. Without this, every translate()
-    // call re-reads & unserializes the full translations array from the (file) cache
-    // store — thousands of times per page on translation-heavy views. We load each
-    // language map from the cache store only once per request and reuse it.
-    static $memo = [];
-
-    $load = function ($lang) use (&$memo) {
-        if (!array_key_exists($lang, $memo)) {
-            $memo[$lang] = Cache::rememberForever("translations-{$lang}", function () use ($lang) {
-                return Translation::where('lang', $lang)->pluck('lang_value', 'lang_key')->toArray();
-            });
-        }
-        return $memo[$lang];
-    };
-
-    if ($lang == null) {
-        $lang = App::getLocale();
-    }
-
-    $lang_key = preg_replace('/[^A-Za-z0-9\_]/', '', str_replace(' ', '_', strtolower($key)));
-
-    $translations_en = $load('en');
-
-    if (!isset($translations_en[$lang_key])) {
-        $translation_def = new Translation;
-        $translation_def->lang = 'en';
-        $translation_def->lang_key = $lang_key;
-        $translation_def->lang_value = str_replace(array("\r", "\n", "\r\n"), "", $key);
-        $translation_def->save();
-
-        if (env('DEMO_MODE') != 'On') {
-                $app_translation = new AppTranslation();
-                $app_translation->lang = 'en';
-                $app_translation->lang_key = $lang_key . '_ucf';
-                $app_translation->lang_value = str_replace(array("\r", "\n", "\r\n"), "", $key);
-                $app_translation->save();
-            }
-
-        Cache::forget('translations-en');
-        unset($memo['en']); // refresh the in-request memo so the new key is picked up
-        $translations_en = $load('en');
-    }
-
-    // return user session lang
-    $translation_locale = $load($lang);
-    if (isset($translation_locale[$lang_key])) {
-        return $addslashes ? addslashes(trim($translation_locale[$lang_key])) : trim($translation_locale[$lang_key]);
-    }
-
-    // return default lang if session lang not found
-    $translations_default = $load(env('DEFAULT_LANGUAGE', 'en'));
-    if (isset($translations_default[$lang_key])) {
-        return $addslashes ? addslashes(trim($translations_default[$lang_key])) : trim($translations_default[$lang_key]);
-    }
-
-    // fallback to en lang
-    if (!isset($translations_en[$lang_key])) {
-        return trim($key);
-    }
-    return $addslashes ? addslashes(trim($translations_en[$lang_key])) : trim($translations_en[$lang_key]);
+    $key = (string) $key;
+    $result = trim(\App\Services\Localization::translate($key, $lang == null ? null : (string) $lang));
+    return $addslashes ? addslashes($result) : $result;
 }
 
 function remove_invalid_charcaters($str)
@@ -2070,7 +2024,7 @@ if (!function_exists('get_system_language')) {
     function get_system_language()
     {
         static $memo = [];
-        $locale = env('DEFAULT_LANGUAGE', 'sa');
+        $locale = \default_language();
         if (Session::has('locale')) {
             $locale = Session::get('locale', $locale);
         }
@@ -2098,11 +2052,11 @@ if (!function_exists('get_session_language')) {
     function get_session_language()
     {
         static $memo = [];
-        $code = (string) Session::get('locale', Config::get('app.locale', env('DEFAULT_LANGUAGE', 'sa')));
+        $code = (string) Session::get('locale', Config::get('app.locale', \default_language()));
         if (!array_key_exists($code, $memo)) {
             $language = Language::where('code', $code)->first();
             if (!$language) {
-                $language = Language::where('code', env('DEFAULT_LANGUAGE', 'sa'))->first()
+                $language = Language::where('code', \default_language())->first()
                     ?: Language::where('status', 1)->first();
             }
             $memo[$code] = $language;

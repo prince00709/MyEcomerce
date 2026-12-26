@@ -257,7 +257,7 @@ class SellerController extends Controller
             ]);
 
             ProductTranslation::updateOrCreate(
-                ['product_id' => $product->id, 'lang' => env('DEFAULT_LANGUAGE', 'sa')],
+                ['product_id' => $product->id, 'lang' => 'en'],
                 ['name' => $product->name, 'unit' => $product->unit, 'description' => $product->description]
             );
 

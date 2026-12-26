@@ -36,7 +36,7 @@ class Handler extends ExceptionHandler
     public function render($request, Throwable $e)
     {
         if ($request->is('api/v1/*')) {
-            return $this->renderApiV1Exception($e);
+            return \App\Services\BackendMessages::translateResponse($this->renderApiV1Exception($e));
         }
 
         if ($e instanceof Redirectingexception) {
@@ -47,11 +47,13 @@ class Handler extends ExceptionHandler
             if ($request->is('customer-products/admin')) {
                 return NgeniusUtility::initPayment();
             }
-
-            return parent::render($request, $e);
         }
 
-        return parent::render($request, $e);
+        $response = parent::render($request, $e);
+        if ($request->is('api/*') && $response instanceof \Symfony\Component\HttpFoundation\JsonResponse) {
+            return \App\Services\BackendMessages::translateResponse($response);
+        }
+        return $response;
     }
 
     protected function renderApiV1Exception(Throwable $e)

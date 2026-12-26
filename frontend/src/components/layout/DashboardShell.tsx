@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
+import { tr } from "@/lib/i18n";
 
 export interface DashboardNavSubItem {
   href: string;
@@ -46,6 +48,18 @@ interface DashboardShellProps {
   showNavSearch?: boolean;
   quickAction?: React.ReactNode;
   children: React.ReactNode;
+}
+
+function translateBreadcrumb(value: string) {
+  if (!value) return value;
+  const direct = tr(value);
+  if (direct !== value) return direct;
+  const titled = value.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  const translated = tr(titled);
+  if (translated !== titled) return translated;
+  const sentence = value.charAt(0).toUpperCase() + value.slice(1);
+  const sentenceTranslation = tr(sentence);
+  return sentenceTranslation !== sentence ? sentenceTranslation : value;
 }
 
 function stripQuery(href: string) {
@@ -290,7 +304,7 @@ export function DashboardShell({
           type="button"
           onClick={() => setCollapsed((c) => !c)}
           className="hidden h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/70 hover:text-white lg:inline-flex cursor-pointer"
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={collapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
         >
           {collapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
         </button>
@@ -304,7 +318,7 @@ export function DashboardShell({
               type="text"
               value={navSearch}
               onChange={(e) => setNavSearch(e.target.value)}
-              placeholder={isArabic ? "بحث في القائمة..." : "Search in menu"}
+              placeholder={tr("Search in menu")}
               className="h-9 w-full rounded-xl border border-white/10 bg-white/[0.04] ps-8 pe-3 text-xs text-white placeholder:text-white/40 focus:border-[var(--sg-red)] focus:outline-none"
             />
           </div>
@@ -330,7 +344,7 @@ export function DashboardShell({
           className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-bold text-white/70 hover:bg-white/5 hover:text-white"
         >
           <ExternalLink className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>{isArabic ? "العودة للمتجر" : "View Storefront"}</span>}
+          {!collapsed && <span>{tr("View Storefront")}</span>}
         </Link>
         <button
           type="button"
@@ -341,7 +355,7 @@ export function DashboardShell({
           className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-bold text-red-400 hover:bg-red-500/15 cursor-pointer"
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>{isArabic ? "تسجيل الخروج" : "Sign Out"}</span>}
+          {!collapsed && <span>{tr("Sign Out")}</span>}
         </button>
       </div>
     </div>
@@ -383,43 +397,36 @@ export function DashboardShell({
               type="button"
               onClick={() => setSidebarOpen(true)}
               className="rounded-lg border border-[var(--sg-border)] p-2 text-[var(--sg-ink)] lg:hidden"
-              aria-label="Open menu"
+              aria-label={tr("Open menu")}
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
               <div className="hidden items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--sg-muted)] sm:flex">
-                <span>Home</span>
+                <span>{tr("Home")}</span>
                 {breadcrumbs.slice(1).map((b, i) => (
                   <React.Fragment key={i}>
                     <ChevronRight className="h-3 w-3 opacity-50" />
-                    <span className="capitalize">{b}</span>
+                    <span className="capitalize">{translateBreadcrumb(b)}</span>
                   </React.Fragment>
                 ))}
               </div>
               <div className="truncate text-sm font-black text-[var(--sg-black)] capitalize">
-                {breadcrumbs[breadcrumbs.length - 1] || portalSubtitle}
+                {translateBreadcrumb(breadcrumbs[breadcrumbs.length - 1] || portalSubtitle)}
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {quickAction}
-            <button
-              type="button"
-              onClick={() => switchLocale(isArabic ? "en" : "sa")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold text-[var(--sg-ink)] hover:border-[var(--sg-red)] cursor-pointer"
-            >
-              <Globe className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-              <span>{isArabic ? "EN" : "العربية"}</span>
-            </button>
+            <LanguageSwitcher />
             <div className="hidden items-center gap-2 rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 py-1.5 sm:flex">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#111111] text-[10px] font-black text-white">
                 {(user.name || "A").slice(0, 2).toUpperCase()}
               </div>
               <div className="text-xs leading-tight">
                 <div className="font-bold text-[var(--sg-black)]">{user.name}</div>
-                <div className="text-[10px] font-semibold capitalize text-[var(--sg-muted)]">{user.user_type}</div>
+                <div className="text-[10px] font-semibold capitalize text-[var(--sg-muted)]">{translateBreadcrumb(user.user_type.replace(/_/g, " "))}</div>
               </div>
             </div>
           </div>

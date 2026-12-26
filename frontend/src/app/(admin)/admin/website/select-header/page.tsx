@@ -15,6 +15,8 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 interface HeaderOption {
   id: string;
@@ -63,7 +65,7 @@ export default function SelectHeaderPage() {
       await queryClient.invalidateQueries({ queryKey: ["admin-website-select-header"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-website-header"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(isArabic ? "تم تحديث تخطيط الهيدر بنجاح" : "Header layout updated successfully.");
+      notify.success(tr("Header layout updated successfully."));
     } catch (err) {
       notify.error(getApiErrorMessage(err));
     } finally {
@@ -74,11 +76,9 @@ export default function SelectHeaderPage() {
   return (
     <div className="space-y-6 pb-20">
       <AdminPageHeader
-        title={isArabic ? "اختيار تخطيط الهيدر" : "Select Header"}
+        title={tr("Select Header")}
         subtitle={
-          isArabic
-            ? "اختر تصميم شريط التنقل العلوي لمتجرك مع معاينة حقيقية باللغتين العربية والإنجليزية."
-            : "Choose a storefront header layout. Preview each design in LTR (English) or RTL (Arabic), or open a live preview."
+          tr("Choose a storefront header layout. Preview each design in LTR (English) or RTL (Arabic), or open a live preview.")
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -93,8 +93,7 @@ export default function SelectHeaderPage() {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                LTR (EN)
-              </button>
+                {tr("LTR (EN)")}</button>
               <button
                 type="button"
                 onClick={() => setPreviewDir("rtl")}
@@ -104,8 +103,7 @@ export default function SelectHeaderPage() {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                RTL (AR)
-              </button>
+                {tr("RTL (AR)")}</button>
             </div>
 
             <Link
@@ -113,7 +111,7 @@ export default function SelectHeaderPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <Sliders className="h-3.5 w-3.5" />
-              {isArabic ? "إعدادات الهيدر" : "Header Settings"}
+              {tr("Header Settings")}
             </Link>
             <Link
               href={`/?preview_header=${selected}`}
@@ -121,7 +119,7 @@ export default function SelectHeaderPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {isArabic ? "معاينة حية" : "Live Preview"}
+              {tr("Live Preview")}
             </Link>
           </div>
         }
@@ -137,8 +135,8 @@ export default function SelectHeaderPage() {
         <div className="grid gap-6 md:grid-cols-2">
           {options.map((opt) => {
             const isSelected = selected === opt.id;
-            const title = isArabic ? opt.name_ar : opt.name;
-            const desc = isArabic ? opt.description_ar : opt.description;
+            const title = localizePair(opt.name, opt.name_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["name_bd"]);
+            const desc = localizePair(opt.description, opt.description_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["description_bd"]);
 
             return (
               <div
@@ -164,7 +162,7 @@ export default function SelectHeaderPage() {
                   {isSelected && (
                     <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#E31824] px-3 py-1 text-[11px] font-extrabold text-white shadow-sm">
                       <Check className="h-3.5 w-3.5" />
-                      {isArabic ? "محدد حالياً" : "Selected"}
+                      {tr("Selected")}
                     </span>
                   )}
 
@@ -193,7 +191,7 @@ export default function SelectHeaderPage() {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      {isArabic ? "معاينة" : "View"}
+                      {tr("View")}
                     </button>
 
                     <Link
@@ -203,7 +201,7 @@ export default function SelectHeaderPage() {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
-                      {isArabic ? "فتح مباشر" : "Open Live"}
+                      {tr("Open Live")}
                     </Link>
                   </div>
                 </div>
@@ -216,13 +214,11 @@ export default function SelectHeaderPage() {
       <WebsiteSaveBar
         saving={saving}
         onSave={handleSave}
-        label={isArabic ? "حفظ تخطيط الهيدر" : "Save Header Layout"}
+        label={tr("Save Header Layout")}
         hint={
           activeOption
-            ? isArabic
-              ? `التخطيط المحدد: ${activeOption.name_ar}`
-              : `Selected header: ${activeOption.name}`
-            : `Selected header: ${selected}`
+            ? tr("Selected header: {name}", { name: activeOption.name })
+            : tr("Selected header: {selected}", { selected: selected })
         }
       />
 
@@ -239,10 +235,10 @@ export default function SelectHeaderPage() {
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
-                  {isArabic ? previewOption.name_ar : previewOption.name}
+                  {localizePair(previewOption.name, previewOption.name_ar, (previewOption as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {isArabic ? previewOption.description_ar : previewOption.description}
+                  {localizePair(previewOption.description, previewOption.description_ar, (previewOption as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -252,7 +248,7 @@ export default function SelectHeaderPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#E31824] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B9121C]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  {isArabic ? "فتح المعاينة الحية" : "Open Live Preview"}
+                  {tr("Open Live Preview")}
                 </Link>
                 <button
                   type="button"

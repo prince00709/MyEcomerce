@@ -9,6 +9,8 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { SellerDashboardSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { currentLocale, formatLocaleDate, formatLocaleNumber, tr } from "@/lib/i18n";
+import { formatStatusLabel } from "@/lib/utils";
 
 interface SellerDashboardData {
   shop?: { name: string; rating: number; verification_status: number };
@@ -52,10 +54,10 @@ export default function SellerDashboardPage() {
   };
 
   const kpis = [
-    { label: isArabic ? "إجمالي المنتجات" : "Total Products", value: stats.products_count ?? 0, icon: Box },
-    { label: isArabic ? "إجمالي الطلبات" : "Total Orders", value: stats.orders_count ?? 0, icon: Package },
-    { label: isArabic ? "إجمالي المبيعات" : "Total Sales", value: stats.total_sales_formatted || "SAR 0.00", icon: DollarSign },
-    { label: isArabic ? "التقييم" : "Shop Rating", value: Number(stats.rating || 0).toFixed(1), icon: Star },
+    { label: tr("Total Products"), value: formatLocaleNumber(Number(stats.products_count ?? 0)), icon: Box },
+    { label: tr("Total Orders"), value: formatLocaleNumber(Number(stats.orders_count ?? 0)), icon: Package },
+    { label: tr("Total Sales"), value: stats.total_sales_formatted || "SAR 0.00", icon: DollarSign },
+    { label: tr("Shop Rating"), value: formatLocaleNumber(Number(stats.rating || 0), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), icon: Star },
   ];
 
   return (
@@ -78,16 +80,16 @@ export default function SellerDashboardPage() {
       {/* Sales Analytics Chart */}
       <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
         <h3 className="mb-4 text-base font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "مبيعات آخر 14 يوماً" : "14-Day Sales Performance"}
+          {tr("14-Day Sales Performance")}
         </h3>
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.sales_chart}>
+            <BarChart key={currentLocale()} data={data.sales_chart}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EC" />
-              <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="total" fill="#E31824" radius={[6, 6, 0, 0]} />
+              <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(value: string) => formatLocaleDate(`1 ${value}`, { month: "short", year: "numeric" })} />
+              <YAxis tick={{ fontSize: 11 }} tickFormatter={(value: number) => formatLocaleNumber(value)} />
+              <Tooltip labelFormatter={(value) => formatLocaleDate(`1 ${value}`, { month: "short", year: "numeric" })} />
+              <Bar dataKey="total" name={tr("Total Sales")} fill="#E31824" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -96,9 +98,9 @@ export default function SellerDashboardPage() {
       {/* Recent Orders */}
       <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-base font-extrabold">{isArabic ? "أحدث الطلبات" : "Recent Shop Orders"}</h3>
+          <h3 className="text-base font-extrabold">{tr("Recent Shop Orders")}</h3>
           <Link href="/seller/orders" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-            {isArabic ? "عرض الكل" : "View All"}
+            {tr("View All")}
           </Link>
         </div>
         <div className="space-y-2.5">
@@ -110,11 +112,11 @@ export default function SellerDashboardPage() {
             >
               <div>
                 <div className="font-mono text-xs font-extrabold">#{ord.code}</div>
-                <div className="text-[11px] text-[var(--sg-muted)]">{ord.date}</div>
+                <div className="text-[11px] text-[var(--sg-muted)]">{formatLocaleDate(ord.date)}</div>
               </div>
               <div className="flex items-center gap-3">
                 <span className="rounded-full bg-[var(--sg-surface)] px-2.5 py-0.5 text-[11px] font-bold uppercase">
-                  {ord.delivery_status}
+                  {formatStatusLabel(ord.delivery_status)}
                 </span>
                 <span className="text-sm font-extrabold text-[var(--sg-red)]">{ord.grand_total_formatted}</span>
               </div>

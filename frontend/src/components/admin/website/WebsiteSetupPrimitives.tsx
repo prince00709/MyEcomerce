@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Check, Eye, Loader2, Save, X } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export function WebsiteSectionCard({
   title,
@@ -76,7 +77,7 @@ export function WebsiteToggleRow({
 export function WebsiteSaveBar({
   saving,
   onSave,
-  label = "Save Changes",
+  label = tr("Save Changes"),
   hint,
 }: {
   saving: boolean;
@@ -87,7 +88,7 @@ export function WebsiteSaveBar({
   return (
     <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-5 py-3.5 shadow-lg backdrop-blur">
       <p className="text-xs font-medium text-slate-600">
-        {hint || "Changes apply dynamically to the live storefront immediately after saving."}
+        {hint || tr("Changes apply dynamically to the live storefront immediately after saving.")}
       </p>
       <button
         type="button"
@@ -96,7 +97,7 @@ export function WebsiteSaveBar({
         className="inline-flex items-center gap-2 rounded-xl bg-[#E31824] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#B9121C] disabled:opacity-60 cursor-pointer"
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-        {saving ? "Saving..." : label}
+        {saving ? tr("Saving...") : label}
       </button>
     </div>
   );
@@ -164,7 +165,7 @@ export function LayoutOptionCard({
       {onPreview && (
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
           <span className={`text-xs font-bold ${selected ? "text-[#E31824]" : "text-slate-400"}`}>
-            {selected ? "Selected Active Layout" : "Click card to select"}
+            {selected ? tr("Selected Active Layout") : tr("Click card to select")}
           </span>
           <button
             type="button"
@@ -175,8 +176,7 @@ export function LayoutOptionCard({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5" />
-            Preview
-          </button>
+            {tr("Preview")}</button>
         </div>
       )}
     </div>

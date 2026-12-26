@@ -64,10 +64,10 @@ class ForgotPasswordController extends Controller
                 $user->save();
                 
                 $emailTemplate = EmailTemplate::whereIdentifier('password_reset_email_to_all')->first();
-                $emailSubject = $emailTemplate->subject;
+                $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
                 $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
 
-                $email_body = $emailTemplate->default_text;
+                $email_body = \App\Services\BackendMessages::template($emailTemplate->default_text);
                 $email_body = str_replace('[[user_email]]', $user->email, $email_body);
                 $email_body = str_replace('[[code]]', $user->verification_code, $email_body);
                 $email_body = str_replace('[[store_name]]', get_setting('site_name'), $email_body);

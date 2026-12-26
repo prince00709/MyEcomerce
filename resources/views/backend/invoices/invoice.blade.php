@@ -1,7 +1,25 @@
-<html>
+@php
+    $invoiceLanguage = \App\Services\BackendMessages::locale();
+    $invoiceHtmlLang = ['bd' => 'bn', 'sa' => 'ar'][$invoiceLanguage] ?? $invoiceLanguage;
+    if (in_array($invoiceLanguage, ['en', 'bd', 'sa'], true)) {
+        $direction = $invoiceLanguage === 'sa' ? 'rtl' : 'ltr';
+        $text_align = $direction === 'rtl' ? 'right' : 'left';
+        $not_text_align = $direction === 'rtl' ? 'left' : 'right';
+    }
+    if ($invoiceLanguage === 'bd') {
+        $font_family = "'Hind Siliguri','freeserif'";
+    } elseif ($invoiceLanguage === 'sa') {
+        $font_family = "'xbriyaz','Baloo Bhaijaan 2','sans-serif'";
+    }
+    $invoiceFontCss = str_contains((string) ($font_family ?? ''), "'")
+        ? $font_family
+        : "'" . ($font_family ?? 'Roboto') . "'";
+    $invoiceText = fn ($text) => \App\Services\BackendMessages::translate((string) $text, $invoiceLanguage);
+@endphp
+<html lang="{{ $invoiceHtmlLang }}" dir="{{ $direction }}">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{  translate('INVOICE') }}</title>
+    <title>{{  $invoiceText('INVOICE') }}</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <meta charset="UTF-8">
 	<style media="all">
@@ -11,7 +29,7 @@
 		}
 		body{
 			font-size: 0.875rem;
-            font-family: '<?php echo  $font_family ?>';
+            font-family: <?php echo $invoiceFontCss ?>;
             font-weight: normal;
             direction: <?php echo  $direction ?>;
             text-align: <?php echo  $text_align ?>;
@@ -66,7 +84,7 @@
 							<img src="{{ static_asset('assets/img/logo.png') }}" height="30" style="display:inline-block;">
 						@endif
 					</td>
-					<td style="font-size: 1.5rem;" class="text-right strong">{{  translate('INVOICE') }}</td>
+					<td style="font-size: 1.5rem;" class="text-right strong">{{  $invoiceText('INVOICE') }}</td>
 				</tr>
 			</table>
 			<table>
@@ -79,21 +97,21 @@
 					<td class="text-right"></td>
 				</tr>
 				<tr>
-					<td class="gry-color small">{{  translate('Email') }}: {{ get_setting('contact_email') }}</td>
-					<td class="text-right small"><span class="gry-color small">{{  translate('Order ID') }}:</span> <span class="strong">{{ $order->code }}</span></td>
+					<td class="gry-color small">{{  $invoiceText('Email') }}: {{ get_setting('contact_email') }}</td>
+					<td class="text-right small"><span class="gry-color small">{{  $invoiceText('Order ID') }}:</span> <span class="strong">{{ $order->code }}</span></td>
 				</tr>
 				<tr>
-					<td class="gry-color small">{{  translate('Phone') }}: {{ get_setting('contact_phone') }}</td>
-					<td class="text-right small"><span class="gry-color small">{{  translate('Order Date') }}:</span> <span class=" strong">{{ date('d-m-Y', $order->date) }}</span></td>
+					<td class="gry-color small">{{  $invoiceText('Phone') }}: {{ get_setting('contact_phone') }}</td>
+					<td class="text-right small"><span class="gry-color small">{{  $invoiceText('Order Date') }}:</span> <span class=" strong">{{ date('d-m-Y', $order->date) }}</span></td>
 				</tr>
 				<tr>
 					<td class="gry-color small"></td>
 					<td class="text-right small">
                         <span class="gry-color small">
-                            {{  translate('Payment method') }}:
+                            {{  $invoiceText('Payment method') }}:
                         </span> 
                         <span class="strong">
-                            {{ translate(ucfirst(str_replace('_', ' ', $order->payment_type))) }}
+                            {{ $invoiceText(ucfirst(str_replace('_', ' ', $order->payment_type))) }}
                         </span>
                     </td>
 				</tr>
@@ -107,10 +125,10 @@
 						<td class="gry-color small"></td>
 						<td class="text-right small">
 							<span class="gry-color small">
-								{{ translate('Shipping Fee Payment') }}:
+								{{ $invoiceText('Shipping Fee Payment') }}:
 							</span>
 							<span class="strong" style="color: #28a745;">
-								{{ translate('Paid via bKash') }}
+								{{ $invoiceText('Paid via bKash') }}
 							</span>
 						</td>
 					</tr>
@@ -123,7 +141,7 @@
 							<td class="gry-color small"></td>
 							<td class="text-right small">
 								<span class="gry-color small">
-									{{ translate('Transaction ID') }}:
+									{{ $invoiceText('Transaction ID') }}:
 								</span>
 								<span class="strong">
 									{{ $trxId }}
@@ -149,11 +167,11 @@
 						$shipping_address = [];
 					}
 				@endphp
-				<tr><td class="strong small gry-color">{{ translate('Bill to') }}:</td></tr>
+				<tr><td class="strong small gry-color">{{ $invoiceText('Bill to') }}:</td></tr>
 				<tr><td class="strong">{{ $shipping_address['name'] ?? '' }}</td></tr>
 				<tr><td class="gry-color small">{{ ($shipping_address['address'] ?? '') }}, {{ ($shipping_address['city'] ?? '') }},  @if(isset($shipping_address['state'])) {{ $shipping_address['state'] }} - @endif {{ ($shipping_address['postal_code'] ?? '') }}, {{ ($shipping_address['country'] ?? '') }}</td></tr>
-				<tr><td class="gry-color small">{{ translate('Email') }}: {{ $shipping_address['email'] ?? ($order->user->email ?? '') }}</td></tr>
-				<tr><td class="gry-color small">{{ translate('Phone') }}: {{ $shipping_address['phone'] ?? '' }}</td></tr>
+				<tr><td class="gry-color small">{{ $invoiceText('Email') }}: {{ $shipping_address['email'] ?? ($order->user->email ?? '') }}</td></tr>
+				<tr><td class="gry-color small">{{ $invoiceText('Phone') }}: {{ $shipping_address['phone'] ?? '' }}</td></tr>
 			</table>
 		</div>
 
@@ -161,12 +179,12 @@
 			<table class="padding text-left small border-bottom">
 				<thead>
 	                <tr class="gry-color" style="background: #eceff4;">
-	                    <th width="35%" class="text-left">{{ translate('Product Name') }}</th>
-						<th width="15%" class="text-left">{{ translate('Delivery Type') }}</th>
-	                    <th width="10%" class="text-left">{{ translate('Qty') }}</th>
-	                    <th width="15%" class="text-left">{{ translate('Unit Price') }}</th>
-	                    <th width="10%" class="text-left">{{ translate('Tax') }}</th>
-	                    <th width="15%" class="text-right">{{ translate('Total') }}</th>
+	                    <th width="35%" class="text-left">{{ $invoiceText('Product Name') }}</th>
+						<th width="15%" class="text-left">{{ $invoiceText('Delivery Type') }}</th>
+	                    <th width="10%" class="text-left">{{ $invoiceText('Qty') }}</th>
+	                    <th width="15%" class="text-left">{{ $invoiceText('Unit Price') }}</th>
+	                    <th width="10%" class="text-left">{{ $invoiceText('Tax') }}</th>
+	                    <th width="15%" class="text-right">{{ $invoiceText('Total') }}</th>
 	                </tr>
 				</thead>
 				<tbody class="strong">
@@ -181,25 +199,25 @@
                                         @php
                                             $product_stock = json_decode($orderDetail->product->stocks->first(), true);
                                         @endphp
-                                        {{translate('SKU')}}: {{ $product_stock['sku'] ?? 'N/A' }}
+                                        {{$invoiceText('SKU')}}: {{ $product_stock['sku'] ?? 'N/A' }}
                                     </small>
                                 </td>
 								<td>
 									@if ($order->shipping_type != null && $order->shipping_type == 'home_delivery')
-										{{ translate('Home Delivery') }}
+										{{ $invoiceText('Home Delivery') }}
 									@elseif ($order->shipping_type == 'pickup_point')
 										@if ($order->pickup_point != null)
-											{{ $order->pickup_point->getTranslation('name') }} ({{ translate('Pickip Point') }})
+											{{ $order->pickup_point->getTranslation('name') }} ({{ $invoiceText('Pickip Point') }})
 										@else
-                                            {{ translate('Pickup Point') }}
+                                            {{ $invoiceText('Pickup Point') }}
 										@endif
 									@elseif ($order->shipping_type == 'carrier')
 										@if ($order->carrier != null)
-											{{ $order->carrier->name }} ({{ translate('Carrier') }})
+											{{ $order->carrier->name }} ({{ $invoiceText('Carrier') }})
 											<br>
-											{{ translate('Transit Time').' - '.$order->carrier->transit_time }}
+											{{ $invoiceText('Transit Time').' - '.$order->carrier->transit_time }}
 										@else
-											{{ translate('Carrier') }}
+											{{ $invoiceText('Carrier') }}
 										@endif
 									@endif
 								</td>
@@ -234,23 +252,23 @@
 					        <table class="text-right sm-padding small strong">
 						        <tbody>
 							        <tr>
-							            <th class="gry-color text-left">{{ translate('Sub Total') }}</th>
+							            <th class="gry-color text-left">{{ $invoiceText('Sub Total') }}</th>
 							            <td class="currency">{{ single_price($order->orderDetails->sum('price')) }}</td>
 							        </tr>
 							        <tr>
-							            <th class="gry-color text-left">{{ translate('Shipping Cost') }}</th>
+							            <th class="gry-color text-left">{{ $invoiceText('Shipping Cost') }}</th>
 							            <td class="currency">{{ single_price($order->orderDetails->sum('shipping_cost')) }}</td>
 							        </tr>
 							        <tr class="border-bottom">
-							            <th class="gry-color text-left">{{ translate('Total Tax') }}</th>
+							            <th class="gry-color text-left">{{ $invoiceText('Total Tax') }}</th>
 							            <td class="currency">{{ single_price($order->orderDetails->sum('tax')) }}</td>
 							        </tr>
 				                    <tr class="border-bottom">
-							            <th class="gry-color text-left">{{ translate('Coupon Discount') }}</th>
+							            <th class="gry-color text-left">{{ $invoiceText('Coupon Discount') }}</th>
 							            <td class="currency">{{ single_price($order->coupon_discount) }}</td>
 							        </tr>
 							        <tr>
-							            <th class="text-left strong">{{ translate('Grand Total') }}</th>
+							            <th class="text-left strong">{{ $invoiceText('Grand Total') }}</th>
 							            <td class="currency">{{ single_price($order->grand_total) }}</td>
 							        </tr>
 							        @php
@@ -267,13 +285,13 @@
 							        	<tr class="border-top" style="border-top: 1px solid #eceff4;">
 							        		<td colspan="2" class="text-left" style="padding-top: 0.5rem;">
 							        			<small class="gry-color" style="font-size: 0.75rem;">
-							        				<strong>{{ translate('Note') }}:</strong> 
-							        				{{ translate('Shipping fee has been paid via bKash') }}
+							        				<strong>{{ $invoiceText('Note') }}:</strong> 
+							        				{{ $invoiceText('Shipping fee has been paid via bKash') }}
 							        				@if($trxId)
-							        					({{ translate('Transaction ID') }}: {{ $trxId }})
+							        					({{ $invoiceText('Transaction ID') }}: {{ $trxId }})
 							        				@endif
 							        				@if($amount)
-							        					- {{ translate('Amount') }}: {{ single_price($amount) }}
+							        					- {{ $invoiceText('Amount') }}: {{ single_price($amount) }}
 							        				@endif
 							        			</small>
 							        		</td>

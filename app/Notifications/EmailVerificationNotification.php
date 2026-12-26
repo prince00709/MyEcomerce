@@ -33,7 +33,7 @@ class EmailVerificationNotification extends Notification
 
         return (new MailMessage)
             ->view('emails.verification', ['array' => $array])
-            ->subject(translate('Email Verification - ') . env('APP_NAME'));
+            ->subject(\App\Services\BackendMessages::translate('Email Verification - {value1}', null, ['value1' => env('APP_NAME')]));
     }
 
     public function toArray($notifiable)

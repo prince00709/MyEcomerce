@@ -12,6 +12,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiModelRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
 
 export default function AdminAiCostsPage() {
   const { isArabic } = useApp();
@@ -78,10 +79,10 @@ export default function AdminAiCostsPage() {
         })
       ).data,
     onSuccess: async () => {
-      notify.success("Global AI quotas and budget limits saved");
+      notify.success(tr("Global AI quotas and budget limits saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-settings"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to save limits")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save limits"))),
   });
 
   const saveModelPriceMutation = useMutation({
@@ -95,20 +96,18 @@ export default function AdminAiCostsPage() {
         })
       ).data,
     onSuccess: async () => {
-      notify.success("Model pricing updated");
+      notify.success(tr("Model pricing updated"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-pricing"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Pricing update failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Pricing update failed"))),
   });
 
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={isArabic ? "إدارة التكاليف والميزانية" : "AI Cost & Quota Management"}
+        title={tr("AI Cost & Quota Management")}
         subtitle={
-          isArabic
-            ? "ضبط حدود الطلبات اليومية والشهرية وحدود الإنفاق وسجل أسعار النماذج بالدولار والريال السعودي."
-            : "Configure global usage quotas, monthly spending caps, warning thresholds, and per-model token pricing (USD / SAR)."
+          tr("Configure global usage quotas, monthly spending caps, warning thresholds, and per-model token pricing (USD / SAR).")
         }
       />
 
@@ -116,64 +115,63 @@ export default function AdminAiCostsPage() {
 
       <div className="rounded-2xl border border-[#E2E5EC] bg-white p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[#111111]">Global Usage & Budget Controls</h3>
+          <h3 className="text-sm font-bold text-[#111111]">{tr("Global Usage & Budget Controls")}</h3>
           <Button size="sm" loading={saveLimitsMutation.isPending} onClick={() => saveLimitsMutation.mutate()}>
-            <Save className="me-1.5 h-3.5 w-3.5" /> Save Quotas
-          </Button>
+            <Save className="me-1.5 h-3.5 w-3.5" /> {tr("Save Quotas")}</Button>
         </div>
         <div className="grid gap-4 md:grid-cols-4">
           <Input
-            label="Daily Request Limit"
+            label={tr("Daily Request Limit")}
             type="number"
             value={limits.global_daily_request_limit}
             onChange={(e) => setLimits({ ...limits, global_daily_request_limit: e.target.value })}
           />
           <Input
-            label="Monthly Request Limit"
+            label={tr("Monthly Request Limit")}
             type="number"
             value={limits.global_monthly_request_limit}
             onChange={(e) => setLimits({ ...limits, global_monthly_request_limit: e.target.value })}
           />
           <Input
-            label="Daily Token Limit"
+            label={tr("Daily Token Limit")}
             type="number"
             value={limits.global_daily_token_limit}
             onChange={(e) => setLimits({ ...limits, global_daily_token_limit: e.target.value })}
           />
           <Input
-            label="Monthly Spending Cap (USD)"
+            label={tr("Monthly Spending Cap (USD)")}
             type="number"
             step="0.01"
             value={limits.global_monthly_spending_limit_usd}
             onChange={(e) => setLimits({ ...limits, global_monthly_spending_limit_usd: e.target.value })}
           />
           <Input
-            label="Warning Threshold (%)"
+            label={tr("Warning Threshold (%)")}
             type="number"
             value={limits.warning_threshold_percent}
             onChange={(e) => setLimits({ ...limits, warning_threshold_percent: e.target.value })}
           />
           <Input
-            label="SAR / USD Rate"
+            label={tr("SAR / USD Rate")}
             type="number"
             step="0.01"
             value={limits.sar_per_usd}
             onChange={(e) => setLimits({ ...limits, sar_per_usd: e.target.value })}
           />
           <Input
-            label="Guest Daily Limit"
+            label={tr("Guest Daily Limit")}
             type="number"
             value={limits.guest_daily_limit}
             onChange={(e) => setLimits({ ...limits, guest_daily_limit: e.target.value })}
           />
           <Input
-            label="Daily Chat Limit (Customers, 0 = Unlimited)"
+            label={tr("Daily Chat Limit (Customers, 0 = Unlimited)")}
             type="number"
             value={limits.daily_chat_limit_customer}
             onChange={(e) => setLimits({ ...limits, daily_chat_limit_customer: e.target.value })}
           />
           <Input
-            label="Daily Chat Limit (Guests, 0 = Unlimited)"
+            label={tr("Daily Chat Limit (Guests, 0 = Unlimited)")}
             type="number"
             value={limits.daily_chat_limit_guest}
             onChange={(e) => setLimits({ ...limits, daily_chat_limit_guest: e.target.value })}
@@ -184,19 +182,19 @@ export default function AdminAiCostsPage() {
       {isLoading ? (
         <TableSkeleton rows={6} cols={5} />
       ) : isError || !pricingData ? (
-        <ErrorState title="Failed to load model pricing" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load model pricing")} onRetry={() => refetch()} />
       ) : (
         <div className="rounded-2xl border border-[#E2E5EC] bg-white p-5">
-          <h3 className="mb-4 text-sm font-bold text-[#111111]">Configurable Model Pricing Records (USD per 1M Tokens)</h3>
+          <h3 className="mb-4 text-sm font-bold text-[#111111]">{tr("Configurable Model Pricing Records (USD per 1M Tokens)")}</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-[#E2E5EC] text-[#666D7A]">
-                  <th className="py-2 text-start">Provider / Model</th>
-                  <th className="py-2 text-start">Input / 1M (USD)</th>
-                  <th className="py-2 text-start">Output / 1M (USD)</th>
-                  <th className="py-2 text-start">Per Image (USD)</th>
-                  <th className="py-2 text-end">Action</th>
+                  <th className="py-2 text-start">{tr("Provider / Model")}</th>
+                  <th className="py-2 text-start">{tr("Input / 1M (USD)")}</th>
+                  <th className="py-2 text-start">{tr("Output / 1M (USD)")}</th>
+                  <th className="py-2 text-start">{tr("Per Image (USD)")}</th>
+                  <th className="py-2 text-end">{tr("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0F2F6]">
@@ -252,8 +250,7 @@ export default function AdminAiCostsPage() {
                             })
                           }
                         >
-                          Save
-                        </Button>
+                          {tr("Save")}</Button>
                       </td>
                     </tr>
                   );

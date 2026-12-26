@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { OrderDetailsSkeleton } from "@/components/skeletons";
 import { Select } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerOrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -55,20 +56,20 @@ export default function SellerOrderDetailPage() {
             onChange={(e) => updateStatus({ delivery_status: e.target.value })}
             className="w-44"
           >
-            <option value="pending">Pending</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="picked_up">Picked Up</option>
-            <option value="on_the_way">On The Way</option>
-            <option value="delivered">Delivered</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="pending">{tr("Pending")}</option>
+            <option value="confirmed">{tr("Confirmed")}</option>
+            <option value="picked_up">{tr("Picked Up")}</option>
+            <option value="on_the_way">{tr("On The Way")}</option>
+            <option value="delivered">{tr("Delivered")}</option>
+            <option value="cancelled">{tr("Cancelled")}</option>
           </Select>
           <Select
             value={order.payment_status}
             onChange={(e) => updateStatus({ payment_status: e.target.value })}
             className="w-36"
           >
-            <option value="unpaid">Unpaid</option>
-            <option value="paid">Paid</option>
+            <option value="unpaid">{tr("Unpaid")}</option>
+            <option value="paid">{tr("Paid")}</option>
           </Select>
         </div>
       </div>

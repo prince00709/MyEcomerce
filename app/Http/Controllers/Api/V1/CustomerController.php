@@ -600,13 +600,18 @@ class CustomerController extends Controller
     public function notifications(Request $request)
     {
         $notifications = $request->user()->notifications()->latest()->paginate(20);
-        $items = $notifications->getCollection()->map(fn ($n) => [
-            'id' => $n->id,
-            'type' => class_basename($n->type),
-            'data' => $n->data,
-            'read_at' => optional($n->read_at)->toIso8601String(),
-            'created_at' => optional($n->created_at)->toIso8601String(),
-        ])->values();
+        $items = $notifications->getCollection()->map(function ($n) {
+            $localized = \App\Services\BackendMessages::notification($n);
+            return [
+                'id' => $n->id,
+                'type' => class_basename($n->type),
+                'data' => $localized['data'],
+                'title' => $localized['title'],
+                'notification_text' => $localized['notification_text'],
+                'read_at' => optional($n->read_at)->toIso8601String(),
+                'created_at' => optional($n->created_at)->toIso8601String(),
+            ];
+        })->values();
 
         return $this->paginatedResponse($notifications, $items);
     }

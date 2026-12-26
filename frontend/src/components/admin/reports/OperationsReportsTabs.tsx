@@ -29,6 +29,7 @@ import {
   type FiltersMeta,
   type PaginationMeta,
 } from "./reportUtils";
+import { tr } from "@/lib/i18n";
 
 /* -------------------------------------------------------------------------- */
 /* 5. USER SEARCHES REPORT                                                    */
@@ -71,7 +72,7 @@ export function UserSearchesReportTab() {
     if (!data) return;
     exportRowsToCsv(
       "user-searches-report",
-      ["Query", "Search Count", "Share (%)", "Matching Catalog Products", "Last Searched"],
+      [tr("Query"), tr("Search Count"), tr("Share (%)"), tr("Matching Catalog Products"), tr("Last Searched")],
       data.data.map((r) => [r.query, r.count, r.share_pct, r.matching_products, r.updated_at || ""]),
     );
   };
@@ -80,18 +81,18 @@ export function UserSearchesReportTab() {
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total Searches", value: data?.summary.total_searches ?? 0, tone: "success" },
-          { label: "Unique Search Terms", value: data?.summary.unique_terms ?? 0 },
+          { label: tr("Total Searches"), value: data?.summary.total_searches ?? 0, tone: "success" },
+          { label: tr("Unique Search Terms"), value: data?.summary.unique_terms ?? 0 },
           {
-            label: "Top Search Term",
+            label: tr("Top Search Term"),
             value: data?.summary.top_term || "—",
-            hint: `${data?.summary.top_term_count ?? 0} searches`,
+            hint: tr("{top_term_count} searches", { top_term_count: data?.summary.top_term_count ?? 0 }),
           },
           {
-            label: "Zero-Result Gaps (Page)",
+            label: tr("Zero-Result Gaps (Page)"),
             value: (data?.data || []).filter((r) => r.matching_products === 0).length,
             tone: (data?.data || []).some((r) => r.matching_products === 0) ? "warning" : "default",
-            hint: "Terms with no matching parts",
+            hint: tr("Terms with no matching parts"),
           },
         ]}
       />
@@ -106,7 +107,7 @@ export function UserSearchesReportTab() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Filter search keywords..."
+            placeholder={tr("Filter search keywords...")}
             className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-3 text-xs font-medium outline-none focus:border-[var(--sg-black)]"
           />
         </div>
@@ -115,7 +116,7 @@ export function UserSearchesReportTab() {
 
       {data && data.top_chart.length > 0 && (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
-          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">Most Searched Spare Parts & Keywords</h3>
+          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">{tr("Most Searched Spare Parts & Keywords")}</h3>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={data.top_chart} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
@@ -123,7 +124,7 @@ export function UserSearchesReportTab() {
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "#6B7280" }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="query" width={130} tick={{ fontSize: 11, fill: "#334155", fontWeight: 600 }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E5E7EB", fontSize: 12 }} />
-                <Bar dataKey="count" name="Searches" fill="#8F60EE" radius={[0, 6, 6, 0]} barSize={20} />
+                <Bar dataKey="count" name={tr("Searches")} fill="#8F60EE" radius={[0, 6, 6, 0]} barSize={20} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -136,25 +137,23 @@ export function UserSearchesReportTab() {
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
               <tr>
                 <th className="px-3 py-2.5 text-start">#</th>
-                <th className="px-3 py-2.5 text-start">Search Keyword</th>
-                <th className="px-3 py-2.5 text-end">Number of Searches</th>
-                <th className="px-3 py-2.5 text-end">Share</th>
-                <th className="px-3 py-2.5 text-end">Catalog Matches</th>
-                <th className="px-3 py-2.5 text-end">Last Searched</th>
+                <th className="px-3 py-2.5 text-start">{tr("Search Keyword")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Number of Searches")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Share")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Catalog Matches")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Last Searched")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
               {isLoading ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    Loading user searches...
-                  </td>
+                    {tr("Loading user searches...")}</td>
                 </tr>
               ) : (data?.data || []).length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    No user search history recorded yet.
-                  </td>
+                    {tr("No user search history recorded yet.")}</td>
                 </tr>
               ) : (
                 data!.data.map((row, idx) => (
@@ -171,8 +170,7 @@ export function UserSearchesReportTab() {
                       {row.matching_products === 0 ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-700">
                           <AlertCircle className="h-3 w-3" />
-                          0 matches (Gap)
-                        </span>
+                          {tr("0 matches (Gap)")}</span>
                       ) : (
                         <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 tabular-nums">
                           {row.matching_products} parts
@@ -251,7 +249,7 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
     if (!data) return;
     exportRowsToCsv(
       "commission-history-report",
-      ["Order Code", "Seller", "Shop", "Admin Commission (SAR)", "Seller Earning (SAR)", "Created At"],
+      [tr("Order Code"), tr("Seller"), tr("Shop"), tr("Admin Commission (SAR)"), tr("Seller Earning (SAR)"), tr("Created At")],
       data.data.map((r) => [
         r.order_code || "Order Deleted",
         r.seller_name,
@@ -267,10 +265,10 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total Admin Commission", value: data?.summary.total_admin_commission_formatted ?? "SAR 0.00", tone: "success" },
-          { label: "Total Seller Earning", value: data?.summary.total_seller_earning_formatted ?? "SAR 0.00" },
-          { label: "Effective Commission Rate", value: `${data?.summary.effective_rate_pct ?? 0}%` },
-          { label: "Commission Records", value: data?.summary.total_records ?? 0 },
+          { label: tr("Total Admin Commission"), value: data?.summary.total_admin_commission_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Total Seller Earning"), value: data?.summary.total_seller_earning_formatted ?? "SAR 0.00" },
+          { label: tr("Effective Commission Rate"), value: `${data?.summary.effective_rate_pct ?? 0}%` },
+          { label: tr("Commission Records"), value: data?.summary.total_records ?? 0 },
         ]}
       />
 
@@ -284,7 +282,7 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search order code..."
+            placeholder={tr("Search order code...")}
             className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-3 text-xs font-medium outline-none focus:border-[var(--sg-black)]"
           />
         </div>
@@ -296,7 +294,7 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="">All Sellers</option>
+          <option value="">{tr("All Sellers")}</option>
           {(filters?.sellers || []).map((s) => (
             <option key={s.id} value={s.id}>
               {s.name} {s.shop_name ? `(${s.shop_name})` : ""}
@@ -330,25 +328,23 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
               <tr>
                 <th className="px-3 py-2.5 text-start">#</th>
-                <th className="px-3 py-2.5 text-start">Order Code</th>
-                <th className="px-3 py-2.5 text-start">Seller / Shop</th>
-                <th className="px-3 py-2.5 text-end">Admin Commission</th>
-                <th className="px-3 py-2.5 text-end">Seller Earning</th>
-                <th className="px-3 py-2.5 text-end">Created At</th>
+                <th className="px-3 py-2.5 text-start">{tr("Order Code")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Seller / Shop")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Admin Commission")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Seller Earning")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Created At")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
               {isLoading ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    Loading commission history...
-                  </td>
+                    {tr("Loading commission history...")}</td>
                 </tr>
               ) : (data?.data || []).length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    No commission history records found.
-                  </td>
+                    {tr("No commission history records found.")}</td>
                 </tr>
               ) : (
                 data!.data.map((row, idx) => (
@@ -366,8 +362,7 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
                         </Link>
                       ) : (
                         <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] text-red-700">
-                          Order Deleted
-                        </span>
+                          {tr("Order Deleted")}</span>
                       )}
                     </td>
                     <td className="px-3 py-3">
@@ -456,7 +451,7 @@ export function OrdersAnalyticsReportTab() {
     if (!data) return;
     exportRowsToCsv(
       `top-customers-report-${range}`,
-      ["Customer", "Email", "Account Type", "Orders", "Total Spent (SAR)", "Avg Order (SAR)", "Last Order"],
+      [tr("Customer"), tr("Email"), tr("Account Type"), tr("Orders"), tr("Total Spent (SAR)"), tr("Avg Order (SAR)"), tr("Last Order")],
       data.top_customers.map((c) => [
         c.name,
         c.email,
@@ -479,10 +474,9 @@ export function OrdersAnalyticsReportTab() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--sg-border)] bg-white px-5 py-3.5 shadow-2xs">
         <div className="text-xs font-bold text-[var(--sg-muted)]">
-          Filter analytics window •{" "}
+          {tr("Filter analytics window •")}{" "}
           <strong className="text-[var(--sg-black)]">
-            {s.b2b_accounts} B2B accounts • {s.rfq_total} RFQs ({s.rfq_pending} pending)
-          </strong>
+            {s.b2b_accounts} {tr("B2B accounts •")}{" "}{s.rfq_total} {tr("RFQs (")}{s.rfq_pending} {tr("pending)")}</strong>
         </div>
         <div className="flex items-center gap-2">
           <IntervalTabs
@@ -493,7 +487,7 @@ export function OrdersAnalyticsReportTab() {
               { value: "30d", label: "30D" },
               { value: "90d", label: "90D" },
               { value: "12m", label: "12M" },
-              { value: "all", label: "All Time" },
+              { value: "all", label: tr("All Time") },
             ]}
           />
           <ExportCsvButton onClick={handleExportCustomers} disabled={!data.top_customers.length} />
@@ -502,13 +496,13 @@ export function OrdersAnalyticsReportTab() {
 
       <StatStrip
         items={[
-          { label: "Gross Revenue", value: s.gross_revenue_formatted, hint: `${s.valid_orders} valid orders`, tone: "success" },
-          { label: "Avg Order Value (AOV)", value: s.aov_formatted },
-          { label: "Paid Conversion Rate", value: `${s.paid_rate_pct}%`, hint: `${s.paid_orders} of ${s.total_orders} paid`, tone: "success" },
+          { label: tr("Gross Revenue"), value: s.gross_revenue_formatted, hint: tr("{valid_orders} valid orders", { valid_orders: s.valid_orders }), tone: "success" },
+          { label: tr("Avg Order Value (AOV)"), value: s.aov_formatted },
+          { label: tr("Paid Conversion Rate"), value: `${s.paid_rate_pct}%`, hint: tr("{paid_orders} of {total_orders} paid", { paid_orders: s.paid_orders, total_orders: s.total_orders }), tone: "success" },
           {
-            label: "Cancellation Rate",
+            label: tr("Cancellation Rate"),
             value: `${s.cancel_rate_pct}%`,
-            hint: `${s.cancelled_orders} cancelled`,
+            hint: tr("{cancelled_orders} cancelled", { cancelled_orders: s.cancelled_orders }),
             tone: s.cancel_rate_pct > 15 ? "danger" : "default",
           },
         ]}
@@ -517,10 +511,10 @@ export function OrdersAnalyticsReportTab() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Payment Methods Breakdown */}
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
-          <h3 className="mb-1 text-sm font-black text-[var(--sg-black)]">Revenue by Payment Method</h3>
-          <p className="mb-4 text-xs text-[var(--sg-muted)]">Non-cancelled order volume split across gateways</p>
+          <h3 className="mb-1 text-sm font-black text-[var(--sg-black)]">{tr("Revenue by Payment Method")}</h3>
+          <p className="mb-4 text-xs text-[var(--sg-muted)]">{tr("Non-cancelled order volume split across gateways")}</p>
           {data.payment_methods.length === 0 ? (
-            <p className="py-12 text-center text-xs text-[var(--sg-muted)]">No payment method data in this period.</p>
+            <p className="py-12 text-center text-xs text-[var(--sg-muted)]">{tr("No payment method data in this period.")}</p>
           ) : (
             <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
               <div className="h-52 w-full">
@@ -568,8 +562,8 @@ export function OrdersAnalyticsReportTab() {
 
         {/* Delivery Status Breakdown */}
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
-          <h3 className="mb-1 text-sm font-black text-[var(--sg-black)]">Orders by Fulfillment Status</h3>
-          <p className="mb-4 text-xs text-[var(--sg-muted)]">Pipeline distribution & value</p>
+          <h3 className="mb-1 text-sm font-black text-[var(--sg-black)]">{tr("Orders by Fulfillment Status")}</h3>
+          <p className="mb-4 text-xs text-[var(--sg-muted)]">{tr("Pipeline distribution & value")}</p>
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={data.delivery_statuses} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
@@ -577,7 +571,7 @@ export function OrdersAnalyticsReportTab() {
                 <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#6B7280" }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tickFormatter={formatCompact} tick={{ fontSize: 11, fill: "#6B7280" }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E5E7EB", fontSize: 12 }} />
-                <Bar dataKey="orders_count" name="Orders" radius={[6, 6, 0, 0]} maxBarSize={42}>
+                <Bar dataKey="orders_count" name={tr("Orders")} radius={[6, 6, 0, 0]} maxBarSize={42}>
                   {data.delivery_statuses.map((entry) => (
                     <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || "#111111"} />
                   ))}
@@ -590,26 +584,25 @@ export function OrdersAnalyticsReportTab() {
 
       {/* Top Customers Table */}
       <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
-        <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">Top Customers by Lifetime Spend</h3>
+        <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">{tr("Top Customers by Lifetime Spend")}</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs">
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
               <tr>
                 <th className="px-3 py-2.5 text-start">#</th>
-                <th className="px-3 py-2.5 text-start">Customer</th>
-                <th className="px-3 py-2.5 text-start">Type</th>
-                <th className="px-3 py-2.5 text-end">Orders</th>
-                <th className="px-3 py-2.5 text-end">Avg Order</th>
-                <th className="px-3 py-2.5 text-end">Total Spent</th>
-                <th className="px-3 py-2.5 text-end">Last Order</th>
+                <th className="px-3 py-2.5 text-start">{tr("Customer")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Type")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Orders")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Avg Order")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Total Spent")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Last Order")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
               {data.top_customers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    No customer orders in this date range.
-                  </td>
+                    {tr("No customer orders in this date range.")}</td>
                 </tr>
               ) : (
                 data.top_customers.map((c, idx) => (

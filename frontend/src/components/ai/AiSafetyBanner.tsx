@@ -3,6 +3,7 @@
 import React from "react";
 import { AlertOctagon, AlertTriangle, ShieldAlert } from "lucide-react";
 import type { AiSafetyPayload } from "@/types/ai";
+import { tr } from "@/lib/i18n";
 
 export function AiSafetyBanner({ safety }: { safety: AiSafetyPayload }) {
   if (!safety?.triggered) return null;
@@ -37,11 +38,10 @@ export function AiSafetyBanner({ safety }: { safety: AiSafetyPayload }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold">{safety.title || "Automotive Safety Notice"}</span>
+            <span className="font-bold">{safety.title || tr("Automotive Safety Notice")}</span>
             {safety.stop_driving && (
               <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                Stop Driving Safely
-              </span>
+                {tr("Stop Driving Safely")}</span>
             )}
           </div>
           {safety.warning_message && <p className="mt-1 leading-relaxed">{safety.warning_message}</p>}

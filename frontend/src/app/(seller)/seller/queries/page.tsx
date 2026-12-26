@@ -7,6 +7,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, EmptyState, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerQueriesPage() {
   const { isArabic } = useApp();
@@ -21,9 +22,9 @@ export default function SellerQueriesPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-extrabold">{isArabic ? "استفسارات المنتجات" : "Product Questions"}</h1>
+      <h1 className="text-xl font-extrabold">{tr("Product Questions")}</h1>
       {queries.length === 0 ? (
-        <EmptyState title="No product questions yet" />
+        <EmptyState title={tr("No product questions yet")} />
       ) : (
         <div className="space-y-3">
           {queries.map((q) => (
@@ -32,14 +33,14 @@ export default function SellerQueriesPage() {
               <div className="text-sm font-bold">{q.question}</div>
               {q.reply ? (
                 <div className="rounded-lg bg-[var(--sg-surface)] p-3 text-xs">
-                  <strong>Reply:</strong> {q.reply}
+                  <strong>{tr("Reply:")}</strong> {q.reply}
                 </div>
               ) : (
                 <div className="flex gap-2">
                   <Input
                     value={replies[q.id] || ""}
                     onChange={(e) => setReplies((prev) => ({ ...prev, [q.id]: e.target.value }))}
-                    placeholder="Type answer..."
+                    placeholder={tr("Type answer...")}
                   />
                   <Button
                     size="sm"
@@ -53,8 +54,7 @@ export default function SellerQueriesPage() {
                       }
                     }}
                   >
-                    Reply
-                  </Button>
+                    {tr("Reply")}</Button>
                 </div>
               )}
             </div>

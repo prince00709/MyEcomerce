@@ -10,6 +10,7 @@ import { useApp } from "@/providers/AppProviders";
 import { useCartStore } from "@/stores/useCartStore";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface LookupResult {
   found: boolean;
@@ -65,7 +66,7 @@ export default function QuickOrderPage() {
     e.preventDefault();
     const valid = rows.filter((r) => r.code.trim() !== "").map((r) => ({ code: r.code.trim(), qty: r.qty }));
     if (valid.length === 0) {
-      notify.warning(isArabic ? "أدخل رقم SKU أو OEM واحد على الأقل" : "Enter at least one SKU or OEM part number");
+      notify.warning(tr("Enter at least one SKU or OEM part number"));
       return;
     }
     setSubmitting(true);
@@ -91,15 +92,13 @@ export default function QuickOrderPage() {
         <div className="rounded-2xl bg-[#111111] p-7 text-white">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-[var(--sg-red)]">
             <FileSpreadsheet className="h-4 w-4" />
-            <span>{isArabic ? "الطلب السريع برقم القطعة" : "QUICK ORDER BY SKU / OEM"}</span>
+            <span>{tr("QUICK ORDER BY SKU / OEM")}</span>
           </div>
           <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
-            {isArabic ? "أضف عشرات القطع للسلة في ثوانٍ" : "Bulk Add Auto Parts by OEM or SKU"}
+            {tr("Bulk Add Auto Parts by OEM or SKU")}
           </h1>
           <p className="mt-1.5 text-sm text-white/70">
-            {isArabic
-              ? "أدخل أرقام OEM أو SKU والكميات للتحقق الفوري من المخزون وأسعار الجملة."
-              : "Enter OEM numbers or SKUs with quantities for live stock validation and tiered wholesale pricing."}
+            {tr("Enter OEM numbers or SKUs with quantities for live stock validation and tiered wholesale pricing.")}
           </p>
         </div>
 
@@ -111,7 +110,7 @@ export default function QuickOrderPage() {
                   <Input
                     value={row.code}
                     dir="ltr"
-                    placeholder="OEM / SKU (e.g. 04465-33471)"
+                    placeholder={tr("OEM / SKU (e.g. 04465-33471)")}
                     onChange={(e) => {
                       const val = e.target.value;
                       setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, code: val } : r)));
@@ -138,11 +137,11 @@ export default function QuickOrderPage() {
                         <div className="font-bold text-[var(--sg-ink)]">{row.lookup.name}</div>
                         <div className="text-[var(--sg-muted)]">
                           {row.lookup.unit_price_formatted} × {row.qty} ={" "}
-                          <strong className="text-emerald-700">{row.lookup.line_total_formatted}</strong> (Stock: {row.lookup.stock_qty})
+                          <strong className="text-emerald-700">{row.lookup.line_total_formatted}</strong> {tr("(Stock:")}{" "}{row.lookup.stock_qty})
                         </div>
                       </div>
                     ) : (
-                      <span className="font-semibold text-red-600">{row.lookup.message || "Part not found"}</span>
+                      <span className="font-semibold text-red-600">{row.lookup.message || tr("Part not found")}</span>
                     )
                   ) : (
                     <button
@@ -151,7 +150,7 @@ export default function QuickOrderPage() {
                       className="inline-flex items-center gap-1 font-bold text-[var(--sg-red)] hover:underline cursor-pointer"
                     >
                       <Search className="h-3.5 w-3.5" />
-                      {isArabic ? "تحقق من السعر" : "Check Stock & Price"}
+                      {tr("Check Stock & Price")}
                     </button>
                   )}
                 </div>
@@ -177,12 +176,12 @@ export default function QuickOrderPage() {
               onClick={() => setRows((prev) => [...prev, { code: "", qty: 1, lookup: null }])}
             >
               <Plus className="h-4 w-4" />
-              {isArabic ? "إضافة سطر جديد" : "Add Row"}
+              {tr("Add Row")}
             </Button>
 
             <Button type="submit" disabled={submitting} size="lg">
               <ShoppingCart className="h-4 w-4" />
-              {submitting ? "..." : isArabic ? "إضافة جميع القطع للسلة" : "Add All to Cart"}
+              {submitting ? "..." : tr("Add All to Cart")}
             </Button>
           </div>
         </form>
@@ -190,7 +189,7 @@ export default function QuickOrderPage() {
         {samples.length > 0 && (
           <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
             <h2 className="mb-3 text-sm font-extrabold text-[var(--sg-black)]">
-              {isArabic ? "أمثلة لأرقام قطع متوفرة الآن (اضغط للتعبئة)" : "Live In-Stock Reference Codes (Click to Fill)"}
+              {tr("Live In-Stock Reference Codes (Click to Fill)")}
             </h2>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {samples.map((s) => {

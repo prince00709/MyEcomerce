@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Package, ShoppingBag } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
 import { Button } from "@/components/ui/primitives";
+import { tr } from "@/lib/i18n";
 
 function OrderConfirmedContent() {
   const params = useSearchParams();
@@ -21,17 +22,15 @@ function OrderConfirmedContent() {
             <CheckCircle2 className="h-9 w-9" />
           </div>
           <h1 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "تم استلام طلبك بنجاح!" : "Order Placed Successfully!"}
+            {tr("Order Placed Successfully!")}
           </h1>
           <p className="mt-2 text-sm text-[var(--sg-muted)]">
-            {isArabic
-              ? "شكراً لتسوقك من إيكوميرس نكست. سنبدأ بتجهيز قطع الغيار فوراً."
-              : "Thank you for ordering from ecomerceNext. Our fulfillment warehouse is preparing your parts."}
+            {tr("Thank you for ordering from ecomerceNext. Our fulfillment warehouse is preparing your parts.")}
           </p>
 
           {codes.length > 0 && (
             <div className="mt-6 rounded-xl bg-[var(--sg-surface)] p-4">
-              <div className="text-xs text-[var(--sg-muted)]">{isArabic ? "رقم الطلب" : "Order Reference"}</div>
+              <div className="text-xs text-[var(--sg-muted)]">{tr("Order Reference")}</div>
               <div className="mt-1 font-mono text-lg font-extrabold text-[var(--sg-black)]">
                 {codes.join(" • ")}
               </div>
@@ -44,14 +43,14 @@ function OrderConfirmedContent() {
               <Link href="/customer/orders">
                 <Button>
                   <Package className="h-4 w-4" />
-                  {isArabic ? "عرض طلباتي" : "View My Orders"}
+                  {tr("View My Orders")}
                 </Button>
               </Link>
             )}
             <Link href="/search">
               <Button variant="outline">
                 <ShoppingBag className="h-4 w-4" />
-                {isArabic ? "متابعة التسوق" : "Continue Shopping"}
+                {tr("Continue Shopping")}
               </Button>
             </Link>
           </div>

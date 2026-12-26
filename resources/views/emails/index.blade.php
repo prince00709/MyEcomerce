@@ -1,3 +1,4 @@
+<div lang="{{ \App\Services\BackendMessages::locale() === 'sa' ? 'ar' : (\App\Services\BackendMessages::locale() === 'bd' ? 'bn' : 'en') }}" dir="{{ \App\Services\BackendMessages::locale() === 'sa' ? 'rtl' : 'ltr' }}" style="direction: {{ \App\Services\BackendMessages::locale() === 'sa' ? 'rtl' : 'ltr' }}; text-align: {{ \App\Services\BackendMessages::locale() === 'sa' ? 'right' : 'left' }};">
 <table width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#e8ebef">
     @php
     $logo = get_setting('header_logo');
@@ -57,3 +58,4 @@
         </td>
     </tr>
 </table>
+</div>

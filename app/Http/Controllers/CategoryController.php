@@ -98,7 +98,7 @@ class CategoryController extends Controller
 
         $category->attributes()->sync($request->filtering_attributes);
 
-        $category_translation = CategoryTranslation::firstOrNew(['lang' => env('DEFAULT_LANGUAGE'), 'category_id' => $category->id]);
+        $category_translation = CategoryTranslation::firstOrNew(['lang' => \default_language(), 'category_id' => $category->id]);
         $category_translation->name = $request->name;
         $category_translation->save();
 
@@ -151,7 +151,7 @@ class CategoryController extends Controller
     public function update(Request $request, $id)
     {
         $category = Category::findOrFail($id);
-        if($request->lang == env("DEFAULT_LANGUAGE")){
+        if($request->lang == \default_language()){
             $category->name = $request->name;
         }
         if($request->order_level != null) {
@@ -367,7 +367,7 @@ class CategoryController extends Controller
 
         $category->save();
 
-        $category_translation = GroupProductCategoryTranslation::firstOrNew(['lang' => env('DEFAULT_LANGUAGE'), 'group_product_category_id' => $category->id]);
+        $category_translation = GroupProductCategoryTranslation::firstOrNew(['lang' => \default_language(), 'group_product_category_id' => $category->id]);
         $category_translation->name = $request->name;
         $category_translation->save();
 
@@ -377,7 +377,7 @@ class CategoryController extends Controller
 
     public function groupProductCategoriesEdit(Request $request, $id)
     {
-        $lang = $request->lang ?? env('DEFAULT_LANGUAGE');
+        $lang = $request->lang ?? \default_language();
         $category = GroupProductCategoryStandalone::findOrFail($id);
         $categories = GroupProductCategoryStandalone::where('parent_id', 0)
             ->with(['childrenCategories' => function ($query) use ($category) {
@@ -392,7 +392,7 @@ class CategoryController extends Controller
     public function groupProductCategoriesUpdate(Request $request, $id)
     {
         $category = GroupProductCategoryStandalone::findOrFail($id);
-        if($request->lang == env("DEFAULT_LANGUAGE")){
+        if($request->lang == \default_language()){
             $category->name = $request->name;
         }
         if($request->order_level != null) {

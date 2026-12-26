@@ -15,11 +15,11 @@ class EmailUtility
         $emailSendTo = $emailIdentifier == 'customer_reg_email_to_admin' ? $admin->email : $user->email;
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[customer_name]]', $user->name, $emailSubject);
         $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
 
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $email_or_phone = $user->email != null ? $user->email : $user->phone;
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
         $emailBody = str_replace('[[admin_name]]', $admin->name, $emailBody);
@@ -40,10 +40,10 @@ class EmailUtility
      public static function email_verification_for_registration_customer($emailIdentifier, $email, $verificationCode){
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
 
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
         $emailBody = str_replace('[[code]]', $verificationCode, $emailBody);
         $emailBody = str_replace('[[admin_email]]', get_admin()->email, $emailBody);
@@ -58,10 +58,10 @@ class EmailUtility
     public static function email_verification_for_registration_seller($emailIdentifier, $email, $verificationCode){
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
 
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
         $emailBody = str_replace('[[code]]', $verificationCode, $emailBody);
         $emailBody = str_replace('[[admin_email]]', get_admin()->email, $emailBody);
@@ -80,11 +80,11 @@ class EmailUtility
         $emailSendTo = $emailIdentifier == 'seller_reg_email_to_admin' ? $admin->email : $user->email;
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[shop_name]]', $shop->name, $emailSubject);
         $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
 
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $emailBody = str_replace('[[admin_name]]', $admin->name, $emailBody);
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
         $emailBody = str_replace('[[seller_name]]', $user->name, $emailBody);
@@ -109,10 +109,10 @@ class EmailUtility
                 
                 $emailSendTo = $emailTemplate->receiver == 'admin' ? $admin->email : $user->email;
 
-                $emailSubject = $emailTemplate->subject;
+                $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
                 $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
     
-                $emailBody = $emailTemplate->default_text;
+                $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
                 $emailBody = str_replace('[[admin_name]]', $admin->name, $emailBody);
                 $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
                 $emailBody = str_replace('[[delivery_boy_name]]', $user->name, $emailBody);
@@ -156,13 +156,13 @@ class EmailUtility
 
             if($emailTemplate != null && $emailTemplate->status == 1){
                 $shopName = $user->user_type == 'seller' ? $user->shop->name : null;
-                $emailSubject = $emailTemplate->subject;
+                $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
                 $emailSubject = str_replace('[[order_code]]', $order->code, $emailSubject);
     
-                $emailBody = $emailTemplate->default_text;
+                $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
                 $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
                 $emailBody = str_replace('[[shop_name]]', $shopName, $emailBody);
-                $emailBody = str_replace('[[customer_name]]', $order->user ? $order->user->name : 'Guest Customer', $emailBody);
+                $emailBody = str_replace('[[customer_name]]', $order->user ? $order->user->name : \App\Services\BackendMessages::translate('Guest Customer'), $emailBody);
                 $emailBody = str_replace('[[admin_name]]', $admin->name, $emailBody);
                 $emailBody = str_replace('[[order_code]]', $order->code, $emailBody);
                 $emailBody = str_replace('[[order_date]]', date('d-m-Y', strtotime($order->created_at)), $emailBody);
@@ -191,13 +191,13 @@ class EmailUtility
 
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
         
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $link = route('email.verification.confirmation', $verification_code);
         $verifyButton = '<div style="display: flex; justify-content: center; padding-bottom:4px;">
-            <a href="'.$link.'" target="_blank" style="background: #0b60bd; text-decoration:none; padding: 1.4rem 2rem; color:#fff;border-radius: .3rem;">Click here</a>
+            <a href="'.$link.'" target="_blank" style="background: #0b60bd; text-decoration:none; padding: 1.4rem 2rem; color:#fff;border-radius: .3rem;">' . e(\App\Services\BackendMessages::translate('Click here')) . '</a>
         </div>';
         
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
@@ -220,10 +220,10 @@ class EmailUtility
         $emailIdentifier =  'change_email_verification_code_'.$userType;
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
 
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
         $emailBody = str_replace('[[seller_name]]', $user->name, $emailBody);
         $emailBody = str_replace('[[customer_name]]', $user->name, $emailBody);
@@ -248,15 +248,15 @@ class EmailUtility
         $user->save();
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
         
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $link = route('email_change.callback') 
         . '?new_email_verificiation_code=' . urlencode($verification_code) 
         . '&email=' . urlencode($new_email);
         $verifyButton = '<div style="display: flex; justify-content: center; padding-bottom:4px;">
-            <a href="'.$link.'" target="_blank" style="background: #0b60bd; text-decoration:none; padding: 1.4rem 2rem; color:#fff;border-radius: .3rem;">Click here</a>
+            <a href="'.$link.'" target="_blank" style="background: #0b60bd; text-decoration:none; padding: 1.4rem 2rem; color:#fff;border-radius: .3rem;">' . e(\App\Services\BackendMessages::translate('Click here')) . '</a>
         </div>';
         
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
@@ -280,11 +280,11 @@ class EmailUtility
             if($emailTemplate != null && $emailTemplate->status == 1){
                 $emailSendTo = $emailTemplate->receiver == 'admin' ? $admin->email : $seller->email;
 
-                $emailSubject = $emailTemplate->subject;
+                $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
                 $emailSubject = str_replace('[[shop_name]]', $shop->name, $emailSubject);
                 $emailSubject = str_replace('[[store_name]]', get_setting('site_name'), $emailSubject);
 
-                $emailBody = $emailTemplate->default_text;
+                $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
                 $emailBody = str_replace('[[admin_name]]', $admin->name, $emailBody);
                 $emailBody = str_replace('[[shop_name]]', $shop->name, $emailBody);
                 $emailBody = str_replace('[[shop_email]]', $seller->email, $emailBody);
@@ -327,11 +327,11 @@ class EmailUtility
                 elseif($emailTemplate->receiver == 'customer'){
                     $emailSendTo = $customer->email;
                 }
-                $emailSubject = $emailTemplate->subject;
+                $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
                 $emailSubject = str_replace('[[order_code]]', $order->code, $emailSubject);
                 $emailSubject = str_replace('[[shop_name]]', $shopName, $emailSubject);
     
-                $emailBody = $emailTemplate->default_text;
+                $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
                 $emailBody = str_replace('[[admin_name]]', $admin->name, $emailBody);
                 $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
                 $emailBody = str_replace('[[shop_name]]', $shopName, $emailBody);
@@ -362,10 +362,10 @@ class EmailUtility
         $user= $shop->user;
         $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
-        $emailSubject = $emailTemplate->subject;
+        $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
         $emailSubject = str_replace('[[seller_shop_name]]', $shop->name, $emailSubject);
 
-        $emailBody = $emailTemplate->default_text;
+        $emailBody = \App\Services\BackendMessages::template($emailTemplate->default_text);
         $emailBody = str_replace('[[admin_name]]', $admin->name, $emailBody);
         $emailBody = str_replace('[[store_name]]', get_setting('site_name'), $emailBody);
         $emailBody = str_replace('[[seller_name]]', $user->name, $emailBody);

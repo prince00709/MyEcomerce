@@ -12,10 +12,11 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse, UserProfile } from "@/types";
+import { tr } from "@/lib/i18n";
 
 const loginSchema = z.object({
-  email: z.string().min(3, "Email or phone is required"),
-  password: z.string().min(4, "Password is required"),
+  email: z.string().min(3, { error: () => tr("Email or phone is required") }),
+  password: z.string().min(4, { error: () => tr("Password is required") }),
   remember: z.boolean().optional(),
 });
 
@@ -58,11 +59,11 @@ function LoginFormInner() {
       );
       if (res.data.success) {
         await refreshBootstrap();
-        notify.success(res.data.message || "Signed in successfully");
+        notify.success(res.data.message || tr("Signed in successfully"));
         router.push(nextUrl || res.data.data.redirect_to || "/customer/dashboard");
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Invalid login credentials"));
+      notify.error(getApiErrorMessage(err, tr("Invalid login credentials")));
     } finally {
       setSubmitting(false);
     }
@@ -75,18 +76,16 @@ function LoginFormInner() {
           {t("Sign In to ecomerceNext", "تسجيل الدخول إلى إيكوميرس نكست")}
         </h1>
         <p className="mt-1 text-xs text-[var(--sg-muted)]">
-          {isArabic
-            ? "اختر نوع الحساب للوصول إلى لوحة التحكم والأسعار المخصصة"
-            : "Select your account portal to access orders, pricing, and management tools"}
+          {tr("Select your account portal to access orders, pricing, and management tools")}
         </p>
       </div>
 
       {/* Role Portal Tabs */}
       <div className="mb-6 grid grid-cols-3 gap-1.5 rounded-xl bg-[var(--sg-surface)] p-1">
         {[
-          { id: "customer", label: isArabic ? "عميل" : "Customer", icon: User },
-          { id: "seller", label: isArabic ? "مورد" : "Seller", icon: Store },
-          { id: "admin", label: isArabic ? "إدارة" : "Admin", icon: ShieldCheck },
+          { id: "customer", label: tr("Customer"), icon: User },
+          { id: "seller", label: tr("Seller"), icon: Store },
+          { id: "admin", label: tr("Admin"), icon: ShieldCheck },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = portal === tab.id;
@@ -155,13 +154,13 @@ function LoginFormInner() {
 
       <div className="mt-6 border-t border-[var(--sg-border)] pt-5 text-center text-xs text-[var(--sg-muted)] space-y-2">
         <div>
-          {isArabic ? "ليس لديك حساب؟" : "New to ecomerceNext?"}{" "}
+          {tr("New to ecomerceNext?")}{" "}
           <Link href="/register" className="font-bold text-[var(--sg-red)] hover:underline">
             {t("Create Account", "إنشاء حساب جديد")}
           </Link>
         </div>
         <div>
-          {isArabic ? "ورشة أو موزع جملة؟" : "Workshop or wholesale buyer?"}{" "}
+          {tr("Workshop or wholesale buyer?")}{" "}
           <Link href="/business/register" className="font-bold text-[var(--sg-black)] hover:underline">
             {t("Register B2B Account", "تسجيل حساب أعمال B2B")}
           </Link>

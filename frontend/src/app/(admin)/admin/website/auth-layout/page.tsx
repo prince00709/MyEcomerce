@@ -27,6 +27,8 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 interface AuthLayoutOption {
   id: "boxed" | "free" | "focused";
@@ -121,7 +123,7 @@ export default function AuthLayoutSettingsPage() {
       setSavedImages(images);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-auth-layout"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(isArabic ? "تم حفظ إعدادات صفحات المصادقة" : "Authentication layout settings saved.");
+      notify.success(tr("Authentication layout settings saved."));
     } catch (err) {
       notify.error(getApiErrorMessage(err));
     } finally {
@@ -136,11 +138,9 @@ export default function AuthLayoutSettingsPage() {
   return (
     <div className="space-y-6 pb-24">
       <AdminPageHeader
-        title={isArabic ? "تخطيط وإعدادات المصادقة" : "Authentication Layout & Settings"}
+        title={tr("Authentication Layout & Settings")}
         subtitle={
-          isArabic
-            ? "اختر تصميم صفحات تسجيل الدخول والتسجيل مع معاينة حقيقية تشمل الهيدر والفوتر."
-            : "Choose your Login, Registration, and Password Reset layout with real full-page previews including Header & Footer."
+          tr("Choose your Login, Registration, and Password Reset layout with real full-page previews including Header & Footer.")
         }
         badge={savedLayout.toUpperCase()}
         actions={
@@ -156,8 +156,7 @@ export default function AuthLayoutSettingsPage() {
                     : "text-slate-600 hover:text-slate-950"
                 }`}
               >
-                LTR (EN)
-              </button>
+                {tr("LTR (EN)")}</button>
               <button
                 type="button"
                 onClick={() => setPreviewDir("rtl")}
@@ -167,8 +166,7 @@ export default function AuthLayoutSettingsPage() {
                     : "text-slate-600 hover:text-slate-950"
                 }`}
               >
-                RTL (AR)
-              </button>
+                {tr("RTL (AR)")}</button>
             </div>
 
             <Link
@@ -177,7 +175,7 @@ export default function AuthLayoutSettingsPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {isArabic ? "معاينة صفحة الدخول" : "Open Live Login"}
+              {tr("Open Live Login")}
             </Link>
           </div>
         }
@@ -189,12 +187,11 @@ export default function AuthLayoutSettingsPage() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[#E31824]" />
             <h2 className="text-sm font-black text-slate-950">
-              {isArabic ? "اختيار تخطيط صفحة المصادقة" : "Select Authentication Layout"}
+              {tr("Select Authentication Layout")}
             </h2>
           </div>
           <span className="text-xs font-medium text-slate-500">
-            Hover any preview to scroll • Click View for full-size LTR/RTL inspection
-          </span>
+            {tr("Hover any preview to scroll • Click View for full-size LTR/RTL inspection")}</span>
         </div>
 
         <div className="grid gap-5 md:grid-cols-3">
@@ -216,7 +213,7 @@ export default function AuthLayoutSettingsPage() {
                   <AuthLayoutThumbnail
                     layout={opt.id}
                     direction={previewDir}
-                    alt={isArabic ? opt.name_ar : opt.name}
+                    alt={localizePair(opt.name, opt.name_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                   />
 
                   {/* Top Badges */}
@@ -226,8 +223,7 @@ export default function AuthLayoutSettingsPage() {
                     </span>
                     {isActiveSaved && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
-                        <CheckCircle2 className="h-3 w-3" /> Active
-                      </span>
+                        <CheckCircle2 className="h-3 w-3" /> {tr("Active")}</span>
                     )}
                   </div>
 
@@ -241,18 +237,17 @@ export default function AuthLayoutSettingsPage() {
                     className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-950/85 px-3 py-1.5 text-[11px] font-bold text-white opacity-95 backdrop-blur-xs transition hover:bg-[#E31824] cursor-pointer"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    View
-                  </button>
+                    {tr("View")}</button>
                 </div>
 
                 {/* Card Body */}
                 <div className="flex flex-1 flex-col justify-between p-4">
                   <div>
                     <h3 className="text-sm font-black text-slate-950">
-                      {isArabic ? opt.name_ar : opt.name}
+                      {localizePair(opt.name, opt.name_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                     </h3>
                     <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                      {isArabic ? opt.description_ar : opt.description}
+                      {localizePair(opt.description, opt.description_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
                     </p>
                   </div>
 
@@ -267,8 +262,7 @@ export default function AuthLayoutSettingsPage() {
                         className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-slate-900 hover:text-slate-950 cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        View
-                      </button>
+                        {tr("View")}</button>
                       <Link
                         href={`/login?preview_auth=${opt.id}`}
                         target="_blank"
@@ -276,8 +270,7 @@ export default function AuthLayoutSettingsPage() {
                         className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
                       >
                         <ExternalLink className="h-3 w-3" />
-                        Live
-                      </Link>
+                        {tr("Live")}</Link>
                     </div>
 
                     <button
@@ -294,7 +287,7 @@ export default function AuthLayoutSettingsPage() {
                       }`}
                     >
                       <Check className="h-3.5 w-3.5" />
-                      {isActiveSaved ? "Applied" : "Apply"}
+                      {isActiveSaved ? tr("Applied") : tr("Apply")}
                     </button>
                   </div>
                 </div>
@@ -310,12 +303,10 @@ export default function AuthLayoutSettingsPage() {
           <ImageIcon className="h-4 w-4 text-[#E31824]" />
           <div>
             <h2 className="text-sm font-black text-slate-950">
-              {isArabic ? "صور صفحات المصادقة" : "Authentication Page Artwork"}
+              {tr("Authentication Page Artwork")}
             </h2>
             <p className="text-xs text-slate-500">
-              {isArabic
-                ? "أضف روابط الصور الظاهرة في تخطيط Boxed و Split Free لكل صفحة مصادقة."
-                : "Optional custom artwork URLs displayed in the side panel for Boxed and Split Free layouts."}
+              {tr("Optional custom artwork URLs displayed in the side panel for Boxed and Split Free layouts.")}
             </p>
           </div>
         </div>
@@ -324,22 +315,22 @@ export default function AuthLayoutSettingsPage() {
           {[
             {
               key: "customer_login_page_image" as const,
-              label: isArabic ? "صورة تسجيل دخول العملاء" : "Customer Login Page Image",
+              label: tr("Customer Login Page Image"),
               route: "/login",
             },
             {
               key: "customer_register_page_image" as const,
-              label: isArabic ? "صورة تسجيل العملاء" : "Customer Registration Page Image",
+              label: tr("Customer Registration Page Image"),
               route: "/register",
             },
             {
               key: "seller_login_page_image" as const,
-              label: isArabic ? "صورة تسجيل دخول الموردين" : "Seller Login Page Image",
+              label: tr("Seller Login Page Image"),
               route: "/login?portal=seller",
             },
             {
               key: "forgot_password_page_image" as const,
-              label: isArabic ? "صورة استعادة كلمة المرور" : "Forgot Password Page Image",
+              label: tr("Forgot Password Page Image"),
               route: "/forgot-password",
             },
           ].map((field) => {
@@ -373,7 +364,7 @@ export default function AuthLayoutSettingsPage() {
                     <div className="flex flex-col items-center gap-1 text-slate-400">
                       <ImageIcon className="h-5 w-5" />
                       <span className="text-[11px] font-semibold">
-                        {url ? "Preview unavailable for this URL" : "Default dark automotive gradient"}
+                        {url ? tr("Preview unavailable for this URL") : tr("Default dark automotive gradient")}
                       </span>
                     </div>
                   )}
@@ -396,12 +387,8 @@ export default function AuthLayoutSettingsPage() {
                       <ImagePickButton
                         label={
                           url
-                            ? isArabic
-                              ? "تغيير الصورة"
-                              : "Change Image"
-                            : isArabic
-                              ? "رفع صورة"
-                              : "Upload Image"
+                            ? tr("Change Image")
+                            : tr("Upload Image")
                         }
                         className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] transition cursor-pointer"
                         onSelect={(file) => {
@@ -418,11 +405,11 @@ export default function AuthLayoutSettingsPage() {
                         <button
                           type="button"
                           onClick={() => setImages({ ...images, [field.key]: "" })}
-                          title={isArabic ? "إزالة الصورة" : "Remove image"}
+                          title={tr("Remove image")}
                           className="inline-flex h-7 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 text-[11px] font-bold text-red-600 hover:bg-red-100 cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
-                          <span>{isArabic ? "حذف" : "Remove"}</span>
+                          <span>{tr("Remove")}</span>
                         </button>
                       )}
                     </div>
@@ -461,12 +448,8 @@ export default function AuthLayoutSettingsPage() {
           />
           <span className="font-bold text-slate-700">
             {isDirty
-              ? isArabic
-                ? "لديك تغييرات غير محفوظة"
-                : "You have unsaved authentication layout changes"
-              : isArabic
-                ? "جميع إعدادات المصادقة محفوظة"
-                : "Authentication layout settings are saved"}
+              ? tr("You have unsaved authentication layout changes")
+              : tr("Authentication layout settings are saved")}
           </span>
         </div>
 
@@ -481,8 +464,7 @@ export default function AuthLayoutSettingsPage() {
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
+              {tr("Reset")}</button>
           )}
           <button
             type="button"
@@ -492,12 +474,8 @@ export default function AuthLayoutSettingsPage() {
           >
             <Save className="h-4 w-4" />
             {saving
-              ? isArabic
-                ? "جاري الحفظ..."
-                : "Saving..."
-              : isArabic
-                ? "حفظ إعدادات المصادقة"
-                : "Save Authentication Settings"}
+              ? tr("Saving...")
+              : tr("Save Authentication Settings")}
           </button>
         </div>
       </div>
@@ -515,10 +493,10 @@ export default function AuthLayoutSettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-3.5">
               <div>
                 <h3 className="text-base font-black text-slate-950">
-                  {isArabic ? viewingOption.name_ar : viewingOption.name}
+                  {localizePair(viewingOption.name, viewingOption.name_ar, (viewingOption as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {isArabic ? viewingOption.description_ar : viewingOption.description}
+                  {localizePair(viewingOption.description, viewingOption.description_ar, (viewingOption as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -528,8 +506,7 @@ export default function AuthLayoutSettingsPage() {
                   className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Open Live Preview
-                </Link>
+                  {tr("Open Live Preview")}</Link>
                 <button
                   type="button"
                   disabled={saving}
@@ -540,12 +517,11 @@ export default function AuthLayoutSettingsPage() {
                   className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#E31824] px-3.5 text-xs font-extrabold text-white hover:bg-[#B9121C] cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  Apply This Layout
-                </button>
+                  {tr("Apply This Layout")}</button>
                 <button
                   type="button"
                   onClick={() => setViewingOption(null)}
-                  aria-label="Close preview"
+                  aria-label={tr("Close preview")}
                   className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" />

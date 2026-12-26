@@ -12,6 +12,8 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiFeatureRecord, AiModelRecord, AiPromptTemplateRecord, AiProviderRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 export default function AdminAiFeaturesPage() {
   const { isArabic, refreshBootstrap } = useApp();
@@ -48,11 +50,11 @@ export default function AdminAiFeaturesPage() {
     mutationFn: async ({ featureKey, body }: { featureKey: string; body: Record<string, unknown> }) =>
       (await apiClient.put(`/admin/ai/features/${featureKey}`, body)).data,
     onSuccess: async (res) => {
-      notify.success(res.message || "Feature configuration saved");
+      notify.success(res.message || tr("Feature configuration saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-features"] });
       await refreshBootstrap();
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to update feature")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update feature"))),
   });
 
   const getVal = <K extends keyof AiFeatureRecord>(f: AiFeatureRecord, key: K): AiFeatureRecord[K] => {
@@ -91,17 +93,14 @@ export default function AdminAiFeaturesPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={isArabic ? "تكوين ميزات الذكاء والتوجيه التلقائي" : "AI Feature Configuration & Model Routing"}
+        title={tr("AI Feature Configuration & Model Routing")}
         subtitle={
-          isArabic
-            ? "تحكم مستقل لكل ميزة ذكاء اصطناعي: التفعيل، المزود الأساسي والبديل، استراتيجية التوجيه، وإعادة المحاولة."
-            : "Configure each of the 7 AI features independently with primary/secondary providers, routing strategy, fallback, retries, and limits."
+          tr("Configure each of the 7 AI features independently with primary/secondary providers, routing strategy, fallback, retries, and limits.")
         }
         actions={
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-            Refresh
-          </Button>
+            {tr("Refresh")}</Button>
         }
       />
 
@@ -110,7 +109,7 @@ export default function AdminAiFeaturesPage() {
       {isLoading ? (
         <TableSkeleton rows={6} cols={4} />
       ) : isError || !data ? (
-        <ErrorState title="Failed to load AI features" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load AI features")} onRetry={() => refetch()} />
       ) : (
         <div className="space-y-4">
           {data.features.map((f) => {
@@ -129,15 +128,15 @@ export default function AdminAiFeaturesPage() {
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-[#111111]">{isArabic ? f.name_ar : f.name_en}</h3>
-                        <Badge variant={enabled ? "success" : "default"}>{enabled ? "Enabled" : "Disabled"}</Badge>
+                        <h3 className="text-sm font-bold text-[#111111]">{localizePair(f.name_en, f.name_ar, (f as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}</h3>
+                        <Badge variant={enabled ? "success" : "default"}>{enabled ? tr("Enabled") : tr("Disabled")}</Badge>
                         {(f.required_capabilities || []).map((c) => (
                           <Badge key={c} variant="info">
-                            Requires: {c}
+                            {tr("Requires:")}{" "}{c}
                           </Badge>
                         ))}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#666D7A]">{isArabic ? f.description_ar : f.description_en}</p>
+                      <p className="mt-0.5 text-xs text-[#666D7A]">{localizePair(f.description_en, f.description_ar, (f as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -147,22 +146,20 @@ export default function AdminAiFeaturesPage() {
                         checked={enabled}
                         onChange={(e) => setVal(f.feature_key, { is_enabled: e.target.checked })}
                       />
-                      Enabled
-                    </label>
+                      {tr("Enabled")}</label>
                     <Button
                       size="sm"
                       loading={updateMutation.isPending && updateMutation.variables?.featureKey === f.feature_key}
                       onClick={() => saveFeature(f)}
                     >
                       <Save className="me-1.5 h-3.5 w-3.5" />
-                      Save
-                    </Button>
+                      {tr("Save")}</Button>
                   </div>
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <Select
-                    label="Primary Provider"
+                    label={tr("Primary Provider")}
                     value={p1Id ? String(p1Id) : ""}
                     onChange={(e) =>
                       setVal(f.feature_key, {
@@ -171,22 +168,22 @@ export default function AdminAiFeaturesPage() {
                       })
                     }
                   >
-                    <option value="">Auto / Priority</option>
+                    <option value="">{tr("Auto / Priority")}</option>
                     {(providers || []).map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.display_name} {!p.is_active ? "(Inactive)" : ""}
+                        {p.display_name} {!p.is_active ? tr("(Inactive)") : ""}
                       </option>
                     ))}
                   </Select>
 
                   <Select
-                    label="Primary Model"
+                    label={tr("Primary Model")}
                     value={getVal(f, "primary_model_id") ? String(getVal(f, "primary_model_id")) : ""}
                     onChange={(e) =>
                       setVal(f.feature_key, { primary_model_id: e.target.value ? Number(e.target.value) : null })
                     }
                   >
-                    <option value="">Provider Default</option>
+                    <option value="">{tr("Provider Default")}</option>
                     {primaryModels.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.model_identifier}
@@ -195,7 +192,7 @@ export default function AdminAiFeaturesPage() {
                   </Select>
 
                   <Select
-                    label="Secondary (Fallback) Provider"
+                    label={tr("Secondary (Fallback) Provider")}
                     value={p2Id ? String(p2Id) : ""}
                     onChange={(e) =>
                       setVal(f.feature_key, {
@@ -204,7 +201,7 @@ export default function AdminAiFeaturesPage() {
                       })
                     }
                   >
-                    <option value="">Auto Next Priority</option>
+                    <option value="">{tr("Auto Next Priority")}</option>
                     {(providers || []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.display_name}
@@ -213,13 +210,13 @@ export default function AdminAiFeaturesPage() {
                   </Select>
 
                   <Select
-                    label="Secondary Model"
+                    label={tr("Secondary Model")}
                     value={getVal(f, "secondary_model_id") ? String(getVal(f, "secondary_model_id")) : ""}
                     onChange={(e) =>
                       setVal(f.feature_key, { secondary_model_id: e.target.value ? Number(e.target.value) : null })
                     }
                   >
-                    <option value="">Provider Default</option>
+                    <option value="">{tr("Provider Default")}</option>
                     {secondaryModels.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.model_identifier}
@@ -228,7 +225,7 @@ export default function AdminAiFeaturesPage() {
                   </Select>
 
                   <Select
-                    label="Routing Strategy"
+                    label={tr("Routing Strategy")}
                     value={String(getVal(f, "routing_strategy"))}
                     onChange={(e) =>
                       setVal(f.feature_key, {
@@ -236,21 +233,21 @@ export default function AdminAiFeaturesPage() {
                       })
                     }
                   >
-                    <option value="priority">Priority-Based</option>
-                    <option value="manual">Manual Provider Selection</option>
-                    <option value="default">Default Provider/Model</option>
-                    <option value="cost_aware">Cost-Aware (Cheapest Eligible)</option>
-                    <option value="capability_aware">Capability-Aware</option>
+                    <option value="priority">{tr("Priority-Based")}</option>
+                    <option value="manual">{tr("Manual Provider Selection")}</option>
+                    <option value="default">{tr("Default Provider/Model")}</option>
+                    <option value="cost_aware">{tr("Cost-Aware (Cheapest Eligible)")}</option>
+                    <option value="capability_aware">{tr("Capability-Aware")}</option>
                   </Select>
 
                   <Select
-                    label="Prompt Template"
+                    label={tr("Prompt Template")}
                     value={getVal(f, "prompt_template_id") ? String(getVal(f, "prompt_template_id")) : ""}
                     onChange={(e) =>
                       setVal(f.feature_key, { prompt_template_id: e.target.value ? Number(e.target.value) : null })
                     }
                   >
-                    <option value="">Default System Prompt</option>
+                    <option value="">{tr("Default System Prompt")}</option>
                     {(promptsData || []).map((tpl) => (
                       <option key={tpl.id} value={tpl.id}>
                         {tpl.name}
@@ -259,7 +256,7 @@ export default function AdminAiFeaturesPage() {
                   </Select>
 
                   <Input
-                    label="Max Retries (0-3) / Timeout (s)"
+                    label={tr("Max Retries (0-3) / Timeout (s)")}
                     type="number"
                     min={0}
                     max={3}
@@ -268,7 +265,7 @@ export default function AdminAiFeaturesPage() {
                   />
 
                   <Input
-                    label="Per-Customer Daily Limit"
+                    label={tr("Per-Customer Daily Limit")}
                     type="number"
                     value={getVal(f, "per_customer_daily_limit") ? String(getVal(f, "per_customer_daily_limit")) : ""}
                     onChange={(e) =>
@@ -286,10 +283,9 @@ export default function AdminAiFeaturesPage() {
                       checked={Boolean(getVal(f, "fallback_enabled"))}
                       onChange={(e) => setVal(f.feature_key, { fallback_enabled: e.target.checked })}
                     />
-                    Automatic Fallback on Outage / Rate Limit / Timeout / 5xx
-                  </label>
-                  <span>Timeout: {getVal(f, "timeout_seconds")}s</span>
-                  <span>Max Tokens: {getVal(f, "max_tokens")}</span>
+                    {tr("Automatic Fallback on Outage / Rate Limit / Timeout / 5xx")}</label>
+                  <span>{tr("Timeout:")}{" "}{getVal(f, "timeout_seconds")}s</span>
+                  <span>{tr("Max Tokens:")}{" "}{getVal(f, "max_tokens")}</span>
                 </div>
               </div>
             );

@@ -23,6 +23,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
+import { tr } from "@/lib/i18n";
 
 interface FlyChapter {
   num: string;
@@ -38,10 +39,10 @@ interface FlyChapter {
 const FLY_CHAPTERS: FlyChapter[] = [
   {
     num: "01",
-    tag: "FLAGSHIP AUDIO & TECH",
-    title: "Studio-Grade Sound & Pro Devices",
-    desc: "Sony WH-1000XM5, Apple iPhone 16 Pro Max, Samsung Galaxy S25 Ultra and Bose Ultra — authentic warranty-sealed tech delivered fast.",
-    cta: "Shop Electronics",
+    get tag() { return tr("FLAGSHIP AUDIO & TECH"); },
+    get title() { return tr("Studio-Grade Sound & Pro Devices"); },
+    get desc() { return tr("Sony WH-1000XM5, Apple iPhone 16 Pro Max, Samsung Galaxy S25 Ultra and Bose Ultra — authentic warranty-sealed tech delivered fast."); },
+    get cta() { return tr("Shop Electronics"); },
     href: "/category/electronics-audio",
     image:
       "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&q=85",
@@ -49,10 +50,10 @@ const FLY_CHAPTERS: FlyChapter[] = [
   },
   {
     num: "02",
-    tag: "CURATED FASHION & SNEAKERS",
-    title: "Minimalist Silhouettes & Everyday Motion",
-    desc: "Zara tailored outerwear, Nike Air Zoom Pegasus 41, and Adidas Ultraboost Light — curated seasonal drops ready to ship.",
-    cta: "Explore Fashion",
+    get tag() { return tr("CURATED FASHION & SNEAKERS"); },
+    get title() { return tr("Minimalist Silhouettes & Everyday Motion"); },
+    get desc() { return tr("Zara tailored outerwear, Nike Air Zoom Pegasus 41, and Adidas Ultraboost Light — curated seasonal drops ready to ship."); },
+    get cta() { return tr("Explore Fashion"); },
     href: "/category/fashion-apparel",
     image:
       "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1600&q=85",
@@ -60,10 +61,10 @@ const FLY_CHAPTERS: FlyChapter[] = [
   },
   {
     num: "03",
-    tag: "SMART HOME & LIVING",
-    title: "Elevated Spaces, Effortless Daily Rituals",
-    desc: "Dyson cordless home tech, Philips Hue ambient lighting, and KitchenAid Artisan essentials designed to transform your space.",
-    cta: "Shop Home & Living",
+    get tag() { return tr("SMART HOME & LIVING"); },
+    get title() { return tr("Elevated Spaces, Effortless Daily Rituals"); },
+    get desc() { return tr("Dyson cordless home tech, Philips Hue ambient lighting, and KitchenAid Artisan essentials designed to transform your space."); },
+    get cta() { return tr("Shop Home & Living"); },
     href: "/category/home-living",
     image:
       "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1600&q=85",
@@ -211,7 +212,7 @@ export function FlyTowardsYouSection() {
   return (
     <section
       ref={trackRef}
-      aria-label="Immersive Full-Bleed Spotlight"
+      aria-label={tr("Immersive Full-Bleed Spotlight")}
       className="relative h-[260vh] w-full"
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden">
@@ -227,7 +228,7 @@ export function FlyTowardsYouSection() {
           <div className="sg-container flex items-center justify-between text-white">
             <div className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.2em] backdrop-blur-md border border-white/15">
               <Zap className="h-3.5 w-3.5 text-amber-300" />
-              <span>Curated Universe</span>
+              <span>{tr("Curated Universe")}</span>
             </div>
             <div className="h-1.5 w-28 overflow-hidden rounded-full bg-white/25 backdrop-blur-sm">
               <motion.div className="h-full rounded-full bg-white" style={{ width: barWidth }} />
@@ -254,10 +255,9 @@ interface PageDeckSlide {
 
 const DECK_PAGES: PageDeckSlide[] = [
   {
-    badge: "01 · TRUSTED, SECURED & AUDITED",
-    title: "Enterprise Security & Audited Trust Badges",
-    subtitle:
-      "Every transaction, seller payout, and delivery handover is protected by audited compliance, encrypted payment rails, and verified authenticity seals.",
+    get badge() { return tr("01 · TRUSTED, SECURED & AUDITED"); },
+    get title() { return tr("Enterprise Security & Audited Trust Badges"); },
+    get subtitle() { return tr("Every transaction, seller payout, and delivery handover is protected by audited compliance, encrypted payment rails, and verified authenticity seals."); },
     pills: [
       "256-Bit SSL Encrypted",
       "PCI-DSS Compliant",
@@ -267,20 +267,19 @@ const DECK_PAGES: PageDeckSlide[] = [
       "Verified Seller KYC",
     ],
     features: [
-      { title: "Audited Multi-Vendor Escrow", desc: "Funds stay protected until verified doorstep handover." },
-      { title: "100% Authentic Brand Seal", desc: "Zero counterfeit tolerance with official warranty checks." },
-      { title: "Encrypted Local & Global Pay", desc: "bKash, Nagad, SSLCommerz, Stripe & PayPal certified." },
+      { get title() { return tr("Audited Multi-Vendor Escrow"); }, get desc() { return tr("Funds stay protected until verified doorstep handover."); } },
+      { get title() { return tr("100% Authentic Brand Seal"); }, get desc() { return tr("Zero counterfeit tolerance with official warranty checks."); } },
+      { get title() { return tr("Encrypted Local & Global Pay"); }, get desc() { return tr("bKash, Nagad, SSLCommerz, Stripe & PayPal certified."); } },
     ],
-    cta: "Verified Sellers",
+    get cta() { return tr("Verified Sellers"); },
     href: "/sellers",
     bg: "linear-gradient(135deg, #0D111A 0%, #162235 55%, #0C1821 100%)",
     icon: "shield",
   },
   {
-    badge: "02 · SEAMLESS ORDER & AI FACILITIES",
-    title: "Seamless Order System Powered by Full-Stack AI",
-    subtitle:
-      "From instant 1-click floating cart and 64-district courier tracking to AI shopping assistants, smart recommendations, and automated support.",
+    get badge() { return tr("02 · SEAMLESS ORDER & AI FACILITIES"); },
+    get title() { return tr("Seamless Order System Powered by Full-Stack AI"); },
+    get subtitle() { return tr("From instant 1-click floating cart and 64-district courier tracking to AI shopping assistants, smart recommendations, and automated support."); },
     pills: [
       "AI Shopping Assistant",
       "Smart Semantic Search",
@@ -290,20 +289,19 @@ const DECK_PAGES: PageDeckSlide[] = [
       "Automated RMA & Refunds",
     ],
     features: [
-      { title: "AI Commerce Copilot", desc: "Ask natural questions, compare specs & find exact matches." },
-      { title: "Frictionless Checkout", desc: "Multi-currency BDT/USD switching with instant order status." },
-      { title: "Smart Inventory & Routing", desc: "Real-time stock sync across Pathao, Steadfast & DHL." },
+      { get title() { return tr("AI Commerce Copilot"); }, get desc() { return tr("Ask natural questions, compare specs & find exact matches."); } },
+      { get title() { return tr("Frictionless Checkout"); }, get desc() { return tr("Multi-currency BDT/USD switching with instant order status."); } },
+      { get title() { return tr("Smart Inventory & Routing"); }, get desc() { return tr("Real-time stock sync across Pathao, Steadfast & DHL."); } },
     ],
-    cta: "Try AI Assistant",
+    get cta() { return tr("Try AI Assistant"); },
     href: "/ai-assistant",
     bg: "linear-gradient(135deg, #1E1338 0%, #3B1248 50%, #7F1D1D 100%)",
     icon: "ai",
   },
   {
-    badge: "03 · MARKETING & GROWTH FACILITIES",
-    title: "Built-In Marketing, Loyalty & Conversion Engine",
-    subtitle:
-      "Supercharge repeat purchases with flash deal countdowns, dynamic promo codes, club points, affiliate referrals, and Meta catalog automation.",
+    get badge() { return tr("03 · MARKETING & GROWTH FACILITIES"); },
+    get title() { return tr("Built-In Marketing, Loyalty & Conversion Engine"); },
+    get subtitle() { return tr("Supercharge repeat purchases with flash deal countdowns, dynamic promo codes, club points, affiliate referrals, and Meta catalog automation."); },
     pills: [
       "Flash Deals & Countdowns",
       "Dynamic Promo Coupons",
@@ -313,11 +311,11 @@ const DECK_PAGES: PageDeckSlide[] = [
       "Meta Catalog Sync",
     ],
     features: [
-      { title: "High-Converting Flash Deals", desc: "Scheduled campaign drops with live urgency timers." },
-      { title: "Loyalty & Affiliate Engine", desc: "Reward shoppers with club points & referral commissions." },
-      { title: "Omnichannel Retargeting", desc: "Automated Meta/Social product feeds & email campaigns." },
+      { get title() { return tr("High-Converting Flash Deals"); }, get desc() { return tr("Scheduled campaign drops with live urgency timers."); } },
+      { get title() { return tr("Loyalty & Affiliate Engine"); }, get desc() { return tr("Reward shoppers with club points & referral commissions."); } },
+      { get title() { return tr("Omnichannel Retargeting"); }, get desc() { return tr("Automated Meta/Social product feeds & email campaigns."); } },
     ],
-    cta: "Explore Flash Deals",
+    get cta() { return tr("Explore Flash Deals"); },
     href: "/flash-deals",
     bg: "linear-gradient(135deg, #FFFFFF 0%, #F1F5F9 55%, #E2E8F0 100%)",
     isLight: true,
@@ -424,7 +422,7 @@ export function PageTurnDeckSection() {
                 ) : (
                   <TrendingUp className="h-3.5 w-3.5 text-[#C9321F] shrink-0" />
                 )}
-                {pill}
+                {tr(pill)}
               </span>
             ))}
           </div>
@@ -478,7 +476,7 @@ export function PageTurnDeckSection() {
   return (
     <section
       ref={trackRef}
-      aria-label="Page-Turn Editorial Deck"
+      aria-label={tr("Page-Turn Editorial Deck")}
       className="relative h-[250vh] bg-[#F4F5F8]"
     >
       <div className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden">

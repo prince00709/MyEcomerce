@@ -13,6 +13,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import type { ApiResponse } from "@/types";
 import type { AiGeneratedReportRecord, AiReportTemplateRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
 
 export default function AdminAiReportTemplatesPage() {
   const router = useRouter();
@@ -45,23 +46,23 @@ export default function AdminAiReportTemplatesPage() {
         is_public: true,
       }),
     onSuccess: () => {
-      notify.success("Report template created");
+      notify.success(tr("Report template created"));
       setName("");
       setDescription("");
       setPrompt("");
       setShowCreate(false);
       queryClient.invalidateQueries({ queryKey: ["admin-ai-report-templates"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Could not create template")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Could not create template"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/ai/reports/templates/${id}`),
     onSuccess: () => {
-      notify.success("Template deleted");
+      notify.success(tr("Template deleted"));
       queryClient.invalidateQueries({ queryKey: ["admin-ai-report-templates"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Delete failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
   });
 
   const handleRunTemplate = async (id: number) => {
@@ -73,11 +74,11 @@ export default function AdminAiReportTemplatesPage() {
       );
       const report = res.data.data?.report;
       if (report?.uuid) {
-        notify.success("Template report generated");
+        notify.success(tr("Template report generated"));
         router.push(`/admin/ai/reports/${report.uuid}`);
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Failed to run template"));
+      notify.error(getApiErrorMessage(err, tr("Failed to run template")));
     } finally {
       setRunningId(null);
     }
@@ -89,22 +90,19 @@ export default function AdminAiReportTemplatesPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="Saved AI Report Templates"
-        subtitle="Reusable one-click ecomerceNext report prompts for recurring weekly and monthly executive reviews."
+        title={tr("Saved AI Report Templates")}
+        subtitle={tr("Reusable one-click ecomerceNext report prompts for recurring weekly and monthly executive reviews.")}
         actions={
           <div className="flex gap-2">
             <Button size="sm" variant="primary" onClick={() => setShowCreate((v) => !v)}>
-              <Plus className="me-1.5 h-3.5 w-3.5" /> New Template
-            </Button>
+              <Plus className="me-1.5 h-3.5 w-3.5" /> {tr("New Template")}</Button>
             <Link href="/admin/ai/reports">
               <Button size="sm" variant="outline">
-                <FileBarChart2 className="me-1.5 h-3.5 w-3.5" /> Generator
-              </Button>
+                <FileBarChart2 className="me-1.5 h-3.5 w-3.5" /> {tr("Generator")}</Button>
             </Link>
             <Link href="/admin/ai/reports/history">
               <Button size="sm" variant="outline">
-                <History className="me-1.5 h-3.5 w-3.5" /> History
-              </Button>
+                <History className="me-1.5 h-3.5 w-3.5" /> {tr("History")}</Button>
             </Link>
           </div>
         }
@@ -120,17 +118,17 @@ export default function AdminAiReportTemplatesPage() {
           }}
           className="space-y-4 rounded-2xl border border-[#E2E5EC] bg-white p-5 shadow-xs"
         >
-          <h3 className="text-sm font-bold text-[#111111]">Create Reusable Report Template</h3>
+          <h3 className="text-sm font-bold text-[#111111]">{tr("Create Reusable Report Template")}</h3>
           <div className="grid gap-3 md:grid-cols-2">
             <Input
-              label="Template Name"
+              label={tr("Template Name")}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Weekly Sales & Payment Breakdown"
+              placeholder={tr("e.g. Weekly Sales & Payment Breakdown")}
               required
             />
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#181A1F]">Category</label>
+              <label className="mb-1 block text-xs font-semibold text-[#181A1F]">{tr("Category")}</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -145,26 +143,24 @@ export default function AdminAiReportTemplatesPage() {
             </div>
           </div>
           <Input
-            label="Description (optional)"
+            label={tr("Description (optional)")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Brief note for admins explaining when to run this report"
+            placeholder={tr("Brief note for admins explaining when to run this report")}
           />
           <Textarea
-            label="Report Prompt"
+            label={tr("Report Prompt")}
             rows={3}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Natural-language report prompt..."
+            placeholder={tr("Natural-language report prompt...")}
             required
           />
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => setShowCreate(false)}>
-              Cancel
-            </Button>
+              {tr("Cancel")}</Button>
             <Button type="submit" size="sm" loading={createMutation.isPending}>
-              Save Template
-            </Button>
+              {tr("Save Template")}</Button>
           </div>
         </form>
       )}
@@ -172,7 +168,7 @@ export default function AdminAiReportTemplatesPage() {
       {isLoading ? (
         <TableSkeleton rows={4} cols={3} />
       ) : isError ? (
-        <ErrorState title="Failed to load templates" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load templates")} onRetry={() => refetch()} />
       ) : templates.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#CBD1DC] bg-white p-10 text-center text-xs text-[#666D7A]">
           No saved templates yet. Create one above or click &ldquo;Save Template&rdquo; on any generated report.
@@ -188,7 +184,7 @@ export default function AdminAiReportTemplatesPage() {
                 <div className="flex items-start justify-between gap-2">
                   <Badge variant="default">{tpl.category}</Badge>
                   <span className="text-[11px] font-semibold text-[#666D7A]">
-                    Used {tpl.usage_count}×
+                    {tr("Used")}{" "}{tpl.usage_count}×
                   </span>
                 </div>
                 <h3 className="mt-2 text-sm font-bold text-[#111111]">{tpl.name}</h3>
@@ -207,13 +203,12 @@ export default function AdminAiReportTemplatesPage() {
                   loading={runningId === tpl.id}
                   onClick={() => handleRunTemplate(tpl.id)}
                 >
-                  <Play className="me-1 h-3.5 w-3.5" /> Run Report
-                </Button>
+                  <Play className="me-1 h-3.5 w-3.5" /> {tr("Run Report")}</Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => deleteMutation.mutate(tpl.id)}
-                  title="Delete template"
+                  title={tr("Delete template")}
                 >
                   <Trash2 className="h-3.5 w-3.5 text-red-600" />
                 </Button>

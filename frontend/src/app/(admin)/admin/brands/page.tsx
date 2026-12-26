@@ -26,6 +26,7 @@ import type { UploadedFileItem } from "@/components/forms/product-editor/types";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AdminBrandRow {
   id: number;
@@ -102,10 +103,10 @@ export default function AdminBrandsPage() {
     mutationFn: async ({ id, top }: { id: number; top: boolean }) =>
       apiClient.put(`/admin/brands/${id}`, { top }),
     onSuccess: () => {
-      toast.success(isArabic ? "تم تحديث الماركة" : "Brand updated");
+      toast.success(tr("Brand updated"));
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to update brand")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update brand"))),
   });
 
   const saveMutation = useMutation({
@@ -124,22 +125,22 @@ export default function AdminBrandsPage() {
       return apiClient.post("/admin/brands", payload);
     },
     onSuccess: () => {
-      toast.success(editing ? "Brand updated successfully" : "Brand created successfully");
+      toast.success(editing ? tr("Brand updated successfully") : tr("Brand created successfully"));
       setDrawerOpen(false);
       setEditing(null);
       setForm(EMPTY_FORM);
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to save brand")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to save brand"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/brands/${id}`),
     onSuccess: () => {
-      toast.success(isArabic ? "تم حذف الماركة" : "Brand deleted");
+      toast.success(tr("Brand deleted"));
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to delete brand")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete brand"))),
   });
 
   const openCreateDrawer = () => {
@@ -165,7 +166,7 @@ export default function AdminBrandsPage() {
   };
 
   const confirmDelete = (b: AdminBrandRow) => {
-    if (window.confirm(isArabic ? `حذف الماركة "${b.name}"؟` : `Delete brand "${b.name}"?`)) {
+    if (window.confirm(tr("Delete brand \"{name}\"?", { name: b.name }))) {
       deleteMutation.mutate(b.id);
     }
   };
@@ -195,8 +196,8 @@ export default function AdminBrandsPage() {
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load brands"
-        message={getApiErrorMessage(error, "The brand list did not load. Retry to fetch the current brands.")}
+        title={tr("Could not load brands")}
+        message={getApiErrorMessage(error, tr("The brand list did not load. Retry to fetch the current brands."))}
         onRetry={() => void refetch()}
       />
     );
@@ -205,13 +206,11 @@ export default function AdminBrandsPage() {
   return (
     <div className="space-y-5 pb-12">
       <AdminPageHeader
-        title={isArabic ? "إدارة الماركات والشعارات" : "Automotive Brands & Logos"}
+        title={tr("Automotive Brands & Logos")}
         subtitle={
-          isArabic
-            ? "إدارة ماركات قطع الغيار المعتمدة والشعارات وربطها بالمنتجات"
-            : "Manage storefront brands with official brand logos, SEO metadata, and featured placement"
+          tr("Manage storefront brands with official brand logos, SEO metadata, and featured placement")
         }
-        badge={`${stats.total} ${isArabic ? "ماركة" : "brands"}`}
+        badge={`${stats.total} ${tr("brands")}`}
         actions={
           <>
             <ViewModeSwitcher value={viewMode} onChange={setViewMode} modes={["list", "card", "kanban", "compact"]} />
@@ -221,7 +220,7 @@ export default function AdminBrandsPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sg-red)] px-4 text-xs font-extrabold text-white shadow-xs transition hover:opacity-90 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              {isArabic ? "إضافة ماركة جديدة" : "Add New Brand"}
+              {tr("Add New Brand")}
             </button>
           </>
         }
@@ -229,10 +228,10 @@ export default function AdminBrandsPage() {
 
       <StatStrip
         items={[
-          { label: "Total Brands", value: stats.total, hint: "Registered manufacturers" },
-          { label: "With Logo (Page)", value: stats.withLogos, tone: "success", hint: "Brand identity uploaded" },
-          { label: "Top Featured (Page)", value: stats.topCount, hint: "Highlighted on storefront" },
-          { label: "Linked Parts (Page)", value: stats.totalParts, hint: "Products across brands" },
+          { label: tr("Total Brands"), value: stats.total, hint: tr("Registered manufacturers") },
+          { label: tr("With Logo (Page)"), value: stats.withLogos, tone: "success", hint: tr("Brand identity uploaded") },
+          { label: tr("Top Featured (Page)"), value: stats.topCount, hint: tr("Highlighted on storefront") },
+          { label: tr("Linked Parts (Page)"), value: stats.totalParts, hint: tr("Products across brands") },
         ]}
       />
 
@@ -241,10 +240,10 @@ export default function AdminBrandsPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: "all", label: isArabic ? "الكل" : "All Brands" },
-              { id: "top", label: isArabic ? "المميزة" : "Top Featured" },
-              { id: "with_logo", label: isArabic ? "بشعار" : "With Logo" },
-              { id: "missing_logo", label: isArabic ? "بدون شعار" : "Missing Logo" },
+              { id: "all", label: tr("All Brands") },
+              { id: "top", label: tr("Top Featured") },
+              { id: "with_logo", label: tr("With Logo") },
+              { id: "missing_logo", label: tr("Missing Logo") },
             ] as const
           ).map((t) => (
             <button
@@ -275,8 +274,7 @@ export default function AdminBrandsPage() {
               className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-[var(--sg-red)] hover:bg-red-100 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset
-            </button>
+              {tr("Reset")}</button>
           )}
         </div>
 
@@ -299,7 +297,7 @@ export default function AdminBrandsPage() {
                 setPage(1);
               }
             }}
-            placeholder={isArabic ? "بحث عن ماركة واضغط Enter..." : "Type brand name & Enter..."}
+            placeholder={tr("Type brand name & Enter...")}
             className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 ps-8 pe-7 text-xs font-medium text-slate-900 focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
           />
           {searchInput && (
@@ -327,15 +325,14 @@ export default function AdminBrandsPage() {
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-center">
           <Award className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-2 text-sm font-bold text-slate-800">No brands match your filters</p>
+          <p className="mt-2 text-sm font-bold text-slate-800">{tr("No brands match your filters")}</p>
           <button
             type="button"
             onClick={openCreateDrawer}
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add New Brand
-          </button>
+            {tr("Add New Brand")}</button>
         </div>
       ) : viewMode === "list" ? (
         /* LIST VIEW (Default) */
@@ -345,11 +342,11 @@ export default function AdminBrandsPage() {
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/90 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="w-12 px-4 py-3.5 text-center">#</th>
-                  <th className="min-w-[230px] px-3 py-3.5 text-start">Brand</th>
-                  <th className="px-3 py-3.5 text-start">Slug</th>
-                  <th className="px-3 py-3.5 text-center">Linked Parts</th>
-                  <th className="px-3 py-3.5 text-center">Top Featured</th>
-                  <th className="w-[130px] px-4 py-3.5 text-end">Options</th>
+                  <th className="min-w-[230px] px-3 py-3.5 text-start">{tr("Brand")}</th>
+                  <th className="px-3 py-3.5 text-start">{tr("Slug")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Linked Parts")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Top Featured")}</th>
+                  <th className="w-[130px] px-4 py-3.5 text-end">{tr("Options")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -400,7 +397,7 @@ export default function AdminBrandsPage() {
                           <Sparkles
                             className={`h-3 w-3 ${b.top ? "fill-amber-500 text-amber-500" : "text-slate-300"}`}
                           />
-                          {b.top ? "Top Brand" : "Standard"}
+                          {b.top ? tr("Top Brand") : tr("Standard")}
                         </button>
                       </td>
                       <td className="px-4 py-3.5 text-end">
@@ -411,8 +408,7 @@ export default function AdminBrandsPage() {
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
                           >
                             <Edit3 className="h-3 w-3" />
-                            Edit
-                          </button>
+                            {tr("Edit")}</button>
                           <button
                             type="button"
                             disabled={deleteMutation.isPending}
@@ -463,8 +459,7 @@ export default function AdminBrandsPage() {
                   onClick={() => openEditDrawer(b)}
                   className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
-                  Edit
-                </button>
+                  {tr("Edit")}</button>
                 <button
                   type="button"
                   onClick={() => confirmDelete(b)}
@@ -482,25 +477,25 @@ export default function AdminBrandsPage() {
           {[
             {
               key: "top_brands",
-              title: "Top Featured",
+              title: tr("Top Featured"),
               accent: "border-t-amber-500",
               list: items.filter((b) => b.top),
             },
             {
               key: "active_catalog",
-              title: "Active Catalog",
+              title: tr("Active Catalog"),
               accent: "border-t-emerald-500",
               list: items.filter((b) => !b.top && b.products_count > 0),
             },
             {
               key: "missing_logo",
-              title: "Missing Logo",
+              title: tr("Missing Logo"),
               accent: "border-t-rose-500",
               list: items.filter((b) => !b.logo),
             },
             {
               key: "no_products",
-              title: "No Linked Parts",
+              title: tr("No Linked Parts"),
               accent: "border-t-slate-400",
               list: items.filter((b) => b.products_count === 0),
             },
@@ -538,22 +533,20 @@ export default function AdminBrandsPage() {
                         onClick={() => toggleTopMutation.mutate({ id: b.id, top: !b.top })}
                         className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-amber-50 hover:text-amber-700 cursor-pointer"
                       >
-                        {b.top ? "Unfeature" : "Set Top"}
+                        {b.top ? tr("Unfeature") : tr("Set Top")}
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditDrawer(b)}
                         className="text-[11px] font-bold text-[var(--sg-red)] hover:underline cursor-pointer"
                       >
-                        Edit →
-                      </button>
+                        {tr("Edit →")}</button>
                     </div>
                   </div>
                 ))}
                 {col.list.length === 0 && (
                   <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-[11px] text-slate-400">
-                    No brands here
-                  </div>
+                    {tr("No brands here")}</div>
                 )}
               </div>
             </div>
@@ -566,11 +559,11 @@ export default function AdminBrandsPage() {
             <thead className="border-b border-slate-200/80 bg-slate-50 text-[10px] font-extrabold uppercase text-slate-500">
               <tr>
                 <th className="px-3 py-2 text-start">ID</th>
-                <th className="px-3 py-2 text-start">Brand</th>
-                <th className="px-3 py-2 text-start">Slug</th>
-                <th className="px-3 py-2 text-end">Parts</th>
-                <th className="px-3 py-2 text-center">Top</th>
-                <th className="px-3 py-2 text-end">Actions</th>
+                <th className="px-3 py-2 text-start">{tr("Brand")}</th>
+                <th className="px-3 py-2 text-start">{tr("Slug")}</th>
+                <th className="px-3 py-2 text-end">{tr("Parts")}</th>
+                <th className="px-3 py-2 text-center">{tr("Top")}</th>
+                <th className="px-3 py-2 text-end">{tr("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -589,15 +582,13 @@ export default function AdminBrandsPage() {
                       onClick={() => openEditDrawer(b)}
                       className="me-2 font-bold text-sky-600 hover:underline cursor-pointer"
                     >
-                      Edit
-                    </button>
+                      {tr("Edit")}</button>
                     <button
                       type="button"
                       onClick={() => confirmDelete(b)}
                       className="font-bold text-rose-600 hover:underline cursor-pointer"
                     >
-                      Delete
-                    </button>
+                      {tr("Delete")}</button>
                   </td>
                 </tr>
               ))}
@@ -611,9 +602,8 @@ export default function AdminBrandsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-xs">
           <div className="flex items-center gap-3 text-slate-500">
             <span className="tabular-nums">
-              Page <strong className="text-slate-800">{meta.current_page}</strong> of{" "}
-              <strong className="text-slate-800">{meta.last_page}</strong> ({meta.total} brands)
-            </span>
+              {tr("Page")}{" "}<strong className="text-slate-800">{meta.current_page}</strong> of{" "}
+              <strong className="text-slate-800">{meta.last_page}</strong> ({meta.total} {tr("brands)")}</span>
             <select
               value={perPage}
               onChange={(e) => {
@@ -622,9 +612,9 @@ export default function AdminBrandsPage() {
               }}
               className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-700 cursor-pointer"
             >
-              <option value={24}>24 / page</option>
-              <option value={50}>50 / page</option>
-              <option value={100}>100 / page</option>
+              <option value={24}>{tr("24 / page")}</option>
+              <option value={50}>{tr("50 / page")}</option>
+              <option value={100}>{tr("100 / page")}</option>
             </select>
           </div>
           {meta.last_page > 1 && (
@@ -635,16 +625,14 @@ export default function AdminBrandsPage() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="h-8 rounded-lg border border-slate-200 px-3 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Prev
-              </button>
+                {tr("Prev")}</button>
               <button
                 type="button"
                 disabled={page >= meta.last_page}
                 onClick={() => setPage((p) => p + 1)}
                 className="h-8 rounded-lg border border-slate-200 px-3 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Next
-              </button>
+                {tr("Next")}</button>
             </div>
           )}
         </div>
@@ -657,9 +645,9 @@ export default function AdminBrandsPage() {
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900">
-                  {editing ? `Edit Brand: ${editing.name}` : "Add New Brand"}
+                  {editing ? tr("Edit Brand: {name}", { name: editing.name }) : tr("Add New Brand")}
                 </h2>
-                <p className="text-xs text-slate-500">Upload official logo, set featured status, and configure SEO.</p>
+                <p className="text-xs text-slate-500">{tr("Upload official logo, set featured status, and configure SEO.")}</p>
               </div>
               <button
                 type="button"
@@ -674,7 +662,7 @@ export default function AdminBrandsPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!form.name.trim()) {
-                  toast.warning("Brand name is required");
+                  toast.warning(tr("Brand name is required"));
                   return;
                 }
                 saveMutation.mutate();
@@ -684,32 +672,32 @@ export default function AdminBrandsPage() {
               <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-xs">
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Brand Name <span className="text-rose-500">*</span>
+                    {tr("Brand Name")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="e.g. Bosch, Denso, Toyota Genuine, Brembo"
+                    placeholder={tr("e.g. Bosch, Denso, Toyota Genuine, Brembo")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-900 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block font-bold text-slate-700">Brand Logo</label>
+                  <label className="mb-1.5 block font-bold text-slate-700">{tr("Brand Logo")}</label>
                   <MediaUploaderField
                     acceptType="image"
                     files={form.logo}
-                    helperText="PNG, SVG, or WebP with transparent background recommended"
+                    helperText={tr("PNG, SVG, or WebP with transparent background recommended")}
                     onChange={(files) => setForm((f) => ({ ...f, logo: files }))}
                   />
                 </div>
 
                 <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
                   <div>
-                    <div className="font-bold text-slate-800">Top Featured Brand</div>
-                    <div className="text-[11px] text-slate-500">Show in homepage top brands carousel</div>
+                    <div className="font-bold text-slate-800">{tr("Top Featured Brand")}</div>
+                    <div className="text-[11px] text-slate-500">{tr("Show in homepage top brands carousel")}</div>
                   </div>
                   <input
                     type="checkbox"
@@ -721,7 +709,7 @@ export default function AdminBrandsPage() {
 
                 {editing && (
                   <div>
-                    <label className="mb-1 block font-bold text-slate-700">Slug</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("Slug")}</label>
                     <input
                       type="text"
                       value={form.slug}
@@ -732,7 +720,7 @@ export default function AdminBrandsPage() {
                 )}
 
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Meta Title</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Meta Title")}</label>
                   <input
                     type="text"
                     value={form.meta_title}
@@ -742,7 +730,7 @@ export default function AdminBrandsPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Meta Description</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Meta Description")}</label>
                   <textarea
                     rows={3}
                     value={form.meta_description}
@@ -758,15 +746,14 @@ export default function AdminBrandsPage() {
                   onClick={() => setDrawerOpen(false)}
                   className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={saveMutation.isPending}
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  {editing ? "Save Changes" : "Create Brand"}
+                  {editing ? tr("Save Changes") : tr("Create Brand")}
                 </button>
               </div>
             </form>

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { Columns3, LayoutGrid, List, Rows3, Search } from "lucide-react";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 export type AdminViewMode = "list" | "card" | "kanban" | "compact";
 
@@ -67,8 +69,7 @@ export function AdminQueryError({
         onClick={onRetry}
         className="admin-accent-btn mt-4 inline-flex h-9 items-center rounded-full px-4 text-xs font-bold"
       >
-        Retry
-      </button>
+        {tr("Retry")}</button>
     </div>
   );
 }
@@ -163,7 +164,7 @@ function CountUpValue({ value }: { value: string | number }) {
   }, [numeric]);
 
   if (numeric === null) return <>{value}</>;
-  return <>{display.toLocaleString()}</>;
+  return <>{display.toLocaleString(intlLocale())}</>;
 }
 
 export function StatStrip({
@@ -315,11 +316,10 @@ export function AdminBulkBar({
   return (
     <div className="admin-bulk-bar flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-line)] px-4 py-2.5 text-xs font-semibold">
       <div className="flex items-center gap-2">
-        <span className="tabular-nums">{label || `${count} selected`}</span>
+        <span className="tabular-nums">{label || tr("{count} selected", { count: count })}</span>
         {onClear && (
           <button type="button" onClick={onClear} className="underline opacity-75 hover:opacity-100 cursor-pointer">
-            Clear
-          </button>
+            {tr("Clear")}</button>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
@@ -412,10 +412,10 @@ export function ViewModeSwitcher({
   modes?: AdminViewMode[];
 }) {
   const config: Record<AdminViewMode, { label: string; icon: React.ReactNode }> = {
-    list: { label: "List", icon: <List className="h-3.5 w-3.5" /> },
-    card: { label: "Cards", icon: <LayoutGrid className="h-3.5 w-3.5" /> },
-    kanban: { label: "Kanban", icon: <Columns3 className="h-3.5 w-3.5" /> },
-    compact: { label: "Compact", icon: <Rows3 className="h-3.5 w-3.5" /> },
+    list: { label: tr("List"), icon: <List className="h-3.5 w-3.5" /> },
+    card: { label: tr("Cards"), icon: <LayoutGrid className="h-3.5 w-3.5" /> },
+    kanban: { label: tr("Kanban"), icon: <Columns3 className="h-3.5 w-3.5" /> },
+    compact: { label: tr("Compact"), icon: <Rows3 className="h-3.5 w-3.5" /> },
   };
 
   return (

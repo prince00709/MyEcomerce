@@ -24,6 +24,7 @@ import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface StaffRow {
   id: number;
@@ -263,29 +264,29 @@ function AdminStaffInner() {
   const handleSaveStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!staffForm.role_id) {
-      await notifyError("Please select a role first (create one in Staff Permissions if none exist).");
+      await notifyError(tr("Please select a role first (create one in Staff Permissions if none exist)."));
       return;
     }
     const chosenRole = roles.find((r) => String(r.id) === staffForm.role_id);
     if (!chosenRole) {
-      await notifyError("Please select a valid role.");
+      await notifyError(tr("Please select a valid role."));
       return;
     }
     if (!editingPrimaryAdmin && isSuperAdminRole(chosenRole)) {
-      await notifyError("Super Admin role cannot be assigned to staff.");
+      await notifyError(tr("Super Admin role cannot be assigned to staff."));
       return;
     }
     const selectedRoleName = chosenRole.name;
     const ok = await confirmAction({
       title:
         staffForm.id === null
-          ? `Add "${staffForm.name.trim() || "staff member"}"?`
-          : `Update "${staffForm.name.trim() || "staff member"}"?`,
+          ? tr("Add \"{member}\"?", { member: staffForm.name.trim() || "staff member" })
+          : tr("Update \"{member}\"?", { member: staffForm.name.trim() || "staff member" }),
       text:
         staffForm.id === null
-          ? `${staffForm.email.trim()} will get admin panel access as ${selectedRoleName}.`
-          : `${staffForm.email.trim()} details and role (${selectedRoleName}) will be updated.`,
-      confirmButtonText: staffForm.id === null ? "Add staff" : "Save changes",
+          ? tr("{email} will get admin panel access as {selectedRoleName}.", { email: staffForm.email.trim(), selectedRoleName: selectedRoleName })
+          : tr("{email} details and role ({selectedRoleName}) will be updated.", { email: staffForm.email.trim(), selectedRoleName: selectedRoleName }),
+      confirmButtonText: staffForm.id === null ? tr("Add staff") : tr("Save changes"),
       icon: "question",
     });
     if (!ok) return;
@@ -302,10 +303,10 @@ function AdminStaffInner() {
       }
       if (staffForm.id === null) {
         await apiClient.post("/admin/staff", payload);
-        await notifySuccess("Staff member created.");
+        await notifySuccess(tr("Staff member created."));
       } else {
         await apiClient.put(`/admin/staff/${staffForm.id}`, payload);
-        await notifySuccess("Staff member updated.");
+        await notifySuccess(tr("Staff member updated."));
       }
       setStaffModalOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-staff"] });
@@ -318,19 +319,19 @@ function AdminStaffInner() {
 
   const handleDeleteStaff = async (s: StaffRow) => {
     if (s.user_type === "admin") {
-      await notifyError("Primary admin accounts cannot be deleted.");
+      await notifyError(tr("Primary admin accounts cannot be deleted."));
       return;
     }
     const ok = await confirmAction({
-      title: `Delete "${s.name}"?`,
-      text: "This staff account will lose access to the admin panel immediately.",
-      confirmButtonText: "Delete",
+      title: tr("Delete \"{name}\"?", { name: s.name }),
+      text: tr("This staff account will lose access to the admin panel immediately."),
+      confirmButtonText: tr("Delete"),
       danger: true,
     });
     if (!ok) return;
     try {
       await apiClient.delete(`/admin/staff/${s.id}`);
-      await notifySuccess("Staff member deleted.");
+      await notifySuccess(tr("Staff member deleted."));
       qc.invalidateQueries({ queryKey: ["admin-staff"] });
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -345,7 +346,7 @@ function AdminStaffInner() {
 
   const openEditRole = (r: RoleRow) => {
     if (isSuperAdminRole(r)) {
-      void notifyError("Super Admin role is locked and cannot be renamed.");
+      void notifyError(tr("Super Admin role is locked and cannot be renamed."));
       return;
     }
     setRoleForm({ id: r.id, name: r.name });
@@ -356,19 +357,19 @@ function AdminStaffInner() {
     e.preventDefault();
     if (!roleForm.name.trim()) return;
     if (roleForm.name.trim().toLowerCase() === "super admin") {
-      await notifyError("Super Admin role is reserved and cannot be created again.");
+      await notifyError(tr("Super Admin role is reserved and cannot be created again."));
       return;
     }
     const ok = await confirmAction({
       title:
         roleForm.id === null
-          ? `Create role "${roleForm.name.trim()}"?`
-          : `Rename role to "${roleForm.name.trim()}"?`,
+          ? tr("Create role \"{name}\"?", { name: roleForm.name.trim() })
+          : tr("Rename role to \"{name}\"?", { name: roleForm.name.trim() }),
       text:
         roleForm.id === null
-          ? "You can configure its permissions after the role is created."
-          : "Staff assigned to this role will see the new name immediately.",
-      confirmButtonText: roleForm.id === null ? "Create role" : "Save name",
+          ? tr("You can configure its permissions after the role is created.")
+          : tr("Staff assigned to this role will see the new name immediately."),
+      confirmButtonText: roleForm.id === null ? tr("Create role") : tr("Save name"),
       icon: "question",
     });
     if (!ok) return;
@@ -380,7 +381,7 @@ function AdminStaffInner() {
           permissions: [],
         });
         const newId = res.data?.data?.id;
-        await notifySuccess("Role created.");
+        await notifySuccess(tr("Role created."));
         await qc.invalidateQueries({ queryKey: ["admin-staff"] });
         if (newId) setSelectedRoleId(Number(newId));
       } else {
@@ -389,7 +390,7 @@ function AdminStaffInner() {
           name: roleForm.name.trim(),
           permissions: existing?.permissions || [],
         });
-        await notifySuccess("Role renamed.");
+        await notifySuccess(tr("Role renamed."));
         qc.invalidateQueries({ queryKey: ["admin-staff"] });
       }
       setRoleModalOpen(false);
@@ -402,19 +403,19 @@ function AdminStaffInner() {
 
   const handleDeleteRole = async (r: RoleRow) => {
     if (isSuperAdminRole(r)) {
-      await notifyError("Super Admin role is protected and cannot be deleted.");
+      await notifyError(tr("Super Admin role is protected and cannot be deleted."));
       return;
     }
     const ok = await confirmAction({
-      title: `Delete role "${r.name}"?`,
-      text: "Staff assigned only to this role will need another role assigned.",
-      confirmButtonText: "Delete",
+      title: tr("Delete role \"{name}\"?", { name: r.name }),
+      text: tr("Staff assigned only to this role will need another role assigned."),
+      confirmButtonText: tr("Delete"),
       danger: true,
     });
     if (!ok) return;
     try {
       await apiClient.delete(`/admin/roles/${r.id}`);
-      await notifySuccess("Role deleted.");
+      await notifySuccess(tr("Role deleted."));
       qc.invalidateQueries({ queryKey: ["admin-staff"] });
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -440,13 +441,13 @@ function AdminStaffInner() {
   const handleSavePermissions = async () => {
     if (!selectedRole) return;
     if (selectedIsSuperAdmin) {
-      await notifyError("Super Admin always has all permissions. Nothing to save.");
+      await notifyError(tr("Super Admin always has all permissions. Nothing to save."));
       return;
     }
     const ok = await confirmAction({
-      title: `Save permissions for "${selectedRole.name}"?`,
-      text: `${draftPerms.length} permission${draftPerms.length === 1 ? "" : "s"} will be enabled for every staff member with this role.`,
-      confirmButtonText: "Save permissions",
+      title: tr("Save permissions for \"{name}\"?", { name: selectedRole.name }),
+      text: tr("{draftPerms} permission{s} will be enabled for every staff member with this role.", { draftPerms: draftPerms.length, s: draftPerms.length === 1 ? "" : "s" }),
+      confirmButtonText: tr("Save permissions"),
       icon: "question",
     });
     if (!ok) return;
@@ -456,7 +457,7 @@ function AdminStaffInner() {
         name: selectedRole.name,
         permissions: draftPerms,
       });
-      await notifySuccess(`Permissions saved for "${selectedRole.name}".`);
+      await notifySuccess(tr("Permissions saved for \"{name}\".", { name: selectedRole.name }));
       qc.invalidateQueries({ queryKey: ["admin-staff"] });
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -468,8 +469,8 @@ function AdminStaffInner() {
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load staff & permissions"
-        message={getApiErrorMessage(error, "Please retry to load staff accounts and roles.")}
+        title={tr("Could not load staff & permissions")}
+        message={getApiErrorMessage(error, tr("Please retry to load staff accounts and roles."))}
         onRetry={() => void refetch()}
       />
     );
@@ -480,8 +481,8 @@ function AdminStaffInner() {
       {activeTab === "staff" ? (
         <>
           <AdminPageHeader
-            title="All Staff Members"
-            subtitle="Create staff accounts, assign roles, and manage admin team access."
+            title={tr("All Staff Members")}
+            subtitle={tr("Create staff accounts, assign roles, and manage admin team access.")}
             badge={staff.length}
             actions={
               <button
@@ -490,27 +491,26 @@ function AdminStaffInner() {
                 className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                Add Staff
-              </button>
+                {tr("Add Staff")}</button>
             }
           />
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: "Total Team", value: String(staff.length), hint: "Admin & staff accounts", tone: "var(--admin-dark)" },
+              { label: tr("Total Team"), value: String(staff.length), hint: tr("Admin & staff accounts"), tone: "var(--admin-dark)" },
               {
-                label: "Staff Accounts",
+                label: tr("Staff Accounts"),
                 value: String(staff.filter((s) => s.user_type === "staff").length),
-                hint: "Role-scoped members",
+                hint: tr("Role-scoped members"),
                 tone: "var(--admin-success)",
               },
               {
-                label: "Primary Admins",
+                label: tr("Primary Admins"),
                 value: String(staff.filter((s) => s.user_type === "admin").length),
-                hint: "Full access owners",
+                hint: tr("Full access owners"),
                 tone: "var(--admin-warning)",
               },
-              { label: "Active Roles", value: String(roles.length), hint: "Permission profiles", tone: "var(--admin-accent-strong)" },
+              { label: tr("Active Roles"), value: String(roles.length), hint: tr("Permission profiles"), tone: "var(--admin-accent-strong)" },
             ].map((card) => (
               <div
                 key={card.label}
@@ -532,8 +532,8 @@ function AdminStaffInner() {
               <input
                 value={staffSearch}
                 onChange={(e) => setStaffSearch(e.target.value)}
-                placeholder="Search by name, email, or role"
-                aria-label="Search staff"
+                placeholder={tr("Search by name, email, or role")}
+                aria-label={tr("Search staff")}
                 className="h-11 w-full rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] ps-9 pe-4 text-sm text-[var(--admin-ink)] outline-none"
               />
             </label>
@@ -547,8 +547,7 @@ function AdminStaffInner() {
                     : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)]"
                 }`}
               >
-                All
-              </button>
+                {tr("All")}</button>
               {roles.map((r) => (
                 <button
                   key={r.id}
@@ -571,8 +570,8 @@ function AdminStaffInner() {
           ) : filteredStaff.length === 0 ? (
             <div className="admin-card admin-follow rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] px-6 py-14 text-center">
               <Users className="mx-auto h-7 w-7 text-[var(--admin-muted)]" />
-              <h3 className="mt-3 text-base font-bold text-[var(--admin-ink)]">No staff members found</h3>
-              <p className="mt-1 text-xs text-[var(--admin-muted)]">Add your first staff member or adjust your search filter.</p>
+              <h3 className="mt-3 text-base font-bold text-[var(--admin-ink)]">{tr("No staff members found")}</h3>
+              <p className="mt-1 text-xs text-[var(--admin-muted)]">{tr("Add your first staff member or adjust your search filter.")}</p>
             </div>
           ) : (
             <section className="admin-card admin-table-card admin-follow overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
@@ -580,11 +579,11 @@ function AdminStaffInner() {
                 <table className="w-full min-w-[680px] border-collapse text-start text-sm">
                   <thead>
                     <tr className="border-b border-[var(--admin-line)] text-[11px] font-bold uppercase tracking-wide text-[var(--admin-muted)]">
-                      <th className="px-5 py-3.5 text-start">Member</th>
-                      <th className="px-5 py-3.5 text-start">Email</th>
-                      <th className="px-5 py-3.5 text-start">Role</th>
-                      <th className="px-5 py-3.5 text-start">Account Type</th>
-                      <th className="px-5 py-3.5 text-end">Actions</th>
+                      <th className="px-5 py-3.5 text-start">{tr("Member")}</th>
+                      <th className="px-5 py-3.5 text-start">{tr("Email")}</th>
+                      <th className="px-5 py-3.5 text-start">{tr("Role")}</th>
+                      <th className="px-5 py-3.5 text-start">{tr("Account Type")}</th>
+                      <th className="px-5 py-3.5 text-end">{tr("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -600,7 +599,7 @@ function AdminStaffInner() {
                             </span>
                             <div className="min-w-0">
                               <div className="truncate font-bold text-[var(--admin-ink)]">{s.name}</div>
-                              <div className="text-xs text-[var(--admin-muted)]">{s.phone || "No phone"}</div>
+                              <div className="text-xs text-[var(--admin-muted)]">{s.phone || tr("No phone")}</div>
                             </div>
                           </div>
                         </td>
@@ -635,8 +634,8 @@ function AdminStaffInner() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
-                              title="Edit staff"
-                              aria-label={`Edit ${s.name}`}
+                              title={tr("Edit staff")}
+                              aria-label={tr("Edit {name}", { name: s.name })}
                               onClick={() => openEditStaff(s)}
                               className="admin-action admin-action-edit"
                             >
@@ -644,8 +643,8 @@ function AdminStaffInner() {
                             </button>
                             <button
                               type="button"
-                              title={s.user_type === "admin" ? "Protected admin account" : "Delete staff"}
-                              aria-label={`Delete ${s.name}`}
+                              title={s.user_type === "admin" ? tr("Protected admin account") : tr("Delete staff")}
+                              aria-label={tr("Delete {name}", { name: s.name })}
                               disabled={s.user_type === "admin"}
                               onClick={() => void handleDeleteStaff(s)}
                               className="admin-action admin-action-delete"
@@ -665,8 +664,8 @@ function AdminStaffInner() {
       ) : (
         <>
           <AdminPageHeader
-            title="Staff Roles & Permissions"
-            subtitle="Create custom roles and toggle module-level permissions with one click."
+            title={tr("Staff Roles & Permissions")}
+            subtitle={tr("Create custom roles and toggle module-level permissions with one click.")}
             badge={roles.length}
             actions={
               <button
@@ -675,24 +674,23 @@ function AdminStaffInner() {
                 className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Role
-              </button>
+                {tr("Add Role")}</button>
             }
           />
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: "Configured Roles", value: String(roles.length), hint: "Reusable access templates", tone: "var(--admin-dark)" },
-              { label: "Total Permissions", value: String(allPermissions.length), hint: "Available capabilities", tone: "var(--admin-accent-strong)" },
-              { label: "Selected Role", value: selectedRole?.name || "—", hint: "Currently editing", tone: "var(--admin-warning)" },
+              { label: tr("Configured Roles"), value: String(roles.length), hint: tr("Reusable access templates"), tone: "var(--admin-dark)" },
+              { label: tr("Total Permissions"), value: String(allPermissions.length), hint: tr("Available capabilities"), tone: "var(--admin-accent-strong)" },
+              { label: tr("Selected Role"), value: selectedRole?.name || "—", hint: tr("Currently editing"), tone: "var(--admin-warning)" },
               {
-                label: "Enabled Rules",
+                label: tr("Enabled Rules"),
                 value: `${draftPerms.length} / ${allPermissions.length}`,
                 hint: selectedIsSuperAdmin
-                  ? "Super Admin · locked"
+                  ? tr("Super Admin · locked")
                   : hasUnsavedPerms
-                    ? "Unsaved changes"
-                    : "Synced with server",
+                    ? tr("Unsaved changes")
+                    : tr("Synced with server"),
                 tone: "var(--admin-success)",
               },
             ].map((card) => (
@@ -714,15 +712,14 @@ function AdminStaffInner() {
             {/* Roles sidebar */}
             <section className="admin-card admin-follow space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4 shadow-[var(--admin-shadow)] lg:col-span-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[var(--admin-ink)]">Roles ({roles.length})</h2>
+                <h2 className="text-sm font-bold text-[var(--admin-ink)]">{tr("Roles (")}{roles.length})</h2>
                 <button
                   type="button"
                   onClick={openCreateRole}
                   className="inline-flex items-center gap-1 rounded-full bg-[var(--admin-accent-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--admin-accent-strong)] cursor-pointer"
                 >
                   <Plus className="h-3 w-3" />
-                  New
-                </button>
+                  {tr("New")}</button>
               </div>
 
               {roles.length === 0 ? (
@@ -750,14 +747,14 @@ function AdminStaffInner() {
                             <span className="truncate">{r.name}</span>
                           </div>
                           <div className="mt-0.5 text-[11px] text-[var(--admin-muted)]">
-                            {(r.permissions || []).length} permissions • {memberCount} staff
+                            {(r.permissions || []).length} {tr("permissions •")}{" "}{memberCount} staff
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
-                            title={isSuperAdminRole(r) ? "Super Admin role is locked" : "Rename role"}
-                            aria-label={`Rename ${r.name}`}
+                            title={isSuperAdminRole(r) ? tr("Super Admin role is locked") : tr("Rename role")}
+                            aria-label={tr("Rename {name}", { name: r.name })}
                             disabled={isSuperAdminRole(r)}
                             onClick={() => openEditRole(r)}
                             className="admin-action admin-action-edit"
@@ -766,8 +763,8 @@ function AdminStaffInner() {
                           </button>
                           <button
                             type="button"
-                            title="Delete role"
-                            aria-label={`Delete ${r.name}`}
+                            title={tr("Delete role")}
+                            aria-label={tr("Delete {name}", { name: r.name })}
                             disabled={isSuperAdminRole(r)}
                             onClick={() => void handleDeleteRole(r)}
                             className="admin-action admin-action-delete"
@@ -786,16 +783,14 @@ function AdminStaffInner() {
             <section className="admin-card admin-follow space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 shadow-[var(--admin-shadow)] lg:col-span-8">
               {!selectedRole ? (
                 <div className="py-16 text-center text-xs text-[var(--admin-muted)]">
-                  Select or create a role on the left to configure its permissions.
-                </div>
+                  {tr("Select or create a role on the left to configure its permissions.")}</div>
               ) : (
                 <>
                   <div className="flex flex-col gap-3 border-b border-[var(--admin-line)] pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-[var(--admin-ink)]">{selectedRole.name} Permissions</h2>
+                      <h2 className="text-base font-bold text-[var(--admin-ink)]">{selectedRole.name} {tr("Permissions")}</h2>
                       <p className="text-xs text-[var(--admin-muted)]">
-                        Toggle individual permissions or entire module groups, then save.
-                      </p>
+                        {tr("Toggle individual permissions or entire module groups, then save.")}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
@@ -805,8 +800,7 @@ function AdminStaffInner() {
                         className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <CheckSquare className="h-3.5 w-3.5" />
-                        Select All
-                      </button>
+                        {tr("Select All")}</button>
                       <button
                         type="button"
                         disabled={selectedIsSuperAdmin}
@@ -814,8 +808,7 @@ function AdminStaffInner() {
                         className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Square className="h-3.5 w-3.5" />
-                        Clear All
-                      </button>
+                        {tr("Clear All")}</button>
                       <button
                         type="button"
                         disabled={savingPerms || selectedIsSuperAdmin}
@@ -823,7 +816,7 @@ function AdminStaffInner() {
                         className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold disabled:opacity-50 cursor-pointer"
                       >
                         <Save className="h-3.5 w-3.5" />
-                        {savingPerms ? "Saving..." : "Save Permissions"}
+                        {savingPerms ? tr("Saving...") : tr("Save Permissions")}
                       </button>
                     </div>
                   </div>
@@ -832,8 +825,7 @@ function AdminStaffInner() {
                     <div className="flex items-start gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-accent-soft)] px-3.5 py-2.5 text-[11px] font-semibold text-[var(--admin-accent-strong)]">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <span>
-                        Super Admin always gets all permissions. Every option below stays selected and locked for this role.
-                      </span>
+                        {tr("Super Admin always gets all permissions. Every option below stays selected and locked for this role.")}</span>
                     </div>
                   )}
 
@@ -842,8 +834,8 @@ function AdminStaffInner() {
                     <input
                       value={permSearch}
                       onChange={(e) => setPermSearch(e.target.value)}
-                      placeholder="Filter permissions..."
-                      aria-label="Filter permissions"
+                      placeholder={tr("Filter permissions...")}
+                      aria-label={tr("Filter permissions")}
                       className="h-10 w-full rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 ps-9 pe-4 text-xs text-[var(--admin-ink)] outline-none"
                     />
                   </label>
@@ -867,7 +859,7 @@ function AdminStaffInner() {
                               onClick={() => toggleGroup(perms)}
                               className="text-[11px] font-bold text-[var(--admin-accent-strong)] hover:underline cursor-pointer disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
                             >
-                              {selectedIsSuperAdmin ? "All selected" : allInGroup ? "Unselect group" : "Select group"}
+                              {selectedIsSuperAdmin ? tr("All selected") : allInGroup ? tr("Unselect group") : tr("Select group")}
                             </button>
                           </div>
                           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -916,36 +908,31 @@ function AdminStaffInner() {
             <Info className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-[var(--admin-ink)]">Configuration Guidelines</h2>
+            <h2 className="text-sm font-bold text-[var(--admin-ink)]">{tr("Configuration Guidelines")}</h2>
             <p className="text-xs text-[var(--admin-muted)]">
-              Follow least-privilege access control when managing staff accounts and role permissions.
-            </p>
+              {tr("Follow least-privilege access control when managing staff accounts and role permissions.")}</p>
           </div>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
-            <div className="text-xs font-bold text-[var(--admin-ink)]">Least Privilege</div>
+            <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Least Privilege")}</div>
             <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
-              Grant staff only the module permissions they need (e.g. Orders or Catalog) instead of full admin access.
-            </p>
+              {tr("Grant staff only the module permissions they need (e.g. Orders or Catalog) instead of full admin access.")}</p>
           </div>
           <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
-            <div className="text-xs font-bold text-[var(--admin-ink)]">Role-Based Templates</div>
+            <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Role-Based Templates")}</div>
             <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
-              Updating a role&apos;s permissions automatically applies to every staff member assigned to that role.
-            </p>
+              {tr("Updating a role's permissions automatically applies to every staff member assigned to that role.")}</p>
           </div>
           <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
-            <div className="text-xs font-bold text-[var(--admin-ink)]">Protected Owners</div>
+            <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Protected Owners")}</div>
             <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
-              Primary admin accounts and the Super Admin role are protected against accidental deletion.
-            </p>
+              {tr("Primary admin accounts and the Super Admin role are protected against accidental deletion.")}</p>
           </div>
           <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
-            <div className="text-xs font-bold text-[var(--admin-ink)]">Password Rotation</div>
+            <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Password Rotation")}</div>
             <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
-              When editing a staff member, leave Password blank to keep their current password unchanged.
-            </p>
+              {tr("When editing a staff member, leave Password blank to keep their current password unchanged.")}</p>
           </div>
         </div>
       </section>
@@ -969,17 +956,17 @@ function AdminStaffInner() {
             <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-line)] px-5 py-4">
               <div>
                 <h2 id="staff-modal-title" className="text-base font-bold text-[var(--admin-ink)]">
-                  {staffForm.id === null ? "Add Staff Member" : "Edit Staff Member"}
+                  {staffForm.id === null ? tr("Add Staff Member") : tr("Edit Staff Member")}
                 </h2>
                 <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
                   {staffForm.id === null
-                    ? "Create a new staff login and assign a permission role."
-                    : "Update staff details, assigned role, or reset password."}
+                    ? tr("Create a new staff login and assign a permission role.")
+                    : tr("Update staff details, assigned role, or reset password.")}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Close dialog"
+                aria-label={tr("Close dialog")}
                 onClick={() => !savingStaff && setStaffModalOpen(false)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-muted)] hover:bg-[var(--admin-line)]/60 hover:text-[var(--admin-ink)] cursor-pointer"
               >
@@ -989,16 +976,16 @@ function AdminStaffInner() {
 
             <form onSubmit={handleSaveStaff} className="space-y-4 px-5 py-5">
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[var(--admin-ink)]">Full Name</span>
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">{tr("Full Name")}</span>
                 <Input
                   required
                   value={staffForm.name}
                   onChange={(e) => setStaffForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="e.g. Sarah Ahmed"
+                  placeholder={tr("e.g. Sarah Ahmed")}
                 />
               </label>
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[var(--admin-ink)]">Email Address</span>
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">{tr("Email Address")}</span>
                 <Input
                   required
                   type="email"
@@ -1008,16 +995,16 @@ function AdminStaffInner() {
                 />
               </label>
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[var(--admin-ink)]">Phone (Optional)</span>
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">{tr("Phone (Optional)")}</span>
                 <Input
                   value={staffForm.phone}
                   onChange={(e) => setStaffForm((f) => ({ ...f, phone: e.target.value }))}
-                  placeholder="+966 5X XXX XXXX"
+                  placeholder={tr("+966 5X XXX XXXX")}
                 />
               </label>
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-[var(--admin-ink)]">
-                  Password {staffForm.id !== null ? "(leave blank to keep current)" : ""}
+                  {tr("Password")}{" "}{staffForm.id !== null ? tr("(leave blank to keep current)") : ""}
                 </span>
                 <Input
                   type="password"
@@ -1025,11 +1012,11 @@ function AdminStaffInner() {
                   minLength={6}
                   value={staffForm.password}
                   onChange={(e) => setStaffForm((f) => ({ ...f, password: e.target.value }))}
-                  placeholder="Minimum 6 characters"
+                  placeholder={tr("Minimum 6 characters")}
                 />
               </label>
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[var(--admin-ink)]">Assigned Role</span>
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">{tr("Assigned Role")}</span>
                 <select
                   required
                   value={staffForm.role_id}
@@ -1037,7 +1024,7 @@ function AdminStaffInner() {
                   onChange={(e) => setStaffForm((f) => ({ ...f, role_id: e.target.value }))}
                   className="h-10 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <option value="">Select role...</option>
+                  <option value="">{tr("Select role...")}</option>
                   {(editingPrimaryAdmin ? roles.filter((r) => isSuperAdminRole(r)) : assignableRoles).map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
@@ -1046,12 +1033,10 @@ function AdminStaffInner() {
                 </select>
                 {editingPrimaryAdmin ? (
                   <span className="block text-[11px] text-[var(--admin-muted)]">
-                    Super Admin role is locked for the primary admin account.
-                  </span>
+                    {tr("Super Admin role is locked for the primary admin account.")}</span>
                 ) : (
                   <span className="block text-[11px] text-[var(--admin-muted)]">
-                    The Super Admin role cannot be assigned to staff accounts.
-                  </span>
+                    {tr("The Super Admin role cannot be assigned to staff accounts.")}</span>
                 )}
               </label>
 
@@ -1062,14 +1047,13 @@ function AdminStaffInner() {
                   onClick={() => setStaffModalOpen(false)}
                   className="admin-cancel-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={savingStaff}
                   className="admin-accent-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
-                  {savingStaff ? "Saving..." : staffForm.id === null ? "Add Staff" : "Save Changes"}
+                  {savingStaff ? tr("Saving...") : staffForm.id === null ? tr("Add Staff") : tr("Save Changes")}
                 </button>
               </div>
             </form>
@@ -1097,15 +1081,14 @@ function AdminStaffInner() {
             <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-line)] px-5 py-4">
               <div>
                 <h2 id="role-modal-title" className="text-base font-bold text-[var(--admin-ink)]">
-                  {roleForm.id === null ? "Add New Role" : "Rename Role"}
+                  {roleForm.id === null ? tr("Add New Role") : tr("Rename Role")}
                 </h2>
                 <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
-                  Give this role a clear operational name, then configure its permissions.
-                </p>
+                  {tr("Give this role a clear operational name, then configure its permissions.")}</p>
               </div>
               <button
                 type="button"
-                aria-label="Close dialog"
+                aria-label={tr("Close dialog")}
                 onClick={() => !savingRole && setRoleModalOpen(false)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--admin-muted)] hover:bg-[var(--admin-line)]/60 hover:text-[var(--admin-ink)] cursor-pointer"
               >
@@ -1115,12 +1098,12 @@ function AdminStaffInner() {
 
             <form onSubmit={handleSaveRole} className="space-y-4 px-5 py-5">
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[var(--admin-ink)]">Role Name</span>
+                <span className="text-xs font-semibold text-[var(--admin-ink)]">{tr("Role Name")}</span>
                 <Input
                   required
                   value={roleForm.name}
                   onChange={(e) => setRoleForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="e.g. Warehouse Manager"
+                  placeholder={tr("e.g. Warehouse Manager")}
                 />
               </label>
 
@@ -1131,14 +1114,13 @@ function AdminStaffInner() {
                   onClick={() => setRoleModalOpen(false)}
                   className="admin-cancel-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={savingRole}
                   className="admin-accent-btn inline-flex h-9 items-center rounded-lg px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
-                  {savingRole ? "Saving..." : roleForm.id === null ? "Create Role" : "Save Name"}
+                  {savingRole ? tr("Saving...") : roleForm.id === null ? tr("Create Role") : tr("Save Name")}
                 </button>
               </div>
             </form>

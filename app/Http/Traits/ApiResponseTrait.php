@@ -16,7 +16,7 @@ trait ApiResponseTrait
     ): JsonResponse {
         $payload = [
             'success' => true,
-            'message' => $message,
+            'message' => \App\Services\BackendMessages::translate($message),
             'data' => $data,
         ];
 
@@ -39,7 +39,7 @@ trait ApiResponseTrait
 
         return response()->json([
             'success' => true,
-            'message' => $message,
+            'message' => \App\Services\BackendMessages::translate($message),
             'data' => $items,
             'meta' => array_merge([
                 'current_page' => $paginator->currentPage(),
@@ -60,12 +60,12 @@ trait ApiResponseTrait
     ): JsonResponse {
         $payload = [
             'success' => false,
-            'message' => $message,
+            'message' => \App\Services\BackendMessages::translate($message),
             'data' => $data,
         ];
 
         if ($errors !== null) {
-            $payload['errors'] = $errors;
+            $payload['errors'] = \App\Services\BackendMessages::errors($errors);
         }
 
         return response()->json($payload, $status);

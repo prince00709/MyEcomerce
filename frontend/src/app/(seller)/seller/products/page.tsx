@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input, Select, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse, BrandItem, CategoryItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerProductsPage() {
   const { isArabic } = useApp();
@@ -81,18 +82,18 @@ export default function SellerProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "منتجات المتجر" : "Seller Products"}
+          {tr("Seller Products")}
         </h1>
         <div className="flex gap-2">
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={isArabic ? "ابحث باسم القطعة أو OEM..." : "Search part or OEM..."}
+            placeholder={tr("Search part or OEM...")}
             className="w-56"
           />
           <Button size="sm" onClick={() => setShowAdd((v) => !v)}>
             <Plus className="h-4 w-4" />
-            {isArabic ? "إضافة منتج" : "Add Product"}
+            {tr("Add Product")}
           </Button>
         </div>
       </div>
@@ -100,29 +101,29 @@ export default function SellerProductsPage() {
       {showAdd && (
         <form onSubmit={handleCreate} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "اسم القطعة *" : "Part Name *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Part Name *")}</label>
             <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "القسم *" : "Category *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Category *")}</label>
             <Select required value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
-              <option value="">Select</option>
+              <option value="">{tr("Select")}</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "الماركة" : "Brand"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Brand")}</label>
             <Select value={form.brand_id} onChange={(e) => setForm({ ...form, brand_id: e.target.value })}>
-              <option value="">None</option>
+              <option value="">{tr("None")}</option>
               {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "السعر (SAR) *" : "Unit Price (SAR) *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Unit Price (SAR) *")}</label>
             <Input type="number" step="0.01" required value={form.unit_price} onChange={(e) => setForm({ ...form, unit_price: e.target.value })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "المخزون *" : "Stock Qty *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Stock Qty *")}</label>
             <Input type="number" required value={form.current_stock} onChange={(e) => setForm({ ...form, current_stock: e.target.value })} />
           </div>
           <div>
@@ -130,16 +131,16 @@ export default function SellerProductsPage() {
             <Input dir="ltr" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">OEM Number</label>
+            <label className="mb-1 block text-xs font-bold">{tr("OEM Number")}</label>
             <Input dir="ltr" value={form.oem_number} onChange={(e) => setForm({ ...form, oem_number: e.target.value })} />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "الوصف" : "Description"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Description")}</label>
             <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>Cancel</Button>
-            <Button type="submit">{isArabic ? "حفظ المنتج" : "Create Product"}</Button>
+            <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>{tr("Cancel")}</Button>
+            <Button type="submit">{tr("Create Product")}</Button>
           </div>
         </form>
       )}
@@ -151,12 +152,12 @@ export default function SellerProductsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-xs text-[var(--sg-muted)]">
-                <th className="p-3.5 text-start">{isArabic ? "المنتج" : "Part"}</th>
-                <th className="p-3.5 text-start">OEM / SKU</th>
-                <th className="p-3.5 text-start">{isArabic ? "السعر" : "Price"}</th>
-                <th className="p-3.5 text-start">{isArabic ? "المخزون" : "Stock"}</th>
-                <th className="p-3.5 text-start">{isArabic ? "الحالة" : "Published"}</th>
-                <th className="p-3.5 text-end">{isArabic ? "إجراء" : "Action"}</th>
+                <th className="p-3.5 text-start">{tr("Part")}</th>
+                <th className="p-3.5 text-start">{tr("OEM / SKU")}</th>
+                <th className="p-3.5 text-start">{tr("Price")}</th>
+                <th className="p-3.5 text-start">{tr("Stock")}</th>
+                <th className="p-3.5 text-start">{tr("Published")}</th>
+                <th className="p-3.5 text-end">{tr("Action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -171,14 +172,14 @@ export default function SellerProductsPage() {
                       type="button"
                       onClick={async () => {
                         await apiClient.post(`/seller/products/${p.id}/toggle-published`);
-                        notify.success("Updated");
+                        notify.success(tr("Updated"));
                         qc.invalidateQueries({ queryKey: ["seller-products"] });
                       }}
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold cursor-pointer ${
                         p.published ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-600"
                       }`}
                     >
-                      {p.published ? "Live" : "Draft"}
+                      {p.published ? tr("Live") : tr("Draft")}
                     </button>
                   </td>
                   <td className="p-3.5 text-end">
@@ -186,7 +187,7 @@ export default function SellerProductsPage() {
                       type="button"
                       onClick={async () => {
                         await apiClient.delete(`/seller/products/${p.id}`);
-                        notify.info("Product deleted");
+                        notify.info(tr("Product deleted"));
                         qc.invalidateQueries({ queryKey: ["seller-products"] });
                       }}
                       className="text-red-600 hover:opacity-75 cursor-pointer"

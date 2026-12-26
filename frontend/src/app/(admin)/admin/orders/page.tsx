@@ -36,6 +36,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { useApp } from "@/providers/AppProviders";
+import { tr } from "@/lib/i18n";
 
 interface AdminOrderRow {
   id: number;
@@ -75,18 +76,18 @@ interface PaginatedOrders {
 let lastOrdersSnapshot: PaginatedOrders | null = null;
 
 const DELIVERY_STAGES = [
-  { key: "pending", label: "Pending", badge: "bg-amber-400/90 text-slate-900", accent: "border-t-amber-500" },
-  { key: "confirmed", label: "Confirmed", badge: "bg-sky-500 text-white", accent: "border-t-sky-500" },
-  { key: "picked_up", label: "Picked Up", badge: "bg-violet-500 text-white", accent: "border-t-violet-500" },
-  { key: "on_the_way", label: "On The Way", badge: "bg-cyan-600 text-white", accent: "border-t-cyan-600" },
-  { key: "delivered", label: "Delivered", badge: "bg-emerald-500 text-white", accent: "border-t-emerald-500" },
-  { key: "cancelled", label: "Cancelled", badge: "bg-rose-500 text-white", accent: "border-t-rose-500" },
+  { key: "pending", get label() { return tr("Pending"); }, badge: "bg-amber-400/90 text-slate-900", accent: "border-t-amber-500" },
+  { key: "confirmed", get label() { return tr("Confirmed"); }, badge: "bg-sky-500 text-white", accent: "border-t-sky-500" },
+  { key: "picked_up", get label() { return tr("Picked Up"); }, badge: "bg-violet-500 text-white", accent: "border-t-violet-500" },
+  { key: "on_the_way", get label() { return tr("On The Way"); }, badge: "bg-cyan-600 text-white", accent: "border-t-cyan-600" },
+  { key: "delivered", get label() { return tr("Delivered"); }, badge: "bg-emerald-500 text-white", accent: "border-t-emerald-500" },
+  { key: "cancelled", get label() { return tr("Cancelled"); }, badge: "bg-rose-500 text-white", accent: "border-t-rose-500" },
 ];
 
 function formatPaymentMethod(raw: string): string {
-  if (!raw) return "Cash on Delivery";
-  if (raw === "cash_on_delivery") return "Cash on Delivery";
-  if (raw === "bank_transfer") return "Bank Transfer";
+  if (!raw) return tr("Cash on Delivery");
+  if (raw === "cash_on_delivery") return tr("Cash on Delivery");
+  if (raw === "bank_transfer") return tr("Bank Transfer");
   return raw.replace(/_/g, " ");
 }
 
@@ -178,7 +179,7 @@ export default function AdminOrdersPage() {
   ) => {
     try {
       const r = await apiClient.put(`/admin/orders/${id}/status`, payload);
-      notify.success(r.data.message || "Order updated");
+      notify.success(r.data.message || tr("Order updated"));
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
     } catch (err) {
@@ -192,9 +193,9 @@ export default function AdminOrdersPage() {
       setSelectedIds((prev) => prev.filter((x) => x !== id));
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
-      notify.success("Order deleted");
+      notify.success(tr("Order deleted"));
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to delete order")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to delete order"))),
   });
 
   const bulkMutation = useMutation({
@@ -222,20 +223,20 @@ export default function AdminOrdersPage() {
       setBulkAction("");
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
-      notify.success("Bulk action applied");
+      notify.success(tr("Bulk action applied"));
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Bulk action failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Bulk action failed"))),
   });
 
   const handleBulkSelect = (val: string) => {
     setBulkAction(val);
     if (!val) return;
     if (selectedIds.length === 0) {
-      notify.error("Select at least one order first");
+      notify.error(tr("Select at least one order first"));
       setBulkAction("");
       return;
     }
-    if (val === "delete" && !confirm(`Delete ${selectedIds.length} selected orders?`)) {
+    if (val === "delete" && !confirm(tr("Delete {selectedIds} selected orders?", { selectedIds: selectedIds.length }))) {
       setBulkAction("");
       return;
     }
@@ -280,27 +281,19 @@ export default function AdminOrdersPage() {
 
   const pageTitle =
     sourceParam === "inhouse"
-      ? isArabic
-        ? "طلبات المتجر"
-        : "Inhouse Orders"
+      ? tr("Inhouse Orders")
       : sourceParam === "seller"
-      ? isArabic
-        ? "طلبات الموردين"
-        : "Seller Orders"
+      ? tr("Seller Orders")
       : sourceParam === "pickup"
-      ? isArabic
-        ? "طلبات الاستلام"
-        : "Pickup Point Orders"
-      : isArabic
-      ? "جميع الطلبات"
-      : "All Orders";
+      ? tr("Pickup Point Orders")
+      : tr("All Orders");
 
   if (isLoading) return <TableSkeleton rows={6} />;
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load orders"
-        message={getApiErrorMessage(error, "The order list did not load. Retry to fetch the current orders.")}
+        title={tr("Could not load orders")}
+        message={getApiErrorMessage(error, tr("The order list did not load. Retry to fetch the current orders."))}
         onRetry={() => void refetch()}
       />
     );
@@ -311,16 +304,14 @@ export default function AdminOrdersPage() {
       <AdminPageHeader
         title={pageTitle}
         subtitle={
-          isArabic
-            ? "متابعة حالة التوصيل والدفع وتحميل الفواتير الضريبية"
-            : "Track orders, customer type, delivery status, payment methods, and invoices"
+          tr("Track orders, customer type, delivery status, payment methods, and invoices")
         }
-        badge={`${pagination.total} ${isArabic ? "طلب" : "orders"}`}
+        badge={`${pagination.total} ${tr("orders")}`}
         tabs={[
-          { id: "all", label: isArabic ? "الكل" : "All Orders", count: stats.total },
-          { id: "pending", label: isArabic ? "قيد الانتظار" : "Pending", count: stats.pending },
-          { id: "delivered", label: isArabic ? "تم التوصيل" : "Delivered", count: stats.delivered },
-          { id: "unpaid", label: isArabic ? "غير مدفوع" : "Unpaid", count: stats.unpaid },
+          { id: "all", label: tr("All Orders"), count: stats.total },
+          { id: "pending", label: tr("Pending"), count: stats.pending },
+          { id: "delivered", label: tr("Delivered"), count: stats.delivered },
+          { id: "unpaid", label: tr("Unpaid"), count: stats.unpaid },
         ]}
         activeTab={
           paymentFilter === "unpaid"
@@ -361,19 +352,19 @@ export default function AdminOrdersPage() {
       <StatStrip
         animate
         items={[
-          { label: isArabic ? "إجمالي الطلبات" : "Total Orders", value: stats.total },
+          { label: tr("Total Orders"), value: stats.total },
           {
-            label: isArabic ? "قيد الانتظار (الصفحة)" : "Pending (Page)",
+            label: tr("Pending (Page)"),
             value: stats.pending,
             tone: stats.pending > 0 ? "warning" : "default",
           },
           {
-            label: isArabic ? "تم التوصيل (الصفحة)" : "Delivered (Page)",
+            label: tr("Delivered (Page)"),
             value: stats.delivered,
             tone: "success",
           },
           {
-            label: isArabic ? "غير مدفوع (الصفحة)" : "Un-Paid (Page)",
+            label: tr("Un-Paid (Page)"),
             value: stats.unpaid,
             tone: stats.unpaid > 0 ? "danger" : "default",
           },
@@ -397,9 +388,9 @@ export default function AdminOrdersPage() {
               setPage(1);
             }}
             options={[
-              { id: "all", label: isArabic ? "الكل" : "All" },
-              { id: "paid", label: isArabic ? "مدفوع" : "Paid" },
-              { id: "unpaid", label: isArabic ? "غير مدفوع" : "Unpaid", count: stats.unpaid },
+              { id: "all", label: tr("All") },
+              { id: "paid", label: tr("Paid") },
+              { id: "unpaid", label: tr("Unpaid"), count: stats.unpaid },
             ]}
           />
         </div>
@@ -412,13 +403,13 @@ export default function AdminOrdersPage() {
             className="admin-input h-9 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] focus:outline-none"
           >
             <option value="">
-              Bulk Action {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
+              {tr("Bulk Action")}{" "}{selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
             </option>
-            <option value="delivery:confirmed">Mark Confirmed</option>
-            <option value="delivery:on_the_way">Mark On The Way</option>
-            <option value="delivery:delivered">Mark Delivered</option>
-            <option value="mark_paid">Mark Paid</option>
-            <option value="delete">Delete Selected</option>
+            <option value="delivery:confirmed">{tr("Mark Confirmed")}</option>
+            <option value="delivery:on_the_way">{tr("Mark On The Way")}</option>
+            <option value="delivery:delivered">{tr("Mark Delivered")}</option>
+            <option value="mark_paid">{tr("Mark Paid")}</option>
+            <option value="delete">{tr("Delete Selected")}</option>
           </select>
 
           {/* Filter by Delivery Status */}
@@ -430,7 +421,7 @@ export default function AdminOrdersPage() {
             }}
             className="admin-input h-9 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-medium text-[var(--admin-ink)] focus:outline-none"
           >
-            <option value="">Filter by Delivery Status</option>
+            <option value="">{tr("Filter by Delivery Status")}</option>
             {DELIVERY_STAGES.map((s) => (
               <option key={s.key} value={s.key}>
                 {s.label}
@@ -447,9 +438,9 @@ export default function AdminOrdersPage() {
             }}
             className="admin-input h-9 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-medium text-[var(--admin-ink)] focus:outline-none"
           >
-            <option value="">Filter by Payment Status</option>
-            <option value="paid">Paid</option>
-            <option value="unpaid">Un-Paid</option>
+            <option value="">{tr("Filter by Payment Status")}</option>
+            <option value="paid">{tr("Paid")}</option>
+            <option value="unpaid">{tr("Un-Paid")}</option>
           </select>
 
           {/* Filter by Date Range */}
@@ -462,7 +453,7 @@ export default function AdminOrdersPage() {
                 setDateFrom(e.target.value);
                 setPage(1);
               }}
-              aria-label="Filter from date"
+              aria-label={tr("Filter from date")}
               className="bg-transparent text-xs text-[var(--admin-ink)] focus:outline-none"
             />
             <span className="text-[var(--admin-muted)]">–</span>
@@ -473,7 +464,7 @@ export default function AdminOrdersPage() {
                 setDateTo(e.target.value);
                 setPage(1);
               }}
-              aria-label="Filter to date"
+              aria-label={tr("Filter to date")}
               className="bg-transparent text-xs text-[var(--admin-ink)] focus:outline-none"
             />
           </div>
@@ -485,7 +476,7 @@ export default function AdminOrdersPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Type Order code, Customer name or phone & Enter"
+              placeholder={tr("Type Order code, Customer name or phone & Enter")}
               className="admin-input h-9 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] ps-8 pe-3 text-xs text-[var(--admin-ink)] focus:outline-none"
             />
           </div>
@@ -495,8 +486,7 @@ export default function AdminOrdersPage() {
             className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold shadow-2xs transition cursor-pointer"
           >
             <Filter className="h-3.5 w-3.5" />
-            Filter
-          </button>
+            {tr("Filter")}</button>
 
           {(deliveryFilter || paymentFilter || dateFrom || dateTo || appliedSearch) && (
             <button
@@ -505,8 +495,7 @@ export default function AdminOrdersPage() {
               className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--admin-line)] px-3 text-xs font-bold text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
+              {tr("Reset")}</button>
           )}
         </div>
       </form>
@@ -516,10 +505,9 @@ export default function AdminOrdersPage() {
       {orders.length === 0 ? (
         <div className="admin-card rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] p-12 text-center">
           <Package className="mx-auto h-10 w-10 text-[var(--admin-muted)]" />
-          <h3 className="mt-3 text-sm font-extrabold text-[var(--admin-ink)]">No orders found</h3>
+          <h3 className="mt-3 text-sm font-extrabold text-[var(--admin-ink)]">{tr("No orders found")}</h3>
           <p className="mt-1 text-xs text-[var(--admin-muted)]">
-            Try adjusting your delivery status, payment status, date range, or search query.
-          </p>
+            {tr("Try adjusting your delivery status, payment status, date range, or search query.")}</p>
         </div>
       ) : viewMode === "list" ? (
         <AdminTableCard
@@ -531,24 +519,21 @@ export default function AdminOrdersPage() {
                 onClick={() => handleBulkSelect("delivery:confirmed")}
                 className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-ink)] cursor-pointer"
               >
-                Confirm
-              </button>
+                {tr("Confirm")}</button>
               <button
                 type="button"
                 disabled={bulkMutation.isPending}
                 onClick={() => handleBulkSelect("mark_paid")}
                 className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-ink)] cursor-pointer"
               >
-                Mark Paid
-              </button>
+                {tr("Mark Paid")}</button>
               <button
                 type="button"
                 disabled={bulkMutation.isPending}
                 onClick={() => handleBulkSelect("delete")}
                 className="rounded-lg border border-red-200 bg-[var(--admin-card)] px-2.5 py-1 text-xs font-semibold text-red-600 cursor-pointer"
               >
-                Delete
-              </button>
+                {tr("Delete")}</button>
             </AdminBulkBar>
           }
         >
@@ -564,17 +549,17 @@ export default function AdminOrdersPage() {
                       className="h-4 w-4 rounded border-slate-300"
                     />
                   </th>
-                  <th className="px-3 py-3.5">Order Code</th>
-                  <th className="px-3 py-3.5">Order Date</th>
-                  <th className="px-3 py-3.5 text-center">Num. of Products</th>
-                  <th className="px-3 py-3.5">Customer Type</th>
-                  <th className="px-3 py-3.5">Customer</th>
-                  <th className="px-3 py-3.5">Amount</th>
-                  <th className="px-3 py-3.5">Delivery Status</th>
-                  <th className="px-3 py-3.5">Payment Method</th>
-                  <th className="px-3 py-3.5">Payment Status</th>
-                  <th className="px-3 py-3.5">Shipping Fee Payment</th>
-                  <th className="px-4 py-3.5 text-right">Options</th>
+                  <th className="px-3 py-3.5">{tr("Order Code")}</th>
+                  <th className="px-3 py-3.5">{tr("Order Date")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Num. of Products")}</th>
+                  <th className="px-3 py-3.5">{tr("Customer Type")}</th>
+                  <th className="px-3 py-3.5">{tr("Customer")}</th>
+                  <th className="px-3 py-3.5">{tr("Amount")}</th>
+                  <th className="px-3 py-3.5">{tr("Delivery Status")}</th>
+                  <th className="px-3 py-3.5">{tr("Payment Method")}</th>
+                  <th className="px-3 py-3.5">{tr("Payment Status")}</th>
+                  <th className="px-3 py-3.5">{tr("Shipping Fee Payment")}</th>
+                  <th className="px-4 py-3.5 text-right">{tr("Options")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -626,13 +611,11 @@ export default function AdminOrdersPage() {
                         {o.customer_type === "guest" ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-amber-400/90 px-2 py-0.5 text-[11px] font-extrabold text-slate-900">
                             <User className="h-3 w-3" />
-                            Guest
-                          </span>
+                            {tr("Guest")}</span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2 py-0.5 text-[11px] font-extrabold text-white">
                             <UserCheck className="h-3 w-3" />
-                            Registered
-                          </span>
+                            {tr("Registered")}</span>
                         )}
                       </td>
 
@@ -663,7 +646,7 @@ export default function AdminOrdersPage() {
                           onChange={(e) =>
                             updateOrder(o.id, { delivery_status: e.target.value })
                           }
-                          aria-label={`Delivery status for order ${o.code}`}
+                          aria-label={tr("Delivery status for order {code}", { code: o.code })}
                           className={`rounded-md px-2.5 py-1 text-[11px] font-extrabold cursor-pointer focus:outline-none ${stage.badge}`}
                         >
                           {DELIVERY_STAGES.map((s) => (
@@ -687,7 +670,7 @@ export default function AdminOrdersPage() {
                       <td className="px-3 py-3.5 whitespace-nowrap">
                         <button
                           type="button"
-                          title="Click to toggle Paid / Un-Paid"
+                          title={tr("Click to toggle Paid / Un-Paid")}
                           onClick={() =>
                             updateOrder(o.id, {
                               payment_status: isPaid ? "unpaid" : "paid",
@@ -699,7 +682,7 @@ export default function AdminOrdersPage() {
                               : "bg-rose-500 text-white hover:bg-rose-600"
                           }`}
                         >
-                          {isPaid ? "Paid" : "Un-Paid"}
+                          {isPaid ? tr("Paid") : tr("Un-Paid")}
                         </button>
                       </td>
 
@@ -717,7 +700,7 @@ export default function AdminOrdersPage() {
                                   : "bg-rose-50 text-rose-700"
                               }`}
                             >
-                              {o.shipping_fee_payment === "paid" ? "Paid" : "Un-Paid"}
+                              {o.shipping_fee_payment === "paid" ? tr("Paid") : tr("Un-Paid")}
                             </span>
                           </div>
                         ) : (
@@ -730,7 +713,7 @@ export default function AdminOrdersPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             href={`/admin/orders/${encodeURIComponent(o.encrypted_id || String(o.id))}`}
-                            title="View Order Details"
+                            title={tr("View Order Details")}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-sky-50 text-sky-600 transition hover:bg-sky-100"
                           >
                             <Eye className="h-3.5 w-3.5" />
@@ -741,7 +724,7 @@ export default function AdminOrdersPage() {
                               href={o.invoice_url}
                               target="_blank"
                               rel="noreferrer"
-                              title="Download Invoice"
+                              title={tr("Download Invoice")}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-50 text-violet-600 transition hover:bg-violet-100"
                             >
                               <Download className="h-3.5 w-3.5" />
@@ -751,9 +734,9 @@ export default function AdminOrdersPage() {
                           {!isPaid && (
                             <button
                               type="button"
-                              title="Send Payment Reminder"
+                              title={tr("Send Payment Reminder")}
                               onClick={() =>
-                                notify.success(`Payment reminder queued for #${o.code}`)
+                                notify.success(tr("Payment reminder queued for #{code}", { code: o.code }))
                               }
                               className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-50 text-amber-600 transition hover:bg-amber-100 cursor-pointer"
                             >
@@ -763,9 +746,9 @@ export default function AdminOrdersPage() {
 
                           <button
                             type="button"
-                            title="Delete Order"
+                            title={tr("Delete Order")}
                             onClick={() => {
-                              if (confirm(`Delete order #${o.code}?`)) {
+                              if (confirm(tr("Delete order #{code}?", { code: o.code }))) {
                                 deleteMutation.mutate(o.id);
                               }
                             }}
@@ -820,7 +803,7 @@ export default function AdminOrdersPage() {
                   <div>
                     <div className="font-bold text-slate-800">{o.customer_name}</div>
                     <div className="text-[11px] text-slate-400">
-                      {o.customer_type === "guest" ? "Guest" : "Registered"} · {o.items_count}{" "}
+                      {o.customer_type === "guest" ? tr("Guest") : tr("Registered")} · {o.items_count}{" "}
                       {o.items_count === 1 ? "item" : "items"}
                     </div>
                   </div>
@@ -833,7 +816,7 @@ export default function AdminOrdersPage() {
                         isPaid ? "bg-emerald-500 text-white" : "bg-rose-500 text-white"
                       }`}
                     >
-                      {isPaid ? "Paid" : "Un-Paid"}
+                      {isPaid ? tr("Paid") : tr("Un-Paid")}
                     </span>
                   </div>
                 </div>
@@ -882,7 +865,7 @@ export default function AdminOrdersPage() {
                 </div>
                 <div className="space-y-2">
                   {colOrders.length === 0 ? (
-                    <p className="py-4 text-center text-[11px] text-slate-400">No orders</p>
+                    <p className="py-4 text-center text-[11px] text-slate-400">{tr("No orders")}</p>
                   ) : (
                     colOrders.map((o) => (
                       <Link
@@ -914,9 +897,8 @@ export default function AdminOrdersPage() {
       {pagination.last_page > 1 && (
         <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-xs">
           <span className="text-slate-500">
-            Page <strong>{pagination.current_page}</strong> of{" "}
-            <strong>{pagination.last_page}</strong> ({pagination.total} orders)
-          </span>
+            {tr("Page")}{" "}<strong>{pagination.current_page}</strong> of{" "}
+            <strong>{pagination.last_page}</strong> ({pagination.total} {tr("orders)")}</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -924,16 +906,14 @@ export default function AdminOrdersPage() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
             >
-              Prev
-            </button>
+              {tr("Prev")}</button>
             <button
               type="button"
               disabled={pagination.current_page >= pagination.last_page}
               onClick={() => setPage((p) => p + 1)}
               className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
             >
-              Next
-            </button>
+              {tr("Next")}</button>
           </div>
         </div>
       )}

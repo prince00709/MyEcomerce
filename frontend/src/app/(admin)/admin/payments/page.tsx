@@ -29,6 +29,7 @@ import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input, Select } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface PaymentMethodCardData {
   key: string;
@@ -71,7 +72,7 @@ function ToggleSwitch({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label || "Toggle"}
+      aria-label={label || tr("Toggle")}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
@@ -92,67 +93,67 @@ const FIELD_META: Record<
   { label: string; placeholder: string; secret?: boolean; required?: boolean; helper?: string }
 > = {
   SSLCOMMERZ_STORE_ID: {
-    label: "SSLCommerz Store ID",
+    get label() { return tr("SSLCommerz Store ID"); },
     placeholder: "your_store_id",
     required: true,
   },
   SSLCOMMERZ_STORE_PASSWD: {
-    label: "SSLCommerz Store Password",
+    get label() { return tr("SSLCommerz Store Password"); },
     placeholder: "your_store_password",
     secret: true,
     required: true,
   },
   BKASH_APP_KEY: {
-    label: "bKash App Key",
-    placeholder: "bKash Merchant App Key",
+    get label() { return tr("bKash App Key"); },
+    get placeholder() { return tr("bKash Merchant App Key"); },
     required: true,
   },
   BKASH_APP_SECRET: {
-    label: "bKash App Secret",
-    placeholder: "bKash Merchant App Secret",
+    get label() { return tr("bKash App Secret"); },
+    get placeholder() { return tr("bKash Merchant App Secret"); },
     secret: true,
     required: true,
   },
   NAGAD_MERCHANT_ID: {
-    label: "Nagad Merchant ID",
-    placeholder: "Nagad Merchant ID",
+    get label() { return tr("Nagad Merchant ID"); },
+    get placeholder() { return tr("Nagad Merchant ID"); },
     required: true,
   },
   SAUDI_BANK_NAME: {
-    label: "Bank Name (Bangladesh / International)",
-    placeholder: "BRAC Bank / Dutch-Bangla Bank — Bangladesh",
+    get label() { return tr("Bank Name (Bangladesh / International)"); },
+    get placeholder() { return tr("BRAC Bank / Dutch-Bangla Bank — Bangladesh"); },
     required: true,
   },
   SAUDI_BANK_BENEFICIARY: {
-    label: "Beneficiary Name",
-    placeholder: "MarketHub Commerce Ltd.",
+    get label() { return tr("Beneficiary Name"); },
+    get placeholder() { return tr("MarketHub Commerce Ltd."); },
     required: true,
   },
   SAUDI_BANK_IBAN: {
-    label: "Routing / SWIFT / IBAN",
-    placeholder: "DBBLBDDH / Routing # 090261728",
+    get label() { return tr("Routing / SWIFT / IBAN"); },
+    get placeholder() { return tr("DBBLBDDH / Routing # 090261728"); },
     required: true,
   },
   SAUDI_BANK_ACCOUNT_NUMBER: {
-    label: "Account Number",
-    placeholder: "Bank account number",
+    get label() { return tr("Account Number"); },
+    get placeholder() { return tr("Bank account number"); },
   },
   STRIPE_KEY: {
-    label: "Stripe Publishable Key",
-    placeholder: "pk_test_... or pk_live_...",
+    get label() { return tr("Stripe Publishable Key"); },
+    get placeholder() { return tr("pk_test_... or pk_live_..."); },
   },
   STRIPE_SECRET: {
-    label: "Stripe Secret Key",
-    placeholder: "sk_test_... or sk_live_...",
+    get label() { return tr("Stripe Secret Key"); },
+    get placeholder() { return tr("sk_test_... or sk_live_..."); },
     secret: true,
   },
   PAYPAL_CLIENT_ID: {
-    label: "PayPal Client ID",
-    placeholder: "PayPal REST Client ID",
+    get label() { return tr("PayPal Client ID"); },
+    get placeholder() { return tr("PayPal REST Client ID"); },
   },
   PAYPAL_CLIENT_SECRET: {
-    label: "PayPal Client Secret",
-    placeholder: "PayPal REST Secret",
+    get label() { return tr("PayPal Client Secret"); },
+    get placeholder() { return tr("PayPal REST Secret"); },
     secret: true,
   },
 };
@@ -183,49 +184,49 @@ const GATEWAY_STYLE: Record<
     headerBg: "rgba(15, 76, 129, 0.09)",
     badgeBg: "linear-gradient(135deg, #0F4C81, #1E88E5)",
     btnBg: "linear-gradient(90deg, #0F4C81, #1E88E5)",
-    saveLabel: "Save SSLCommerz",
+    get saveLabel() { return tr("Save SSLCommerz"); },
   },
   bkash: {
     headerBg: "rgba(226, 19, 110, 0.08)",
     badgeBg: "linear-gradient(135deg, #E2136E, #FF5CA1)",
     btnBg: "linear-gradient(90deg, #E2136E, #FF5CA1)",
-    saveLabel: "Save bKash",
+    get saveLabel() { return tr("Save bKash"); },
   },
   nagad: {
     headerBg: "rgba(247, 148, 29, 0.10)",
     badgeBg: "linear-gradient(135deg, #F7941D, #E2136E)",
     btnBg: "linear-gradient(90deg, #F7941D, #E2136E)",
-    saveLabel: "Save Nagad",
+    get saveLabel() { return tr("Save Nagad"); },
   },
   bank_transfer: {
     headerBg: "rgba(29, 78, 216, 0.08)",
     badgeBg: "linear-gradient(135deg, #1D4ED8, #3B82F6)",
     btnBg: "linear-gradient(90deg, #1D4ED8, #3B82F6)",
-    saveLabel: "Save Bank Transfer",
+    get saveLabel() { return tr("Save Bank Transfer"); },
   },
   cash_payment: {
     headerBg: "rgba(22, 163, 74, 0.08)",
     badgeBg: "linear-gradient(135deg, #16A34A, #4ADE80)",
     btnBg: "linear-gradient(90deg, #16A34A, #4ADE80)",
-    saveLabel: "Save COD",
+    get saveLabel() { return tr("Save COD"); },
   },
   stripe: {
     headerBg: "rgba(99, 91, 255, 0.09)",
     badgeBg: "linear-gradient(135deg, #635BFF, #8B7CFF)",
     btnBg: "linear-gradient(90deg, #635BFF, #8B7CFF)",
-    saveLabel: "Save Stripe",
+    get saveLabel() { return tr("Save Stripe"); },
   },
   paypal: {
     headerBg: "rgba(0, 48, 135, 0.08)",
     badgeBg: "linear-gradient(135deg, #003087, #009CDE)",
     btnBg: "linear-gradient(90deg, #003087, #009CDE)",
-    saveLabel: "Save PayPal",
+    get saveLabel() { return tr("Save PayPal"); },
   },
   offline_payment: {
     headerBg: "rgba(51, 65, 85, 0.08)",
     badgeBg: "linear-gradient(135deg, #334155, #64748B)",
     btnBg: "linear-gradient(90deg, #334155, #64748B)",
-    saveLabel: "Save Offline",
+    get saveLabel() { return tr("Save Offline"); },
   },
 };
 
@@ -259,7 +260,7 @@ function PaymentMethodCard({
       headerBg: "rgba(100, 116, 139, 0.08)",
       badgeBg: method.color || "#475569",
       btnBg: method.color || "#475569",
-      saveLabel: "Save Settings",
+      saveLabel: tr("Save Settings"),
     };
 
   const credentialKeys = Object.keys(formCreds);
@@ -267,11 +268,11 @@ function PaymentMethodCard({
 
   const handleToggle = async (next: boolean) => {
     const ok = await confirmAction({
-      title: next ? `Enable ${method.title}?` : `Disable ${method.title}?`,
+      title: next ? tr("Enable {title}?", { title: method.title }) : tr("Disable {title}?", { title: method.title }),
       text: next
-        ? "This payment method will be shown on the checkout page."
-        : "This payment method will be hidden from the checkout page.",
-      confirmButtonText: next ? "Enable" : "Disable",
+        ? tr("This payment method will be shown on the checkout page.")
+        : tr("This payment method will be hidden from the checkout page."),
+      confirmButtonText: next ? tr("Enable") : tr("Disable"),
       icon: next ? "question" : "warning",
       danger: !next,
     });
@@ -287,11 +288,11 @@ function PaymentMethodCard({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const ok = await confirmAction({
-      title: `Save ${method.title} settings?`,
+      title: tr("Save {title} settings?", { title: method.title }),
       text: method.supports_sandbox
-        ? `Credentials will be updated. Sandbox Mode will be ${sandbox ? "ON" : "OFF"}.`
-        : "The payment credentials will be updated.",
-      confirmButtonText: "Save changes",
+        ? tr("Credentials will be updated. Sandbox Mode will be {OFF}.", { OFF: sandbox ? "ON" : "OFF" })
+        : tr("The payment credentials will be updated."),
+      confirmButtonText: tr("Save changes"),
       icon: "question",
     });
     if (!ok) return;
@@ -320,7 +321,7 @@ function PaymentMethodCard({
               <span className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-black/5 bg-white px-2.5 shadow-sm">
                 <img
                   src={GATEWAY_LOGOS[method.key]}
-                  alt={`${method.title} logo`}
+                  alt={tr("{title} logo", { title: method.title })}
                   className="h-6 w-auto max-w-[104px] object-contain"
                 />
               </span>
@@ -340,23 +341,23 @@ function PaymentMethodCard({
             </div>
           </div>
           <ShadcnBadge variant={method.active ? "success" : "secondary"}>
-            {method.active ? "Enabled" : "Disabled"}
+            {method.active ? tr("Enabled") : tr("Disabled")}
           </ShadcnBadge>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 pt-5">
         <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-3">
           <div>
-            <p className="text-xs font-bold text-[var(--admin-ink)]">Activation Status</p>
+            <p className="text-xs font-bold text-[var(--admin-ink)]">{tr("Activation Status")}</p>
             <p className="text-[11px] text-[var(--admin-muted)]">
-              {method.active ? "Visible on checkout" : "Hidden on checkout"}
+              {method.active ? tr("Visible on checkout") : tr("Hidden on checkout")}
             </p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={method.active}
-            aria-label={method.active ? `Disable ${method.title}` : `Enable ${method.title}`}
+            aria-label={method.active ? tr("Disable {title}", { title: method.title }) : tr("Enable {title}", { title: method.title })}
             disabled={toggling}
             onClick={() => void handleToggle(!method.active)}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
@@ -394,7 +395,7 @@ function PaymentMethodCard({
                         type="button"
                         onClick={() => setVisibleSecrets((prev) => ({ ...prev, [fieldKey]: !prev[fieldKey] }))}
                         className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
-                        title={isShown ? "Hide secret" : "Show secret"}
+                        title={isShown ? tr("Hide secret") : tr("Show secret")}
                       >
                         {isShown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                       </button>
@@ -408,7 +409,7 @@ function PaymentMethodCard({
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-3">
                   <div>
-                    <p className="text-xs font-bold text-[var(--admin-ink)]">Sandbox Mode</p>
+                    <p className="text-xs font-bold text-[var(--admin-ink)]">{tr("Sandbox Mode")}</p>
                     {method.sandbox_hint && (
                       <p className="text-[11px] text-[var(--admin-muted)]">{method.sandbox_hint}</p>
                     )}
@@ -417,7 +418,7 @@ function PaymentMethodCard({
                     type="button"
                     role="switch"
                     aria-checked={sandbox}
-                    aria-label={`${method.title} Sandbox Mode`}
+                    aria-label={tr("{title} Sandbox Mode", { title: method.title })}
                     onClick={() => setSandbox((s) => !s)}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                       sandbox ? "bg-amber-500" : "bg-slate-300"
@@ -440,18 +441,18 @@ function PaymentMethodCard({
               className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
-              {saving ? "Saving..." : theme.saveLabel}
+              {saving ? tr("Saving...") : theme.saveLabel}
             </button>
           </form>
         ) : (
           <>
             <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-3 text-[11px] leading-relaxed text-[var(--admin-muted)]">
               {method.sandbox_hint ||
-                "Toggle the switch above to immediately enable or hide this payment method on the storefront checkout page."}
+                tr("Toggle the switch above to immediately enable or hide this payment method on the storefront checkout page.")}
             </div>
             <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--admin-bg)] px-2.5 py-2 text-[11px] font-bold text-[var(--admin-ink)]">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              <span>No API credentials required</span>
+              <span>{tr("No API credentials required")}</span>
             </div>
           </>
         )}
@@ -488,8 +489,8 @@ function AdminPaymentsContent() {
     try {
       await apiClient.post("/admin/payments/toggle", { key, active });
       await notifySuccess(
-        active ? "Payment method enabled" : "Payment method disabled",
-        active ? `${name} is now visible on checkout.` : `${name} is hidden from checkout.`,
+        active ? tr("Payment method enabled") : tr("Payment method disabled"),
+        active ? tr("{name} is now visible on checkout.", { name: name }) : `${name} is hidden from checkout.`,
       );
       qc.invalidateQueries({ queryKey: ["admin-payments"] });
     } catch (err) {
@@ -506,7 +507,7 @@ function AdminPaymentsContent() {
     const name = title || key.replace(/_/g, " ");
     try {
       await apiClient.post("/admin/payments/credentials", { key, credentials, sandbox });
-      await notifySuccess("Credentials saved", `${name} settings were updated successfully.`);
+      await notifySuccess(tr("Credentials saved"), tr("{name} settings were updated successfully.", { name: name }));
       qc.invalidateQueries({ queryKey: ["admin-payments"] });
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -522,21 +523,21 @@ function AdminPaymentsContent() {
     e.preventDefault();
     const isEdit = editingManualId !== null;
     const ok = await confirmAction({
-      title: isEdit ? "Update manual payment method?" : "Add manual payment method?",
+      title: isEdit ? tr("Update manual payment method?") : tr("Add manual payment method?"),
       text: isEdit
-        ? `"${manual.heading}" will be updated with the new details.`
-        : `"${manual.heading}" will be added to the offline payment list.`,
-      confirmButtonText: isEdit ? "Update method" : "Add method",
+        ? tr("\"{heading}\" will be updated with the new details.", { heading: manual.heading })
+        : tr("\"{heading}\" will be added to the offline payment list.", { heading: manual.heading }),
+      confirmButtonText: isEdit ? tr("Update method") : tr("Add method"),
       icon: "question",
     });
     if (!ok) return;
     try {
       if (isEdit) {
         await apiClient.put(`/admin/manual-payments/${editingManualId}`, manual);
-        await notifySuccess("Manual payment method updated", `${manual.heading} was updated successfully.`);
+        await notifySuccess(tr("Manual payment method updated"), tr("{heading} was updated successfully.", { heading: manual.heading }));
       } else {
         await apiClient.post("/admin/manual-payments", manual);
-        await notifySuccess("Manual payment method added", `${manual.heading} is now in the offline payment list.`);
+        await notifySuccess(tr("Manual payment method added"), tr("{heading} is now in the offline payment list.", { heading: manual.heading }));
       }
       resetManualForm();
       qc.invalidateQueries({ queryKey: ["admin-payments"] });
@@ -560,8 +561,8 @@ function AdminPaymentsContent() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Bangladesh & International Payment Methods"
-        subtitle="Enable/disable payment methods, configure API credentials, and toggle Sandbox Mode for testing. Inactive payment methods are automatically hidden on the checkout page."
+        title={tr("Bangladesh & International Payment Methods")}
+        subtitle={tr("Enable/disable payment methods, configure API credentials, and toggle Sandbox Mode for testing. Inactive payment methods are automatically hidden on the checkout page.")}
         badge={`${activeGatewayCount}/${totalGatewayCount} Active`}
         actions={
           <>
@@ -571,7 +572,7 @@ function AdminPaymentsContent() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-extrabold text-[var(--sg-ink)] hover:border-[var(--sg-black)] cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>Refresh</span>
+              <span>{tr("Refresh")}</span>
             </button>
             <Link
               href="/checkout"
@@ -579,7 +580,7 @@ function AdminPaymentsContent() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sky-50 px-3.5 text-xs font-extrabold text-sky-700 transition hover:bg-sky-100"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              <span>Preview Checkout Page</span>
+              <span>{tr("Preview Checkout Page")}</span>
             </Link>
           </>
         }
@@ -587,8 +588,8 @@ function AdminPaymentsContent() {
 
       <StatStrip
         items={[
-          { label: "Active Gateways", value: `${activeGatewayCount} / ${totalGatewayCount}`, tone: "success" },
-          { label: "Gateways in Sandbox", value: sandboxCount, tone: sandboxCount > 0 ? "warning" : "default" },
+          { label: tr("Active Gateways"), value: `${activeGatewayCount} / ${totalGatewayCount}`, tone: "success" },
+          { label: tr("Gateways in Sandbox"), value: sandboxCount, tone: sandboxCount > 0 ? "warning" : "default" },
         ]}
       />
 
@@ -598,8 +599,8 @@ function AdminPaymentsContent() {
       {activeTab === "methods" && (() => {
         const international = internationalMethods;
         const groupTabs: SubTabItem[] = [
-          { id: "local", label: "Local Gateways", badge: (data.ksa_methods || []).length },
-          { id: "international", label: "International / General", badge: international.length },
+          { id: "local", label: tr("Local Gateways"), badge: (data.ksa_methods || []).length },
+          { id: "international", label: tr("International / General"), badge: international.length },
         ];
         const shown = methodsGroup === "local" ? data.ksa_methods || [] : international;
         return (
@@ -608,7 +609,7 @@ function AdminPaymentsContent() {
               items={groupTabs}
               activeId={methodsGroup}
               onChange={(id) => setMethodsGroup(id === "international" ? "international" : "local")}
-              ariaLabel="Payment gateway groups"
+              ariaLabel={tr("Payment gateway groups")}
             />
             <div className="grid gap-5 lg:grid-cols-3">
               {shown.map((method) => (
@@ -632,23 +633,22 @@ function AdminPaymentsContent() {
           <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-2xs space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-sm font-black text-[var(--sg-black)]">Offline / Manual Payment Methods</h2>
+                <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Offline / Manual Payment Methods")}</h2>
                 <p className="text-xs text-[var(--sg-muted)]">
-                  Bank accounts, bKash/Nagad manual payments, cheques, and custom offline instructions. Shown on checkout when offline payment is enabled.
-                </p>
+                  {tr("Bank accounts, bKash/Nagad manual payments, cheques, and custom offline instructions. Shown on checkout when offline payment is enabled.")}</p>
               </div>
               <div className="flex items-center gap-2 rounded-xl border border-[var(--sg-border)] px-3 py-2">
-                <span className="text-xs font-bold text-[var(--sg-ink)]">Offline Payment</span>
+                <span className="text-xs font-bold text-[var(--sg-ink)]">{tr("Offline Payment")}</span>
                 <ToggleSwitch
                   checked={offlineEnabled}
-                  label="Enable offline payment"
+                  label={tr("Enable offline payment")}
                   onChange={async (next) => {
                     const ok = await confirmAction({
-                      title: next ? "Enable offline payment?" : "Disable offline payment?",
+                      title: next ? tr("Enable offline payment?") : tr("Disable offline payment?"),
                       text: next
-                        ? "Manual payment methods will be shown on checkout."
-                        : "Manual payment methods will stay saved but hidden from checkout.",
-                      confirmButtonText: next ? "Enable" : "Disable",
+                        ? tr("Manual payment methods will be shown on checkout.")
+                        : tr("Manual payment methods will stay saved but hidden from checkout."),
+                      confirmButtonText: next ? tr("Enable") : tr("Disable"),
                       icon: next ? "question" : "warning",
                       danger: !next,
                     });
@@ -659,15 +659,14 @@ function AdminPaymentsContent() {
             </div>
             {!offlineEnabled && (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
-                Offline payment is disabled. Manual methods below stay saved but are hidden from checkout.
-              </p>
+                {tr("Offline payment is disabled. Manual methods below stay saved but are hidden from checkout.")}</p>
             )}
             <form onSubmit={handleManualSubmit} className="grid gap-3 sm:grid-cols-12">
               <div className="sm:col-span-3">
                 <Select value={manual.type} onChange={(e) => setManual({ ...manual, type: e.target.value })}>
-                  <option value="bank_payment">Bank Account / Transfer</option>
-                  <option value="custom_payment">bKash / Nagad / Custom</option>
-                  <option value="check_payment">Cheque</option>
+                  <option value="bank_payment">{tr("Bank Account / Transfer")}</option>
+                  <option value="custom_payment">{tr("bKash / Nagad / Custom")}</option>
+                  <option value="check_payment">{tr("Cheque")}</option>
                 </Select>
               </div>
               <div className="sm:col-span-4">
@@ -675,19 +674,19 @@ function AdminPaymentsContent() {
                   required
                   value={manual.heading}
                   onChange={(e) => setManual({ ...manual, heading: e.target.value })}
-                  placeholder="Method Heading (e.g. BRAC Bank — B2B)"
+                  placeholder={tr("Method Heading (e.g. BRAC Bank — B2B)")}
                 />
               </div>
               <div className="sm:col-span-4">
                 <Input
                   value={manual.description}
                   onChange={(e) => setManual({ ...manual, description: e.target.value })}
-                  placeholder="Account number / transfer instructions"
+                  placeholder={tr("Account number / transfer instructions")}
                 />
               </div>
               <div className="flex items-center gap-2 sm:col-span-1">
                 <Button type="submit" size="sm" className="w-full">
-                  {editingManualId !== null ? "Save" : "Add"}
+                  {editingManualId !== null ? tr("Save") : tr("Add")}
                 </Button>
               </div>
               {editingManualId !== null && (
@@ -697,8 +696,7 @@ function AdminPaymentsContent() {
                     onClick={resetManualForm}
                     className="text-xs font-semibold text-[var(--sg-muted)] hover:text-[var(--sg-black)] cursor-pointer"
                   >
-                    Cancel edit
-                  </button>
+                    {tr("Cancel edit")}</button>
                 </div>
               )}
             </form>
@@ -716,13 +714,13 @@ function AdminPaymentsContent() {
                         {m.type.replace(/_/g, " ")}
                       </span>
                     </div>
-                    <div className="mt-1 text-[var(--sg-muted)]">{m.description || "No instructions provided."}</div>
+                    <div className="mt-1 text-[var(--sg-muted)]">{m.description || tr("No instructions provided.")}</div>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      title="Edit method"
-                      aria-label={`Edit ${m.heading}`}
+                      title={tr("Edit method")}
+                      aria-label={tr("Edit {heading}", { heading: m.heading })}
                       onClick={() => {
                         setEditingManualId(m.id);
                         setManual({ type: m.type, heading: m.heading, description: m.description || "" });
@@ -733,13 +731,13 @@ function AdminPaymentsContent() {
                     </button>
                     <button
                       type="button"
-                      title="Delete method"
-                      aria-label={`Delete ${m.heading}`}
+                      title={tr("Delete method")}
+                      aria-label={tr("Delete {heading}", { heading: m.heading })}
                       onClick={async () => {
                         const ok = await confirmAction({
-                          title: "Delete manual payment method?",
-                          text: `"${m.heading}" will be removed from the offline payment list. This cannot be undone.`,
-                          confirmButtonText: "Delete method",
+                          title: tr("Delete manual payment method?"),
+                          text: tr("\"{heading}\" will be removed from the offline payment list. This cannot be undone.", { heading: m.heading }),
+                          confirmButtonText: tr("Delete method"),
                           icon: "warning",
                           danger: true,
                         });
@@ -747,7 +745,7 @@ function AdminPaymentsContent() {
                         try {
                           await apiClient.delete(`/admin/manual-payments/${m.id}`);
                           if (editingManualId === m.id) resetManualForm();
-                          await notifySuccess("Manual payment method deleted", `${m.heading} was removed.`);
+                          await notifySuccess(tr("Manual payment method deleted"), tr("{heading} was removed.", { heading: m.heading }));
                           qc.invalidateQueries({ queryKey: ["admin-payments"] });
                         } catch (err) {
                           await notifyError(getApiErrorMessage(err));
@@ -761,7 +759,7 @@ function AdminPaymentsContent() {
                 </div>
               ))}
               {(data.manual_payment_methods || []).length === 0 && (
-                <p className="py-8 text-center text-xs text-[var(--sg-muted)]">No custom manual payment methods yet.</p>
+                <p className="py-8 text-center text-xs text-[var(--sg-muted)]">{tr("No custom manual payment methods yet.")}</p>
               )}
             </div>
           </div>

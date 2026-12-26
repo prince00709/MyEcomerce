@@ -29,6 +29,7 @@ import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitiv
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface MediaFile {
   id: number;
@@ -109,31 +110,31 @@ export default function AdminProductViewPage() {
   const flagMutation = useMutation({
     mutationFn: async (patch: Record<string, boolean>) => apiClient.patch(`/admin/products/${id}/flags`, patch),
     onSuccess: () => {
-      toast.success(isArabic ? "تم تحديث الحالة" : "Product status updated");
+      toast.success(tr("Product status updated"));
       qc.invalidateQueries({ queryKey: ["admin-product-detail", id] });
       qc.invalidateQueries({ queryKey: ["admin-products"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to update status")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update status"))),
   });
 
   const duplicateMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/products/${id}/duplicate`),
     onSuccess: () => {
-      toast.success(isArabic ? "تم نسخ المنتج بنجاح" : "Product duplicated successfully");
+      toast.success(tr("Product duplicated successfully"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       router.push("/admin/products");
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to duplicate product")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to duplicate product"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async () => apiClient.delete(`/admin/products/${id}`),
     onSuccess: () => {
-      toast.success(isArabic ? "تم حذف المنتج" : "Product deleted");
+      toast.success(tr("Product deleted"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       router.push("/admin/products");
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to delete product")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete product"))),
   });
 
   const galleryImages = useMemo(() => {
@@ -151,7 +152,7 @@ export default function AdminProductViewPage() {
   const copyValue = (key: string, value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});
     setCopiedKey(key);
-    toast.info(`Copied ${value}`, { autoClose: 1400 });
+    toast.info(tr("Copied {value}", { value: value }), { autoClose: 1400 });
     setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1400);
   };
 
@@ -177,7 +178,7 @@ export default function AdminProductViewPage() {
       <AdminPageHeader
         title={product.name}
         subtitle={`${product.category_name || "Uncategorized"} • ${product.brand_name || "Generic"} • ${product.part_type || "OEM"}`}
-        badge={`ID #${product.id}`}
+        badge={tr("ID #{id}", { id: product.id })}
         actions={
           <>
             <Link
@@ -185,7 +186,7 @@ export default function AdminProductViewPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {isArabic ? "العودة" : "All Products"}
+              {tr("All Products")}
             </Link>
             <button
               type="button"
@@ -198,22 +199,20 @@ export default function AdminProductViewPage() {
               ) : (
                 <Copy className="h-3.5 w-3.5 text-amber-600" />
               )}
-              Duplicate
-            </button>
+              {tr("Duplicate")}</button>
             <Link
               href={`/product/${product.slug}`}
               target="_blank"
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <ExternalLink className="h-3.5 w-3.5 text-emerald-600" />
-              Storefront
-            </Link>
+              {tr("Storefront")}</Link>
             <Link
               href={`/admin/products/${product.id}/edit`}
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sg-red)] px-4 text-xs font-extrabold text-white shadow-xs hover:opacity-90"
             >
               <Edit3 className="h-3.5 w-3.5" />
-              {isArabic ? "تعديل المنتج" : "Edit Product"}
+              {tr("Edit Product")}
             </Link>
           </>
         }
@@ -222,29 +221,29 @@ export default function AdminProductViewPage() {
       <StatStrip
         items={[
           {
-            label: isArabic ? "السعر الأساسي" : "Unit Price",
+            label: tr("Unit Price"),
             value: product.unit_price_formatted,
             hint:
               product.discount > 0
-                ? `Active Discount: -${product.discount}${product.discount_type === "percent" ? "%" : " SAR"}`
-                : "No active discount",
+                ? tr("Active Discount: -{discount}{SAR}", { discount: product.discount, SAR: product.discount_type === "percent" ? "%" : " SAR" })
+                : tr("No active discount"),
           },
           {
-            label: isArabic ? "المخزون المتاح" : "Available Stock",
+            label: tr("Available Stock"),
             value: product.current_stock,
             tone: product.current_stock <= 0 ? "danger" : product.current_stock <= 5 ? "warning" : "success",
-            hint: `Min order qty: ${product.min_qty} ${product.unit || "pc"}`,
+            hint: tr("Min order qty: {min_qty} {pc}", { min_qty: product.min_qty, pc: product.unit || "pc" }),
           },
           {
-            label: isArabic ? "إجمالي المبيعات" : "Total Sales",
+            label: tr("Total Sales"),
             value: product.num_of_sale,
-            hint: `Source: ${product.seller_name} (${product.added_by})`,
+            hint: tr("Source: {seller_name} ({added_by})", { seller_name: product.seller_name, added_by: product.added_by }),
           },
           {
-            label: isArabic ? "حالة النشر" : "Storefront Status",
+            label: tr("Storefront Status"),
             value: product.published && product.approved ? "Live" : !product.approved ? "Pending" : "Draft",
             tone: product.published && product.approved ? "success" : "warning",
-            hint: product.approved ? "Admin Approved" : "Awaiting Admin Approval",
+            hint: product.approved ? tr("Admin Approved") : tr("Awaiting Admin Approval"),
           },
         ]}
       />
@@ -261,7 +260,7 @@ export default function AdminProductViewPage() {
               ) : (
                 <div className="flex flex-col items-center text-slate-300">
                   <Package className="h-14 w-14" />
-                  <span className="mt-2 text-[11px] font-semibold">No product image</span>
+                  <span className="mt-2 text-[11px] font-semibold">{tr("No product image")}</span>
                 </div>
               )}
             </div>
@@ -291,8 +290,7 @@ export default function AdminProductViewPage() {
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                Status &amp; Merchandising
-              </h3>
+                {tr("Status & Merchandising")}</h3>
               {flagMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />}
             </div>
 
@@ -308,7 +306,7 @@ export default function AdminProductViewPage() {
                 }`}
               >
                 <span className={`h-2 w-2 rounded-full ${product.published ? "bg-emerald-500" : "bg-slate-400"}`} />
-                {product.published ? "Published" : "Draft"}
+                {product.published ? tr("Published") : tr("Draft")}
               </button>
 
               <button
@@ -322,7 +320,7 @@ export default function AdminProductViewPage() {
                 }`}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {product.approved ? "Approved" : "Pending"}
+                {product.approved ? tr("Approved") : tr("Pending")}
               </button>
 
               <button
@@ -336,8 +334,7 @@ export default function AdminProductViewPage() {
                 }`}
               >
                 <Flame className={`h-3.5 w-3.5 ${product.todays_deal ? "fill-amber-500 text-amber-500" : ""}`} />
-                Today&apos;s Deal
-              </button>
+                {tr("Today's Deal")}</button>
 
               <button
                 type="button"
@@ -350,19 +347,18 @@ export default function AdminProductViewPage() {
                 }`}
               >
                 <Sparkles className={`h-3.5 w-3.5 ${product.featured ? "fill-violet-500 text-violet-500" : ""}`} />
-                Featured
-              </button>
+                {tr("Featured")}</button>
             </div>
           </div>
 
           {/* Click-to-Copy Identifiers */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs space-y-2.5 text-xs">
-            <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Part Identifiers</h3>
+            <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">{tr("Part Identifiers")}</h3>
             {[
-              { key: "oem", label: "OEM Number", val: product.oem_number },
-              { key: "sku", label: "SKU / Part #", val: product.sku || product.part_number },
-              { key: "barcode", label: "Barcode", val: product.barcode },
-              { key: "slug", label: "Slug", val: product.slug },
+              { key: "oem", label: tr("OEM Number"), val: product.oem_number },
+              { key: "sku", label: tr("SKU / Part #"), val: product.sku || product.part_number },
+              { key: "barcode", label: tr("Barcode"), val: product.barcode },
+              { key: "slug", label: tr("Slug"), val: product.slug },
             ].map((row) => (
               <div
                 key={row.key}
@@ -392,15 +388,14 @@ export default function AdminProductViewPage() {
               type="button"
               disabled={deleteMutation.isPending}
               onClick={() => {
-                if (window.confirm(`Delete "${product.name}"? This cannot be undone.`)) {
+                if (window.confirm(tr("Delete \"{name}\"? This cannot be undone.", { name: product.name }))) {
                   deleteMutation.mutate();
                 }
               }}
               className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-100 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Delete Product
-            </button>
+              {tr("Delete Product")}</button>
           </div>
         </div>
 
@@ -410,10 +405,10 @@ export default function AdminProductViewPage() {
           <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-2xs">
             {(
               [
-                { id: "overview", label: "Overview & Specs", icon: Package },
-                { id: "variants", label: `Variants & Pricing (${variants.length})`, icon: Layers },
-                { id: "shipping", label: "Shipping & Warranty", icon: Truck },
-                { id: "seo", label: "SEO & Tags", icon: Globe },
+                { id: "overview", label: tr("Overview & Specs"), icon: Package },
+                { id: "variants", label: tr("Variants & Pricing ({variants})", { variants: variants.length }), icon: Layers },
+                { id: "shipping", label: tr("Shipping & Warranty"), icon: Truck },
+                { id: "seo", label: tr("SEO & Tags"), icon: Globe },
               ] as const
             ).map((t) => {
               const Icon = t.icon;
@@ -439,44 +434,44 @@ export default function AdminProductViewPage() {
             <div className="space-y-4">
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                 <h2 className="mb-3.5 text-sm font-extrabold text-slate-900">
-                  {isArabic ? "المواصفات الفنية والمرجعية" : "Automotive Part Specifications"}
+                  {tr("Automotive Part Specifications")}
                 </h2>
                 <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Category</dt>
-                    <dd className="mt-1 font-bold text-slate-900">{product.category_name || "Uncategorized"}</dd>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Category")}</dt>
+                    <dd className="mt-1 font-bold text-slate-900">{product.category_name || tr("Uncategorized")}</dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Brand</dt>
-                    <dd className="mt-1 font-bold text-slate-900">{product.brand_name || "Generic"}</dd>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Brand")}</dt>
+                    <dd className="mt-1 font-bold text-slate-900">{product.brand_name || tr("Generic")}</dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Part Type</dt>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Part Type")}</dt>
                     <dd className="mt-1 font-bold text-slate-900">{product.part_type || "OEM"}</dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Unit / Weight</dt>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Unit / Weight")}</dt>
                     <dd className="mt-1 font-bold text-slate-900">
-                      {product.unit || "Pc"} {product.weight ? `• ${product.weight} kg` : ""}
+                      {product.unit || tr("Pc")} {product.weight ? tr("• {weight} kg", { weight: product.weight }) : ""}
                     </dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Seller / Source</dt>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Seller / Source")}</dt>
                     <dd className="mt-1 inline-flex items-center gap-1 font-bold text-slate-900">
                       <Store className="h-3.5 w-3.5 text-slate-400" />
                       {product.seller_name} ({product.added_by})
                     </dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Refundable</dt>
-                    <dd className="mt-1 font-bold text-slate-900">{product.refundable ? "Yes" : "No"}</dd>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Refundable")}</dt>
+                    <dd className="mt-1 font-bold text-slate-900">{product.refundable ? tr("Yes") : tr("No")}</dd>
                   </div>
                 </dl>
               </div>
 
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                 <h2 className="mb-3 text-sm font-extrabold text-slate-900">
-                  {isArabic ? "وصف القطعة" : "Product Description"}
+                  {tr("Product Description")}
                 </h2>
                 {product.description ? (
                   <div
@@ -484,7 +479,7 @@ export default function AdminProductViewPage() {
                     dangerouslySetInnerHTML={{ __html: product.description }}
                   />
                 ) : (
-                  <p className="text-xs text-slate-400">No description provided for this part.</p>
+                  <p className="text-xs text-slate-400">{tr("No description provided for this part.")}</p>
                 )}
               </div>
             </div>
@@ -492,28 +487,27 @@ export default function AdminProductViewPage() {
 
           {activeTab === "variants" && (
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-              <h2 className="text-sm font-extrabold text-slate-900">SKU Variants &amp; Stock Breakdown</h2>
+              <h2 className="text-sm font-extrabold text-slate-900">{tr("SKU Variants & Stock Breakdown")}</h2>
               {variants.length === 0 ? (
                 <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center text-xs text-slate-500">
-                  This is a single-SKU product priced at{" "}
+                  {tr("This is a single-SKU product priced at")}{" "}
                   <strong className="text-slate-900">{product.unit_price_formatted}</strong> with{" "}
-                  <strong className="text-slate-900">{product.current_stock}</strong> units in stock.
-                </div>
+                  <strong className="text-slate-900">{product.current_stock}</strong> {tr("units in stock.")}</div>
               ) : (
                 <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200/80">
                   <table className="w-full text-start text-xs">
                     <thead className="border-b border-slate-200 bg-slate-50 text-[10.5px] font-bold uppercase text-slate-500">
                       <tr>
-                        <th className="px-4 py-2.5 text-start">Variant</th>
+                        <th className="px-4 py-2.5 text-start">{tr("Variant")}</th>
                         <th className="px-3 py-2.5 text-start">SKU</th>
-                        <th className="px-3 py-2.5 text-end">Price</th>
-                        <th className="px-4 py-2.5 text-end">Qty</th>
+                        <th className="px-3 py-2.5 text-end">{tr("Price")}</th>
+                        <th className="px-4 py-2.5 text-end">{tr("Qty")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {variants.map((v, i) => (
                         <tr key={i} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-2.5 font-bold text-slate-900">{v.variant || "Default"}</td>
+                          <td className="px-4 py-2.5 font-bold text-slate-900">{v.variant || tr("Default")}</td>
                           <td className="px-3 py-2.5 font-mono text-slate-600">{v.sku || "—"}</td>
                           <td className="px-3 py-2.5 text-end font-bold tabular-nums text-slate-900">
                             SAR {Number(v.price).toFixed(2)}
@@ -531,24 +525,24 @@ export default function AdminProductViewPage() {
           {activeTab === "shipping" && (
             <div className="space-y-4">
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-                <h2 className="mb-3 text-sm font-extrabold text-slate-900">Shipping &amp; Fulfillment</h2>
+                <h2 className="mb-3 text-sm font-extrabold text-slate-900">{tr("Shipping & Fulfillment")}</h2>
                 <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Shipping Type</dt>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Shipping Type")}</dt>
                     <dd className="mt-1 font-bold capitalize text-slate-900">
                       {(product.shipping_type || "free").replace("_", " ")}
                     </dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Shipping Cost</dt>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Shipping Cost")}</dt>
                     <dd className="mt-1 font-bold tabular-nums text-slate-900">
                       SAR {Number(product.shipping_cost || 0).toFixed(2)}
                     </dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[10px] font-bold uppercase text-slate-400">Est. Delivery</dt>
+                    <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Est. Delivery")}</dt>
                     <dd className="mt-1 font-bold text-slate-900">
-                      {product.est_shipping_days ? `${product.est_shipping_days} day(s)` : "Standard"}
+                      {product.est_shipping_days ? tr("{est_shipping_days} day(s)", { est_shipping_days: product.est_shipping_days }) : tr("Standard")}
                     </dd>
                   </div>
                 </dl>
@@ -556,16 +550,16 @@ export default function AdminProductViewPage() {
 
               {(product.refund_note_text || product.warranty_note_text || (product.pdf_files?.length ?? 0) > 0) && (
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3 text-xs">
-                  <h2 className="text-sm font-extrabold text-slate-900">Warranty, Refund &amp; Spec Sheet</h2>
+                  <h2 className="text-sm font-extrabold text-slate-900">{tr("Warranty, Refund & Spec Sheet")}</h2>
                   {product.warranty_note_text && (
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <div className="text-[10px] font-bold uppercase text-slate-400">Warranty Note</div>
+                      <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Warranty Note")}</div>
                       <p className="mt-1 text-slate-700">{product.warranty_note_text}</p>
                     </div>
                   )}
                   {product.refund_note_text && (
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <div className="text-[10px] font-bold uppercase text-slate-400">Refund Note</div>
+                      <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Refund Note")}</div>
                       <p className="mt-1 text-slate-700">{product.refund_note_text}</p>
                     </div>
                   )}
@@ -593,7 +587,7 @@ export default function AdminProductViewPage() {
           {activeTab === "seo" && (
             <div className="space-y-4">
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-                <h2 className="mb-3 text-sm font-extrabold text-slate-900">Search Engine Preview</h2>
+                <h2 className="mb-3 text-sm font-extrabold text-slate-900">{tr("Search Engine Preview")}</h2>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                   <div className="text-[11px] text-emerald-700 font-mono">
                     https://ecomercenext.com/product/{product.slug}
@@ -602,7 +596,7 @@ export default function AdminProductViewPage() {
                     {product.meta_title || product.name}
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                    {product.meta_description || "No custom meta description set for this product."}
+                    {product.meta_description || tr("No custom meta description set for this product.")}
                   </p>
                 </div>
               </div>
@@ -610,8 +604,7 @@ export default function AdminProductViewPage() {
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                 <h2 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
                   <Tag className="h-4 w-4 text-slate-400" />
-                  Product Tags
-                </h2>
+                  {tr("Product Tags")}</h2>
                 {tags.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {tags.map((tag, i) => (
@@ -624,7 +617,7 @@ export default function AdminProductViewPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400">No tags assigned.</p>
+                  <p className="text-xs text-slate-400">{tr("No tags assigned.")}</p>
                 )}
               </div>
             </div>

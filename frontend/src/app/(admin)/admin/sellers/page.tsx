@@ -47,6 +47,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 type SellerTab =
   | "all"
@@ -132,18 +133,18 @@ interface VerificationField {
 }
 
 const SELLER_TYPE_OPTIONS: Array<{ value: string; label: string; cls: string }> = [
-  { value: "oem_distributor", label: "OEM Distributor", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
-  { value: "wholesaler", label: "Wholesaler", cls: "bg-violet-50 text-violet-700 border-violet-200" },
-  { value: "retail_shop", label: "Retail Shop", cls: "bg-slate-100 text-slate-700 border-slate-200" },
-  { value: "aftermarket", label: "Aftermarket", cls: "bg-sky-50 text-sky-700 border-sky-200" },
-  { value: "workshop_supplier", label: "Workshop / Fleet", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+  { value: "oem_distributor", get label() { return tr("OEM Distributor"); }, cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  { value: "wholesaler", get label() { return tr("Wholesaler"); }, cls: "bg-violet-50 text-violet-700 border-violet-200" },
+  { value: "retail_shop", get label() { return tr("Retail Shop"); }, cls: "bg-slate-100 text-slate-700 border-slate-200" },
+  { value: "aftermarket", get label() { return tr("Aftermarket"); }, cls: "bg-sky-50 text-sky-700 border-sky-200" },
+  { value: "workshop_supplier", get label() { return tr("Workshop / Fleet"); }, cls: "bg-amber-50 text-amber-800 border-amber-200" },
 ];
 
 function getSellerTypeMeta(type?: string) {
   return (
     SELLER_TYPE_OPTIONS.find((t) => t.value === type) || {
       value: type || "retail_shop",
-      label: "Retail Shop",
+      label: tr("Retail Shop"),
       cls: "bg-slate-100 text-slate-700 border-slate-200",
     }
   );
@@ -152,59 +153,59 @@ function getSellerTypeMeta(type?: string) {
 const ECOMERCENEXT_KYC_PRESET: VerificationField[] = [
   {
     type: "text",
-    label: "Legal Company / Store Name",
-    placeholder: "e.g., Al-Riyadh Genuine Auto Parts Est.",
+    get label() { return tr("Legal Company / Store Name"); },
+    get placeholder() { return tr("e.g., Al-Riyadh Genuine Auto Parts Est."); },
     required: true,
   },
   {
     type: "text",
-    label: "Commercial Registration (CR) Number",
-    placeholder: "10-digit Saudi CR Number",
+    get label() { return tr("Commercial Registration (CR) Number"); },
+    get placeholder() { return tr("10-digit Saudi CR Number"); },
     required: true,
   },
   {
     type: "text",
-    label: "VAT Registration Number (ZATCA)",
-    placeholder: "15-digit VAT Number (if VAT registered)",
+    get label() { return tr("VAT Registration Number (ZATCA)"); },
+    get placeholder() { return tr("15-digit VAT Number (if VAT registered)"); },
     required: false,
   },
   {
     type: "select",
-    label: "Seller Business Type",
+    get label() { return tr("Seller Business Type"); },
     required: true,
     options: ["OEM Distributor", "Wholesaler", "Retail Shop", "Aftermarket Specialist", "Workshop / Fleet Supplier"],
   },
   {
     type: "file",
-    label: "Commercial Registration (CR) Certificate",
-    placeholder: "Upload PDF or clear image of valid CR",
+    get label() { return tr("Commercial Registration (CR) Certificate"); },
+    get placeholder() { return tr("Upload PDF or clear image of valid CR"); },
     required: true,
   },
   {
     type: "file",
-    label: "Bank IBAN Certificate",
-    placeholder: "Official bank IBAN letter for payouts",
+    get label() { return tr("Bank IBAN Certificate"); },
+    get placeholder() { return tr("Official bank IBAN letter for payouts"); },
     required: true,
   },
   {
     type: "textarea",
-    label: "Warehouse / Branch Address & Notes",
-    placeholder: "City, district, and primary spare parts brands stocked",
+    get label() { return tr("Warehouse / Branch Address & Notes"); },
+    get placeholder() { return tr("City, district, and primary spare parts brands stocked"); },
     required: false,
   },
 ];
 
 const TABS: Array<{ id: SellerTab; label: string; icon: React.ReactNode }> = [
-  { id: "all", label: "All Seller", icon: <Store className="h-3.5 w-3.5" /> },
-  { id: "applied", label: "Applied Seller", icon: <FileCheck2 className="h-3.5 w-3.5" /> },
-  { id: "rating-followers", label: "Rating & Followers", icon: <Star className="h-3.5 w-3.5" /> },
-  { id: "payouts", label: "Payouts", icon: <Wallet className="h-3.5 w-3.5" /> },
-  { id: "payout-requests", label: "Payout Requests", icon: <DollarSign className="h-3.5 w-3.5" /> },
-  { id: "commission", label: "Seller Commission", icon: <Percent className="h-3.5 w-3.5" /> },
-  { id: "seller-commission", label: "Seller Based", icon: <Users className="h-3.5 w-3.5" /> },
-  { id: "seller-type-commission", label: "Seller Type Based", icon: <Store className="h-3.5 w-3.5" /> },
-  { id: "category-commission", label: "Category Based", icon: <Layers className="h-3.5 w-3.5" /> },
-  { id: "verification-form", label: "Verification Form", icon: <ClipboardList className="h-3.5 w-3.5" /> },
+  { id: "all", get label() { return tr("All Seller"); }, icon: <Store className="h-3.5 w-3.5" /> },
+  { id: "applied", get label() { return tr("Applied Seller"); }, icon: <FileCheck2 className="h-3.5 w-3.5" /> },
+  { id: "rating-followers", get label() { return tr("Rating & Followers"); }, icon: <Star className="h-3.5 w-3.5" /> },
+  { id: "payouts", get label() { return tr("Payouts"); }, icon: <Wallet className="h-3.5 w-3.5" /> },
+  { id: "payout-requests", get label() { return tr("Payout Requests"); }, icon: <DollarSign className="h-3.5 w-3.5" /> },
+  { id: "commission", get label() { return tr("Seller Commission"); }, icon: <Percent className="h-3.5 w-3.5" /> },
+  { id: "seller-commission", get label() { return tr("Seller Based"); }, icon: <Users className="h-3.5 w-3.5" /> },
+  { id: "seller-type-commission", get label() { return tr("Seller Type Based"); }, icon: <Store className="h-3.5 w-3.5" /> },
+  { id: "category-commission", get label() { return tr("Category Based"); }, icon: <Layers className="h-3.5 w-3.5" /> },
+  { id: "verification-form", get label() { return tr("Verification Form"); }, icon: <ClipboardList className="h-3.5 w-3.5" /> },
 ];
 
 const AVATAR_PALETTES = [
@@ -432,7 +433,7 @@ export default function AdminSellersPage() {
       return res.data;
     },
     onSuccess: (res) => {
-      notify.success(res.message || "Seller type commissions saved");
+      notify.success(res.message || tr("Seller type commissions saved"));
       qc.invalidateQueries({ queryKey: ["admin-seller-type-commissions"] });
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
     },
@@ -521,7 +522,7 @@ export default function AdminSellersPage() {
       return apiClient.post("/admin/sellers", payload);
     },
     onSuccess: (res) => {
-      notify.success(res.data?.message || "Seller saved");
+      notify.success(res.data?.message || tr("Seller saved"));
       setSellerModalOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
     },
@@ -531,7 +532,7 @@ export default function AdminSellersPage() {
   const deleteSellerMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/sellers/${id}`),
     onSuccess: () => {
-      notify.success("Seller deleted");
+      notify.success(tr("Seller deleted"));
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
     },
     onError: (err) => notify.error(getApiErrorMessage(err)),
@@ -540,19 +541,19 @@ export default function AdminSellersPage() {
   const impersonateSellerMutation = useMutation({
     mutationFn: async (id: number) => apiClient.post(`/admin/sellers/${id}/impersonate`),
     onSuccess: async (res) => {
-      notify.success(res.data?.message || "Logged in as seller");
+      notify.success(res.data?.message || tr("Logged in as seller"));
       await qc.cancelQueries();
       qc.clear();
       window.location.assign(res.data?.data?.redirect || "/seller/dashboard");
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to login as seller")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to login as seller"))),
   });
 
   const bulkActionMutation = useMutation({
     mutationFn: async (action: "verify" | "unverify" | "ban" | "unban" | "suspicious" | "delete") =>
       apiClient.post("/admin/sellers/bulk-action", { action, ids: selectedIds }),
     onSuccess: (res) => {
-      notify.success(res.data?.message || "Bulk action applied");
+      notify.success(res.data?.message || tr("Bulk action applied"));
       setSelectedIds([]);
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
     },
@@ -570,7 +571,7 @@ export default function AdminSellersPage() {
       });
     },
     onSuccess: () => {
-      notify.success("Payout recorded successfully");
+      notify.success(tr("Payout recorded successfully"));
       setPayingSeller(null);
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
       qc.invalidateQueries({ queryKey: ["admin-seller-payouts"] });
@@ -587,7 +588,7 @@ export default function AdminSellersPage() {
         seller_min_withdraw_amount: Number(commForm.seller_min_withdraw_amount || 0),
       }),
     onSuccess: () => {
-      notify.success("Commission settings saved");
+      notify.success(tr("Commission settings saved"));
       qc.invalidateQueries({ queryKey: ["admin-seller-commission-settings"] });
     },
     onError: (err) => notify.error(getApiErrorMessage(err)),
@@ -596,7 +597,7 @@ export default function AdminSellersPage() {
   const saveVerificationFormMutation = useMutation({
     mutationFn: async () => apiClient.post("/admin/sellers/verification-form", { fields: formFields }),
     onSuccess: () => {
-      notify.success("Seller verification form saved");
+      notify.success(tr("Seller verification form saved"));
       qc.invalidateQueries({ queryKey: ["admin-seller-verification-form"] });
     },
     onError: (err) => notify.error(getApiErrorMessage(err)),
@@ -643,8 +644,8 @@ export default function AdminSellersPage() {
   if (isError && (activeTab === "all" || activeTab === "applied")) {
     return (
       <AdminQueryError
-        title="Could not load sellers"
-        message={getApiErrorMessage(error, "The seller list did not load. Retry to fetch the current shops.")}
+        title={tr("Could not load sellers")}
+        message={getApiErrorMessage(error, tr("The seller list did not load. Retry to fetch the current shops."))}
         onRetry={() => void refetch()}
       />
     );
@@ -653,9 +654,9 @@ export default function AdminSellersPage() {
   return (
     <div className="space-y-5 pb-16">
       <AdminPageHeader
-        title="Sellers & Commission Management"
-        subtitle="Manage sellers, applications, ratings & followers, payouts, commission structures, and verification forms"
-        badge={`${sellers.length} shops`}
+        title={tr("Sellers & Commission Management")}
+        subtitle={tr("Manage sellers, applications, ratings & followers, payouts, commission structures, and verification forms")}
+        badge={tr("{sellers} shops", { sellers: sellers.length })}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {(activeTab === "all" || activeTab === "applied") && (
@@ -671,18 +672,17 @@ export default function AdminSellersPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-4 text-xs font-extrabold text-white shadow-2xs transition hover:opacity-95 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              Add New Seller
-            </button>
+              {tr("Add New Seller")}</button>
           </div>
         }
       />
 
       <StatStrip
         items={[
-          { label: "Total Shops", value: sellers.length },
-          { label: "Verified Sellers", value: verifiedCount, tone: "success" },
-          { label: "Pending Payout Requests", value: pendingPayouts, tone: pendingPayouts > 0 ? "warning" : "default" },
-          { label: "Due to Sellers", value: `SAR ${totalPayable.toFixed(2)}` },
+          { label: tr("Total Shops"), value: sellers.length },
+          { label: tr("Verified Sellers"), value: verifiedCount, tone: "success" },
+          { label: tr("Pending Payout Requests"), value: pendingPayouts, tone: pendingPayouts > 0 ? "warning" : "default" },
+          { label: tr("Due to Sellers"), value: `SAR ${totalPayable.toFixed(2)}` },
         ]}
       />
 
@@ -706,7 +706,7 @@ export default function AdminSellersPage() {
                     | "delete"
                     | "";
                   if (!act) return;
-                  if (act === "delete" && !confirm(`Delete ${selectedIds.length} selected seller(s)?`)) {
+                  if (act === "delete" && !confirm(tr("Delete {selectedIds} selected seller(s)?", { selectedIds: selectedIds.length }))) {
                     return;
                   }
                   bulkActionMutation.mutate(act);
@@ -714,14 +714,14 @@ export default function AdminSellersPage() {
                 className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 disabled:opacity-50"
               >
                 <option value="">
-                  Bulk Action{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
+                  {tr("Bulk Action")}{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
                 </option>
-                <option value="verify">Verify Selected</option>
-                <option value="unverify">Unverify Selected</option>
-                <option value="suspicious">Mark as Suspicious</option>
-                <option value="ban">Ban Selected</option>
-                <option value="unban">Unban Selected</option>
-                <option value="delete">Delete Selected</option>
+                <option value="verify">{tr("Verify Selected")}</option>
+                <option value="unverify">{tr("Unverify Selected")}</option>
+                <option value="suspicious">{tr("Mark as Suspicious")}</option>
+                <option value="ban">{tr("Ban Selected")}</option>
+                <option value="unban">{tr("Unban Selected")}</option>
+                <option value="delete">{tr("Delete Selected")}</option>
               </select>
 
               <select
@@ -729,9 +729,9 @@ export default function AdminSellersPage() {
                 onChange={(e) => setVerifiedFilter(e.target.value)}
                 className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
               >
-                <option value="">Filter by Verification Status</option>
-                <option value="1">Verified</option>
-                <option value="0">Unverified</option>
+                <option value="">{tr("Filter by Verification Status")}</option>
+                <option value="1">{tr("Verified")}</option>
+                <option value="0">{tr("Unverified")}</option>
               </select>
 
               <select
@@ -739,10 +739,10 @@ export default function AdminSellersPage() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
               >
-                <option value="">Filter by Status</option>
-                <option value="regular">Regular</option>
-                <option value="suspicious">Suspicious</option>
-                <option value="banned">Banned</option>
+                <option value="">{tr("Filter by Status")}</option>
+                <option value="regular">{tr("Regular")}</option>
+                <option value="suspicious">{tr("Suspicious")}</option>
+                <option value="banned">{tr("Banned")}</option>
               </select>
 
               <select
@@ -750,7 +750,7 @@ export default function AdminSellersPage() {
                 onChange={(e) => setSellerTypeFilter(e.target.value)}
                 className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
               >
-                <option value="">All Seller Types</option>
+                <option value="">{tr("All Seller Types")}</option>
                 {SELLER_TYPE_OPTIONS.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
@@ -765,7 +765,7 @@ export default function AdminSellersPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Type name or email or mobile number..."
+                placeholder={tr("Type name or email or mobile number...")}
                 className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 ps-9 pe-3 text-xs focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
               />
             </div>
@@ -773,7 +773,7 @@ export default function AdminSellersPage() {
 
           {sellers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-xs text-slate-400">
-              {activeTab === "applied" ? "No pending seller applications." : "No sellers found."}
+              {activeTab === "applied" ? tr("No pending seller applications.") : tr("No sellers found.")}
             </div>
           ) : viewMode === "list" ? (
             <div className="overflow-visible rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
@@ -791,15 +791,15 @@ export default function AdminSellersPage() {
                           className="h-3.5 w-3.5 rounded accent-[var(--sg-red)] cursor-pointer"
                         />
                       </th>
-                      <th className="px-3 py-3.5">Name</th>
-                      <th className="px-3 py-3.5">Contact</th>
-                      <th className="px-3 py-3.5">Status</th>
-                      <th className="px-3 py-3.5">Num. of Products</th>
-                      <th className="px-3 py-3.5">Due to seller</th>
-                      <th className="px-3 py-3.5">Email Verification</th>
-                      <th className="px-3 py-3.5">Seller verification</th>
-                      <th className="px-3 py-3.5">Verification Approval</th>
-                      <th className="px-4 py-3.5 text-right">Options</th>
+                      <th className="px-3 py-3.5">{tr("Name")}</th>
+                      <th className="px-3 py-3.5">{tr("Contact")}</th>
+                      <th className="px-3 py-3.5">{tr("Status")}</th>
+                      <th className="px-3 py-3.5">{tr("Num. of Products")}</th>
+                      <th className="px-3 py-3.5">{tr("Due to seller")}</th>
+                      <th className="px-3 py-3.5">{tr("Email Verification")}</th>
+                      <th className="px-3 py-3.5">{tr("Seller verification")}</th>
+                      <th className="px-3 py-3.5">{tr("Verification Approval")}</th>
+                      <th className="px-4 py-3.5 text-right">{tr("Options")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -854,16 +854,13 @@ export default function AdminSellersPage() {
                           <td className="px-3 py-3">
                             {s.banned ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
-                                <Ban className="h-3 w-3" /> Banned
-                              </span>
+                                <Ban className="h-3 w-3" /> {tr("Banned")}</span>
                             ) : s.is_suspicious ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
-                                <AlertTriangle className="h-3 w-3" /> Suspicious
-                              </span>
+                                <AlertTriangle className="h-3 w-3" /> {tr("Suspicious")}</span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
-                                <CheckCircle2 className="h-3 w-3" /> Regular
-                              </span>
+                                <CheckCircle2 className="h-3 w-3" /> {tr("Regular")}</span>
                             )}
                           </td>
                           <td className="px-3 py-3 font-bold tabular-nums text-slate-800">
@@ -876,13 +873,11 @@ export default function AdminSellersPage() {
                             {s.email_verified ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700 ring-1 ring-emerald-200">
                                 <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" />
-                                Verified
-                              </span>
+                                {tr("Verified")}</span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-500">
                                 <Clock className="h-3 w-3" />
-                                Unverified
-                              </span>
+                                {tr("Unverified")}</span>
                             )}
                           </td>
                           <td className="px-3 py-3">
@@ -891,18 +886,15 @@ export default function AdminSellersPage() {
                                 <>
                                   <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
                                     <ShieldCheck className="h-3.5 w-3.5" />
-                                    Verified
-                                  </span>
+                                    {tr("Verified")}</span>
                                   <span className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-white">
                                     <BadgeCheck className="h-2.5 w-2.5 text-emerald-400" />
-                                    Approved By Admin
-                                  </span>
+                                    {tr("Approved By Admin")}</span>
                                 </>
                               ) : (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800">
                                   <Clock className="h-3 w-3" />
-                                  Pending
-                                </span>
+                                  {tr("Pending")}</span>
                               )}
                               {s.verification_info && s.verification_info.length > 0 && (
                                 <button
@@ -910,8 +902,7 @@ export default function AdminSellersPage() {
                                   onClick={() => setInspectVerification(s)}
                                   className="text-[10px] font-bold text-sky-700 hover:underline cursor-pointer"
                                 >
-                                  Show Info
-                                </button>
+                                  {tr("Show Info")}</button>
                               )}
                             </div>
                           </td>
@@ -920,11 +911,11 @@ export default function AdminSellersPage() {
                               type="button"
                               role="switch"
                               aria-checked={s.verification_status}
-                              title="Toggle Verification Approval"
+                              title={tr("Toggle Verification Approval")}
                               onClick={async () => {
                                 try {
                                   await apiClient.post(`/admin/sellers/${s.id}/verify`);
-                                  notify.success("Verification approval updated");
+                                  notify.success(tr("Verification approval updated"));
                                   qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                                 } catch (err) {
                                   notify.error(getApiErrorMessage(err));
@@ -947,15 +938,14 @@ export default function AdminSellersPage() {
                                 type="button"
                                 disabled={s.banned || impersonateSellerMutation.isPending}
                                 onClick={() => impersonateSellerMutation.mutate(s.id)}
-                                title={s.banned ? "Unban seller to login as them" : "Log in as this Seller"}
+                                title={s.banned ? tr("Unban seller to login as them") : tr("Log in as this Seller")}
                                 className="inline-flex h-7 items-center gap-1 rounded-lg bg-indigo-50 px-2.5 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-40 cursor-pointer"
                               >
                                 <LogIn className="h-3.5 w-3.5" />
-                                Login as
-                              </button>
+                                {tr("Login as")}</button>
                               <Link
                                 href={`/admin/sellers/${s.id}`}
-                                title="View Seller Profile & Lifecycle"
+                                title={tr("View Seller Profile & Lifecycle")}
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100"
                               >
                                 <Eye className="h-3.5 w-3.5" />
@@ -976,7 +966,7 @@ export default function AdminSellersPage() {
                                     left: Math.max(12, Math.min(window.innerWidth - 208, rect.right - 196)),
                                   });
                                 }}
-                                title="Seller Options"
+                                title={tr("Seller Options")}
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
                               >
                                 <MoreVertical className="h-3.5 w-3.5" />
@@ -1018,23 +1008,23 @@ export default function AdminSellersPage() {
                             : "bg-amber-100 text-amber-800"
                         }`}
                       >
-                        {s.banned ? "Banned" : s.verification_status ? "Verified" : "Pending"}
+                        {s.banned ? tr("Banned") : s.verification_status ? tr("Verified") : tr("Pending")}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-[11px]">
                       <div>
-                        <div className="text-[10px] text-slate-400">Products</div>
+                        <div className="text-[10px] text-slate-400">{tr("Products")}</div>
                         <div className="font-extrabold tabular-nums text-slate-900">{s.products_count}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-slate-400">Due</div>
+                        <div className="text-[10px] text-slate-400">{tr("Due")}</div>
                         <div className="font-extrabold tabular-nums text-slate-900">
                           {s.admin_to_pay_formatted}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-slate-400">Rating</div>
+                        <div className="text-[10px] text-slate-400">{tr("Rating")}</div>
                         <div className="inline-flex items-center gap-0.5 font-extrabold tabular-nums text-amber-600">
                           <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                           {s.rating.toFixed(1)}
@@ -1051,14 +1041,12 @@ export default function AdminSellersPage() {
                       className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
                     >
                       <LogIn className="h-3 w-3" />
-                      Login as
-                    </button>
+                      {tr("Login as")}</button>
                     <Link
                       href={`/admin/sellers/${s.id}`}
                       className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 hover:bg-sky-100"
                     >
-                      Profile
-                    </Link>
+                      {tr("Profile")}</Link>
                     {activeTab === "applied" && (
                       <button
                         type="button"
@@ -1067,7 +1055,7 @@ export default function AdminSellersPage() {
                             await apiClient.post(`/admin/sellers/${s.id}/approve-registration`, {
                               approved: true,
                             });
-                            notify.success("Seller application approved");
+                            notify.success(tr("Seller application approved"));
                             qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                           } catch (err) {
                             notify.error(getApiErrorMessage(err));
@@ -1075,8 +1063,7 @@ export default function AdminSellersPage() {
                         }}
                         className="flex-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
                       >
-                        Approve
-                      </button>
+                        {tr("Approve")}</button>
                     )}
                     <button
                       type="button"
@@ -1091,21 +1078,19 @@ export default function AdminSellersPage() {
                       }}
                       className="flex-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
                     >
-                      Pay
-                    </button>
+                      {tr("Pay")}</button>
                     <button
                       type="button"
                       onClick={() => openEditSeller(s)}
                       className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                     >
-                      Edit
-                    </button>
+                      {tr("Edit")}</button>
                     <button
                       type="button"
                       onClick={async () => {
                         try {
                           await apiClient.post(`/admin/sellers/${s.id}/toggle-ban`);
-                          notify.success(s.banned ? "Seller unbanned" : "Seller banned");
+                          notify.success(s.banned ? tr("Seller unbanned") : tr("Seller banned"));
                           qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                         } catch (err) {
                           notify.error(getApiErrorMessage(err));
@@ -1113,7 +1098,7 @@ export default function AdminSellersPage() {
                       }}
                       className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-700 hover:bg-amber-100 cursor-pointer"
                     >
-                      {s.banned ? "Unban" : "Ban"}
+                      {s.banned ? tr("Unban") : tr("Ban")}
                     </button>
                   </div>
                 </div>
@@ -1124,21 +1109,21 @@ export default function AdminSellersPage() {
               {[
                 {
                   key: "pending",
-                  title: "Pending / Unverified",
+                  title: tr("Pending / Unverified"),
                   tone: "border-amber-200 bg-amber-50/40",
                   badge: "bg-amber-500 text-white",
                   items: sellers.filter((s) => !s.banned && (!s.verification_status || !s.registration_approval)),
                 },
                 {
                   key: "verified",
-                  title: "Verified Active",
+                  title: tr("Verified Active"),
                   tone: "border-emerald-200 bg-emerald-50/40",
                   badge: "bg-emerald-600 text-white",
                   items: sellers.filter((s) => !s.banned && s.verification_status && s.registration_approval),
                 },
                 {
                   key: "banned",
-                  title: "Banned / Suspended",
+                  title: tr("Banned / Suspended"),
                   tone: "border-rose-200 bg-rose-50/40",
                   badge: "bg-rose-600 text-white",
                   items: sellers.filter((s) => s.banned),
@@ -1154,8 +1139,7 @@ export default function AdminSellersPage() {
                   <div className="space-y-2.5">
                     {col.items.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-slate-200 bg-white/70 p-4 text-center text-[11px] text-slate-400">
-                        No sellers in this stage
-                      </div>
+                        {tr("No sellers in this stage")}</div>
                     ) : (
                       col.items.map((s) => (
                         <div
@@ -1182,8 +1166,7 @@ export default function AdminSellersPage() {
                               onClick={() => impersonateSellerMutation.mutate(s.id)}
                               className="flex-1 rounded-lg bg-indigo-600 py-1 text-[10px] font-extrabold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
                             >
-                              Login as
-                            </button>
+                              {tr("Login as")}</button>
                             {col.key === "pending" && (
                               <button
                                 type="button"
@@ -1192,7 +1175,7 @@ export default function AdminSellersPage() {
                                     await apiClient.post(`/admin/sellers/${s.id}/approve-registration`, {
                                       approved: true,
                                     });
-                                    notify.success("Seller approved");
+                                    notify.success(tr("Seller approved"));
                                     qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                                   } catch (err) {
                                     notify.error(getApiErrorMessage(err));
@@ -1200,22 +1183,20 @@ export default function AdminSellersPage() {
                                 }}
                                 className="flex-1 rounded-lg bg-emerald-600 py-1 text-[10px] font-extrabold text-white hover:bg-emerald-700 cursor-pointer"
                               >
-                                Approve
-                              </button>
+                                {tr("Approve")}</button>
                             )}
                             <button
                               type="button"
                               onClick={() => openEditSeller(s)}
                               className="flex-1 rounded-lg border border-slate-200 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                             >
-                              Edit
-                            </button>
+                              {tr("Edit")}</button>
                             <button
                               type="button"
                               onClick={async () => {
                                 try {
                                   await apiClient.post(`/admin/sellers/${s.id}/toggle-ban`);
-                                  notify.success(s.banned ? "Seller unbanned" : "Seller banned");
+                                  notify.success(s.banned ? tr("Seller unbanned") : tr("Seller banned"));
                                   qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                                 } catch (err) {
                                   notify.error(getApiErrorMessage(err));
@@ -1223,7 +1204,7 @@ export default function AdminSellersPage() {
                               }}
                               className="rounded-lg bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700 hover:bg-amber-100 cursor-pointer"
                             >
-                              {s.banned ? "Unban" : "Ban"}
+                              {s.banned ? tr("Unban") : tr("Ban")}
                             </button>
                           </div>
                         </div>
@@ -1263,15 +1244,14 @@ export default function AdminSellersPage() {
                           : "bg-amber-100 text-amber-800"
                       }`}
                     >
-                      {s.banned ? "Banned" : s.verification_status ? "Verified" : "Unverified"}
+                      {s.banned ? tr("Banned") : s.verification_status ? tr("Verified") : tr("Unverified")}
                     </span>
                     <button
                       type="button"
                       onClick={() => openEditSeller(s)}
                       className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                     >
-                      Edit
-                    </button>
+                      {tr("Edit")}</button>
                   </div>
                 </div>
               ))}
@@ -1287,12 +1267,12 @@ export default function AdminSellersPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3.5">Shop</th>
-                  <th className="px-4 py-3.5">Rating (0–5)</th>
-                  <th className="px-4 py-3.5">Real Followers</th>
-                  <th className="px-4 py-3.5">Custom Followers</th>
-                  <th className="px-4 py-3.5">Total Displayed</th>
-                  <th className="px-4 py-3.5 text-right">Action</th>
+                  <th className="px-4 py-3.5">{tr("Shop")}</th>
+                  <th className="px-4 py-3.5">{tr("Rating (0–5)")}</th>
+                  <th className="px-4 py-3.5">{tr("Real Followers")}</th>
+                  <th className="px-4 py-3.5">{tr("Custom Followers")}</th>
+                  <th className="px-4 py-3.5">{tr("Total Displayed")}</th>
+                  <th className="px-4 py-3.5 text-right">{tr("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1350,7 +1330,7 @@ export default function AdminSellersPage() {
                                 rating: Number(edit.rating || 0),
                                 custom_followers: Number(edit.custom_followers || 0),
                               });
-                              notify.success(`Updated ${s.name}`);
+                              notify.success(tr("Updated {name}", { name: s.name }));
                               qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                             } catch (err) {
                               notify.error(getApiErrorMessage(err));
@@ -1358,8 +1338,7 @@ export default function AdminSellersPage() {
                           }}
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
                         >
-                          <Save className="h-3 w-3" /> Save
-                        </button>
+                          <Save className="h-3 w-3" /> {tr("Save")}</button>
                       </td>
                     </tr>
                   );
@@ -1378,19 +1357,18 @@ export default function AdminSellersPage() {
               <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3.5">#</th>
-                  <th className="px-4 py-3.5">Date</th>
-                  <th className="px-4 py-3.5">Seller / Shop</th>
-                  <th className="px-4 py-3.5">Amount</th>
-                  <th className="px-4 py-3.5">Method</th>
-                  <th className="px-4 py-3.5">Transaction / Details</th>
+                  <th className="px-4 py-3.5">{tr("Date")}</th>
+                  <th className="px-4 py-3.5">{tr("Seller / Shop")}</th>
+                  <th className="px-4 py-3.5">{tr("Amount")}</th>
+                  <th className="px-4 py-3.5">{tr("Method")}</th>
+                  <th className="px-4 py-3.5">{tr("Transaction / Details")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {payouts.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                      No payouts recorded yet.
-                    </td>
+                      {tr("No payouts recorded yet.")}</td>
                   </tr>
                 ) : (
                   payouts.map((p) => (
@@ -1408,7 +1386,7 @@ export default function AdminSellersPage() {
                         {p.payment_method.replace(/_/g, " ")}
                       </td>
                       <td className="px-4 py-3 text-slate-600">
-                        {p.txn_code && <div className="font-mono text-[11px]">TXN: {p.txn_code}</div>}
+                        {p.txn_code && <div className="font-mono text-[11px]">{tr("TXN:")}{" "}{p.txn_code}</div>}
                         <div className="text-[11px] text-slate-500">{p.payment_details || "—"}</div>
                       </td>
                     </tr>
@@ -1428,19 +1406,18 @@ export default function AdminSellersPage() {
               <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3.5">#</th>
-                  <th className="px-4 py-3.5">Seller</th>
-                  <th className="px-4 py-3.5">Requested Amount</th>
-                  <th className="px-4 py-3.5">Message</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Action</th>
+                  <th className="px-4 py-3.5">{tr("Seller")}</th>
+                  <th className="px-4 py-3.5">{tr("Requested Amount")}</th>
+                  <th className="px-4 py-3.5">{tr("Message")}</th>
+                  <th className="px-4 py-3.5">{tr("Status")}</th>
+                  <th className="px-4 py-3.5 text-right">{tr("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {withdrawRequests.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                      No payout requests found.
-                    </td>
+                      {tr("No payout requests found.")}</td>
                   </tr>
                 ) : (
                   withdrawRequests.map((w) => (
@@ -1454,12 +1431,10 @@ export default function AdminSellersPage() {
                       <td className="px-4 py-3">
                         {w.status === 1 ? (
                           <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                            Paid
-                          </span>
+                            {tr("Paid")}</span>
                         ) : (
                           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800">
-                            Pending
-                          </span>
+                            {tr("Pending")}</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -1469,7 +1444,7 @@ export default function AdminSellersPage() {
                             onClick={async () => {
                               try {
                                 await apiClient.post(`/admin/payout-requests/${w.id}/approve`);
-                                notify.success("Payout request approved & paid");
+                                notify.success(tr("Payout request approved & paid"));
                                 qc.invalidateQueries({ queryKey: ["admin-payout-requests"] });
                                 qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                               } catch (err) {
@@ -1478,8 +1453,7 @@ export default function AdminSellersPage() {
                             }}
                             className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
                           >
-                            Approve &amp; Pay
-                          </button>
+                            {tr("Approve & Pay")}</button>
                         )}
                       </td>
                     </tr>
@@ -1496,10 +1470,9 @@ export default function AdminSellersPage() {
         <div className="max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs space-y-5 text-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900">Seller Commission Configuration</h3>
+              <h3 className="text-sm font-extrabold text-slate-900">{tr("Seller Commission Configuration")}</h3>
               <p className="mt-0.5 text-slate-500">
-                Configure global commission activation, mode, default rate, and minimum withdrawal threshold.
-              </p>
+                {tr("Configure global commission activation, mode, default rate, and minimum withdrawal threshold.")}</p>
             </div>
             <label className="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
               <input
@@ -1510,19 +1483,18 @@ export default function AdminSellersPage() {
                 }
                 className="h-4 w-4 rounded accent-[var(--sg-red)]"
               />
-              Activation Enabled
-            </label>
+              {tr("Activation Enabled")}</label>
           </div>
 
           <div className="space-y-2">
-            <label className="block font-bold text-slate-700">Commission Calculation Mode</label>
+            <label className="block font-bold text-slate-700">{tr("Commission Calculation Mode")}</label>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
-                  { id: "fixed_rate", title: "Fixed Rate", desc: "Single default % for all sellers" },
-                  { id: "seller_based", title: "Seller Based", desc: "Custom % per individual shop" },
-                  { id: "seller_type_based", title: "Seller Type Based", desc: "Custom % per seller business type" },
-                  { id: "category_based", title: "Category Based", desc: "Custom % per product category" },
+                  { id: "fixed_rate", title: tr("Fixed Rate"), desc: tr("Single default % for all sellers") },
+                  { id: "seller_based", title: tr("Seller Based"), desc: tr("Custom % per individual shop") },
+                  { id: "seller_type_based", title: tr("Seller Type Based"), desc: tr("Custom % per seller business type") },
+                  { id: "category_based", title: tr("Category Based"), desc: tr("Custom % per product category") },
                 ] as const
               ).map((opt) => (
                 <button
@@ -1550,7 +1522,7 @@ export default function AdminSellersPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block font-bold text-slate-700">Default Seller Commission (%)</label>
+              <label className="mb-1 block font-bold text-slate-700">{tr("Default Seller Commission (%)")}</label>
               <input
                 type="number"
                 min="0"
@@ -1562,7 +1534,7 @@ export default function AdminSellersPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block font-bold text-slate-700">Minimum Withdraw Amount (SAR)</label>
+              <label className="mb-1 block font-bold text-slate-700">{tr("Minimum Withdraw Amount (SAR)")}</label>
               <input
                 type="number"
                 min="0"
@@ -1587,8 +1559,7 @@ export default function AdminSellersPage() {
             ) : (
               <Save className="h-4 w-4" />
             )}
-            Save Commission Settings
-          </button>
+            {tr("Save Commission Settings")}</button>
         </div>
       )}
 
@@ -1599,10 +1570,10 @@ export default function AdminSellersPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3.5">Shop</th>
-                  <th className="px-4 py-3.5">Owner</th>
-                  <th className="px-4 py-3.5">Commission (%)</th>
-                  <th className="px-4 py-3.5 text-right">Action</th>
+                  <th className="px-4 py-3.5">{tr("Shop")}</th>
+                  <th className="px-4 py-3.5">{tr("Owner")}</th>
+                  <th className="px-4 py-3.5">{tr("Commission (%)")}</th>
+                  <th className="px-4 py-3.5 text-right">{tr("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1638,7 +1609,7 @@ export default function AdminSellersPage() {
                               await apiClient.post(`/admin/sellers/${s.id}/commission`, {
                                 commission_percentage: Number(val || 0),
                               });
-                              notify.success(`Commission updated for ${s.name}`);
+                              notify.success(tr("Commission updated for {name}", { name: s.name }));
                               qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                             } catch (err) {
                               notify.error(getApiErrorMessage(err));
@@ -1646,8 +1617,7 @@ export default function AdminSellersPage() {
                           }}
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
                         >
-                          <Save className="h-3 w-3" /> Save
-                        </button>
+                          <Save className="h-3 w-3" /> {tr("Save")}</button>
                       </td>
                     </tr>
                   );
@@ -1663,15 +1633,13 @@ export default function AdminSellersPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">Seller Type Based Commission</h2>
+              <h2 className="text-sm font-extrabold text-slate-900">{tr("Seller Type Based Commission")}</h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Set dedicated commission percentages for each seller business type (OEM Distributor, Wholesaler, Retail Shop, Aftermarket, Workshop / Fleet).
-              </p>
+                {tr("Set dedicated commission percentages for each seller business type (OEM Distributor, Wholesaler, Retail Shop, Aftermarket, Workshop / Fleet).")}</p>
             </div>
             {sellerTypeCommissionsData?.is_active_mode ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Active Commission Mode
-              </span>
+                <CheckCircle2 className="h-3.5 w-3.5" /> {tr("Active Commission Mode")}</span>
             ) : (
               <button
                 type="button"
@@ -1684,7 +1652,7 @@ export default function AdminSellersPage() {
                       vendor_commission: Number(commForm.vendor_commission || 0),
                       seller_min_withdraw_amount: Number(commForm.seller_min_withdraw_amount || 0),
                     });
-                    notify.success("Switched active mode to Seller Type Based Commission");
+                    notify.success(tr("Switched active mode to Seller Type Based Commission"));
                     qc.invalidateQueries({ queryKey: ["admin-seller-commission-settings"] });
                     qc.invalidateQueries({ queryKey: ["admin-seller-type-commissions"] });
                   } catch (e) {
@@ -1693,8 +1661,7 @@ export default function AdminSellersPage() {
                 }}
                 className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
               >
-                Activate Seller Type Mode
-              </button>
+                {tr("Activate Seller Type Mode")}</button>
             )}
           </div>
 
@@ -1703,11 +1670,11 @@ export default function AdminSellersPage() {
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-4 py-3.5">Seller Type</th>
-                    <th className="px-4 py-3.5">Description</th>
-                    <th className="px-4 py-3.5">Sellers</th>
-                    <th className="px-4 py-3.5">Commission (%)</th>
-                    <th className="px-4 py-3.5 text-right">Action</th>
+                    <th className="px-4 py-3.5">{tr("Seller Type")}</th>
+                    <th className="px-4 py-3.5">{tr("Description")}</th>
+                    <th className="px-4 py-3.5">{tr("Sellers")}</th>
+                    <th className="px-4 py-3.5">{tr("Commission (%)")}</th>
+                    <th className="px-4 py-3.5 text-right">{tr("Action")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1762,8 +1729,7 @@ export default function AdminSellersPage() {
                               }
                               className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-[11px] font-bold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                             >
-                              <Save className="h-3 w-3" /> Save
-                            </button>
+                              <Save className="h-3 w-3" /> {tr("Save")}</button>
                           </td>
                         </tr>
                       );
@@ -1781,8 +1747,7 @@ export default function AdminSellersPage() {
                   onChange={(e) => setSyncTypeRatesToShops(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300"
                 />
-                Also sync saved rates to all existing shops of each seller type
-              </label>
+                {tr("Also sync saved rates to all existing shops of each seller type")}</label>
 
               <button
                 type="button"
@@ -1804,8 +1769,7 @@ export default function AdminSellersPage() {
                 ) : (
                   <Save className="h-3.5 w-3.5" />
                 )}
-                Save All Seller Type Rates
-              </button>
+                {tr("Save All Seller Type Rates")}</button>
             </div>
           </div>
         </div>
@@ -1820,7 +1784,7 @@ export default function AdminSellersPage() {
               type="text"
               value={catSearch}
               onChange={(e) => setCatSearch(e.target.value)}
-              placeholder="Search categories..."
+              placeholder={tr("Search categories...")}
               className="h-9 w-full rounded-xl border border-slate-200 bg-white ps-9 pe-3 text-xs focus:border-[var(--sg-red)] focus:outline-none"
             />
           </div>
@@ -1829,10 +1793,10 @@ export default function AdminSellersPage() {
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-4 py-3.5">Category</th>
-                    <th className="px-4 py-3.5">Level</th>
-                    <th className="px-4 py-3.5">Commission Rate (%)</th>
-                    <th className="px-4 py-3.5 text-right">Action</th>
+                    <th className="px-4 py-3.5">{tr("Category")}</th>
+                    <th className="px-4 py-3.5">{tr("Level")}</th>
+                    <th className="px-4 py-3.5">{tr("Commission Rate (%)")}</th>
+                    <th className="px-4 py-3.5 text-right">{tr("Action")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1841,7 +1805,7 @@ export default function AdminSellersPage() {
                     return (
                       <tr key={c.id} className="hover:bg-slate-50/60">
                         <td className="px-4 py-3 font-bold text-slate-900">{c.name}</td>
-                        <td className="px-4 py-3 text-slate-500">Level {c.level}</td>
+                        <td className="px-4 py-3 text-slate-500">{tr("Level")}{" "}{c.level}</td>
                         <td className="px-4 py-3">
                           <div className="inline-flex items-center gap-1">
                             <input
@@ -1866,7 +1830,7 @@ export default function AdminSellersPage() {
                                 await apiClient.post(`/admin/sellers/category-commissions/${c.id}`, {
                                   commision_rate: Number(val || 0),
                                 });
-                                notify.success(`Saved commission for ${c.name}`);
+                                notify.success(tr("Saved commission for {name}", { name: c.name }));
                                 qc.invalidateQueries({ queryKey: ["admin-category-commissions"] });
                               } catch (err) {
                                 notify.error(getApiErrorMessage(err));
@@ -1874,8 +1838,7 @@ export default function AdminSellersPage() {
                             }}
                             className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
                           >
-                            <Save className="h-3 w-3" /> Save
-                          </button>
+                            <Save className="h-3 w-3" /> {tr("Save")}</button>
                         </td>
                       </tr>
                     );
@@ -1895,39 +1858,35 @@ export default function AdminSellersPage() {
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">
-                  Seller Verification Form Builder
-                </h3>
+                  {tr("Seller Verification Form Builder")}</h3>
                 <p className="mt-0.5 text-slate-500">
-                  Define the KYC &amp; business fields sellers submit when applying for verification. Mark each field as Required or Optional.
-                </p>
+                  {tr("Define the KYC & business fields sellers submit when applying for verification. Mark each field as Required or Optional.")}</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setFormFields(ECOMERCENEXT_KYC_PRESET);
-                  notify.info("Loaded Standard Seller KYC preset — click Save to persist");
+                  notify.info(tr("Loaded Standard Seller KYC preset — click Save to persist"));
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Load Standard KYC Preset
-              </button>
+                {tr("Load Standard KYC Preset")}</button>
             </div>
 
             {/* Add Field Palette */}
             <div className="space-y-1.5">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Add Field Type
-              </div>
+                {tr("Add Field Type")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
-                    { type: "text", label: "Text Input" },
-                    { type: "textarea", label: "Textarea" },
-                    { type: "select", label: "Dropdown Select" },
-                    { type: "multi_select", label: "Multi Select" },
-                    { type: "radio", label: "Radio Choice" },
-                    { type: "file", label: "File Upload" },
+                    { type: "text", label: tr("Text Input") },
+                    { type: "textarea", label: tr("Textarea") },
+                    { type: "select", label: tr("Dropdown Select") },
+                    { type: "multi_select", label: tr("Multi Select") },
+                    { type: "radio", label: tr("Radio Choice") },
+                    { type: "file", label: tr("File Upload") },
                   ] as const
                 ).map((item) => (
                   <button
@@ -1960,9 +1919,9 @@ export default function AdminSellersPage() {
             <div className="space-y-3">
               {formFields.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-slate-400 space-y-2">
-                  <div>No verification fields configured yet.</div>
+                  <div>{tr("No verification fields configured yet.")}</div>
                   <div className="text-[11px]">
-                    Click a field type above or use <strong>Load Standard KYC Preset</strong>.
+                    {tr("Click a field type above or use")}{" "}<strong>{tr("Load Standard KYC Preset")}</strong>.
                   </div>
                 </div>
               ) : (
@@ -1994,7 +1953,7 @@ export default function AdminSellersPage() {
                               : "bg-slate-200 text-slate-600"
                           }`}
                         >
-                          {field.required ? "* Required" : "Optional"}
+                          {field.required ? tr("* Required") : tr("Optional")}
                         </button>
                       </div>
 
@@ -2010,7 +1969,7 @@ export default function AdminSellersPage() {
                             })
                           }
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                          title="Move Up"
+                          title={tr("Move Up")}
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -2025,7 +1984,7 @@ export default function AdminSellersPage() {
                             })
                           }
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                          title="Move Down"
+                          title={tr("Move Down")}
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -2033,7 +1992,7 @@ export default function AdminSellersPage() {
                           type="button"
                           onClick={() => setFormFields((prev) => prev.filter((_, i) => i !== idx))}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                          title="Remove Field"
+                          title={tr("Remove Field")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -2043,11 +2002,10 @@ export default function AdminSellersPage() {
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-[10px] font-bold text-slate-500">
-                          Field Label *
-                        </label>
+                          {tr("Field Label *")}</label>
                         <input
                           type="text"
-                          placeholder="e.g., Commercial Registration Number"
+                          placeholder={tr("e.g., Commercial Registration Number")}
                           value={field.label}
                           onChange={(e) =>
                             setFormFields((prev) =>
@@ -2061,11 +2019,10 @@ export default function AdminSellersPage() {
                       </div>
                       <div>
                         <label className="mb-1 block text-[10px] font-bold text-slate-500">
-                          Placeholder / Helper Text
-                        </label>
+                          {tr("Placeholder / Helper Text")}</label>
                         <input
                           type="text"
-                          placeholder="Helpful hint for the seller..."
+                          placeholder={tr("Helpful hint for the seller...")}
                           value={field.placeholder || ""}
                           onChange={(e) =>
                             setFormFields((prev) =>
@@ -2082,8 +2039,7 @@ export default function AdminSellersPage() {
                     {["select", "multi_select", "radio"].includes(field.type) && (
                       <div>
                         <label className="mb-1 block text-[10px] font-bold text-slate-500">
-                          Choices (comma-separated)
-                        </label>
+                          {tr("Choices (comma-separated)")}</label>
                         <input
                           type="text"
                           value={(field.options || []).join(", ")}
@@ -2111,12 +2067,10 @@ export default function AdminSellersPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
               <div className="text-[11px] text-slate-500">
                 <strong className="text-rose-600">
-                  {formFields.filter((f) => f.required).length} Required
-                </strong>{" "}
+                  {formFields.filter((f) => f.required).length} {tr("Required")}</strong>{" "}
                 ·{" "}
                 <strong className="text-slate-700">
-                  {formFields.filter((f) => !f.required).length} Optional
-                </strong>{" "}
+                  {formFields.filter((f) => !f.required).length} {tr("Optional")}</strong>{" "}
                 fields
               </div>
               <button
@@ -2130,8 +2084,7 @@ export default function AdminSellersPage() {
                 ) : (
                   <Save className="h-4 w-4" />
                 )}
-                Save Verification Form
-              </button>
+                {tr("Save Verification Form")}</button>
             </div>
           </div>
 
@@ -2141,24 +2094,22 @@ export default function AdminSellersPage() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
                   <Eye className="h-4 w-4 text-indigo-600" />
-                  <h4 className="text-sm font-extrabold text-slate-900">Live Seller Form Preview</h4>
+                  <h4 className="text-sm font-extrabold text-slate-900">{tr("Live Seller Form Preview")}</h4>
                 </div>
                 <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
-                  Seller View
-                </span>
+                  {tr("Seller View")}</span>
               </div>
 
               {formFields.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-slate-400">
-                  Add fields on the left to preview the seller verification form here.
-                </div>
+                  {tr("Add fields on the left to preview the seller verification form here.")}</div>
               ) : (
                 <div className="space-y-4">
                   {formFields.map((field, idx) => (
                     <div key={idx} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <label className="font-bold text-slate-800">
-                          {field.label || `Untitled Field ${idx + 1}`}
+                          {field.label || tr("Untitled Field {idx}", { idx: idx + 1 })}
                           {field.required && <span className="ms-1 text-rose-600">*</span>}
                         </label>
                         <span
@@ -2168,14 +2119,14 @@ export default function AdminSellersPage() {
                               : "bg-slate-100 text-slate-500"
                           }`}
                         >
-                          {field.required ? "Required" : "Optional"}
+                          {field.required ? tr("Required") : tr("Optional")}
                         </span>
                       </div>
 
                       {field.type === "text" && (
                         <input
                           type="text"
-                          placeholder={field.placeholder || `Enter ${field.label || "value"}...`}
+                          placeholder={field.placeholder || tr("Enter {value}...", { value: field.label || "value" })}
                           className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs focus:border-slate-400 focus:bg-white focus:outline-none"
                         />
                       )}
@@ -2183,14 +2134,14 @@ export default function AdminSellersPage() {
                       {field.type === "textarea" && (
                         <textarea
                           rows={2}
-                          placeholder={field.placeholder || `Enter ${field.label || "details"}...`}
+                          placeholder={field.placeholder || tr("Enter {details}...", { details: field.label || "details" })}
                           className="w-full rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text-xs focus:border-slate-400 focus:bg-white focus:outline-none"
                         />
                       )}
 
                       {field.type === "select" && (
                         <select className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs">
-                          <option value="">Select {field.label || "option"}...</option>
+                          <option value="">{tr("Select")}{" "}{field.label || "option"}...</option>
                           {(field.options || []).filter(Boolean).map((opt, oi) => (
                             <option key={oi} value={opt}>
                               {opt}
@@ -2225,9 +2176,9 @@ export default function AdminSellersPage() {
                         <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3.5 py-3 text-slate-500">
                           <UploadCloud className="h-5 w-5 shrink-0 text-slate-400" />
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-700">Click to upload document</div>
+                            <div className="font-bold text-slate-700">{tr("Click to upload document")}</div>
                             <div className="truncate text-[10px] text-slate-400">
-                              {field.placeholder || "PDF, JPG, or PNG up to 5MB"}
+                              {field.placeholder || tr("PDF, JPG, or PNG up to 5MB")}
                             </div>
                           </div>
                         </div>
@@ -2241,8 +2192,7 @@ export default function AdminSellersPage() {
                     className="mt-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 font-extrabold text-white opacity-80"
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    Submit Verification Application (Preview)
-                  </button>
+                    {tr("Submit Verification Application (Preview)")}</button>
                 </div>
               )}
             </div>
@@ -2256,7 +2206,7 @@ export default function AdminSellersPage() {
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-extrabold text-slate-900">
-                {editingSeller ? "Edit Seller" : "Add New Seller"}
+                {editingSeller ? tr("Edit Seller") : tr("Add New Seller")}
               </h3>
               <button
                 type="button"
@@ -2268,7 +2218,7 @@ export default function AdminSellersPage() {
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Owner Name *</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Owner Name *")}</label>
                 <input
                   value={sellerForm.name}
                   onChange={(e) => setSellerForm((f) => ({ ...f, name: e.target.value }))}
@@ -2276,7 +2226,7 @@ export default function AdminSellersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Shop Name *</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Shop Name *")}</label>
                 <input
                   value={sellerForm.shop_name}
                   onChange={(e) => setSellerForm((f) => ({ ...f, shop_name: e.target.value }))}
@@ -2284,7 +2234,7 @@ export default function AdminSellersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Seller Type</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Seller Type")}</label>
                 <select
                   value={sellerForm.seller_type}
                   onChange={(e) => setSellerForm((f) => ({ ...f, seller_type: e.target.value }))}
@@ -2298,7 +2248,7 @@ export default function AdminSellersPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Email *</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Email *")}</label>
                 <input
                   type="email"
                   value={sellerForm.email}
@@ -2307,7 +2257,7 @@ export default function AdminSellersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Phone</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Phone")}</label>
                 <input
                   value={sellerForm.phone}
                   onChange={(e) => setSellerForm((f) => ({ ...f, phone: e.target.value }))}
@@ -2316,7 +2266,7 @@ export default function AdminSellersPage() {
               </div>
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
-                  Password {editingSeller ? "(leave blank to keep)" : "*"}
+                  {tr("Password")}{" "}{editingSeller ? tr("(leave blank to keep)") : "*"}
                 </label>
                 <input
                   type="password"
@@ -2326,7 +2276,7 @@ export default function AdminSellersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Commission (%)</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Commission (%)")}</label>
                 <input
                   type="number"
                   min="0"
@@ -2339,7 +2289,7 @@ export default function AdminSellersPage() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-bold text-slate-700">Shop Address</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Shop Address")}</label>
                 <input
                   value={sellerForm.address}
                   onChange={(e) => setSellerForm((f) => ({ ...f, address: e.target.value }))}
@@ -2353,15 +2303,14 @@ export default function AdminSellersPage() {
                 onClick={() => setSellerModalOpen(false)}
                 className="h-9 rounded-xl border border-slate-200 px-4 font-bold text-slate-600 cursor-pointer"
               >
-                Cancel
-              </button>
+                {tr("Cancel")}</button>
               <button
                 type="button"
                 disabled={saveSellerMutation.isPending}
                 onClick={() => saveSellerMutation.mutate()}
                 className="h-9 rounded-xl bg-slate-900 px-4 font-extrabold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
               >
-                {saveSellerMutation.isPending ? "Saving..." : "Save Seller"}
+                {saveSellerMutation.isPending ? tr("Saving...") : tr("Save Seller")}
               </button>
             </div>
           </div>
@@ -2374,7 +2323,7 @@ export default function AdminSellersPage() {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-extrabold text-slate-900">
-                Pay Seller — {payingSeller.name}
+                {tr("Pay Seller —")}{" "}{payingSeller.name}
               </h3>
               <button
                 type="button"
@@ -2385,11 +2334,11 @@ export default function AdminSellersPage() {
               </button>
             </div>
             <div className="rounded-xl bg-slate-50 p-3">
-              Due to Seller: <strong className="text-slate-900">{payingSeller.admin_to_pay_formatted}</strong>
+              {tr("Due to Seller:")}{" "}<strong className="text-slate-900">{payingSeller.admin_to_pay_formatted}</strong>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Amount (SAR) *</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Amount (SAR) *")}</label>
                 <input
                   type="number"
                   min="0.01"
@@ -2400,20 +2349,20 @@ export default function AdminSellersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Payment Method</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Payment Method")}</label>
                 <select
                   value={payForm.payment_method}
                   onChange={(e) => setPayForm((f) => ({ ...f, payment_method: e.target.value }))}
                   className="h-9 w-full rounded-lg border border-slate-200 px-3"
                 >
-                  <option value="bank_transfer">Bank Transfer</option>
-                  <option value="cash">Cash</option>
-                  <option value="stc_pay">STC Pay</option>
-                  <option value="cheque">Cheque</option>
+                  <option value="bank_transfer">{tr("Bank Transfer")}</option>
+                  <option value="cash">{tr("Cash")}</option>
+                  <option value="stc_pay">{tr("STC Pay")}</option>
+                  <option value="cheque">{tr("Cheque")}</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Transaction Reference</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Transaction Reference")}</label>
                 <input
                   value={payForm.txn_code}
                   onChange={(e) => setPayForm((f) => ({ ...f, txn_code: e.target.value }))}
@@ -2421,7 +2370,7 @@ export default function AdminSellersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Notes</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Notes")}</label>
                 <input
                   value={payForm.payment_details}
                   onChange={(e) => setPayForm((f) => ({ ...f, payment_details: e.target.value }))}
@@ -2435,15 +2384,14 @@ export default function AdminSellersPage() {
                 onClick={() => setPayingSeller(null)}
                 className="h-9 rounded-xl border border-slate-200 px-4 font-bold text-slate-600 cursor-pointer"
               >
-                Cancel
-              </button>
+                {tr("Cancel")}</button>
               <button
                 type="button"
                 disabled={paySellerMutation.isPending}
                 onClick={() => paySellerMutation.mutate()}
                 className="h-9 rounded-xl bg-emerald-600 px-4 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
               >
-                {paySellerMutation.isPending ? "Recording..." : "Record Payout"}
+                {paySellerMutation.isPending ? tr("Recording...") : tr("Record Payout")}
               </button>
             </div>
           </div>
@@ -2467,8 +2415,7 @@ export default function AdminSellersPage() {
               className="flex items-center gap-2 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50"
             >
               <Eye className="h-3.5 w-3.5 text-slate-400" />
-              Profile
-            </Link>
+              {tr("Profile")}</Link>
             <button
               type="button"
               disabled={openMenu.seller.banned || impersonateSellerMutation.isPending}
@@ -2480,8 +2427,7 @@ export default function AdminSellersPage() {
               className="flex w-full items-center gap-2 px-3.5 py-2 font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-40 cursor-pointer"
             >
               <LogIn className="h-3.5 w-3.5" />
-              Log in as this Seller
-            </button>
+              {tr("Log in as this Seller")}</button>
             <button
               type="button"
               onClick={() => {
@@ -2498,16 +2444,14 @@ export default function AdminSellersPage() {
               className="flex w-full items-center gap-2 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <DollarSign className="h-3.5 w-3.5 text-slate-400" />
-              Go to Payment
-            </button>
+              {tr("Go to Payment")}</button>
             <Link
               href={`/admin/sellers/${openMenu.seller.id}`}
               onClick={() => setOpenMenu(null)}
               className="flex items-center gap-2 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50"
             >
               <History className="h-3.5 w-3.5 text-slate-400" />
-              Payment History
-            </Link>
+              {tr("Payment History")}</Link>
             <button
               type="button"
               onClick={() => {
@@ -2518,8 +2462,7 @@ export default function AdminSellersPage() {
               className="flex w-full items-center gap-2 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <Edit3 className="h-3.5 w-3.5 text-slate-400" />
-              Edit
-            </button>
+              {tr("Edit")}</button>
             <button
               type="button"
               onClick={async () => {
@@ -2527,7 +2470,7 @@ export default function AdminSellersPage() {
                 setOpenMenu(null);
                 try {
                   await apiClient.post(`/admin/sellers/${s.id}/toggle-ban`);
-                  notify.success(s.banned ? "Seller unbanned" : "Seller banned");
+                  notify.success(s.banned ? tr("Seller unbanned") : tr("Seller banned"));
                   qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                 } catch (err) {
                   notify.error(getApiErrorMessage(err));
@@ -2536,7 +2479,7 @@ export default function AdminSellersPage() {
               className="flex w-full items-center gap-2 px-3.5 py-2 font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer"
             >
               <Ban className="h-3.5 w-3.5" />
-              {openMenu.seller.banned ? "Unban this seller" : "Ban this seller"}
+              {openMenu.seller.banned ? tr("Unban this seller") : tr("Ban this seller")}
             </button>
             <button
               type="button"
@@ -2547,8 +2490,8 @@ export default function AdminSellersPage() {
                   await apiClient.post(`/admin/sellers/${s.id}/toggle-suspicious`);
                   notify.success(
                     s.is_suspicious
-                      ? "Seller unmarked as suspicious"
-                      : "Seller marked as suspicious"
+                      ? tr("Seller unmarked as suspicious")
+                      : tr("Seller marked as suspicious")
                   );
                   qc.invalidateQueries({ queryKey: ["admin-sellers"] });
                 } catch (err) {
@@ -2558,7 +2501,7 @@ export default function AdminSellersPage() {
               className="flex w-full items-center gap-2 px-3.5 py-2 font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
-              {openMenu.seller.is_suspicious ? "Unmark suspicious" : "Mark as suspicious"}
+              {openMenu.seller.is_suspicious ? tr("Unmark suspicious") : tr("Mark as suspicious")}
             </button>
             <div className="my-1 border-t border-slate-100" />
             <button
@@ -2566,15 +2509,14 @@ export default function AdminSellersPage() {
               onClick={() => {
                 const s = openMenu.seller;
                 setOpenMenu(null);
-                if (confirm(`Delete seller "${s.name}"?`)) {
+                if (confirm(tr("Delete seller \"{name}\"?", { name: s.name }))) {
                   deleteSellerMutation.mutate(s.id);
                 }
               }}
               className="flex w-full items-center gap-2 px-3.5 py-2 font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Delete
-            </button>
+              {tr("Delete")}</button>
           </div>
         </>
       )}
@@ -2585,7 +2527,7 @@ export default function AdminSellersPage() {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-extrabold text-slate-900">
-                Verification Info — {inspectVerification.name}
+                {tr("Verification Info —")}{" "}{inspectVerification.name}
               </h3>
               <button
                 type="button"

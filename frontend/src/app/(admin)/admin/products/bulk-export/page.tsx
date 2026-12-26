@@ -9,6 +9,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface CategoryOption {
   id: number;
@@ -81,9 +82,9 @@ export default function AdminBulkExportPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(`Exported ${countRes?.count ?? 0} product(s) as ${format.toUpperCase()}`);
+      toast.success(tr("Exported {count} product(s) as {format}", { count: countRes?.count ?? 0, format: format.toUpperCase() }));
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Export failed"));
+      toast.error(getApiErrorMessage(err, tr("Export failed")));
     } finally {
       setDownloading(false);
     }
@@ -92,11 +93,9 @@ export default function AdminBulkExportPage() {
   return (
     <div className="space-y-5 pb-12">
       <AdminPageHeader
-        title={isArabic ? "تصدير المنتجات الجماعي" : "Product Bulk Export"}
+        title={tr("Product Bulk Export")}
         subtitle={
-          isArabic
-            ? "تصدير كتالوج المنتجات بالكامل أو جزء مفلتر منه بصيغة CSV أو Excel"
-            : "Export your full or filtered spare parts catalog as CSV or Excel (.xlsx) for backup, ERP sync, or bulk editing"
+          tr("Export your full or filtered spare parts catalog as CSV or Excel (.xlsx) for backup, ERP sync, or bulk editing")
         }
         actions={
           <Link
@@ -104,27 +103,25 @@ export default function AdminBulkExportPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <Upload className="h-3.5 w-3.5" />
-            Go to Bulk Import
-          </Link>
+            {tr("Go to Bulk Import")}</Link>
         }
       />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-8">
-          <h2 className="text-sm font-extrabold text-slate-900">Export Filters</h2>
+          <h2 className="text-sm font-extrabold text-slate-900">{tr("Export Filters")}</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Leave all filters on default to export the entire catalog.
-          </p>
+            {tr("Leave all filters on default to export the entire catalog.")}</p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Category</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Category")}</label>
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
               >
-                <option value="">All Categories</option>
+                <option value="">{tr("All Categories")}</option>
                 {flatCategories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
@@ -134,48 +131,48 @@ export default function AdminBulkExportPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Product Source</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Product Source")}</label>
               <select
                 value={addedBy}
                 onChange={(e) => setAddedBy(e.target.value)}
                 className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
               >
-                <option value="">All Sources (Admin + Sellers)</option>
-                <option value="admin">In-House Only</option>
-                <option value="seller">Seller Products Only</option>
+                <option value="">{tr("All Sources (Admin + Sellers)")}</option>
+                <option value="admin">{tr("In-House Only")}</option>
+                <option value="seller">{tr("Seller Products Only")}</option>
               </select>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Publish Status</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Publish Status")}</label>
               <select
                 value={published}
                 onChange={(e) => setPublished(e.target.value)}
                 className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
               >
-                <option value="">All Statuses</option>
-                <option value="1">Published Only</option>
-                <option value="0">Drafts / Unpublished Only</option>
+                <option value="">{tr("All Statuses")}</option>
+                <option value="1">{tr("Published Only")}</option>
+                <option value="0">{tr("Drafts / Unpublished Only")}</option>
               </select>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">Inventory Status</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Inventory Status")}</label>
               <select
                 value={stockStatus}
                 onChange={(e) => setStockStatus(e.target.value)}
                 className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
               >
-                <option value="">All Stock Levels</option>
+                <option value="">{tr("All Stock Levels")}</option>
                 <option value="in_stock">In Stock (&gt; 0)</option>
-                <option value="low">Low Stock (≤ 5)</option>
-                <option value="out">Out of Stock (0)</option>
+                <option value="low">{tr("Low Stock (≤ 5)")}</option>
+                <option value="out">{tr("Out of Stock (0)")}</option>
               </select>
             </div>
           </div>
 
           <div className="mt-6 border-t border-slate-100 pt-5">
-            <label className="mb-2 block text-xs font-bold text-slate-700">Export File Format</label>
+            <label className="mb-2 block text-xs font-bold text-slate-700">{tr("Export File Format")}</label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
@@ -188,10 +185,9 @@ export default function AdminBulkExportPage() {
               >
                 <FileText className="h-5 w-5 shrink-0" />
                 <div>
-                  <div className="text-xs font-extrabold">CSV Spreadsheet (.csv)</div>
+                  <div className="text-xs font-extrabold">{tr("CSV Spreadsheet (.csv)")}</div>
                   <div className={`text-[11px] ${format === "csv" ? "text-slate-300" : "text-slate-400"}`}>
-                    Includes OEM, SKU, category, brand, stock, price &amp; flags
-                  </div>
+                    {tr("Includes OEM, SKU, category, brand, stock, price & flags")}</div>
                 </div>
               </button>
 
@@ -206,10 +202,9 @@ export default function AdminBulkExportPage() {
               >
                 <FileSpreadsheet className="h-5 w-5 shrink-0" />
                 <div>
-                  <div className="text-xs font-extrabold">Microsoft Excel (.xlsx)</div>
+                  <div className="text-xs font-extrabold">{tr("Microsoft Excel (.xlsx)")}</div>
                   <div className={`text-[11px] ${format === "xlsx" ? "text-slate-300" : "text-slate-400"}`}>
-                    Native Excel workbook for direct editing
-                  </div>
+                    {tr("Native Excel workbook for direct editing")}</div>
                 </div>
               </button>
             </div>
@@ -220,33 +215,31 @@ export default function AdminBulkExportPage() {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-4 flex flex-col justify-between">
           <div>
             <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
-              Export Summary
-            </span>
+              {tr("Export Summary")}</span>
             <div className="mt-4 text-4xl font-black tabular-nums text-slate-900">
               {countLoading ? "…" : (countRes?.count ?? 0)}
             </div>
             <div className="mt-1 text-xs font-semibold text-slate-500">
-              matching products ready to export
-            </div>
+              {tr("matching products ready to export")}</div>
 
             <div className="mt-5 space-y-2 rounded-xl bg-slate-50 p-3.5 text-[11px] text-slate-600">
               <div className="flex justify-between">
-                <span>Format</span>
+                <span>{tr("Format")}</span>
                 <strong className="uppercase text-slate-900">{format}</strong>
               </div>
               <div className="flex justify-between">
-                <span>Source</span>
-                <strong className="text-slate-900">{addedBy || "All"}</strong>
+                <span>{tr("Source")}</span>
+                <strong className="text-slate-900">{addedBy || tr("All")}</strong>
               </div>
               <div className="flex justify-between">
-                <span>Status</span>
+                <span>{tr("Status")}</span>
                 <strong className="text-slate-900">
-                  {published === "1" ? "Published" : published === "0" ? "Drafts" : "All"}
+                  {published === "1" ? tr("Published") : published === "0" ? tr("Drafts") : tr("All")}
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span>Stock</span>
-                <strong className="text-slate-900">{stockStatus || "All"}</strong>
+                <span>{tr("Stock")}</span>
+                <strong className="text-slate-900">{stockStatus || tr("All")}</strong>
               </div>
             </div>
           </div>
@@ -260,13 +253,12 @@ export default function AdminBulkExportPage() {
             {downloading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Generating {format.toUpperCase()}...
+                {tr("Generating")}{" "}{format.toUpperCase()}...
               </>
             ) : (
               <>
                 <Download className="h-4 w-4" />
-                Download {format.toUpperCase()} File
-              </>
+                {tr("Download")}{" "}{format.toUpperCase()} {tr("File")}</>
             )}
           </button>
         </div>

@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, EmptyState, Input, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerSupportTicketsPage() {
   const { isArabic } = useApp();
@@ -47,30 +48,30 @@ export default function CustomerSupportTicketsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "تذاكر الدعم الفني" : "Support Tickets"}
+          {tr("Support Tickets")}
         </h1>
         <Button size="sm" onClick={() => setOpenForm((v) => !v)}>
           <Plus className="h-4 w-4" />
-          {isArabic ? "تذكرة جديدة" : "New Ticket"}
+          {tr("New Ticket")}
         </Button>
       </div>
 
       {openForm && (
         <form onSubmit={handleCreate} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "الموضوع *" : "Subject *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Subject *")}</label>
             <Input required value={subject} onChange={(e) => setSubject(e.target.value)} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "التفاصيل *" : "Details *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Details *")}</label>
             <Textarea required rows={4} value={details} onChange={(e) => setDetails(e.target.value)} />
           </div>
-          <Button type="submit">{isArabic ? "إرسال التذكرة" : "Create Ticket"}</Button>
+          <Button type="submit">{tr("Create Ticket")}</Button>
         </form>
       )}
 
       {tickets.length === 0 ? (
-        <EmptyState icon={<LifeBuoy className="h-10 w-10" />} title={isArabic ? "لا توجد تذاكر دعم" : "No support tickets yet"} />
+        <EmptyState icon={<LifeBuoy className="h-10 w-10" />} title={tr("No support tickets yet")} />
       ) : (
         <div className="space-y-3">
           {tickets.map((t) => (

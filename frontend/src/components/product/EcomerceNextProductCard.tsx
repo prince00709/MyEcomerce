@@ -9,6 +9,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { toArabicDigits } from "@/lib/utils";
 import { AddToCartButton } from "@/components/product/AddToCartButton";
 import type { ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export function EcomerceNextProductCard({ product }: { product: ProductCardItem }) {
   const { user, isArabic, t } = useApp();
@@ -52,7 +53,7 @@ export function EcomerceNextProductCard({ product }: { product: ProductCardItem 
           )}
           {product.part_type && (
             <span className="rounded-md bg-[#111111] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-              {product.part_type}
+              {tr(product.part_type)}
             </span>
           )}
         </div>
@@ -98,7 +99,7 @@ export function EcomerceNextProductCard({ product }: { product: ProductCardItem 
       <div className="flex flex-1 flex-col p-3.5">
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className="truncate font-bold text-[var(--sg-muted)]">
-            {product.brand?.name || "MarketHub"}
+            {product.brand?.name || tr("MarketHub")}
           </span>
           {code && (
             <span className="shrink-0 rounded bg-[var(--sg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--sg-ink-2)]">

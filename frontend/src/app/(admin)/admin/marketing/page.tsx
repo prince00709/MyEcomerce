@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { Button, Input, Select } from "@/components/ui/primitives";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function AdminMarketingPage() {
   const qc = useQueryClient();
@@ -30,28 +31,28 @@ export default function AdminMarketingPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Marketing, Coupons & CMS Pages"
-        subtitle="Manage promotional discount coupons, newsletter subscribers, and storefront CMS pages."
+        title={tr("Marketing, Coupons & CMS Pages")}
+        subtitle={tr("Manage promotional discount coupons, newsletter subscribers, and storefront CMS pages.")}
       />
       <StatStrip
         animate
         items={[
-          { label: "Active Coupons", value: coupons.length },
-          { label: "Subscribers", value: subscribers.length, tone: "success" },
-          { label: "CMS Pages", value: pages.length },
+          { label: tr("Active Coupons"), value: coupons.length },
+          { label: tr("Subscribers"), value: subscribers.length, tone: "success" },
+          { label: tr("CMS Pages"), value: pages.length },
         ]}
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
-          <h2 className="text-sm font-extrabold">Active Coupons ({coupons.length})</h2>
+          <h2 className="text-sm font-extrabold">{tr("Active Coupons (")}{coupons.length})</h2>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               try {
                 await apiClient.post("/admin/coupons", { ...coupon, discount: Number(coupon.discount) });
                 setCoupon({ code: "", discount: "10", discount_type: "percent" });
-                notify.success("Coupon created.");
+                notify.success(tr("Coupon created."));
                 qc.invalidateQueries({ queryKey: ["admin-coupons"] });
               } catch (err) {
                 notify.error(getApiErrorMessage(err));
@@ -59,14 +60,14 @@ export default function AdminMarketingPage() {
             }}
             className="space-y-2"
           >
-            <Input required value={coupon.code} onChange={(e) => setCoupon({ ...coupon, code: e.target.value })} placeholder="Code (e.g. KSA15)" />
+            <Input required value={coupon.code} onChange={(e) => setCoupon({ ...coupon, code: e.target.value })} placeholder={tr("Code (e.g. KSA15)")} />
             <div className="flex gap-2">
               <Input required type="number" min={1} value={coupon.discount} onChange={(e) => setCoupon({ ...coupon, discount: e.target.value })} />
               <Select value={coupon.discount_type} onChange={(e) => setCoupon({ ...coupon, discount_type: e.target.value })} className="w-28">
                 <option value="percent">%</option>
                 <option value="amount">SAR</option>
               </Select>
-              <Button type="submit" size="sm">Add</Button>
+              <Button type="submit" size="sm">{tr("Add")}</Button>
             </div>
           </form>
           {coupons.map((c) => (
@@ -90,14 +91,14 @@ export default function AdminMarketingPage() {
         </div>
 
         <div className="space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
-          <h2 className="text-sm font-extrabold">CMS Pages ({pages.length})</h2>
+          <h2 className="text-sm font-extrabold">{tr("CMS Pages (")}{pages.length})</h2>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               try {
                 await apiClient.post("/admin/pages", pageForm);
                 setPageForm({ title: "", slug: "", content: "" });
-                notify.success("CMS Page created.");
+                notify.success(tr("CMS Page created."));
                 qc.invalidateQueries({ queryKey: ["admin-pages"] });
               } catch (err) {
                 notify.error(getApiErrorMessage(err));
@@ -105,10 +106,10 @@ export default function AdminMarketingPage() {
             }}
             className="space-y-2"
           >
-            <Input required value={pageForm.title} onChange={(e) => setPageForm({ ...pageForm, title: e.target.value })} placeholder="Page Title" />
+            <Input required value={pageForm.title} onChange={(e) => setPageForm({ ...pageForm, title: e.target.value })} placeholder={tr("Page Title")} />
             <div className="flex gap-2">
-              <Input value={pageForm.slug} onChange={(e) => setPageForm({ ...pageForm, slug: e.target.value })} placeholder="slug (optional)" />
-              <Button type="submit" size="sm">Add</Button>
+              <Input value={pageForm.slug} onChange={(e) => setPageForm({ ...pageForm, slug: e.target.value })} placeholder={tr("slug (optional)")} />
+              <Button type="submit" size="sm">{tr("Add")}</Button>
             </div>
           </form>
           {pages.map((p) => (
@@ -120,7 +121,7 @@ export default function AdminMarketingPage() {
         </div>
 
         <div className="space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
-          <h2 className="text-sm font-extrabold">Newsletter Subscribers ({subscribers.length})</h2>
+          <h2 className="text-sm font-extrabold">{tr("Newsletter Subscribers (")}{subscribers.length})</h2>
           {subscribers.slice(0, 20).map((s) => (
             <div key={s.id} className="truncate border-b border-[var(--admin-line)] pb-2 text-xs text-[var(--admin-ink)]">
               {s.email}

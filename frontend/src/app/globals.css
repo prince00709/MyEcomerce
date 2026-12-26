@@ -55,6 +55,21 @@ html[dir="ltr"] body {
   font-family: var(--font-sans);
 }
 
+html[lang="bn"],
+html[lang="bn"] body,
+html[lang="bn"] .admin-portal,
+html[lang="bn"] button,
+html[lang="bn"] input,
+html[lang="bn"] select,
+html[lang="bn"] textarea {
+  font-family: var(--font-bengali), "Hind Siliguri", var(--font-jakarta), sans-serif;
+  letter-spacing: normal;
+}
+
+html[lang="bn"] {
+  --font-sans: var(--font-bengali), "Hind Siliguri", var(--font-jakarta), sans-serif;
+}
+
 body {
   color: var(--sg-ink);
   background-color: var(--sg-white);

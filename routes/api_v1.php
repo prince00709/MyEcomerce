@@ -515,6 +515,20 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::post('/languages/{id}/toggle', [AdminExtendedController::class, 'toggleLanguage']);
     Route::delete('/languages/{id}', [AdminSettingsController::class, 'deleteLanguage']);
 
+    Route::prefix('translations')->middleware(\App\Http\Middleware\ManageTranslationsPermission::class)->group(function () {
+        $controller = \App\Http\Controllers\Api\V1\Admin\AdminTranslationController::class;
+        Route::get('/', [$controller, 'index']);
+        Route::post('/', [$controller, 'store']);
+        Route::put('/', [$controller, 'update']);
+        Route::delete('/', [$controller, 'destroy']);
+        Route::post('/reset', [$controller, 'reset']);
+        Route::get('/export', [$controller, 'export']);
+        Route::post('/import', [$controller, 'import']);
+        Route::post('/drafts', [$controller, 'drafts'])->middleware('throttle:30,1');
+        Route::get('/content', [$controller, 'content']);
+        Route::put('/content', [$controller, 'saveContent']);
+    });
+
     Route::get('/staff', [AdminSettingsController::class, 'rolesAndStaff']);
     Route::post('/staff', [AdminExtendedController::class, 'storeStaff']);
     Route::put('/staff/{id}', [AdminExtendedController::class, 'updateStaff']);

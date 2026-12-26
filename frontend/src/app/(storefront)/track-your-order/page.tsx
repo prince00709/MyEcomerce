@@ -7,6 +7,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface TrackedOrder {
   code: string;
@@ -46,10 +47,10 @@ export default function TrackOrderPage() {
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 sm:p-8">
           <div className="flex items-center gap-2 text-xs font-bold text-[var(--sg-red)]">
             <PackageSearch className="h-4 w-4" />
-            <span>{isArabic ? "تتبع شحنتك" : "ORDER TRACKING"}</span>
+            <span>{tr("ORDER TRACKING")}</span>
           </div>
           <h1 className="mt-1 text-2xl font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "تتبع حالة طلبك" : "Track Your ecomerceNext Order"}
+            {tr("Track Your ecomerceNext Order")}
           </h1>
           <form onSubmit={handleTrack} className="mt-5 flex flex-col gap-3 sm:flex-row">
             <Input
@@ -57,11 +58,11 @@ export default function TrackOrderPage() {
               dir="ltr"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder={isArabic ? "أدخل رقم الطلب (مثال: 20260101-123456)" : "Enter order code (e.g. 20260101-123456)"}
+              placeholder={tr("Enter order code (e.g. 20260101-123456)")}
               className="flex-1"
             />
             <Button type="submit" disabled={loading}>
-              {loading ? "..." : isArabic ? "تتبع الآن" : "Track Order"}
+              {loading ? "..." : tr("Track Order")}
             </Button>
           </form>
         </div>
@@ -70,7 +71,7 @@ export default function TrackOrderPage() {
           <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sg-border)] pb-3">
               <div>
-                <div className="text-xs text-[var(--sg-muted)]">{isArabic ? "رقم الطلب" : "Order Code"}</div>
+                <div className="text-xs text-[var(--sg-muted)]">{tr("Order Code")}</div>
                 <div className="font-mono text-base font-extrabold">{order.code}</div>
               </div>
               <div className="flex gap-2">
@@ -93,7 +94,7 @@ export default function TrackOrderPage() {
               ))}
             </div>
             <div className="flex justify-between border-t border-[var(--sg-border)] pt-3 text-base font-extrabold">
-              <span>{isArabic ? "الإجمالي" : "Grand Total"}</span>
+              <span>{tr("Grand Total")}</span>
               <span className="text-[var(--sg-red)]">{order.grand_total_formatted}</span>
             </div>
           </div>

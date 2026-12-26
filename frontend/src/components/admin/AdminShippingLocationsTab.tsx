@@ -20,6 +20,8 @@ import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { TableSkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 export interface LocationCountrySummary {
   id: number;
@@ -269,9 +271,9 @@ export function AdminShippingLocationsTab({
     const ok = await confirmAction({
       title: `${next ? "Activate" : "Deactivate"} "${row.name}"?`,
       text: next
-        ? `Customers will be able to choose this ${label} at checkout.`
+        ? tr("Customers will be able to choose this {label} at checkout.", { label: label })
         : `This ${label} will be hidden from checkout dropdowns.`,
-      confirmButtonText: next ? "Activate" : "Deactivate",
+      confirmButtonText: next ? tr("Activate") : tr("Deactivate"),
       danger: !next,
     });
     if (!ok) return;
@@ -286,15 +288,15 @@ export function AdminShippingLocationsTab({
 
   const handleDeleteArea = async (row: AreaRow) => {
     const ok = await confirmAction({
-      title: `Delete area "${row.name}"?`,
-      text: "This removes the area and its custom delivery fee permanently.",
-      confirmButtonText: "Delete Area",
+      title: tr("Delete area \"{name}\"?", { name: row.name }),
+      text: tr("This removes the area and its custom delivery fee permanently."),
+      confirmButtonText: tr("Delete Area"),
       danger: true,
     });
     if (!ok) return;
     try {
       await apiClient.delete(`/admin/shipping/locations/areas/${row.id}`);
-      await notifySuccess(`Area "${row.name}" deleted.`);
+      await notifySuccess(tr("Area \"{name}\" deleted.", { name: row.name }));
       invalidateAll();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -304,11 +306,11 @@ export function AdminShippingLocationsTab({
   const handleBulkStatus = async (status: boolean) => {
     if (!selectedIds.length) return;
     const ok = await confirmAction({
-      title: `${status ? "Activate" : "Deactivate"} ${selectedIds.length} selected item(s)?`,
+      title: tr("{Deactivate} {selectedIds} selected item(s)?", { Deactivate: status ? "Activate" : "Deactivate", selectedIds: selectedIds.length }),
       text: status
-        ? "All selected entries will be enabled for storefront checkout."
-        : "All selected entries will be hidden from storefront checkout.",
-      confirmButtonText: status ? "Activate Selected" : "Deactivate Selected",
+        ? tr("All selected entries will be enabled for storefront checkout.")
+        : tr("All selected entries will be hidden from storefront checkout."),
+      confirmButtonText: status ? tr("Activate Selected") : tr("Deactivate Selected"),
       danger: !status,
     });
     if (!ok) return;
@@ -319,7 +321,7 @@ export function AdminShippingLocationsTab({
       } else {
         await apiClient.post(`/admin/shipping/locations/${level}/bulk-update`, { ids: selectedIds, status });
       }
-      await notifySuccess(`${selectedIds.length} item(s) updated.`);
+      await notifySuccess(tr("{selectedIds} item(s) updated.", { selectedIds: selectedIds.length }));
       setSelectedIds([]);
       invalidateAll();
     } catch (err) {
@@ -333,19 +335,19 @@ export function AdminShippingLocationsTab({
     if (!selectedIds.length || level === "states") return;
     const parsed = Number(bulkCost);
     if (bulkCost.trim() === "" || Number.isNaN(parsed) || parsed < 0) {
-      await notifyError("Enter a valid non-negative delivery fee (৳).");
+      await notifyError(tr("Enter a valid non-negative delivery fee (৳)."));
       return;
     }
     const ok = await confirmAction({
-      title: `Set delivery fee ৳${parsed.toFixed(2)} for ${selectedIds.length} selected ${level}?`,
-      text: "Checkout will charge this delivery fee whenever Area / City Wise Shipping is active.",
-      confirmButtonText: "Apply Fee",
+      title: tr("Set delivery fee ৳{parsed} for {selectedIds} selected {level}?", { parsed: parsed.toFixed(2), selectedIds: selectedIds.length, level: level }),
+      text: tr("Checkout will charge this delivery fee whenever Area / City Wise Shipping is active."),
+      confirmButtonText: tr("Apply Fee"),
     });
     if (!ok) return;
     setBusy(true);
     try {
       await apiClient.post(`/admin/shipping/locations/${level}/bulk-update`, { ids: selectedIds, cost: parsed });
-      await notifySuccess(`Delivery fee set to ৳${parsed.toFixed(2)} for ${selectedIds.length} ${level}.`);
+      await notifySuccess(tr("Delivery fee set to ৳{parsed} for {selectedIds} {level}.", { parsed: parsed.toFixed(2), selectedIds: selectedIds.length, level: level }));
       setBulkCost("");
       setSelectedIds([]);
       invalidateAll();
@@ -358,15 +360,15 @@ export function AdminShippingLocationsTab({
 
   const handleSeedStarterAreas = async () => {
     const ok = await confirmAction({
-      title: "Seed popular starter areas?",
-      text: "Adds major Dhaka, Chattogram, Sylhet, Khulna, Rajshahi areas (Gulshan, Banani, Dhanmondi, Uttara, Mirpur, etc.) plus starter hubs for other active countries without creating duplicates.",
-      confirmButtonText: "Seed Areas",
+      title: tr("Seed popular starter areas?"),
+      text: tr("Adds major Dhaka, Chattogram, Sylhet, Khulna, Rajshahi areas (Gulshan, Banani, Dhanmondi, Uttara, Mirpur, etc.) plus starter hubs for other active countries without creating duplicates."),
+      confirmButtonText: tr("Seed Areas"),
     });
     if (!ok) return;
     setBusy(true);
     try {
       const res = await apiClient.post<ApiResponse<{ created: number }>>("/admin/shipping/locations/seed-areas");
-      await notifySuccess(res.data.message || "Starter areas seeded.");
+      await notifySuccess(res.data.message || tr("Starter areas seeded."));
       setLevel("areas");
       invalidateAll();
     } catch (err) {
@@ -408,18 +410,18 @@ export function AdminShippingLocationsTab({
     e.preventDefault();
     const clean = formName.trim();
     if (!clean) {
-      await notifyError("Name is required.");
+      await notifyError(tr("Name is required."));
       return;
     }
     const entityLabel =
       level === "states" ? "Division / State" : level === "cities" ? "City / District" : "Area / Thana";
     const ok = await confirmAction({
-      title: editingId ? `Update ${entityLabel} "${clean}"?` : `Add ${entityLabel} "${clean}"?`,
+      title: editingId ? tr("Update {entityLabel} \"{clean}\"?", { entityLabel: entityLabel, clean: clean }) : tr("Add {entityLabel} \"{clean}\"?", { entityLabel: entityLabel, clean: clean }),
       text:
         level === "states"
-          ? "This entry will immediately update the checkout location hierarchy."
-          : `Delivery fee will be saved as ৳${Number(formCost || 0).toFixed(2)}.`,
-      confirmButtonText: editingId ? "Save Changes" : `Create ${entityLabel}`,
+          ? tr("This entry will immediately update the checkout location hierarchy.")
+          : tr("Delivery fee will be saved as ৳{formCost}.", { formCost: Number(formCost || 0).toFixed(2) }),
+      confirmButtonText: editingId ? tr("Save Changes") : tr("Create {entityLabel}", { entityLabel: entityLabel }),
     });
     if (!ok) return;
 
@@ -461,7 +463,7 @@ export function AdminShippingLocationsTab({
           await apiClient.post("/admin/shipping/locations/areas", payload);
         }
       }
-      await notifySuccess(`${entityLabel} "${clean}" saved.`);
+      await notifySuccess(tr("{entityLabel} \"{clean}\" saved.", { entityLabel: entityLabel, clean: clean }));
       setModalOpen(false);
       invalidateAll();
     } catch (err) {
@@ -491,11 +493,9 @@ export function AdminShippingLocationsTab({
           <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-sky-500 to-indigo-600" />
           <div>
             <h3 className="text-sm font-black text-[var(--admin-ink)]">
-              Activated Country Locations &amp; Delivery Rates
-            </h3>
+              {tr("Activated Country Locations & Delivery Rates")}</h3>
             <p className="text-xs text-[var(--admin-muted)]">
-              Manage Divisions/States, Districts/Cities, and Areas with per-location delivery fees for activated countries only.
-            </p>
+              {tr("Manage Divisions/States, Districts/Cities, and Areas with per-location delivery fees for activated countries only.")}</p>
           </div>
         </div>
 
@@ -507,15 +507,14 @@ export function AdminShippingLocationsTab({
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 transition hover:bg-amber-100 cursor-pointer disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            Seed Starter Areas
-          </button>
+            {tr("Seed Starter Areas")}</button>
           <button
             type="button"
             onClick={openAddModal}
             className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add {level === "states" ? "Division / State" : level === "cities" ? "City / District" : "Area"}
+            {tr("Add")}{" "}{level === "states" ? tr("Division / State") : level === "cities" ? tr("City / District") : tr("Area")}
           </button>
         </div>
       </div>
@@ -529,17 +528,17 @@ export function AdminShippingLocationsTab({
               [
                 {
                   key: "states" as const,
-                  label: "Divisions / States",
+                  label: tr("Divisions / States"),
                   count: selectedCountryMeta ? selectedCountryMeta.states_count : summary?.totals.states ?? 0,
                 },
                 {
                   key: "cities" as const,
-                  label: "Districts / Cities",
+                  label: tr("Districts / Cities"),
                   count: selectedCountryMeta ? selectedCountryMeta.cities_count : summary?.totals.cities ?? 0,
                 },
                 {
                   key: "areas" as const,
-                  label: "Areas / Thanas",
+                  label: tr("Areas / Thanas"),
                   count: selectedCountryMeta ? selectedCountryMeta.areas_count : summary?.totals.areas ?? 0,
                 },
               ]
@@ -562,7 +561,7 @@ export function AdminShippingLocationsTab({
                       active ? "bg-white/20 text-white" : "bg-[var(--admin-bg)] text-[var(--admin-ink)]"
                     }`}
                   >
-                    {tab.count.toLocaleString()}
+                    {tab.count.toLocaleString(intlLocale())}
                   </span>
                 </button>
               );
@@ -573,7 +572,7 @@ export function AdminShippingLocationsTab({
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--admin-muted)]">
               <Globe className="h-3.5 w-3.5 text-sky-600" />
-              <span>Activated Country:</span>
+              <span>{tr("Activated Country:")}</span>
             </div>
             <select
               value={countryId}
@@ -584,10 +583,10 @@ export function AdminShippingLocationsTab({
               }}
               className="h-9 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-bold text-[var(--admin-ink)] outline-none focus:border-sky-500"
             >
-              <option value="">All Activated Countries ({activeCountries.length})</option>
+              <option value="">{tr("All Activated Countries (")}{activeCountries.length})</option>
               {activeCountries.map((c) => (
                 <option key={c.id} value={String(c.id)}>
-                  {c.name} ({c.code}) — {c.states_count} div · {c.cities_count} cities · {c.areas_count} areas
+                  {c.name} ({c.code}) — {c.states_count} {tr("div ·")}{" "}{c.cities_count} {tr("cities ·")}{" "}{c.areas_count} areas
                 </option>
               ))}
             </select>
@@ -596,8 +595,7 @@ export function AdminShippingLocationsTab({
               onClick={onNavigateCountries}
               className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-2 text-[11px] font-bold text-sky-700 hover:border-sky-400 cursor-pointer"
             >
-              Activate More Countries
-            </button>
+              {tr("Activate More Countries")}</button>
           </div>
         </div>
 
@@ -609,7 +607,7 @@ export function AdminShippingLocationsTab({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search ${level === "states" ? "divisions / states" : level === "cities" ? "cities / districts" : "areas / thanas"}...`}
+              placeholder={tr("Search {thanas}...", { thanas: level === "states" ? "divisions / states" : level === "cities" ? "cities / districts" : "areas / thanas" })}
               className="h-9 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] ps-9 pe-3 text-xs text-[var(--admin-ink)] outline-none focus:border-sky-500"
             />
           </div>
@@ -623,7 +621,7 @@ export function AdminShippingLocationsTab({
               }}
               className="h-9 max-w-[210px] rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] outline-none focus:border-sky-500"
             >
-              <option value="">All Divisions / States</option>
+              <option value="">{tr("All Divisions / States")}</option>
               {(stateOptions || []).map((st) => (
                 <option key={st.id} value={String(st.id)}>
                   {st.name}
@@ -638,7 +636,7 @@ export function AdminShippingLocationsTab({
               onChange={(e) => setCityFilterId(e.target.value)}
               className="h-9 max-w-[210px] rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] outline-none focus:border-sky-500"
             >
-              <option value="">All Cities / Districts</option>
+              <option value="">{tr("All Cities / Districts")}</option>
               {(cityOptions || []).map((ct) => (
                 <option key={ct.id} value={String(ct.id)}>
                   {ct.name}
@@ -669,8 +667,7 @@ export function AdminShippingLocationsTab({
         {selectedIds.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/75 px-3.5 py-2.5">
             <div className="text-xs font-extrabold text-sky-900">
-              {selectedIds.length} row{selectedIds.length === 1 ? "" : "s"} selected on this page
-            </div>
+              {selectedIds.length} row{selectedIds.length === 1 ? "" : "s"} {tr("selected on this page")}</div>
             <div className="flex flex-wrap items-center gap-2">
               {level !== "states" && (
                 <div className="flex items-center gap-1.5">
@@ -680,7 +677,7 @@ export function AdminShippingLocationsTab({
                     step="0.01"
                     value={bulkCost}
                     onChange={(e) => setBulkCost(e.target.value)}
-                    placeholder="Fee (৳)"
+                    placeholder={tr("Fee (৳)")}
                     className="h-8 w-24 rounded-lg border border-sky-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-sky-600"
                   />
                   <button
@@ -689,8 +686,7 @@ export function AdminShippingLocationsTab({
                     onClick={handleBulkCost}
                     className="h-8 rounded-lg bg-sky-600 px-3 text-[11px] font-bold text-white hover:bg-sky-700 cursor-pointer disabled:opacity-50"
                   >
-                    Bulk Set Fee
-                  </button>
+                    {tr("Bulk Set Fee")}</button>
                 </div>
               )}
               <button
@@ -699,23 +695,20 @@ export function AdminShippingLocationsTab({
                 onClick={() => handleBulkStatus(true)}
                 className="h-8 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
               >
-                Activate Selected
-              </button>
+                {tr("Activate Selected")}</button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => handleBulkStatus(false)}
                 className="h-8 rounded-lg bg-rose-600 px-3 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer disabled:opacity-50"
               >
-                Deactivate Selected
-              </button>
+                {tr("Deactivate Selected")}</button>
               <button
                 type="button"
                 onClick={() => setSelectedIds([])}
                 className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
-                Clear
-              </button>
+                {tr("Clear")}</button>
             </div>
           </div>
         )}
@@ -732,12 +725,12 @@ export function AdminShippingLocationsTab({
             <MapPin className="h-6 w-6" />
           </div>
           <h4 className="mt-3 text-sm font-black text-[var(--admin-ink)]">
-            No {level === "states" ? "divisions / states" : level === "cities" ? "cities / districts" : "areas"} found
+            {tr("No")}{" "}{level === "states" ? tr("divisions / states") : level === "cities" ? tr("cities / districts") : "areas"} found
           </h4>
           <p className="mt-1 max-w-md text-xs text-[var(--admin-muted)]">
             {level === "areas"
-              ? "Click 'Seed Starter Areas' above to populate popular Dhaka, Chattogram, Sylhet, Khulna & Rajshahi areas with default fees, or add your own custom area."
-              : "Try clearing your search filter or add a new entry for this country."}
+              ? tr("Click 'Seed Starter Areas' above to populate popular Dhaka, Chattogram, Sylhet, Khulna & Rajshahi areas with default fees, or add your own custom area.")
+              : tr("Try clearing your search filter or add a new entry for this country.")}
           </p>
           {level === "areas" && (
             <button
@@ -747,8 +740,7 @@ export function AdminShippingLocationsTab({
               className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Seed Starter Areas Now
-            </button>
+              {tr("Seed Starter Areas Now")}</button>
           )}
         </div>
       ) : (
@@ -761,7 +753,7 @@ export function AdminShippingLocationsTab({
                     type="button"
                     onClick={toggleSelectAllVisible}
                     className="inline-flex items-center text-[var(--admin-muted)] hover:text-sky-600 cursor-pointer"
-                    title={allVisibleSelected ? "Deselect all on page" : "Select all on page"}
+                    title={allVisibleSelected ? tr("Deselect all on page") : tr("Select all on page")}
                   >
                     {allVisibleSelected ? (
                       <CheckSquare className="h-4 w-4 text-sky-600" />
@@ -771,16 +763,16 @@ export function AdminShippingLocationsTab({
                   </button>
                 </th>
                 <th className="px-4 py-3">
-                  {level === "states" ? "Division / State" : level === "cities" ? "District / City" : "Area / Thana"}
+                  {level === "states" ? tr("Division / State") : level === "cities" ? tr("District / City") : tr("Area / Thana")}
                 </th>
                 <th className="px-4 py-3">
-                  {level === "states" ? "Country" : level === "cities" ? "Division / State" : "City & Division"}
+                  {level === "states" ? tr("Country") : level === "cities" ? tr("Division / State") : tr("City & Division")}
                 </th>
                 <th className="px-4 py-3">
-                  {level === "states" ? "Districts / Cities" : "Delivery Fee (৳)"}
+                  {level === "states" ? tr("Districts / Cities") : tr("Delivery Fee (৳)")}
                 </th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{tr("Status")}</th>
+                <th className="px-4 py-3 text-right">{tr("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--admin-line)]">
@@ -859,7 +851,7 @@ export function AdminShippingLocationsTab({
                       <MiniToggle
                         checked={Boolean(row.status)}
                         onChange={(next) => handleToggleRow(row, next)}
-                        label={`Toggle ${row.name}`}
+                        label={tr("Toggle {name}", { name: row.name })}
                       />
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -870,14 +862,13 @@ export function AdminShippingLocationsTab({
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 text-[11px] font-bold text-[var(--admin-ink)] hover:border-sky-500 hover:text-sky-700 cursor-pointer"
                         >
                           <Pencil className="h-3 w-3" />
-                          Edit
-                        </button>
+                          {tr("Edit")}</button>
                         {level === "areas" && (
                           <button
                             type="button"
                             onClick={() => handleDeleteArea(row as AreaRow)}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                            title="Delete Area"
+                            title={tr("Delete Area")}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -895,10 +886,9 @@ export function AdminShippingLocationsTab({
       {/* Server-side Pagination Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--admin-line)] bg-[var(--admin-bg)]/35 px-5 py-3 text-xs">
         <div className="font-semibold text-[var(--admin-muted)]">
-          Showing page <span className="font-black text-[var(--admin-ink)]">{meta.current_page}</span> of{" "}
-          <span className="font-black text-[var(--admin-ink)]">{meta.last_page}</span> ({meta.total.toLocaleString()}{" "}
-          total)
-        </div>
+          {tr("Showing page")}{" "}<span className="font-black text-[var(--admin-ink)]">{meta.current_page}</span> of{" "}
+          <span className="font-black text-[var(--admin-ink)]">{meta.last_page}</span> ({meta.total.toLocaleString(intlLocale())}{" "}
+          {tr("total)")}</div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -906,16 +896,14 @@ export function AdminShippingLocationsTab({
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="h-8 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-bold text-[var(--admin-ink)] disabled:opacity-40 cursor-pointer"
           >
-            Previous
-          </button>
+            {tr("Previous")}</button>
           <button
             type="button"
             disabled={meta.current_page >= meta.last_page}
             onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
             className="h-8 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-bold text-[var(--admin-ink)] disabled:opacity-40 cursor-pointer"
           >
-            Next
-          </button>
+            {tr("Next")}</button>
         </div>
       </div>
 
@@ -937,8 +925,8 @@ export function AdminShippingLocationsTab({
               <div className="flex items-center gap-2">
                 <span className="h-5 w-1.5 rounded-full bg-gradient-to-b from-sky-500 to-indigo-600" />
                 <h4 className="text-sm font-black text-slate-900">
-                  {editingId ? "Edit" : "Add"}{" "}
-                  {level === "states" ? "Division / State" : level === "cities" ? "City / District" : "Area / Thana"}
+                  {editingId ? tr("Edit") : tr("Add")}{" "}
+                  {level === "states" ? tr("Division / State") : level === "cities" ? tr("City / District") : tr("Area / Thana")}
                 </h4>
               </div>
               <button
@@ -951,7 +939,7 @@ export function AdminShippingLocationsTab({
             </div>
             <form onSubmit={handleSaveModal} className="flex-1 space-y-4 overflow-y-auto p-5">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">Country</label>
+                <label className="mb-1 block text-xs font-bold text-slate-800">{tr("Country")}</label>
                 <select
                   value={formCountryId}
                   onChange={(e) => {
@@ -962,7 +950,7 @@ export function AdminShippingLocationsTab({
                   required
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-none focus:border-sky-500 focus:bg-white"
                 >
-                  <option value="">Select activated country</option>
+                  <option value="">{tr("Select activated country")}</option>
                   {activeCountries.map((c) => (
                     <option key={c.id} value={String(c.id)}>
                       {c.name} ({c.code})
@@ -973,7 +961,7 @@ export function AdminShippingLocationsTab({
 
               {(level === "cities" || level === "areas") && (
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">Division / State</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-800">{tr("Division / State")}</label>
                   <select
                     value={formStateId}
                     onChange={(e) => {
@@ -983,7 +971,7 @@ export function AdminShippingLocationsTab({
                     required
                     className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-none focus:border-sky-500 focus:bg-white"
                   >
-                    <option value="">Select division / state</option>
+                    <option value="">{tr("Select division / state")}</option>
                     {(stateOptions || []).map((st) => (
                       <option key={st.id} value={String(st.id)}>
                         {st.name}
@@ -995,14 +983,14 @@ export function AdminShippingLocationsTab({
 
               {level === "areas" && (
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">District / City</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-800">{tr("District / City")}</label>
                   <select
                     value={formCityId}
                     onChange={(e) => setFormCityId(e.target.value)}
                     required
                     className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-none focus:border-sky-500 focus:bg-white"
                   >
-                    <option value="">Select city / district</option>
+                    <option value="">{tr("Select city / district")}</option>
                     {(cityOptions || []).map((ct) => (
                       <option key={ct.id} value={String(ct.id)}>
                         {ct.name}
@@ -1014,19 +1002,19 @@ export function AdminShippingLocationsTab({
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-800">
-                  {level === "states" ? "Division / State Name" : level === "cities" ? "City / District Name" : "Area / Thana Name"}
+                  {level === "states" ? tr("Division / State Name") : level === "cities" ? tr("City / District Name") : tr("Area / Thana Name")}
                 </label>
                 <Input
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  placeholder={level === "states" ? "e.g. Dhaka Division" : level === "cities" ? "e.g. Dhaka" : "e.g. Gulshan-2"}
+                  placeholder={level === "states" ? tr("e.g. Dhaka Division") : level === "cities" ? tr("e.g. Dhaka") : tr("e.g. Gulshan-2")}
                   required
                 />
               </div>
 
               {level !== "states" && (
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">Delivery Fee (৳)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-800">{tr("Delivery Fee (৳)")}</label>
                   <Input
                     type="number"
                     min="0"
@@ -1036,14 +1024,13 @@ export function AdminShippingLocationsTab({
                     placeholder="60"
                   />
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Charged at checkout when <strong>Area / City Wise Shipping</strong> is active.
-                  </p>
+                    {tr("Charged at checkout when")}{" "}<strong>{tr("Area / City Wise Shipping")}</strong> {tr("is active.")}</p>
                 </div>
               )}
 
               <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                <span className="text-xs font-bold text-slate-800">Active at Checkout</span>
-                <MiniToggle checked={formStatus} onChange={setFormStatus} label="Active at Checkout" />
+                <span className="text-xs font-bold text-slate-800">{tr("Active at Checkout")}</span>
+                <MiniToggle checked={formStatus} onChange={setFormStatus} label={tr("Active at Checkout")} />
               </div>
 
               <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
@@ -1052,14 +1039,13 @@ export function AdminShippingLocationsTab({
                   onClick={() => setModalOpen(false)}
                   className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={busy}
                   className="admin-accent-btn h-9 rounded-xl px-5 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
-                  {busy ? "Saving..." : editingId ? "Save Changes" : "Create"}
+                  {busy ? tr("Saving...") : editingId ? tr("Save Changes") : tr("Create")}
                 </button>
               </div>
             </form>

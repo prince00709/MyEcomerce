@@ -32,17 +32,20 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiModelRecord, AiProviderRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 const CAP_META: Record<
   string,
   { label: string; icon: React.ComponentType<{ className?: string }>; cls: string }
 > = {
-  chat: { label: "Chat", icon: MessageSquare, cls: "bg-slate-100 text-slate-700 border-slate-200" },
-  vision: { label: "Vision", icon: Eye, cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
-  streaming: { label: "Streaming", icon: Zap, cls: "bg-amber-50 text-amber-800 border-amber-200" },
-  json_mode: { label: "JSON Mode", icon: Braces, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  audio: { label: "Audio", icon: Mic, cls: "bg-violet-50 text-violet-700 border-violet-200" },
-  tools: { label: "Tools", icon: Wrench, cls: "bg-blue-50 text-blue-700 border-blue-200" },
+  chat: { get label() { return tr("Chat"); }, icon: MessageSquare, cls: "bg-slate-100 text-slate-700 border-slate-200" },
+  vision: { get label() { return tr("Vision"); }, icon: Eye, cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  streaming: { get label() { return tr("Streaming"); }, icon: Zap, cls: "bg-amber-50 text-amber-800 border-amber-200" },
+  json_mode: { get label() { return tr("JSON Mode"); }, icon: Braces, cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  audio: { get label() { return tr("Audio"); }, icon: Mic, cls: "bg-violet-50 text-violet-700 border-violet-200" },
+  tools: { get label() { return tr("Tools"); }, icon: Wrench, cls: "bg-blue-50 text-blue-700 border-blue-200" },
 };
 
 const ALL_CAPS = Object.keys(CAP_META);
@@ -167,7 +170,7 @@ export default function AdminAiModelsPage() {
   const createMutation = useMutation({
     mutationFn: async () => {
       if (!form.ai_provider_id || !form.model_identifier.trim()) {
-        throw new Error("Please select a provider and enter a model identifier.");
+        throw new Error(tr("Please select a provider and enter a model identifier."));
       }
       return (
         await apiClient.post("/admin/ai/models", {
@@ -186,7 +189,7 @@ export default function AdminAiModelsPage() {
       ).data;
     },
     onSuccess: async () => {
-      notify.success(isArabic ? "تم تسجيل النموذج بنجاح" : "AI model registered");
+      notify.success(tr("AI model registered"));
       setShowAdd(false);
       setForm({
         ai_provider_id: "",
@@ -203,7 +206,7 @@ export default function AdminAiModelsPage() {
       });
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to add model")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to add model"))),
   });
 
   const patchMutation = useMutation({
@@ -212,10 +215,10 @@ export default function AdminAiModelsPage() {
       return (await apiClient.put(`/admin/ai/models/${id}`, body)).data;
     },
     onSuccess: async () => {
-      notify.success(isArabic ? "تم تحديث النموذج" : "Model updated");
+      notify.success(tr("Model updated"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to update model")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update model"))),
     onSettled: () => setBusyId(null),
   });
 
@@ -225,10 +228,10 @@ export default function AdminAiModelsPage() {
       return (await apiClient.delete(`/admin/ai/models/${id}`)).data;
     },
     onSuccess: async () => {
-      notify.success(isArabic ? "تم حذف النموذج" : "Model deleted");
+      notify.success(tr("Model deleted"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Delete failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
     onSettled: () => setBusyId(null),
   });
 
@@ -252,12 +255,10 @@ export default function AdminAiModelsPage() {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--sg-black)]">
-                {isArabic ? "إدارة نماذج الذكاء الاصطناعي" : "AI Model Management"}
+                {tr("AI Model Management")}
               </h1>
               <p className="mt-1 max-w-2xl text-xs sm:text-sm text-[var(--sg-muted)]">
-                {isArabic
-                  ? "تسجيل النماذج يدوياً أو عبر الاكتشاف التلقائي، تصنيفها (مجاني/مدفوع/مخصص)، وتحديد القدرات والنموذج الافتراضي."
-                  : "Manage discovered and manually registered LLM models, vision/tool capabilities, pricing tiers, and default routing."}
+                {tr("Manage discovered and manually registered LLM models, vision/tool capabilities, pricing tiers, and default routing.")}
               </p>
             </div>
           </div>
@@ -265,11 +266,11 @@ export default function AdminAiModelsPage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
-              <span>{isArabic ? "تحديث" : "Refresh"}</span>
+              <span>{tr("Refresh")}</span>
             </Button>
             <Button size="sm" onClick={() => setShowAdd((v) => !v)}>
               {showAdd ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              <span>{showAdd ? (isArabic ? "إغلاق" : "Close") : isArabic ? "تسجيل نموذج" : "Register Model"}</span>
+              <span>{showAdd ? (tr("Close")) : tr("Register Model")}</span>
             </Button>
           </div>
         </div>
@@ -282,7 +283,7 @@ export default function AdminAiModelsPage() {
             </div>
             <div>
               <p className="text-[11px] font-semibold text-slate-500">
-                {isArabic ? "إجمالي النماذج" : "Total Models"}
+                {tr("Total Models")}
               </p>
               <p className="text-base font-black text-[var(--sg-black)] tabular-nums">{stats.total}</p>
             </div>
@@ -294,7 +295,7 @@ export default function AdminAiModelsPage() {
             </div>
             <div>
               <p className="text-[11px] font-semibold text-emerald-800/80">
-                {isArabic ? "نماذج نشطة" : "Active Models"}
+                {tr("Active Models")}
               </p>
               <p className="text-base font-black text-emerald-900 tabular-nums">
                 {stats.active} <span className="text-xs font-semibold text-emerald-700/70">/ {stats.total}</span>
@@ -308,7 +309,7 @@ export default function AdminAiModelsPage() {
             </div>
             <div>
               <p className="text-[11px] font-semibold text-indigo-800/80">
-                {isArabic ? "يدعم الرؤية" : "Vision Capable"}
+                {tr("Vision Capable")}
               </p>
               <p className="text-base font-black text-indigo-900 tabular-nums">{stats.vision}</p>
             </div>
@@ -320,7 +321,7 @@ export default function AdminAiModelsPage() {
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-amber-800/80">
-                {isArabic ? "النموذج الافتراضي" : "Default Model"}
+                {tr("Default Model")}
               </p>
               <p className="truncate text-sm font-black text-amber-950">{stats.defaultName}</p>
             </div>
@@ -348,12 +349,10 @@ export default function AdminAiModelsPage() {
                   </span>
                   <div>
                     <h3 className="text-sm font-extrabold text-[var(--sg-black)]">
-                      {isArabic ? "تسجيل نموذج ذكاء اصطناعي يدوياً" : "Manual AI Model Registration"}
+                      {tr("Manual AI Model Registration")}
                     </h3>
                     <p className="text-[11px] text-[var(--sg-muted)]">
-                      {isArabic
-                        ? "أدخل معرف النموذج كما هو في واجهة المزود وحدد القدرات والتكلفة."
-                        : "Enter the exact provider API model ID, token limits, pricing, and supported capabilities."}
+                      {tr("Enter the exact provider API model ID, token limits, pricing, and supported capabilities.")}
                     </p>
                   </div>
                 </div>
@@ -368,11 +367,11 @@ export default function AdminAiModelsPage() {
 
               <div className="grid gap-4 md:grid-cols-3">
                 <Select
-                  label="Provider *"
+                  label={tr("Provider *")}
                   value={form.ai_provider_id}
                   onChange={(e) => setForm({ ...form, ai_provider_id: e.target.value })}
                 >
-                  <option value="">Select Provider...</option>
+                  <option value="">{tr("Select Provider...")}</option>
                   {providersData.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.display_name} ({p.driver})
@@ -380,47 +379,47 @@ export default function AdminAiModelsPage() {
                   ))}
                 </Select>
                 <Input
-                  label="Model Identifier (Exact API ID) *"
+                  label={tr("Model Identifier (Exact API ID) *")}
                   value={form.model_identifier}
                   onChange={(e) => setForm({ ...form, model_identifier: e.target.value })}
-                  placeholder="e.g. gemini-2.5-flash"
+                  placeholder={tr("e.g. gemini-2.5-flash")}
                 />
                 <Input
-                  label="Display Name"
+                  label={tr("Display Name")}
                   value={form.display_name}
                   onChange={(e) => setForm({ ...form, display_name: e.target.value })}
-                  placeholder="e.g. Gemini 2.5 Flash"
+                  placeholder={tr("e.g. Gemini 2.5 Flash")}
                 />
                 <Select
-                  label="Tier / Classification"
+                  label={tr("Tier / Classification")}
                   value={form.classification}
                   onChange={(e) => setForm({ ...form, classification: e.target.value })}
                 >
-                  <option value="free">Free</option>
-                  <option value="paid">Paid</option>
-                  <option value="custom">Custom</option>
+                  <option value="free">{tr("Free")}</option>
+                  <option value="paid">{tr("Paid")}</option>
+                  <option value="custom">{tr("Custom")}</option>
                 </Select>
                 <Input
-                  label="Max Output Tokens"
+                  label={tr("Max Output Tokens")}
                   type="number"
                   value={form.max_output_tokens}
                   onChange={(e) => setForm({ ...form, max_output_tokens: e.target.value })}
                 />
                 <Input
-                  label="Priority (Higher = Preferred)"
+                  label={tr("Priority (Higher = Preferred)")}
                   type="number"
                   value={form.priority}
                   onChange={(e) => setForm({ ...form, priority: e.target.value })}
                 />
                 <Input
-                  label="Input Cost / 1M Tokens (USD)"
+                  label={tr("Input Cost / 1M Tokens (USD)")}
                   type="number"
                   step="0.0001"
                   value={form.input_cost_per_1m_usd}
                   onChange={(e) => setForm({ ...form, input_cost_per_1m_usd: e.target.value })}
                 />
                 <Input
-                  label="Output Cost / 1M Tokens (USD)"
+                  label={tr("Output Cost / 1M Tokens (USD)")}
                   type="number"
                   step="0.0001"
                   value={form.output_cost_per_1m_usd}
@@ -428,11 +427,11 @@ export default function AdminAiModelsPage() {
                 />
                 <div className="flex items-end pb-1">
                   <div className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                    <span className="text-xs font-bold text-slate-700">Set as Default Model</span>
+                    <span className="text-xs font-bold text-slate-700">{tr("Set as Default Model")}</span>
                     <AnimatedToggle
                       checked={form.is_default}
                       isArabic={isArabic}
-                      ariaLabel="Set as Default Model"
+                      ariaLabel={tr("Set as Default Model")}
                       onChange={() => setForm((p) => ({ ...p, is_default: !p.is_default }))}
                     />
                   </div>
@@ -440,7 +439,7 @@ export default function AdminAiModelsPage() {
               </div>
 
               <div className="mt-4">
-                <div className="mb-2 text-xs font-extrabold text-slate-700">Supported Capabilities</div>
+                <div className="mb-2 text-xs font-extrabold text-slate-700">{tr("Supported Capabilities")}</div>
                 <div className="flex flex-wrap gap-2">
                   {ALL_CAPS.map((cap) => {
                     const meta = CAP_META[cap];
@@ -467,11 +466,9 @@ export default function AdminAiModelsPage() {
 
               <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <Button variant="outline" size="sm" onClick={() => setShowAdd(false)}>
-                  Cancel
-                </Button>
+                  {tr("Cancel")}</Button>
                 <Button size="sm" loading={createMutation.isPending} onClick={() => createMutation.mutate()}>
-                  Save Model
-                </Button>
+                  {tr("Save Model")}</Button>
               </div>
             </div>
           </motion.div>
@@ -487,7 +484,7 @@ export default function AdminAiModelsPage() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={isArabic ? "بحث باسم النموذج أو المزود..." : "Search models or providers..."}
+                placeholder={tr("Search models or providers...")}
                 className="ps-9 pe-8"
               />
               {search && (
@@ -503,7 +500,7 @@ export default function AdminAiModelsPage() {
 
             <div className="w-48">
               <Select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)}>
-                <option value="">All Providers</option>
+                <option value="">{tr("All Providers")}</option>
                 {providersData.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.display_name}
@@ -524,7 +521,7 @@ export default function AdminAiModelsPage() {
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
-                  {tier || "All Tiers"}
+                  {tier || tr("All Tiers")}
                 </button>
               ))}
             </div>
@@ -532,7 +529,7 @@ export default function AdminAiModelsPage() {
 
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-slate-500 tabular-nums">
-              {filteredModels.length} {isArabic ? "نموذج" : "model(s)"}
+              {filteredModels.length} {tr("model(s)")}
             </span>
             <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1">
               {(
@@ -560,7 +557,7 @@ export default function AdminAiModelsPage() {
                       />
                     )}
                     <VIcon className={`relative z-10 h-3.5 w-3.5 ${active ? "text-[var(--sg-red)]" : ""}`} />
-                    <span className="relative z-10">{isArabic ? v.ar : v.en}</span>
+                    <span className="relative z-10">{localizePair(v.en, v.ar, (v as unknown as Record<string, unknown> | null | undefined)?.["bd"])}</span>
                   </button>
                 );
               })}
@@ -575,25 +572,25 @@ export default function AdminAiModelsPage() {
           </div>
         ) : isError ? (
           <div className="mt-4">
-            <ErrorState title="Failed to load models" onRetry={() => refetch()} />
+            <ErrorState title={tr("Failed to load models")} onRetry={() => refetch()} />
           </div>
         ) : filteredModels.length === 0 ? (
           <div className="py-12 text-center">
-            <p className="text-sm font-bold text-slate-900">No AI models match your filters</p>
-            <p className="mt-1 text-xs text-slate-500">Try clearing the search or registering a new model above.</p>
+            <p className="text-sm font-bold text-slate-900">{tr("No AI models match your filters")}</p>
+            <p className="mt-1 text-xs text-slate-500">{tr("Try clearing the search or registering a new model above.")}</p>
           </div>
         ) : viewMode === "table" ? (
           <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-start text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                  <th className="px-4 py-3 text-start">Provider</th>
-                  <th className="px-3 py-3 text-start">Model</th>
-                  <th className="px-3 py-3 text-start">Tier</th>
-                  <th className="px-3 py-3 text-start">Capabilities</th>
-                  <th className="px-3 py-3 text-end">Tokens / Cost</th>
-                  <th className="px-3 py-3 text-center">Active</th>
-                  <th className="px-4 py-3 text-end">Actions</th>
+                  <th className="px-4 py-3 text-start">{tr("Provider")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Model")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Tier")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Capabilities")}</th>
+                  <th className="px-3 py-3 text-end">{tr("Tokens / Cost")}</th>
+                  <th className="px-3 py-3 text-center">{tr("Active")}</th>
+                  <th className="px-4 py-3 text-end">{tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -607,8 +604,7 @@ export default function AdminAiModelsPage() {
                         <span className="font-mono font-bold text-slate-900">{m.model_identifier}</span>
                         {m.is_default && (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
-                            <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-600" /> Default
-                          </span>
+                            <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-600" /> {tr("Default")}</span>
                         )}
                       </div>
                       <div className="mt-0.5 text-[11px] text-slate-500">
@@ -621,9 +617,9 @@ export default function AdminAiModelsPage() {
                         onChange={(e) => patchMutation.mutate({ id: m.id, body: { classification: e.target.value } })}
                         className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold capitalize cursor-pointer"
                       >
-                        <option value="free">Free</option>
-                        <option value="paid">Paid</option>
-                        <option value="custom">Custom</option>
+                        <option value="free">{tr("Free")}</option>
+                        <option value="paid">{tr("Paid")}</option>
+                        <option value="custom">{tr("Custom")}</option>
                       </select>
                     </td>
                     <td className="px-3 py-3.5">
@@ -646,11 +642,11 @@ export default function AdminAiModelsPage() {
                       </div>
                     </td>
                     <td className="px-3 py-3.5 text-end font-mono tabular-nums">
-                      <div className="font-bold text-slate-800">{m.max_output_tokens.toLocaleString()}</div>
+                      <div className="font-bold text-slate-800">{m.max_output_tokens.toLocaleString(intlLocale())}</div>
                       <div className="text-[10px] text-slate-500">
                         {Number(m.active_pricing?.input_cost_per_1m_usd || 0) === 0 &&
                         Number(m.active_pricing?.output_cost_per_1m_usd || 0) === 0
-                          ? "Free"
+                          ? tr("Free")
                           : `$${m.active_pricing?.input_cost_per_1m_usd ?? 0}/$${m.active_pricing?.output_cost_per_1m_usd ?? 0}`}
                       </div>
                     </td>
@@ -675,18 +671,17 @@ export default function AdminAiModelsPage() {
                             }
                             className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 text-[11px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
                           >
-                            <Star className="h-3 w-3" /> Default
-                          </button>
+                            <Star className="h-3 w-3" /> {tr("Default")}</button>
                         )}
                         <button
                           type="button"
                           onClick={() => {
-                            if (window.confirm(`Delete AI model "${m.model_identifier}"?`)) {
+                            if (window.confirm(tr("Delete AI model \"{model_identifier}\"?", { model_identifier: m.model_identifier }))) {
                               deleteMutation.mutate(m.id);
                             }
                           }}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
-                          title="Delete Model"
+                          title={tr("Delete Model")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -716,15 +711,14 @@ export default function AdminAiModelsPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
-                          {m.provider?.display_name || `Provider #${m.ai_provider_id}`}
+                          {m.provider?.display_name || tr("Provider #{ai_provider_id}", { ai_provider_id: m.ai_provider_id })}
                         </span>
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
                           {m.classification}
                         </span>
                         {m.is_default && (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
-                            <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-600" /> Default
-                          </span>
+                            <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-600" /> {tr("Default")}</span>
                         )}
                       </div>
                       <h3 className="mt-2 truncate font-mono text-sm font-black text-slate-900">
@@ -763,8 +757,7 @@ export default function AdminAiModelsPage() {
 
                 <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
                   <span className="font-mono text-[11px] font-bold text-slate-600">
-                    {m.max_output_tokens.toLocaleString()} max tokens
-                  </span>
+                    {m.max_output_tokens.toLocaleString(intlLocale())} {tr("max tokens")}</span>
                   <div className="flex items-center gap-1.5">
                     {!m.is_default && (
                       <button
@@ -772,13 +765,12 @@ export default function AdminAiModelsPage() {
                         onClick={() => patchMutation.mutate({ id: m.id, body: { is_default: true, is_active: true } })}
                         className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
                       >
-                        <Star className="h-3 w-3" /> Set Default
-                      </button>
+                        <Star className="h-3 w-3" /> {tr("Set Default")}</button>
                     )}
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm(`Delete AI model "${m.model_identifier}"?`)) {
+                        if (window.confirm(tr("Delete AI model \"{model_identifier}\"?", { model_identifier: m.model_identifier }))) {
                           deleteMutation.mutate(m.id);
                         }
                       }}

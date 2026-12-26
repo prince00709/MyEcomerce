@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Minus, Plus, ShoppingCart, Tag, Trash2, X } from "lucide-react";
 import { useCartStore } from "@/stores/useCartStore";
 import { useApp } from "@/providers/AppProviders";
+import { tr } from "@/lib/i18n";
 
 export function SideCartDrawer() {
   const { isArabic, t } = useApp();
@@ -52,7 +53,7 @@ export function SideCartDrawer() {
           <aside
             role="dialog"
             aria-modal="true"
-            aria-label="Shopping Cart"
+            aria-label={tr("Shopping Cart")}
             className="relative z-10 flex h-full w-full max-w-[400px] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_70px_-16px_rgba(15,23,42,0.42)]"
           >
             {/* Header */}
@@ -60,7 +61,7 @@ export function SideCartDrawer() {
               <div className="flex items-center gap-2.5">
                 <ShoppingCart className="h-4.5 w-4.5 text-slate-900" />
                 <h2 className="text-[15px] font-extrabold tracking-tight text-slate-950">
-                  {isArabic ? "سلتك" : "Your cart"} ({totalQty})
+                  {tr("Your cart")} ({totalQty})
                 </h2>
               </div>
               <div className="flex items-center gap-1.5">
@@ -70,17 +71,17 @@ export function SideCartDrawer() {
                     disabled={isMutating}
                     onClick={() => void clearCart()}
                     className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 cursor-pointer"
-                    aria-label="Clear all items from cart"
+                    aria-label={tr("Clear all items from cart")}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>{isArabic ? "مسح الكل" : "Clear all"}</span>
+                    <span>{tr("Clear all")}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={closeDrawer}
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
-                  aria-label="Close Cart"
+                  aria-label={tr("Close Cart")}
                 >
                   <X className="h-4.5 w-4.5" />
                 </button>
@@ -95,19 +96,17 @@ export function SideCartDrawer() {
                     <ShoppingCart className="h-6 w-6" />
                   </div>
                   <p className="mt-4 text-sm font-bold text-slate-900">
-                    {isArabic ? "سلة المشتريات فارغة" : "Your cart is empty"}
+                    {tr("Your cart is empty")}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {isArabic
-                      ? "تصفح الإلكترونيات والأزياء والمنزل والمزيد."
-                      : "Browse electronics, fashion, home & living, and more."}
+                    {tr("Browse electronics, fashion, home & living, and more.")}
                   </p>
                   <Link
                     href="/search"
                     onClick={closeDrawer}
                     className="mt-5 inline-flex min-h-[42px] items-center rounded-xl bg-[#C9321F] px-5 text-xs font-bold text-white transition hover:bg-[#a82617]"
                   >
-                    {isArabic ? "تصفح المنتجات" : "Browse Products"}
+                    {tr("Browse Products")}
                   </Link>
                 </div>
               ) : (
@@ -146,7 +145,7 @@ export function SideCartDrawer() {
                                 sourceEl: thumb ?? e.currentTarget,
                               });
                             }}
-                            aria-label={`Remove ${item.name}`}
+                            aria-label={tr("Remove {name}", { name: item.name })}
                             className="absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-xs transition hover:border-red-500 hover:bg-red-500 hover:text-white cursor-pointer"
                           >
                             <X className="h-3 w-3" />
@@ -193,7 +192,7 @@ export function SideCartDrawer() {
                                 }
                               }}
                               className="flex h-7 w-8 items-center justify-center text-slate-600 transition hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
-                              aria-label="Decrease quantity"
+                              aria-label={tr("Decrease quantity")}
                             >
                               <Minus className="h-3 w-3" />
                             </button>
@@ -205,7 +204,7 @@ export function SideCartDrawer() {
                               disabled={isMutating || item.quantity >= item.max_qty}
                               onClick={() => void updateItem(item.id, item.quantity + 1)}
                               className="flex h-7 w-8 items-center justify-center text-slate-600 transition hover:bg-slate-50 hover:text-slate-950 disabled:opacity-40 cursor-pointer"
-                              aria-label="Increase quantity"
+                              aria-label={tr("Increase quantity")}
                             >
                               <Plus className="h-3 w-3" />
                             </button>
@@ -230,7 +229,7 @@ export function SideCartDrawer() {
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <Tag className="h-3.5 w-3.5 text-slate-500" />
-                      {isArabic ? "هل لديك كود خصم؟" : "Got a discount code?"}
+                      {tr("Got a discount code?")}
                     </span>
                     <ChevronDown
                       className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
@@ -245,7 +244,7 @@ export function SideCartDrawer() {
                         type="text"
                         value={couponCode}
                         onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder={isArabic ? "أدخل الكود..." : "Enter promo code"}
+                        placeholder={tr("Enter promo code")}
                         className="h-9 flex-1 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-900 focus:border-[#C9321F] focus:outline-none"
                       />
                       <button
@@ -253,21 +252,20 @@ export function SideCartDrawer() {
                         disabled={isMutating || !couponCode.trim()}
                         className="h-9 rounded-lg bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                       >
-                        {isArabic ? "تطبيق" : "Apply"}
+                        {tr("Apply")}
                       </button>
                     </form>
                   )}
 
                   {cart.summary.discount > 0 && (
                     <div className="mt-2 flex items-center justify-between rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700">
-                      <span>Discount applied: -{cart.summary.discount_formatted}</span>
+                      <span>{tr("Discount applied: -")}{cart.summary.discount_formatted}</span>
                       <button
                         type="button"
                         onClick={() => void removeCoupon()}
                         className="text-red-600 hover:underline cursor-pointer"
                       >
-                        Remove
-                      </button>
+                        {tr("Remove")}</button>
                     </div>
                   )}
                 </div>
@@ -283,9 +281,7 @@ export function SideCartDrawer() {
                     </span>
                   </div>
                   <p className="mt-0.5 text-[11px] text-slate-500">
-                    {isArabic
-                      ? "يتم حساب الشحن والضرائب عند إتمام الطلب"
-                      : "Shipping & taxes calculated at checkout"}
+                    {tr("Shipping & taxes calculated at checkout")}
                   </p>
                 </div>
 
@@ -295,7 +291,7 @@ export function SideCartDrawer() {
                   onClick={closeDrawer}
                   className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#C9321F] px-4 text-sm font-extrabold text-white shadow-[0_6px_18px_-4px_rgba(201,50,31,0.5)] transition hover:bg-[#b12918] active:scale-[0.99]"
                 >
-                  {isArabic ? "إتمام الطلب" : "Checkout"} · {cart.summary.subtotal_formatted}
+                  {tr("Checkout")} · {cart.summary.subtotal_formatted}
                 </Link>
 
                 <Link

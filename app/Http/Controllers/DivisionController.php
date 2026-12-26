@@ -102,7 +102,7 @@ class DivisionController extends Controller
     {
         $division = Division::findOrFail($id);
     
-        if ($request->lang == env("DEFAULT_LANGUAGE")) {
+        if ($request->lang == \default_language()) {
             $division->name = $request->name;
         }
     

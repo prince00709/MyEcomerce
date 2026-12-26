@@ -12,6 +12,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiPromptTemplateRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
 
 export default function AdminAiPromptsPage() {
   const { isArabic } = useApp();
@@ -79,10 +80,10 @@ export default function AdminAiPromptsPage() {
         })
       ).data,
     onSuccess: async (res) => {
-      notify.success(res.message || "Prompt saved");
+      notify.success(res.message || tr("Prompt saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-prompts"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to save prompt")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save prompt"))),
   });
 
   const publishMutation = useMutation({
@@ -92,7 +93,7 @@ export default function AdminAiPromptsPage() {
       notify.success(res.message);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-prompts"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Publish failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Publish failed"))),
   });
 
   const rollbackMutation = useMutation({
@@ -102,7 +103,7 @@ export default function AdminAiPromptsPage() {
       notify.success(res.message);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-prompts"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Rollback failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Rollback failed"))),
   });
 
   const testMutation = useMutation({
@@ -115,19 +116,17 @@ export default function AdminAiPromptsPage() {
       ).data,
     onSuccess: (res) => {
       setTestOutput(res.data);
-      notify.success("Prompt test executed");
+      notify.success(tr("Prompt test executed"));
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Prompt test failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Prompt test failed"))),
   });
 
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={isArabic ? "إدارة التوجيهات (Prompt Management)" : "AI Prompt Management"}
+        title={tr("AI Prompt Management")}
         subtitle={
-          isArabic
-            ? "تحرير توجيهات النظام مع دعم الإصدارات والمسودات والنشر والتراجع والاختبار قبل النشر."
-            : "Versioned system prompts, drafts, publishing, rollback, and live pre-publish sandbox testing."
+          tr("Versioned system prompts, drafts, publishing, rollback, and live pre-publish sandbox testing.")
         }
       />
 
@@ -136,13 +135,13 @@ export default function AdminAiPromptsPage() {
       {isLoading ? (
         <TableSkeleton rows={6} cols={4} />
       ) : isError || !data ? (
-        <ErrorState title="Failed to load prompt templates" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load prompt templates")} onRetry={() => refetch()} />
       ) : (
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Template Selector + Version History */}
           <div className="space-y-4 lg:col-span-4">
             <div className="rounded-2xl border border-[#E2E5EC] bg-white p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-[#666D7A]">Prompt Templates</h3>
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-[#666D7A]">{tr("Prompt Templates")}</h3>
               <div className="space-y-2">
                 {templates.map((tpl) => (
                   <button
@@ -157,8 +156,7 @@ export default function AdminAiPromptsPage() {
                   >
                     <div className="text-xs font-bold">{tpl.name}</div>
                     <div className={`mt-0.5 text-[11px] ${activeTemplate?.id === tpl.id ? "text-slate-300" : "text-[#666D7A]"}`}>
-                      {tpl.feature_key} • {(tpl.versions || []).length} version(s)
-                    </div>
+                      {tpl.feature_key} • {(tpl.versions || []).length} {tr("version(s)")}</div>
                   </button>
                 ))}
               </div>
@@ -166,7 +164,7 @@ export default function AdminAiPromptsPage() {
 
             {activeTemplate && (
               <div className="rounded-2xl border border-[#E2E5EC] bg-white p-4">
-                <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-[#666D7A]">Version History</h3>
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-[#666D7A]">{tr("Version History")}</h3>
                 <div className="space-y-2">
                   {(activeTemplate.versions || []).map((ver) => (
                     <div key={ver.id} className="rounded-xl border border-[#E2E5EC] p-3 text-xs">
@@ -188,8 +186,7 @@ export default function AdminAiPromptsPage() {
                             variant="primary"
                             onClick={() => publishMutation.mutate({ templateId: activeTemplate.id, versionId: ver.id })}
                           >
-                            <CheckCircle2 className="me-1 h-3 w-3" /> Publish
-                          </Button>
+                            <CheckCircle2 className="me-1 h-3 w-3" /> {tr("Publish")}</Button>
                         )}
                         {ver.status === "archived" && (
                           <Button
@@ -197,8 +194,7 @@ export default function AdminAiPromptsPage() {
                             variant="outline"
                             onClick={() => rollbackMutation.mutate({ templateId: activeTemplate.id, versionId: ver.id })}
                           >
-                            <RotateCcw className="me-1 h-3 w-3" /> Rollback
-                          </Button>
+                            <RotateCcw className="me-1 h-3 w-3" /> {tr("Rollback")}</Button>
                         )}
                         <Button
                           size="sm"
@@ -217,8 +213,7 @@ export default function AdminAiPromptsPage() {
                             })
                           }
                         >
-                          Load into Editor
-                        </Button>
+                          {tr("Load into Editor")}</Button>
                       </div>
                     </div>
                   ))}
@@ -237,64 +232,62 @@ export default function AdminAiPromptsPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" loading={saveDraftMutation.isPending} onClick={() => saveDraftMutation.mutate(false)}>
-                    <Save className="me-1.5 h-3.5 w-3.5" /> Save Draft
-                  </Button>
+                    <Save className="me-1.5 h-3.5 w-3.5" /> {tr("Save Draft")}</Button>
                   <Button size="sm" loading={saveDraftMutation.isPending} onClick={() => saveDraftMutation.mutate(true)}>
-                    <CheckCircle2 className="me-1.5 h-3.5 w-3.5" /> Save & Publish
-                  </Button>
+                    <CheckCircle2 className="me-1.5 h-3.5 w-3.5" /> {tr("Save & Publish")}</Button>
                 </div>
               </div>
 
               <div className="space-y-3">
                 <Textarea
-                  label="System Prompt"
+                  label={tr("System Prompt")}
                   rows={4}
                   value={editor.system_prompt}
                   onChange={(e) => setEditor({ ...editor, system_prompt: e.target.value })}
                 />
                 <div className="grid gap-3 md:grid-cols-2">
                   <Textarea
-                    label="Assistant Instructions"
+                    label={tr("Assistant Instructions")}
                     rows={3}
                     value={editor.assistant_instructions}
                     onChange={(e) => setEditor({ ...editor, assistant_instructions: e.target.value })}
                   />
                   <Textarea
-                    label="Automotive Knowledge Instructions"
+                    label={tr("Automotive Knowledge Instructions")}
                     rows={3}
                     value={editor.automotive_instructions}
                     onChange={(e) => setEditor({ ...editor, automotive_instructions: e.target.value })}
                   />
                   <Textarea
-                    label="Language Preferences"
+                    label={tr("Language Preferences")}
                     rows={2}
                     value={editor.language_instructions}
                     onChange={(e) => setEditor({ ...editor, language_instructions: e.target.value })}
                   />
                   <Textarea
-                    label="Response Style"
+                    label={tr("Response Style")}
                     rows={2}
                     value={editor.response_style}
                     onChange={(e) => setEditor({ ...editor, response_style: e.target.value })}
                   />
                   <Textarea
-                    label="Product Recommendation Rules"
+                    label={tr("Product Recommendation Rules")}
                     rows={2}
                     value={editor.recommendation_instructions}
                     onChange={(e) => setEditor({ ...editor, recommendation_instructions: e.target.value })}
                   />
                   <Textarea
-                    label="Compatibility & Garage Rules"
+                    label={tr("Compatibility & Garage Rules")}
                     rows={2}
                     value={editor.compatibility_instructions}
                     onChange={(e) => setEditor({ ...editor, compatibility_instructions: e.target.value })}
                   />
                 </div>
                 <Input
-                  label="Version Change Notes"
+                  label={tr("Version Change Notes")}
                   value={editor.change_notes}
                   onChange={(e) => setEditor({ ...editor, change_notes: e.target.value })}
-                  placeholder="Describe what changed in this prompt version..."
+                  placeholder={tr("Describe what changed in this prompt version...")}
                 />
               </div>
             </div>
@@ -303,8 +296,7 @@ export default function AdminAiPromptsPage() {
             <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4">
               <div className="mb-2 flex items-center gap-2 text-xs font-bold text-red-900">
                 <Lock className="h-4 w-4" />
-                Protected Mandatory Safety & Anti-Hallucination Policy (Read-Only, Always Enforced)
-              </div>
+                {tr("Protected Mandatory Safety & Anti-Hallucination Policy (Read-Only, Always Enforced)")}</div>
               <pre className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-red-900/90">
                 {data.immutable_safety_directive}
               </pre>
@@ -313,19 +305,19 @@ export default function AdminAiPromptsPage() {
             {/* Sandbox Testing */}
             {activeTemplate?.active_version && (
               <div className="rounded-2xl border border-[#E2E5EC] bg-white p-5">
-                <h3 className="mb-3 text-sm font-bold text-[#111111]">Pre-Publish Prompt Test Sandbox</h3>
+                <h3 className="mb-3 text-sm font-bold text-[#111111]">{tr("Pre-Publish Prompt Test Sandbox")}</h3>
                 <div className="grid gap-3 md:grid-cols-4">
                   <div className="md:col-span-3">
                     <Input
-                      label="Sample Customer Prompt"
+                      label={tr("Sample Customer Prompt")}
                       value={testInput}
                       onChange={(e) => setTestInput(e.target.value)}
                     />
                   </div>
-                  <Select label="Language" value={testLang} onChange={(e) => setTestLang(e.target.value)}>
-                    <option value="en">English</option>
+                  <Select label={tr("Language")} value={testLang} onChange={(e) => setTestLang(e.target.value)}>
+                    <option value="en">{tr("English")}</option>
                     <option value="ar">Arabic (العربية)</option>
-                    <option value="bn">Bangla (বাংলা)</option>
+                    <option value="bn">{tr("Bangla (বাংলা)")}</option>
                   </Select>
                 </div>
                 <div className="mt-3">
@@ -336,7 +328,7 @@ export default function AdminAiPromptsPage() {
                     onClick={() => testMutation.mutate(activeTemplate.versions[0].id)}
                   >
                     <Play className="me-1.5 h-3.5 w-3.5" />
-                    Test Latest Version (v{activeTemplate.versions[0].version_number})
+                    {tr("Test Latest Version (v")}{activeTemplate.versions[0].version_number})
                   </Button>
                 </div>
                 {testOutput && (

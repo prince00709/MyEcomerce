@@ -8,6 +8,7 @@ import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProduc
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function FlashDealDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -31,7 +32,7 @@ export default function FlashDealDetailPage() {
   if (isError || !data) {
     return (
       <div className="sg-container py-10">
-        <ErrorState message="Flash deal not found." />
+        <ErrorState message={tr("Flash deal not found.")} />
       </div>
     );
   }

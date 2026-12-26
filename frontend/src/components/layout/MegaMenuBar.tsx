@@ -21,6 +21,8 @@ import { useApp } from "@/providers/AppProviders";
 import { AiContextualTrigger } from "@/components/ai/AiContextualTrigger";
 import { useAppStore } from "@/stores/useAppStore";
 import type { BrandItem, CategoryItem } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 function getPillarIcon(slug: string) {
   switch (slug) {
@@ -174,7 +176,7 @@ export function MegaMenuBar({
               <button
                 type="button"
                 onClick={() => scrollNavBy(-260)}
-                aria-label="Scroll categories left"
+                aria-label={tr("Scroll categories left")}
                 className="z-10 mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] shadow-xs transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -183,20 +185,16 @@ export function MegaMenuBar({
             <nav
               ref={navRef}
               className="flex min-w-0 flex-1 items-center gap-0.5 xl:gap-1 overflow-x-auto no-scrollbar scroll-smooth overscroll-contain"
-              aria-label="Main Categories"
+              aria-label={tr("Main Categories")}
             >
             {categories.map((pillar, idx) => {
               const isOpen = activePillarIndex === idx;
               const isPrimaryPill = idx === 0 || pillar.slug === "car-parts";
               const displayName =
                 pillar.slug === "tools-accessories"
-                  ? isArabic
-                    ? "الأدوات والورش"
-                    : "Tools & Workshop"
+                  ? tr("Tools & Workshop")
                   : pillar.slug === "maintenance-accessories"
-                    ? isArabic
-                      ? "العناية والإكسسوارات"
-                      : "Maintenance"
+                    ? tr("Maintenance")
                     : pillar.name;
               return (
                 <div
@@ -258,7 +256,7 @@ export function MegaMenuBar({
                 }}
                 className="flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] xl:text-xs font-extrabold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)] hover:text-[var(--sg-red)] whitespace-nowrap"
               >
-                <span>{isArabic && link.label_ar ? link.label_ar : link.label_en}</span>
+                <span>{localizePair(link.label_en, (isArabic && link.label_ar) ? link.label_ar : undefined, (link as unknown as Record<string, unknown> | null | undefined)?.["label_bd"])}</span>
                 {link.badge && (
                   <span className="rounded bg-[var(--sg-red)] px-1.5 py-0.5 text-[9px] font-black text-white">
                     {link.badge}
@@ -271,7 +269,7 @@ export function MegaMenuBar({
               <button
                 type="button"
                 onClick={() => scrollNavBy(260)}
-                aria-label="Scroll categories right"
+                aria-label={tr("Scroll categories right")}
                 className="z-10 ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] shadow-xs transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -415,11 +413,11 @@ export function MegaMenuBar({
                             onClick={() => setActivePillarIndex(null)}
                             className="text-base font-extrabold text-[var(--sg-black)] hover:text-[var(--sg-red)]"
                           >
-                            {isArabic ? `تصفح الكل في ${activeSub.name}` : `View All ${activeSub.name}`}
+                            {tr("View All {name}", { name: activeSub.name })}
                           </Link>
                           <div className="text-[11px] text-[var(--sg-muted)]">
                             {activePillar.name} • {childGroups.length}{" "}
-                            {isArabic ? "أقسام فرعية" : "sub-sections"}
+                            {tr("sub-sections")}
                           </div>
                         </div>
                       </div>
@@ -429,7 +427,7 @@ export function MegaMenuBar({
                         onClick={() => setActivePillarIndex(null)}
                         className="inline-flex items-center gap-1 rounded-lg bg-[var(--sg-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--sg-red)] hover:bg-[var(--sg-red)] hover:text-white transition"
                       >
-                        <span>{isArabic ? "عرض جميع المنتجات" : "Shop All Products"}</span>
+                        <span>{tr("Shop All Products")}</span>
                         <DirChevron className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -441,7 +439,7 @@ export function MegaMenuBar({
                           onClick={() => setActivePillarIndex(null)}
                           className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--sg-red)] hover:underline"
                         >
-                          <span>{isArabic ? `عرض جميع منتجات ${activeSub.name}` : `View All ${activeSub.name}`}</span>
+                          <span>{tr("View All {name}", { name: activeSub.name })}</span>
                           <DirChevron className="h-4 w-4" />
                         </Link>
                       </div>
@@ -493,12 +491,8 @@ export function MegaMenuBar({
                                       className="inline-block pt-0.5 text-xs font-extrabold text-[var(--sg-black)] hover:text-[var(--sg-red)]"
                                     >
                                       {hasMore
-                                        ? isArabic
-                                          ? `عرض المزيد (${leaves.length})`
-                                          : `View More (${leaves.length})`
-                                        : isArabic
-                                          ? "عرض الكل"
-                                          : "View More"}
+                                        ? tr("View More ({leaves})", { leaves: leaves.length })
+                                        : tr("View More")}
                                     </Link>
                                   </li>
                                 </ul>
@@ -530,10 +524,8 @@ export function MegaMenuBar({
                               </div>
                               <div className="mt-0.5 text-[11px] text-[var(--sg-muted)]">
                                 {typeof leaf.products_count === "number" && leaf.products_count > 0
-                                  ? `${leaf.products_count} ${isArabic ? "منتج" : "items"}`
-                                  : isArabic
-                                    ? "تصفح المنتجات"
-                                    : "Browse products"}
+                                  ? `${leaf.products_count} ${tr("items")}`
+                                  : tr("Browse products")}
                               </div>
                             </div>
                           </Link>
@@ -559,12 +551,10 @@ export function MegaMenuBar({
             <div className="mb-4 flex items-center justify-between border-b border-[var(--sg-border)] pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-[var(--sg-black)]">
-                  {isArabic ? "تسوّق حسب الماركة والمصنّع الأصلي" : "Shop by Brand & OEM Manufacturer"}
+                  {tr("Shop by Brand & OEM Manufacturer")}
                 </h3>
                 <p className="text-xs text-[var(--sg-muted)]">
-                  {isArabic
-                    ? `${brands.length} علامة تجارية أصلية ومعتمدة لقطع غيار السيارات`
-                    : `${brands.length} verified OEM & Tier-1 automotive manufacturers in stock`}
+                  {tr("{brands} verified OEM & Tier-1 automotive manufacturers in stock", { brands: brands.length })}
                 </p>
               </div>
               <Link
@@ -572,7 +562,7 @@ export function MegaMenuBar({
                 onClick={() => setBrandsOpen(false)}
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--sg-red)] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)] transition"
               >
-                <span>{isArabic ? "عرض جميع الماركات" : "View All Brands"}</span>
+                <span>{tr("View All Brands")}</span>
                 <DirChevron className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -601,7 +591,7 @@ export function MegaMenuBar({
                     {brand.name}
                   </span>
                   <span className="mt-0.5 text-[10px] font-semibold text-[var(--sg-muted)]">
-                    {brand.products_count ?? 0} {isArabic ? "منتج" : "items"}
+                    {brand.products_count ?? 0} {tr("items")}
                   </span>
                 </Link>
               ))}

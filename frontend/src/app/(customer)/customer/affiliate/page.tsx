@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Badge, Button, Input, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AffiliateData {
   is_affiliate: boolean;
@@ -69,38 +70,38 @@ export default function CustomerAffiliatePage() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Share2 className="h-5 w-5 text-[var(--sg-red)]" />
-        <h1 className="text-xl font-extrabold">Affiliate Partner Program</h1>
+        <h1 className="text-xl font-extrabold">{tr("Affiliate Partner Program")}</h1>
       </div>
 
       {!data?.is_affiliate ? (
         <form onSubmit={handleApply} className="max-w-xl space-y-4 rounded-2xl border border-[var(--sg-border)] bg-white p-6">
-          <h2 className="text-sm font-extrabold">Apply to Become an Affiliate Partner</h2>
-          <p className="text-xs text-[var(--sg-muted)]">Earn commission on referred spare parts orders across Saudi Arabia.</p>
+          <h2 className="text-sm font-extrabold">{tr("Apply to Become an Affiliate Partner")}</h2>
+          <p className="text-xs text-[var(--sg-muted)]">{tr("Earn commission on referred spare parts orders across Saudi Arabia.")}</p>
           <div>
-            <label className="mb-1 block text-xs font-bold">Payout Email</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Payout Email")}</label>
             <Input type="email" value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} placeholder="payouts@example.com" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">IBAN / Bank Information</label>
-            <Textarea rows={3} value={bankInfo} onChange={(e) => setBankInfo(e.target.value)} placeholder="Bank Name, Account Holder, IBAN (SA...)" />
+            <label className="mb-1 block text-xs font-bold">{tr("IBAN / Bank Information")}</label>
+            <Textarea rows={3} value={bankInfo} onChange={(e) => setBankInfo(e.target.value)} placeholder={tr("Bank Name, Account Holder, IBAN (SA...)")} />
           </div>
-          <Button type="submit" disabled={submitting}>{submitting ? "Submitting..." : "Submit Application"}</Button>
+          <Button type="submit" disabled={submitting}>{submitting ? tr("Submitting...") : tr("Submit Application")}</Button>
         </form>
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl bg-[#111111] p-6 text-white">
-              <div className="text-xs font-bold uppercase text-white/60">Affiliate Balance</div>
+              <div className="text-xs font-bold uppercase text-white/60">{tr("Affiliate Balance")}</div>
               <div className="mt-2 text-3xl font-black">{data.balance_formatted}</div>
               <div className="mt-3">
                 <Badge tone={data.status === 1 ? "success" : "warning"}>
-                  {data.status === 1 ? "Active Partner" : "Pending Admin Approval"}
+                  {data.status === 1 ? tr("Active Partner") : tr("Pending Admin Approval")}
                 </Badge>
               </div>
             </div>
 
             <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-3">
-              <div className="text-xs font-extrabold uppercase text-[var(--sg-muted)]">Your Referral Link</div>
+              <div className="text-xs font-extrabold uppercase text-[var(--sg-muted)]">{tr("Your Referral Link")}</div>
               <div className="flex gap-2">
                 <Input readOnly value={refUrl} className="font-mono text-xs" />
                 <Button
@@ -108,30 +109,30 @@ export default function CustomerAffiliatePage() {
                   size="sm"
                   onClick={async () => {
                     await navigator.clipboard.writeText(refUrl);
-                    notify.success("Referral link copied!");
+                    notify.success(tr("Referral link copied!"));
                   }}
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
               <form onSubmit={handleWithdraw} className="flex gap-2 pt-2">
-                <Input type="number" min={1} required value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder="Withdraw amount (SAR)" />
-                <Button type="submit" size="sm">Withdraw</Button>
+                <Input type="number" min={1} required value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder={tr("Withdraw amount (SAR)")} />
+                <Button type="submit" size="sm">{tr("Withdraw")}</Button>
               </form>
             </div>
           </div>
 
           <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
-            <h2 className="mb-3 text-sm font-extrabold">Withdrawal History</h2>
+            <h2 className="mb-3 text-sm font-extrabold">{tr("Withdrawal History")}</h2>
             {!data.withdrawals.length ? (
-              <p className="text-xs text-[var(--sg-muted)]">No withdrawal requests yet.</p>
+              <p className="text-xs text-[var(--sg-muted)]">{tr("No withdrawal requests yet.")}</p>
             ) : (
               <div className="space-y-2">
                 {data.withdrawals.map((w) => (
                   <div key={w.id} className="flex items-center justify-between border-b border-[var(--sg-border)] pb-2 text-xs">
                     <span>{w.created_at}</span>
                     <span className="font-bold text-[var(--sg-red)]">{w.amount_formatted}</span>
-                    <Badge tone={w.status === 1 ? "success" : "warning"}>{w.status === 1 ? "Paid" : "Pending"}</Badge>
+                    <Badge tone={w.status === 1 ? "success" : "warning"}>{w.status === 1 ? tr("Paid") : tr("Pending")}</Badge>
                   </div>
                 ))}
               </div>

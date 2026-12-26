@@ -12,6 +12,7 @@ import {
   CategoryRippleTile,
 } from "@/components/storefront/HomepageScrollChoreography";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface CategoryLike {
   id: number;
@@ -80,12 +81,10 @@ export function ShopByCategorySection({
           </span>
           <div>
             <h2 className="text-base font-black uppercase tracking-wider text-zinc-950">
-              {isArabic ? "تصفح الأقسام" : "Shop by Category"}
+              {tr("Shop by Category")}
             </h2>
             <p className="text-[11px] font-medium text-zinc-500">
-              {isArabic
-                ? "اختر قسماً لعرض المنتجات فوراً في نفس الصفحة"
-                : "Click any category to preview products live on this page"}
+              {tr("Click any category to preview products live on this page")}
             </p>
           </div>
         </div>
@@ -93,7 +92,7 @@ export function ShopByCategorySection({
           href="/categories"
           className="text-xs font-bold text-[var(--sg-red)] hover:underline"
         >
-          {isArabic ? "كل الأقسام" : "All Categories"}
+          {tr("All Categories")}
         </Link>
       </div>
 
@@ -130,12 +129,10 @@ export function ShopByCategorySection({
                     }`}
                   >
                     {cat.products_count && cat.products_count > 0
-                      ? `${cat.products_count} ${isArabic ? "منتج" : "items"}`
+                      ? `${cat.products_count} ${tr("items")}`
                       : isActive && products.length > 0
-                      ? `${products.length} ${isArabic ? "منتج" : "items"}`
-                      : isArabic
-                      ? "استكشف"
-                      : "Explore"}
+                      ? `${products.length} ${tr("items")}`
+                      : tr("Explore")}
                   </p>
                 </div>
               </button>
@@ -155,7 +152,7 @@ export function ShopByCategorySection({
             <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
               {isFetching && products.length === 0
                 ? "..."
-                : `${products.length} ${isArabic ? "منتج" : "products"}`}
+                : `${products.length} ${tr("products")}`}
             </span>
           </div>
 
@@ -165,9 +162,7 @@ export function ShopByCategorySection({
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sg-red)] hover:underline"
             >
               <span>
-                {isArabic
-                  ? `عرض كل ${activeCategory.name}`
-                  : `View all in ${activeCategory.name}`}
+                {tr("View all in {name}", { name: activeCategory.name })}
               </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>

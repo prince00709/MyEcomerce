@@ -3,6 +3,7 @@
 import React from "react";
 import { AlertTriangle, Inbox, Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export function Button({
   variant = "primary",
@@ -175,7 +176,7 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  title = "Unable to load data",
+  title = tr("Unable to load data"),
   description,
   message,
   onRetry,
@@ -190,13 +191,12 @@ export function ErrorState({
       <AlertTriangle className="mb-3 h-8 w-8 text-[var(--sg-red)]" />
       <h3 className="text-base font-bold text-[var(--sg-ink)]">{title}</h3>
       <p className="mt-1 max-w-md text-sm text-[var(--sg-muted)]">
-        {description || message || "Please check your connection and try again."}
+        {description || message || tr("Please check your connection and try again.")}
       </p>
       {onRetry && (
         <Button variant="dark" size="sm" onClick={onRetry} className="mt-4">
           <RefreshCw className="h-4 w-4" />
-          Retry
-        </Button>
+          {tr("Retry")}</Button>
       )}
     </div>
   );
@@ -221,15 +221,14 @@ export function PaginationBar({
     pages.push(p);
   }
   return (
-    <nav className="mt-8 flex items-center justify-center gap-1.5" aria-label="Pagination">
+    <nav className="mt-8 flex items-center justify-center gap-1.5" aria-label={tr("Pagination")}>
       <Button
         variant="outline"
         size="sm"
         disabled={cur <= 1}
         onClick={() => onPageChange(cur - 1)}
       >
-        Prev
-      </Button>
+        {tr("Prev")}</Button>
       {pages.map((p) => (
         <button
           key={p}
@@ -251,8 +250,7 @@ export function PaginationBar({
         disabled={cur >= last}
         onClick={() => onPageChange(cur + 1)}
       >
-        Next
-      </Button>
+        {tr("Next")}</Button>
     </nav>
   );
 }

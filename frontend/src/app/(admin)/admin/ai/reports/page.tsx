@@ -27,6 +27,8 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiGeneratedReportRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 const PIPELINE_STEPS = [
   "Understanding Request",
@@ -45,52 +47,52 @@ const PIPELINE_STEPS = [
 
 const QUICK_PROMPTS = [
   {
-    label: "Sales by Payment Status",
+    get label() { return tr("Sales by Payment Status"); },
     category: "Sales",
     prompt: "Generate a sales and orders summary grouped by payment status and delivery status with total revenue and average order value",
   },
   {
-    label: "Top 20 Best-Selling Parts",
+    get label() { return tr("Top 20 Best-Selling Parts"); },
     category: "Catalog",
     prompt: "Show the top 20 best-selling spare parts with category, brand, OEM number, unit price, stock quantity, and units sold",
   },
   {
-    label: "Warehouse Inventory Stocks",
+    get label() { return tr("Warehouse Inventory Stocks"); },
     category: "Inventory",
     prompt: "Generate a unified inventory stock report across warehouses showing on-hand, reserved, low-stock threshold, and average cost",
   },
   {
-    label: "Verified Garages Overview",
+    get label() { return tr("Verified Garages Overview"); },
     category: "Garages",
     prompt: "List verified garages by city with service bays, rating, review count, and status",
   },
   {
-    label: "B2B RFQ Pipeline",
+    get label() { return tr("B2B RFQ Pipeline"); },
     category: "B2B & RFQ",
     prompt: "Summarize B2B RFQ requests by status and city with total quoted amount in SAR",
   },
   {
-    label: "AI Assistant Chats & Replies",
+    get label() { return tr("AI Assistant Chats & Replies"); },
     category: "AI Operations",
     prompt: "Show AI Assistant conversation chats and assistant replies with customer name, role, message content, provider, and latency",
   },
   {
-    label: "AI Usage & Cost Breakdown",
+    get label() { return tr("AI Usage & Cost Breakdown"); },
     category: "AI Operations",
     prompt: "Show AI usage records grouped by feature and provider with total requests, total tokens, and estimated SAR cost",
   },
 ];
 
 const DATE_PRESETS = [
-  { value: "all", label: "All Time" },
-  { value: "today", label: "Today" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "last_7_days", label: "Last 7 Days" },
-  { value: "this_month", label: "This Month" },
-  { value: "last_month", label: "Last Month" },
-  { value: "last_30_days", label: "Last 30 Days" },
-  { value: "this_year", label: "This Year" },
-  { value: "custom", label: "Custom Range" },
+  { value: "all", get label() { return tr("All Time"); } },
+  { value: "today", get label() { return tr("Today"); } },
+  { value: "yesterday", get label() { return tr("Yesterday"); } },
+  { value: "last_7_days", get label() { return tr("Last 7 Days"); } },
+  { value: "this_month", get label() { return tr("This Month"); } },
+  { value: "last_month", get label() { return tr("Last Month"); } },
+  { value: "last_30_days", get label() { return tr("Last 30 Days"); } },
+  { value: "this_year", get label() { return tr("This Year"); } },
+  { value: "custom", get label() { return tr("Custom Range"); } },
 ];
 
 export default function AdminAiReportsPage() {
@@ -140,13 +142,13 @@ export default function AdminAiReportsPage() {
   const validateBeforeSubmit = (text: string): string | null => {
     const trimmed = text.trim();
     if (trimmed.length < 3) {
-      return "Please enter a report question (at least 3 characters).";
+      return tr("Please enter a report question (at least 3 characters).");
     }
     if (trimmed.length > 2000) {
-      return "Report prompt cannot exceed 2,000 characters.";
+      return tr("Report prompt cannot exceed 2,000 characters.");
     }
     if (datePreset === "custom" && dateFrom && dateTo && dateTo < dateFrom) {
-      return "End date must be on or after the start date.";
+      return tr("End date must be on or after the start date.");
     }
     return null;
   };
@@ -187,15 +189,15 @@ export default function AdminAiReportsPage() {
         setActiveReport(created);
         setActiveStepIdx(11);
         if (created.status === "out_of_scope") {
-          notify.warning("Question is outside ecomerceNext reporting scope.");
+          notify.warning(tr("Question is outside ecomerceNext reporting scope."));
         } else if (created.status === "completed") {
-          notify.success("Report generated and saved to history");
+          notify.success(tr("Report generated and saved to history"));
         }
         await queryClient.invalidateQueries({ queryKey: ["admin-ai-reports-recent"] });
         refetchHistory();
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Report generation failed"));
+      notify.error(getApiErrorMessage(err, tr("Report generation failed")));
     } finally {
       setGenerating(false);
     }
@@ -210,7 +212,7 @@ export default function AdminAiReportsPage() {
         setActiveReport(res.data.data.report);
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not load saved report"));
+      notify.error(getApiErrorMessage(err, tr("Could not load saved report")));
     }
   };
 
@@ -218,10 +220,10 @@ export default function AdminAiReportsPage() {
     setSyncingSchema(true);
     try {
       const res = await apiClient.post<ApiResponse<{ synced: number }>>("/admin/ai/reports/schema/sync");
-      notify.success(`Synced ${res.data.data?.synced ?? 22} approved database tables`);
+      notify.success(tr("Synced {synced} approved database tables", { synced: res.data.data?.synced ?? 22 }));
       refetchHistory();
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Schema sync failed"));
+      notify.error(getApiErrorMessage(err, tr("Schema sync failed")));
     } finally {
       setSyncingSchema(false);
     }
@@ -234,31 +236,25 @@ export default function AdminAiReportsPage() {
     <div className="space-y-5">
       <div className="print:hidden">
         <AdminPageHeader
-          title={isArabic ? "مولد التقارير بالذكاء الاصطناعي" : "AI Business Report Generator"}
+          title={tr("AI Business Report Generator")}
           subtitle={
-            isArabic
-              ? "اطلب أي تقرير إداري بلغة طبيعية — محرك مخطط آمن بدون SQL خام، مع التحقق الصارم وسجل التقارير والطباعة و PDF و Excel."
-              : "Schema-guided executive reports powered by your centralized AI Providers, Models, Features, Quotas & Cost Tracking — with Print, PDF View, Excel, and Report History."
+            tr("Schema-guided executive reports powered by your centralized AI Providers, Models, Features, Quotas & Cost Tracking — with Print, PDF View, Excel, and Report History.")
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <Link href="/admin/ai/reports/history">
                 <Button size="sm" variant="outline">
-                  <History className="me-1.5 h-3.5 w-3.5" /> History
-                </Button>
+                  <History className="me-1.5 h-3.5 w-3.5" /> {tr("History")}</Button>
               </Link>
               <Link href="/admin/ai/reports/templates">
                 <Button size="sm" variant="outline">
-                  <LayoutTemplate className="me-1.5 h-3.5 w-3.5" /> Saved Templates
-                </Button>
+                  <LayoutTemplate className="me-1.5 h-3.5 w-3.5" /> {tr("Saved Templates")}</Button>
               </Link>
               <Button size="sm" variant="outline" loading={syncingSchema} onClick={handleSyncSchema}>
-                <RefreshCw className="me-1.5 h-3.5 w-3.5" /> Sync Schema
-              </Button>
+                <RefreshCw className="me-1.5 h-3.5 w-3.5" /> {tr("Sync Schema")}</Button>
               <Link href="/admin/ai/features">
                 <Button size="sm" variant="outline">
-                  <Sliders className="me-1.5 h-3.5 w-3.5" /> Routing & Limits
-                </Button>
+                  <Sliders className="me-1.5 h-3.5 w-3.5" /> {tr("Routing & Limits")}</Button>
               </Link>
             </div>
           }
@@ -273,11 +269,10 @@ export default function AdminAiReportsPage() {
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-700" />
             <span>
-              <strong>AI Report Generator</strong> is currently disabled in AI Feature Configuration.
-            </span>
+              <strong>{tr("AI Report Generator")}</strong> {tr("is currently disabled in AI Feature Configuration.")}</span>
           </div>
           <Link href="/admin/ai/features">
-            <Button size="sm" variant="primary">Enable in Features & Routing</Button>
+            <Button size="sm" variant="primary">{tr("Enable in Features & Routing")}</Button>
           </Link>
         </div>
       )}
@@ -294,10 +289,9 @@ export default function AdminAiReportsPage() {
                   <FileBarChart2 className="h-4 w-4 text-[#E31824]" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-[#111111]">Ask for Any ecomerceNext Business Report</h2>
+                  <h2 className="text-sm font-bold text-[#111111]">{tr("Ask for Any ecomerceNext Business Report")}</h2>
                   <p className="text-[11px] text-[#666D7A]">
-                    Validated against 22 approved ecomerceNext tables (Sales, Catalog, Inventory, POS, Sellers, B2B RFQs, Garages, Finance, AI Usage)
-                  </p>
+                    {tr("Validated against 22 approved ecomerceNext tables (Sales, Catalog, Inventory, POS, Sellers, B2B RFQs, Garages, Finance, AI Usage)")}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1 rounded-lg border border-[#E2E5EC] bg-[#F8F9FB] p-0.5 text-[11px]">
@@ -331,7 +325,7 @@ export default function AdminAiReportsPage() {
                     setPrompt(e.target.value);
                     if (promptError) setPromptError(null);
                   }}
-                  placeholder='e.g. "Generate a monthly sales revenue report grouped by payment status and delivery status" or "Show low-stock spare parts across all warehouses"...'
+                  placeholder={tr("e.g. \"Generate a monthly sales revenue report grouped by payment status and delivery status\" or \"Show low-stock spare parts across all warehouses\"...")}
                   className={`w-full rounded-xl border bg-[#F8F9FB] p-3.5 text-xs text-[#111111] outline-none transition-colors focus:bg-white ${
                     promptError ? "border-red-400 focus:border-red-500" : "border-[#CBD1DC] focus:border-[#111111]"
                   }`}
@@ -350,7 +344,7 @@ export default function AdminAiReportsPage() {
                   onChange={(e) => setCategory(e.target.value)}
                   className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2.5 text-xs text-[#111111]"
                 >
-                  <option value="all">All Categories (Auto-Detect)</option>
+                  <option value="all">{tr("All Categories (Auto-Detect)")}</option>
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
@@ -389,7 +383,7 @@ export default function AdminAiReportsPage() {
                   <div className="sm:col-span-2 flex items-center justify-end">
                     <Button type="submit" size="sm" loading={generating} className="h-9 w-full sm:w-auto px-5">
                       <Sparkles className="me-1.5 h-3.5 w-3.5" />
-                      {generating ? "Generating Report..." : "Generate AI Report"}
+                      {generating ? tr("Generating Report...") : tr("Generate AI Report")}
                     </Button>
                   </div>
                 )}
@@ -399,7 +393,7 @@ export default function AdminAiReportsPage() {
                 <div className="flex justify-end">
                   <Button type="submit" size="sm" loading={generating} className="h-9 px-5">
                     <Sparkles className="me-1.5 h-3.5 w-3.5" />
-                    {generating ? "Generating Report..." : "Generate AI Report"}
+                    {generating ? tr("Generating Report...") : tr("Generate AI Report")}
                   </Button>
                 </div>
               )}
@@ -408,8 +402,7 @@ export default function AdminAiReportsPage() {
             {/* Quick-Start Example Prompts */}
             <div className="mt-4 border-t border-[#F0F2F6] pt-3">
               <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#666D7A]">
-                Quick-Start Executive Reports
-              </div>
+                {tr("Quick-Start Executive Reports")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_PROMPTS.map((qp) => (
                   <button
@@ -436,7 +429,7 @@ export default function AdminAiReportsPage() {
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#111111]">
                   <Loader2 className="h-4 w-4 animate-spin text-[#E31824]" />
-                  <span>Running 12-Step Schema-Guided Report Pipeline...</span>
+                  <span>{tr("Running 12-Step Schema-Guided Report Pipeline...")}</span>
                 </div>
                 <span className="font-mono text-xs font-bold text-[#E31824]">
                   {Math.round(((activeStepIdx + 1) / 12) * 100)}%
@@ -472,7 +465,7 @@ export default function AdminAiReportsPage() {
                           {idx + 1}
                         </span>
                       )}
-                      <span className="truncate">{label}</span>
+                      <span className="truncate">{tr(label)}</span>
                     </div>
                   );
                 })}
@@ -495,20 +488,19 @@ export default function AdminAiReportsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-extrabold text-amber-950">
                       {activeReport.out_of_scope_payload?.warning_title ||
-                        "Warning: Question Outside ecomerceNext Reporting Scope"}
+                        tr("Warning: Question Outside ecomerceNext Reporting Scope")}
                     </h3>
-                    <Badge variant="warning">Blocked • Zero DB Queries</Badge>
+                    <Badge variant="warning">{tr("Blocked • Zero DB Queries")}</Badge>
                   </div>
                   <p className="text-xs leading-relaxed text-amber-900">
                     {activeReport.out_of_scope_payload?.message ||
-                      "Please ask a business reporting question related to ecomerceNext data."}
+                      tr("Please ask a business reporting question related to ecomerceNext data.")}
                   </p>
                   {activeReport.out_of_scope_payload?.suggested_prompts &&
                     activeReport.out_of_scope_payload.suggested_prompts.length > 0 && (
                       <div className="pt-2">
                         <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-amber-900">
-                          Try One of These ecomerceNext Reports Instead:
-                        </div>
+                          {tr("Try One of These ecomerceNext Reports Instead:")}</div>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {activeReport.out_of_scope_payload.suggested_prompts.map((sug, i) => (
                             <button
@@ -547,17 +539,15 @@ export default function AdminAiReportsPage() {
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#111111]">
                 <History className="h-4 w-4 text-[#E31824]" />
-                <span>Recent Report History</span>
+                <span>{tr("Recent Report History")}</span>
               </div>
               <Link href="/admin/ai/reports/history" className="text-[11px] font-semibold text-[#E31824] hover:underline">
-                View All
-              </Link>
+                {tr("View All")}</Link>
             </div>
 
             {recentReports.length === 0 ? (
               <p className="py-6 text-center text-xs text-[#666D7A]">
-                Generated reports will automatically appear here.
-              </p>
+                {tr("Generated reports will automatically appear here.")}</p>
             ) : (
               <div className="space-y-2">
                 {recentReports.map((item) => (
@@ -584,13 +574,13 @@ export default function AdminAiReportsPage() {
                         activeReport?.uuid === item.uuid ? "text-slate-300" : "text-[#666D7A]"
                       }`}
                     >
-                      <span>{item.category || "General"}</span>
+                      <span>{item.category || tr("General")}</span>
                       <span>•</span>
-                      <span>{item.status === "out_of_scope" ? "Out of Scope" : `${item.row_count} rows`}</span>
+                      <span>{item.status === "out_of_scope" ? tr("Out of Scope") : tr("{row_count} rows", { row_count: item.row_count })}</span>
                       <span>•</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Clock className="h-2.5 w-2.5" />
-                        {new Date(item.created_at).toLocaleDateString()}
+                        {new Date(item.created_at).toLocaleDateString(intlLocale())}
                       </span>
                     </div>
                   </button>
@@ -602,30 +592,23 @@ export default function AdminAiReportsPage() {
           <div className="rounded-2xl border border-[#E2E5EC] bg-white p-4 shadow-xs">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#111111]">
               <Database className="h-4 w-4 text-[#E31824]" />
-              <span>Centralized AI Controls</span>
+              <span>{tr("Centralized AI Controls")}</span>
             </div>
             <p className="mb-3 text-[11px] leading-relaxed text-[#666D7A]">
-              Report generation shares your platform&apos;s unified AI providers, models, quotas, token logs, and SAR cost analytics.
-            </p>
+              {tr("Report generation shares your platform's unified AI providers, models, quotas, token logs, and SAR cost analytics.")}</p>
             <div className="grid grid-cols-2 gap-1.5 text-[11px]">
               <Link href="/admin/ai/providers" className="rounded-lg border border-[#E2E5EC] px-2.5 py-1.5 font-semibold text-[#111111] hover:border-[#E31824]">
-                Providers
-              </Link>
+                {tr("Providers")}</Link>
               <Link href="/admin/ai/models" className="rounded-lg border border-[#E2E5EC] px-2.5 py-1.5 font-semibold text-[#111111] hover:border-[#E31824]">
-                Models
-              </Link>
+                {tr("Models")}</Link>
               <Link href="/admin/ai/features" className="rounded-lg border border-[#E2E5EC] px-2.5 py-1.5 font-semibold text-[#111111] hover:border-[#E31824]">
-                Feature Limits
-              </Link>
+                {tr("Feature Limits")}</Link>
               <Link href="/admin/ai/usage" className="rounded-lg border border-[#E2E5EC] px-2.5 py-1.5 font-semibold text-[#111111] hover:border-[#E31824]">
-                Usage Analytics
-              </Link>
+                {tr("Usage Analytics")}</Link>
               <Link href="/admin/ai/logs" className="rounded-lg border border-[#E2E5EC] px-2.5 py-1.5 font-semibold text-[#111111] hover:border-[#E31824]">
-                API Logs
-              </Link>
+                {tr("API Logs")}</Link>
               <Link href="/admin/ai/costs" className="rounded-lg border border-[#E2E5EC] px-2.5 py-1.5 font-semibold text-[#111111] hover:border-[#E31824]">
-                Cost Control
-              </Link>
+                {tr("Cost Control")}</Link>
             </div>
           </div>
         </aside>

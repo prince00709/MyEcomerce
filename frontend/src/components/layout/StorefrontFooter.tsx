@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Clock, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 export type FooterTemplateId =
   | "classic_dark"
@@ -43,22 +45,17 @@ export function StorefrontFooter() {
   const phone = bootstrap?.site.contact_phone || "+880 1700-000000";
   const email = bootstrap?.site.contact_email || "support@ecomercenext.com";
   const address =
+    bootstrap?.localized_site?.contact_address ||
     bootstrap?.site.contact_address ||
-    (isArabic
-      ? "المنطقة الصناعية بالسلي، الرياض، المملكة العربية السعودية"
-      : "House 42, Road 11, Banani, Dhaka 1213, Bangladesh");
-  const aboutText = isArabic
-    ? footerCfg?.about_ar ||
-      "منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق."
-    : footerCfg?.about_en ||
-      `${siteName} is a modern multi-vendor online marketplace serving Bangladesh and global shoppers with authentic electronics, fashion, home & living, beauty, and lifestyle brands.`;
+    (tr("House 42, Road 11, Banani, Dhaka 1213, Bangladesh"));
+  const aboutText = localizePair(footerCfg?.about_en ||
+      `${siteName} is a modern multi-vendor online marketplace serving Bangladesh and global shoppers with authentic electronics, fashion, home & living, beauty, and lifestyle brands.`, footerCfg?.about_ar ||
+      "منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.", (footerCfg as unknown as Record<string, unknown> | null | undefined)?.["about_bd"]);
   const crNumber = footerCfg?.cr_number || "1010849201";
   const vatNumber = footerCfg?.vat_number || "310482910400003";
   const copyrightText =
     footerCfg?.copyright_text ||
-    (isArabic
-      ? `© ${new Date().getFullYear()} ${siteName}. جميع الحقوق محفوظة.`
-      : `© ${new Date().getFullYear()} ${siteName}. All rights reserved.`);
+    (tr("© {getFullYear} {siteName}. All rights reserved.", { getFullYear: new Date().getFullYear(), siteName: siteName }));
 
   const fallbackLogo =
     bootstrap?.site.logo_white ||
@@ -201,8 +198,8 @@ export function StorefrontFooter() {
                 />
               </Link>
               <div className="hidden sm:flex items-center gap-2 text-[11px] font-semibold opacity-80">
-                <span className="rounded border border-current/20 px-2 py-0.5">CR: {crNumber}</span>
-                <span className="rounded border border-current/20 px-2 py-0.5">VAT: {vatNumber}</span>
+                <span className="rounded border border-current/20 px-2 py-0.5">{tr("CR:")}{" "}{crNumber}</span>
+                <span className="rounded border border-current/20 px-2 py-0.5">{tr("VAT:")}{" "}{vatNumber}</span>
               </div>
             </div>
 
@@ -262,12 +259,10 @@ export function StorefrontFooter() {
                 style={{ color: accentColor }}
                 className="text-[11px] font-extrabold uppercase tracking-wider"
               >
-                {isArabic ? "عروض الجملة والقطع الأصلية" : "WHOLESALE & OEM ALERTS"}
+                {tr("WHOLESALE & OEM ALERTS")}
               </span>
               <h3 className="text-lg font-black" style={{ color: headingColor }}>
-                {isArabic
-                  ? "اشترك للحصول على أحدث عروض قطع الغيار للورش والشركات"
-                  : "Get Weekly OEM Stock & Wholesale Pricing Updates"}
+                {tr("Get Weekly OEM Stock & Wholesale Pricing Updates")}
               </h3>
             </div>
             <div className="flex w-full max-w-md items-center gap-2">
@@ -276,7 +271,7 @@ export function StorefrontFooter() {
                 style={{ backgroundColor: accentColor }}
                 className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-xs font-extrabold text-white shadow-sm hover:opacity-95"
               >
-                <span>{isArabic ? "سجّل حساب أعمال B2B" : "Register B2B Account"}</span>
+                <span>{tr("Register B2B Account")}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
@@ -284,7 +279,7 @@ export function StorefrontFooter() {
                 className="inline-flex h-11 items-center justify-center rounded-xl border border-current/25 px-4 text-xs font-bold hover:bg-white/10"
                 style={{ color: headingColor }}
               >
-                {isArabic ? "طلب تسعير" : "Request RFQ"}
+                {tr("Request RFQ")}
               </Link>
             </div>
           </div>
@@ -298,7 +293,7 @@ export function StorefrontFooter() {
                 MH
               </span>
               <span className="text-xl font-black tracking-tight" style={{ color: headingColor }}>
-                {bootstrap?.site.name || "MarketHub"}
+                {bootstrap?.site.name || tr("MarketHub")}
               </span>
             </Link>
             <p className="text-xs leading-relaxed opacity-80">{aboutText}</p>
@@ -328,7 +323,7 @@ export function StorefrontFooter() {
           {/* Col 3: Customer Care & Policies */}
           <div>
             <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
-              {isArabic ? "خدمة العملاء" : "Customer Care"}
+              {tr("Customer Care")}
             </h3>
             <ul className="space-y-2.5 text-xs">
               <li>
@@ -368,7 +363,7 @@ export function StorefrontFooter() {
             }
           >
             <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
-              {isArabic ? "تواصل معنا" : "Contact & Support"}
+              {tr("Contact & Support")}
             </h3>
             <ul className="space-y-3 text-xs">
               <li className="flex items-start gap-2.5 opacity-85">
@@ -390,9 +385,7 @@ export function StorefrontFooter() {
               <li className="flex items-center gap-2.5 opacity-85">
                 <Clock className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
                 <span>
-                  {isArabic
-                    ? "السبت – الخميس: 9:00 ص – 8:00 م"
-                    : "Sat – Thu: 9:00 AM – 8:00 PM (BST)"}
+                  {tr("Sat – Thu: 9:00 AM – 8:00 PM (BST)")}
                 </span>
               </li>
             </ul>
@@ -418,10 +411,10 @@ export function StorefrontFooter() {
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">Nagad</span>
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">SSLCommerz</span>
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">VISA</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">Mastercard</span>
+            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">{tr("Mastercard")}</span>
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">PayPal</span>
             <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">
-              {isArabic ? "৳ BDT / $ USD" : "BDT ৳ · USD $"}
+              {tr("BDT ৳ · USD $")}
             </span>
           </div>
         </div>

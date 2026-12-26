@@ -1,4 +1,6 @@
 import type { CategoryItem, ProductCardItem } from "@/types";
+import { localizePair } from "@/lib/i18n";
+import { tr } from "@/lib/i18n";
 
 function makeSvgDataUri(svg: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;
@@ -110,20 +112,20 @@ export interface DemoProductItem {
 }
 
 export const DEMO_CATEGORIES: Array<{ id: number; name: string; name_ar: string; slug: string; count: number }> = [
-  { id: 901, name: "Brake System", name_ar: "نظام الفرامل", slug: "brake-system", count: 420 },
-  { id: 902, name: "Engine & Filters", name_ar: "المحرك والفلاتر", slug: "engine-filters", count: 685 },
-  { id: 903, name: "Suspension & Steering", name_ar: "التعليق والتوجيه", slug: "suspension", count: 310 },
-  { id: 904, name: "Electrical & Lighting", name_ar: "الكهرباء والإضاءة", slug: "electrical", count: 290 },
-  { id: 905, name: "Oils & Fluids", name_ar: "الزيوت والسوائل", slug: "oils-fluids", count: 195 },
-  { id: 906, name: "Cooling & AC", name_ar: "التبريد والتكييف", slug: "cooling-ac", count: 240 },
-  { id: 907, name: "Transmission", name_ar: "ناقل الحركة", slug: "transmission", count: 160 },
-  { id: 908, name: "Body & Mirrors", name_ar: "الهيكل والمرايا", slug: "body-parts", count: 380 },
+  { id: 901, get name() { return tr("Brake System"); }, name_ar: "نظام الفرامل", slug: "brake-system", count: 420 },
+  { id: 902, get name() { return tr("Engine & Filters"); }, name_ar: "المحرك والفلاتر", slug: "engine-filters", count: 685 },
+  { id: 903, get name() { return tr("Suspension & Steering"); }, name_ar: "التعليق والتوجيه", slug: "suspension", count: 310 },
+  { id: 904, get name() { return tr("Electrical & Lighting"); }, name_ar: "الكهرباء والإضاءة", slug: "electrical", count: 290 },
+  { id: 905, get name() { return tr("Oils & Fluids"); }, name_ar: "الزيوت والسوائل", slug: "oils-fluids", count: 195 },
+  { id: 906, get name() { return tr("Cooling & AC"); }, name_ar: "التبريد والتكييف", slug: "cooling-ac", count: 240 },
+  { id: 907, get name() { return tr("Transmission"); }, name_ar: "ناقل الحركة", slug: "transmission", count: 160 },
+  { id: 908, get name() { return tr("Body & Mirrors"); }, name_ar: "الهيكل والمرايا", slug: "body-parts", count: 380 },
 ];
 
 export const DEMO_PRODUCTS: DemoProductItem[] = [
   {
     id: 9001,
-    name: "Brembo Ceramic Front Brake Pads — Toyota Camry 2018-2024",
+    get name() { return tr("Brembo Ceramic Front Brake Pads — Toyota Camry 2018-2024"); },
     name_ar: "فحمات فرامل أمامية بريمبو سيراميك — تويوتا كامري",
     slug: "brembo-ceramic-brake-pads",
     brand: "Brembo",
@@ -136,7 +138,7 @@ export const DEMO_PRODUCTS: DemoProductItem[] = [
   },
   {
     id: 9002,
-    name: "Mobil 1 Advanced Full Synthetic 5W-30 Motor Oil (4L)",
+    get name() { return tr("Mobil 1 Advanced Full Synthetic 5W-30 Motor Oil (4L)"); },
     name_ar: "زيت محرك موبيل 1 تخليقي بالكامل 5W-30 (4 لتر)",
     slug: "mobil-1-synthetic-5w30",
     brand: "Mobil 1",
@@ -149,7 +151,7 @@ export const DEMO_PRODUCTS: DemoProductItem[] = [
   },
   {
     id: 9003,
-    name: "Denso Iridium TT Spark Plug Set (4 pcs) — Nissan / Hyundai",
+    get name() { return tr("Denso Iridium TT Spark Plug Set (4 pcs) — Nissan / Hyundai"); },
     name_ar: "طقم بواجي دينسو إيريديوم (4 قطع) — نيسان / هيونداي",
     slug: "denso-iridium-spark-plug-set",
     brand: "Denso",
@@ -160,7 +162,7 @@ export const DEMO_PRODUCTS: DemoProductItem[] = [
   },
   {
     id: 9004,
-    name: "KYB Excel-G Gas Front Shock Absorber — Land Cruiser / Hilux",
+    get name() { return tr("KYB Excel-G Gas Front Shock Absorber — Land Cruiser / Hilux"); },
     name_ar: "مساعد أمامي غاز KYB Excel-G — لاندكروزر / هايلكس",
     slug: "kyb-excel-g-shock-absorber",
     brand: "KYB",
@@ -173,7 +175,7 @@ export const DEMO_PRODUCTS: DemoProductItem[] = [
   },
   {
     id: 9005,
-    name: "Bosch High-Flow Engine Air Filter — Ford Taurus / Explorer",
+    get name() { return tr("Bosch High-Flow Engine Air Filter — Ford Taurus / Explorer"); },
     name_ar: "فلتر هواء محرك بوش عالي التدفق — فورد توروس",
     slug: "bosch-engine-air-filter",
     brand: "Bosch",
@@ -184,7 +186,7 @@ export const DEMO_PRODUCTS: DemoProductItem[] = [
   },
   {
     id: 9006,
-    name: "Valeo 140A Genuine OEM Alternator — Hyundai Sonata / Kia K5",
+    get name() { return tr("Valeo 140A Genuine OEM Alternator — Hyundai Sonata / Kia K5"); },
     name_ar: "دينامو أصلي فاليو 140 أمبير — هيونداي سوناتا / كيا K5",
     slug: "valeo-140a-oem-alternator",
     brand: "Valeo",
@@ -197,7 +199,7 @@ export const DEMO_PRODUCTS: DemoProductItem[] = [
   },
   {
     id: 9007,
-    name: "Brembo UV-Coated Ventilated Brake Rotor — Rear Pair",
+    get name() { return tr("Brembo UV-Coated Ventilated Brake Rotor — Rear Pair"); },
     name_ar: "هوبات فرامل خلفية بريمبو مهواة (طقم)",
     slug: "brembo-brake-rotor-pair",
     brand: "Brembo",
@@ -210,7 +212,7 @@ export const DEMO_PRODUCTS: DemoProductItem[] = [
   },
   {
     id: 9008,
-    name: "Denso Heavy-Duty Oil & Cabin Filter Maintenance Bundle",
+    get name() { return tr("Denso Heavy-Duty Oil & Cabin Filter Maintenance Bundle"); },
     name_ar: "باقة صيانة فلاتر زيت ومكيف دينسو الأصلية",
     slug: "denso-maintenance-bundle",
     brand: "Denso",
@@ -235,32 +237,32 @@ export const DEMO_BRANDS = [
 export const DEMO_GARAGES = [
   {
     id: 701,
-    name: "Al-Riyadh Precision Auto Care",
+    get name() { return tr("Al-Riyadh Precision Auto Care"); },
     name_ar: "مركز الرياض الدقيق لصيانة السيارات",
     city: "Riyadh • Al-Sulay",
     city_ar: "الرياض • السلي",
     rating: 4.9,
-    specialty: "OEM Diagnostics & Brake Service",
+    get specialty() { return tr("OEM Diagnostics & Brake Service"); },
     specialty_ar: "فحص كمبيوتر وصيانة فرامل أصلية",
   },
   {
     id: 702,
-    name: "Jeddah Fleet & Workshop Hub",
+    get name() { return tr("Jeddah Fleet & Workshop Hub"); },
     name_ar: "مركز جدة لخدمات الأساطيل والورش",
     city: "Jeddah • Industrial City",
     city_ar: "جدة • المدينة الصناعية",
     rating: 4.8,
-    specialty: "Suspension, AC & Fleet Maintenance",
+    get specialty() { return tr("Suspension, AC & Fleet Maintenance"); },
     specialty_ar: "التعليق والتكييف وصيانة الأساطيل",
   },
   {
     id: 703,
-    name: "Eastern Motors Certified Garage",
+    get name() { return tr("Eastern Motors Certified Garage"); },
     name_ar: "ورشة الشرقية المعتمدة للسيارات",
     city: "Dammam • Khobar Rd",
     city_ar: "الدمام • طريق الخبر",
     rating: 4.9,
-    specialty: "Japanese & Korean OEM Specialists",
+    get specialty() { return tr("Japanese & Korean OEM Specialists"); },
     specialty_ar: "متخصصون بالقطع اليابانية والكورية",
   },
 ];
@@ -270,9 +272,9 @@ export const DEMO_TESTIMONIALS = [
     id: 601,
     author: "Eng. Khalid Al-Otaibi",
     author_ar: "م. خالد العتيبي",
-    role: "Fleet Operations Manager, Riyadh",
+    get role() { return tr("Fleet Operations Manager, Riyadh"); },
     role_ar: "مدير عمليات الأساطيل، الرياض",
-    quote: "ecomerceNext cut our workshop part sourcing time in half. OEM fitment lookup and tiered wholesale pricing are unmatched.",
+    get quote() { return tr("ecomerceNext cut our workshop part sourcing time in half. OEM fitment lookup and tiered wholesale pricing are unmatched."); },
     quote_ar: "اختصرت إيكوميرس نكست وقت توريد القطع لورشتنا إلى النصف مع مطابقة دقيقة برقم الهيكل وأسعار جملة ممتازة.",
     rating: 5,
   },
@@ -280,9 +282,9 @@ export const DEMO_TESTIMONIALS = [
     id: 602,
     author: "Fahad Al-Harbi",
     author_ar: "فهد الحربي",
-    role: "Owner, Al-Noor Auto Center (Jeddah)",
+    get role() { return tr("Owner, Al-Noor Auto Center (Jeddah)"); },
     role_ar: "مالك مركز النور لصيانة السيارات، جدة",
-    quote: "Same-day dispatch on genuine Brembo, Denso, and Toyota parts with instant VAT invoices for our accounting team.",
+    get quote() { return tr("Same-day dispatch on genuine Brembo, Denso, and Toyota parts with instant VAT invoices for our accounting team."); },
     quote_ar: "شحن فوري لقطع بريمبو ودينسو وتويوتا الأصلية مع فواتير ضريبية فورية لفريق المحاسبة.",
     rating: 5,
   },
@@ -290,9 +292,9 @@ export const DEMO_TESTIMONIALS = [
     id: 603,
     author: "Omar Al-Qahtani",
     author_ar: "عمر القحطاني",
-    role: "Procurement Lead, Gulf Logistics",
+    get role() { return tr("Procurement Lead, Gulf Logistics"); },
     role_ar: "رئيس المشتريات، الخليج للوجستيات",
-    quote: "The B2B RFQ portal lets us compare verified Saudi distributors in minutes and keep our 120-vehicle fleet moving.",
+    get quote() { return tr("The B2B RFQ portal lets us compare verified Saudi distributors in minutes and keep our 120-vehicle fleet moving."); },
     quote_ar: "بوابة طلبات التسعير B2B تتيح لنا مقارنة عروض الموردين المعتمدين خلال دقائق لأسطولنا.",
     rating: 5,
   },
@@ -305,7 +307,7 @@ export function toDemoProductCards(isArabic: boolean): ProductCardItem[] {
     const discountPct = hasDiscount ? Math.round(((oldPrice - p.price) / oldPrice) * 100) : 0;
     return {
       id: p.id,
-      name: isArabic ? p.name_ar : p.name,
+      name: localizePair(p.name, p.name_ar, (p as unknown as Record<string, unknown> | null | undefined)?.["name_bd"]),
       slug: p.slug,
       thumbnail: p.image,
       sku: p.sku,
@@ -349,7 +351,7 @@ export function toDemoCategories(isArabic: boolean): CategoryItem[] {
     id: c.id,
     parent_id: 0,
     level: 0,
-    name: isArabic ? c.name_ar : c.name,
+    name: localizePair(c.name, c.name_ar, (c as unknown as Record<string, unknown> | null | undefined)?.["name_bd"]),
     slug: c.slug,
     order_level: 100 - idx,
     featured: true,

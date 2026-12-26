@@ -19,17 +19,17 @@ class Language
      */
     public function handle($request, Closure $next)
     {
-        if(Session::has('locale')){
-            $locale = Session::get('locale');
-        }
-        else{
-            $locale = env('DEFAULT_LANGUAGE','sa');
-        }
+        $locale = $request->query('lang') ?: $request->cookie('sg_locale') ?: Session::get('locale') ?: \default_language();
+        $locale = \App\Services\Localization::normalize($locale) ?: \default_language();
 
         App::setLocale($locale);
         $request->session()->put('locale', $locale);
 
-        $langcode = Session::has('langcode') ? Session::get('langcode') : ($locale === 'sa' ? 'ar' : $locale);
+        $langcode = match ($locale) {
+            'sa' => 'ar',
+            'bd' => 'bn',
+            default => $locale,
+        };
         Carbon::setLocale($langcode);
 
         return $next($request);

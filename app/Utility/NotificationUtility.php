@@ -36,7 +36,7 @@ class NotificationUtility
             $emailTemplate = EmailTemplate::whereIdentifier($emailIdentifier)->first();
 
             if($emailTemplate != null && $emailTemplate->status == 1){
-                $emailSubject = $emailTemplate->subject;
+                $emailSubject = \App\Services\BackendMessages::template($emailTemplate->subject);
                 $emailSubject = str_replace('[[order_code]]', $order->code, $emailSubject);
 
                 $array['view']      = 'emails.invoice';
@@ -65,8 +65,8 @@ class NotificationUtility
             self::sendNotification($order, 'placed');
             if ($request !=null && get_setting('google_firebase') == 1 && $order->user && $order->user->device_token != null) {
                 $request->device_token = $order->user->device_token;
-                $request->title = "Order placed !";
-                $request->text = "An order {$order->code} has been placed";
+                $request->title = \App\Services\BackendMessages::translate("Order placed !");
+                $request->text = \App\Services\BackendMessages::translate('An order {value1} has been placed', null, ['value1' => $order->code]);
 
                 $request->type = "order";
                 $request->id = $order->id;

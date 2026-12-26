@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, HelpCircle, Search, Star, X } from "lucide-react";
 import { flattenCategoryTree, type CategoryTreeNode } from "./types";
+import { tr } from "@/lib/i18n";
 
 interface CategoryTreePickerProps {
   categories: CategoryTreeNode[];
@@ -101,7 +102,7 @@ export function CategoryTreePicker({
                 type="button"
                 onClick={() => toggleExpand(node.id)}
                 className="flex h-4 w-4 shrink-0 items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
-                aria-label={isExpanded ? "Collapse" : "Expand"}
+                aria-label={isExpanded ? tr("Collapse") : tr("Expand")}
               >
                 {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </button>
@@ -123,7 +124,7 @@ export function CategoryTreePicker({
           <button
             type="button"
             onClick={() => selectMain(node.id)}
-            title={isMain ? "Main Category" : "Set as Main Category"}
+            title={isMain ? tr("Main Category") : tr("Set as Main Category")}
             className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
               isMain
                 ? "bg-[var(--sg-red)] text-white"
@@ -131,7 +132,7 @@ export function CategoryTreePicker({
             }`}
           >
             <Star className={`h-2.5 w-2.5 ${isMain ? "fill-white" : ""}`} />
-            {isMain ? "Main" : "Set"}
+            {isMain ? tr("Main") : tr("Set")}
           </button>
         </div>
         {hasChildren && isExpanded && (
@@ -152,7 +153,7 @@ export function CategoryTreePicker({
       <div className="flex items-center justify-between border-b border-[var(--sg-border)] bg-slate-50/70 px-4 py-3">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-bold text-slate-900">
-            Product Category <span className="text-red-500">*</span>
+            {tr("Product Category")}{" "}<span className="text-red-500">*</span>
           </h3>
           {selectedIds.length > 0 && (
             <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">
@@ -165,12 +166,11 @@ export function CategoryTreePicker({
           onMouseEnter={() => setShowTooltip(true)}
           onMouseLeave={() => setShowTooltip(false)}
         >
-          <span>Select Main</span>
+          <span>{tr("Select Main")}</span>
           <HelpCircle className="h-3.5 w-3.5 cursor-help text-indigo-500" />
           {showTooltip && (
             <div className="absolute right-0 top-6 z-20 w-60 rounded-lg border border-indigo-100 bg-indigo-50 p-2.5 text-[11px] font-normal leading-relaxed text-indigo-900 shadow-md">
-              Used for commission calculations, breadcrumb hierarchy, and homepage category placement.
-            </div>
+              {tr("Used for commission calculations, breadcrumb hierarchy, and homepage category placement.")}</div>
           )}
         </div>
       </div>
@@ -195,7 +195,7 @@ export function CategoryTreePicker({
                   type="button"
                   onClick={() => toggleCheck(id)}
                   className="ml-0.5 hover:text-red-700 cursor-pointer"
-                  aria-label="Remove category"
+                  aria-label={tr("Remove category")}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -213,7 +213,7 @@ export function CategoryTreePicker({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search categories..."
+            placeholder={tr("Search categories...")}
             className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
           />
           {search && (
@@ -232,7 +232,7 @@ export function CategoryTreePicker({
       <div className="max-h-72 overflow-y-auto p-2.5">
         {visibleCategories.length === 0 ? (
           <p className="py-6 text-center text-xs text-slate-400">
-            {search ? `No categories match "${search}".` : "No categories available."}
+            {search ? tr("No categories match \"{search}\".", { search: search }) : tr("No categories available.")}
           </p>
         ) : (
           <ul className="space-y-0.5">{visibleCategories.map((cat) => renderNode(cat, 0))}</ul>

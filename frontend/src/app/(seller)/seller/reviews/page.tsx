@@ -7,6 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerReviewsPage() {
   const { isArabic } = useApp();
@@ -18,9 +19,9 @@ export default function SellerReviewsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-extrabold">{isArabic ? "تقييمات العملاء" : "Customer Reviews"}</h1>
+      <h1 className="text-xl font-extrabold">{tr("Customer Reviews")}</h1>
       {reviews.length === 0 ? (
-        <EmptyState title="No product reviews yet" />
+        <EmptyState title={tr("No product reviews yet")} />
       ) : (
         <div className="space-y-3">
           {reviews.map((r) => (

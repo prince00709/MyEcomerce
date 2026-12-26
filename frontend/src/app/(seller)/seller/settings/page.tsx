@@ -7,6 +7,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, Input, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerSettingsPage() {
   const { isArabic } = useApp();
@@ -53,38 +54,38 @@ export default function SellerSettingsPage() {
 
   return (
     <form onSubmit={handleSave} className="max-w-3xl rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-5">
-      <h1 className="text-xl font-extrabold">{isArabic ? "إعدادات متجر المورد" : "Shop & Bank Payout Settings"}</h1>
+      <h1 className="text-xl font-extrabold">{tr("Shop & Bank Payout Settings")}</h1>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-bold">Shop Name *</label>
+          <label className="mb-1 block text-xs font-bold">{tr("Shop Name *")}</label>
           <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-bold">Phone</label>
+          <label className="mb-1 block text-xs font-bold">{tr("Phone")}</label>
           <Input dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         </div>
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-bold">Address</label>
+          <label className="mb-1 block text-xs font-bold">{tr("Address")}</label>
           <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-bold">Bank Name</label>
+          <label className="mb-1 block text-xs font-bold">{tr("Bank Name")}</label>
           <Input value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-bold">Account Holder</label>
+          <label className="mb-1 block text-xs font-bold">{tr("Account Holder")}</label>
           <Input value={form.bank_acc_name} onChange={(e) => setForm({ ...form, bank_acc_name: e.target.value })} />
         </div>
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-bold">IBAN / Account Number</label>
+          <label className="mb-1 block text-xs font-bold">{tr("IBAN / Account Number")}</label>
           <Input dir="ltr" value={form.bank_acc_no} onChange={(e) => setForm({ ...form, bank_acc_no: e.target.value })} />
         </div>
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-bold">Meta Description</label>
+          <label className="mb-1 block text-xs font-bold">{tr("Meta Description")}</label>
           <Textarea rows={2} value={form.meta_description} onChange={(e) => setForm({ ...form, meta_description: e.target.value })} />
         </div>
       </div>
-      <Button type="submit">{isArabic ? "حفظ الإعدادات" : "Save Shop Settings"}</Button>
+      <Button type="submit">{tr("Save Shop Settings")}</Button>
     </form>
   );
 }

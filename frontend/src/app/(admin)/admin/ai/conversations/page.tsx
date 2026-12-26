@@ -27,6 +27,8 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AdminAiConversationDetail, AdminAiConversationSummary } from "@/types/ai";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface ConversationsListPayload {
   conversations: AdminAiConversationSummary[];
@@ -111,11 +113,11 @@ export default function AdminAiConversationsPage() {
   const deleteMutation = useMutation({
     mutationFn: async (uuid: string) => apiClient.delete(`/admin/ai/conversations/${uuid}`),
     onSuccess: (_res, deletedUuid) => {
-      notify.success("Conversation removed from history");
+      notify.success(tr("Conversation removed from history"));
       if (selectedUuid === deletedUuid) setSelectedUuid(null);
       queryClient.invalidateQueries({ queryKey: ["admin-ai-conversations"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to delete conversation")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to delete conversation"))),
   });
 
   const handleExportCsv = async () => {
@@ -133,9 +135,9 @@ export default function AdminAiConversationsPage() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      notify.success("Conversation Q&A CSV exported");
+      notify.success(tr("Conversation Q&A CSV exported"));
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "CSV export failed"));
+      notify.error(getApiErrorMessage(err, tr("CSV export failed")));
     } finally {
       setExportingCsv(false);
     }
@@ -149,22 +151,18 @@ export default function AdminAiConversationsPage() {
     <div className="space-y-5">
       <div className="print:hidden">
         <AdminPageHeader
-          title={isArabic ? "سجل محادثات المساعد الذكي" : "AI Assistant Conversation Chat History"}
+          title={tr("AI Assistant Conversation Chat History")}
           subtitle={
-            isArabic
-              ? "استعرض جميع محادثات العملاء والزوار مع المساعد الذكي والردود الكاملة والتوصيات وتنبيهات السلامة."
-              : "Inspect every customer and guest AI Assistant chat and full assistant reply, with grounded parts, safety flags, telemetry, and CSV export."
+            tr("Inspect every customer and guest AI Assistant chat and full assistant reply, with grounded parts, safety flags, telemetry, and CSV export.")
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <Link href="/admin/reports?tab=ai_conversations">
                 <Button size="sm" variant="outline">
-                  <FileBarChart2 className="me-1.5 h-3.5 w-3.5" /> Q&amp;A Report View
-                </Button>
+                  <FileBarChart2 className="me-1.5 h-3.5 w-3.5" /> {tr("Q&A Report View")}</Button>
               </Link>
               <Button size="sm" variant="primary" loading={exportingCsv} onClick={handleExportCsv}>
-                <Download className="me-1.5 h-3.5 w-3.5" /> Export Q&amp;A CSV
-              </Button>
+                <Download className="me-1.5 h-3.5 w-3.5" /> {tr("Export Q&A CSV")}</Button>
             </div>
           }
         />
@@ -176,48 +174,48 @@ export default function AdminAiConversationsPage() {
       {kpis && (
         <div className="print:hidden grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div className="rounded-xl border border-[#E2E5EC] bg-white p-3.5">
-            <div className="text-[11px] font-bold uppercase text-[#666D7A]">Conversations</div>
+            <div className="text-[11px] font-bold uppercase text-[#666D7A]">{tr("Conversations")}</div>
             <div className="mt-1 text-xl font-extrabold text-[#111111]">
-              {kpis.total_conversations.toLocaleString()}
+              {kpis.total_conversations.toLocaleString(intlLocale())}
             </div>
             <div className="mt-0.5 text-[10px] text-[#666D7A]">
-              {kpis.registered_conversations} users • {kpis.guest_conversations} guests
+              {kpis.registered_conversations} {tr("users •")}{" "}{kpis.guest_conversations} guests
             </div>
           </div>
           <div className="rounded-xl border border-[#E2E5EC] bg-white p-3.5">
-            <div className="text-[11px] font-bold uppercase text-[#666D7A]">User Chats</div>
+            <div className="text-[11px] font-bold uppercase text-[#666D7A]">{tr("User Chats")}</div>
             <div className="mt-1 text-xl font-extrabold text-[#111111]">
-              {kpis.user_messages.toLocaleString()}
+              {kpis.user_messages.toLocaleString(intlLocale())}
             </div>
-            <div className="mt-0.5 text-[10px] text-[#666D7A]">Total questions asked</div>
+            <div className="mt-0.5 text-[10px] text-[#666D7A]">{tr("Total questions asked")}</div>
           </div>
           <div className="rounded-xl border border-[#E2E5EC] bg-white p-3.5">
-            <div className="text-[11px] font-bold uppercase text-[#666D7A]">AI Replies</div>
+            <div className="text-[11px] font-bold uppercase text-[#666D7A]">{tr("AI Replies")}</div>
             <div className="mt-1 text-xl font-extrabold text-emerald-700">
-              {kpis.assistant_replies.toLocaleString()}
+              {kpis.assistant_replies.toLocaleString(intlLocale())}
             </div>
-            <div className="mt-0.5 text-[10px] text-[#666D7A]">Assistant responses</div>
+            <div className="mt-0.5 text-[10px] text-[#666D7A]">{tr("Assistant responses")}</div>
           </div>
           <div className="rounded-xl border border-[#E2E5EC] bg-white p-3.5">
-            <div className="text-[11px] font-bold uppercase text-[#666D7A]">Safety Alerts</div>
+            <div className="text-[11px] font-bold uppercase text-[#666D7A]">{tr("Safety Alerts")}</div>
             <div className="mt-1 text-xl font-extrabold text-[#E31824]">
-              {kpis.safety_alerts.toLocaleString()}
+              {kpis.safety_alerts.toLocaleString(intlLocale())}
             </div>
-            <div className="mt-0.5 text-[10px] text-[#666D7A]">Critical/warning flags</div>
+            <div className="mt-0.5 text-[10px] text-[#666D7A]">{tr("Critical/warning flags")}</div>
           </div>
           <div className="rounded-xl border border-[#E2E5EC] bg-white p-3.5">
-            <div className="text-[11px] font-bold uppercase text-[#666D7A]">Total Tokens</div>
+            <div className="text-[11px] font-bold uppercase text-[#666D7A]">{tr("Total Tokens")}</div>
             <div className="mt-1 text-xl font-extrabold text-[#111111]">
-              {kpis.total_tokens.toLocaleString()}
+              {kpis.total_tokens.toLocaleString(intlLocale())}
             </div>
-            <div className="mt-0.5 text-[10px] text-[#666D7A]">Input + Output</div>
+            <div className="mt-0.5 text-[10px] text-[#666D7A]">{tr("Input + Output")}</div>
           </div>
           <div className="rounded-xl border border-[#E2E5EC] bg-white p-3.5">
-            <div className="text-[11px] font-bold uppercase text-[#666D7A]">Avg Latency</div>
+            <div className="text-[11px] font-bold uppercase text-[#666D7A]">{tr("Avg Latency")}</div>
             <div className="mt-1 text-xl font-extrabold text-[#111111]">
-              {kpis.avg_latency_ms.toLocaleString()} ms
+              {kpis.avg_latency_ms.toLocaleString(intlLocale())} ms
             </div>
-            <div className="mt-0.5 text-[10px] text-[#666D7A]">Per assistant reply</div>
+            <div className="mt-0.5 text-[10px] text-[#666D7A]">{tr("Per assistant reply")}</div>
           </div>
         </div>
       )}
@@ -233,7 +231,7 @@ export default function AdminAiConversationsPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search chat text, AI reply, customer name, email, or UUID..."
+            placeholder={tr("Search chat text, AI reply, customer name, email, or UUID...")}
             className="h-9 w-full rounded-lg border border-[#CBD1DC] bg-[#F8F9FB] pe-3 ps-8 text-xs text-[#111111] outline-none focus:border-[#111111] focus:bg-white"
           />
         </div>
@@ -246,9 +244,9 @@ export default function AdminAiConversationsPage() {
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2.5 text-xs"
         >
-          <option value="all">All Users</option>
-          <option value="registered">Registered Users</option>
-          <option value="guest">Guest Visitors</option>
+          <option value="all">{tr("All Users")}</option>
+          <option value="registered">{tr("Registered Users")}</option>
+          <option value="guest">{tr("Guest Visitors")}</option>
         </select>
 
         <select
@@ -259,7 +257,7 @@ export default function AdminAiConversationsPage() {
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2.5 text-xs"
         >
-          <option value="all">All Languages</option>
+          <option value="all">{tr("All Languages")}</option>
           {(facets?.languages || ["en", "ar", "bn"]).map((lang) => (
             <option key={lang} value={lang}>
               {lang.toUpperCase()}
@@ -275,7 +273,7 @@ export default function AdminAiConversationsPage() {
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2.5 text-xs"
         >
-          <option value="all">All Sources</option>
+          <option value="all">{tr("All Sources")}</option>
           {(facets?.entry_sources || []).map((src) => (
             <option key={src} value={src}>
               {src}
@@ -291,7 +289,7 @@ export default function AdminAiConversationsPage() {
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2.5 text-xs"
         >
-          <option value="all">All Providers</option>
+          <option value="all">{tr("All Providers")}</option>
           {(facets?.providers || []).map((prov) => (
             <option key={prov} value={prov}>
               {prov}
@@ -307,7 +305,7 @@ export default function AdminAiConversationsPage() {
             setPage(1);
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2 text-xs"
-          title="From Date"
+          title={tr("From Date")}
         />
         <input
           type="date"
@@ -317,7 +315,7 @@ export default function AdminAiConversationsPage() {
             setPage(1);
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2 text-xs"
-          title="To Date"
+          title={tr("To Date")}
         />
 
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E5EC] bg-[#F8F9FB] px-2.5 py-2 text-xs font-semibold">
@@ -330,7 +328,7 @@ export default function AdminAiConversationsPage() {
             }}
             className="accent-[#E31824]"
           />
-          <span>Safety Flagged</span>
+          <span>{tr("Safety Flagged")}</span>
         </label>
       </div>
 
@@ -338,11 +336,10 @@ export default function AdminAiConversationsPage() {
       {isLoading ? (
         <TableSkeleton rows={6} cols={4} />
       ) : isError ? (
-        <ErrorState title="Failed to load AI conversations" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load AI conversations")} onRetry={() => refetch()} />
       ) : conversations.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#CBD1DC] bg-white p-12 text-center text-xs text-[#666D7A]">
-          No AI Assistant conversations match your current filters.
-        </div>
+          {tr("No AI Assistant conversations match your current filters.")}</div>
       ) : (
         <div className="grid gap-5 xl:grid-cols-12">
           {/* Left: Conversation List */}
@@ -368,8 +365,7 @@ export default function AdminAiConversationsPage() {
                           <span className="truncate text-xs font-extrabold">{conv.title}</span>
                           {conv.safety_triggered && (
                             <Badge variant="danger">
-                              <ShieldAlert className="me-0.5 inline h-2.5 w-2.5" /> Safety
-                            </Badge>
+                              <ShieldAlert className="me-0.5 inline h-2.5 w-2.5" /> {tr("Safety")}</Badge>
                           )}
                         </div>
                         <div
@@ -378,7 +374,7 @@ export default function AdminAiConversationsPage() {
                           }`}
                         >
                           <span className="font-semibold">
-                            {conv.user ? conv.user.name : "Guest Visitor"}
+                            {conv.user ? conv.user.name : tr("Guest Visitor")}
                           </span>
                           <span>•</span>
                           <span className="uppercase">{conv.language}</span>
@@ -394,8 +390,8 @@ export default function AdminAiConversationsPage() {
                         }`}
                       >
                         {conv.last_message_at
-                          ? new Date(conv.last_message_at).toLocaleDateString()
-                          : new Date(conv.created_at).toLocaleDateString()}
+                          ? new Date(conv.last_message_at).toLocaleDateString(intlLocale())
+                          : new Date(conv.created_at).toLocaleDateString(intlLocale())}
                       </span>
                     </div>
 
@@ -405,7 +401,7 @@ export default function AdminAiConversationsPage() {
                           selected ? "bg-white/10 text-slate-100" : "bg-[#F8F9FB] text-[#3F444E]"
                         }`}
                       >
-                        <strong className="me-1">Chat:</strong>
+                        <strong className="me-1">{tr("Chat:")}</strong>
                         {conv.last_user_message}
                       </div>
                     )}
@@ -415,7 +411,7 @@ export default function AdminAiConversationsPage() {
                           selected ? "bg-emerald-500/20 text-emerald-100" : "bg-emerald-50/60 text-emerald-950"
                         }`}
                       >
-                        <strong className="me-1">Reply:</strong>
+                        <strong className="me-1">{tr("Reply:")}</strong>
                         {stripMarkdownToPlainText(conv.last_assistant_reply)}
                       </div>
                     )}
@@ -427,20 +423,18 @@ export default function AdminAiConversationsPage() {
             {meta && meta.last_page > 1 && (
               <div className="flex items-center justify-between rounded-xl border border-[#E2E5EC] bg-white px-3 py-2 text-xs">
                 <span className="text-[#666D7A]">
-                  Page {meta.current_page} / {meta.last_page} ({meta.total})
+                  {tr("Page")}{" "}{meta.current_page} / {meta.last_page} ({meta.total})
                 </span>
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                    Prev
-                  </Button>
+                    {tr("Prev")}</Button>
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={page >= meta.last_page}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    Next
-                  </Button>
+                    {tr("Next")}</Button>
                 </div>
               </div>
             )}
@@ -458,8 +452,7 @@ export default function AdminAiConversationsPage() {
                 </div>
               ) : detailError || !detail ? (
                 <div className="p-10 text-center text-xs text-[#666D7A]">
-                  Select a conversation on the left to inspect every chat message and AI reply.
-                </div>
+                  {tr("Select a conversation on the left to inspect every chat message and AI reply.")}</div>
               ) : (
                 <>
                   {/* Thread Header */}
@@ -473,35 +466,33 @@ export default function AdminAiConversationsPage() {
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
                         <span>
-                          User:{" "}
+                          {tr("User:")}{" "}
                           <strong className="text-white">
                             {detail.conversation.user
                               ? `${detail.conversation.user.name} (${detail.conversation.user.email})`
-                              : "Guest Visitor"}
+                              : tr("Guest Visitor")}
                           </strong>
                         </span>
                         {detail.conversation.context_json?.vehicle?.label && (
-                          <span>Vehicle: {detail.conversation.context_json.vehicle.label}</span>
+                          <span>{tr("Vehicle:")}{" "}{detail.conversation.context_json.vehicle.label}</span>
                         )}
-                        <span>Tokens: {detail.conversation.total_tokens.toLocaleString()}</span>
-                        <span>Avg Latency: {detail.conversation.avg_latency_ms} ms</span>
+                        <span>{tr("Tokens:")}{" "}{detail.conversation.total_tokens.toLocaleString(intlLocale())}</span>
+                        <span>{tr("Avg Latency:")}{" "}{detail.conversation.avg_latency_ms} ms</span>
                       </div>
                     </div>
 
                     <div className="print:hidden flex flex-wrap items-center gap-1.5">
                       <Button size="sm" variant="outline" onClick={() => window.print()}>
-                        <Printer className="me-1 h-3.5 w-3.5" /> Print
-                      </Button>
+                        <Printer className="me-1 h-3.5 w-3.5" /> {tr("Print")}</Button>
                       <Link href={`/admin/ai/conversations/${detail.conversation.uuid}`}>
                         <Button size="sm" variant="outline">
-                          <ExternalLink className="me-1 h-3.5 w-3.5" /> Full View
-                        </Button>
+                          <ExternalLink className="me-1 h-3.5 w-3.5" /> {tr("Full View")}</Button>
                       </Link>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => deleteMutation.mutate(detail.conversation.uuid)}
-                        title="Delete conversation"
+                        title={tr("Delete conversation")}
                       >
                         <Trash2 className="h-3.5 w-3.5 text-red-600" />
                       </Button>
@@ -533,16 +524,14 @@ export default function AdminAiConversationsPage() {
                               <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wide">
                                 {isUser ? (
                                   <>
-                                    <UserIcon className="h-3 w-3 text-[#E31824]" /> User Chat
-                                  </>
+                                    <UserIcon className="h-3 w-3 text-[#E31824]" /> {tr("User Chat")}</>
                                 ) : (
                                   <>
-                                    <Bot className="h-3 w-3 text-[#E31824]" /> AI Assistant Reply
-                                  </>
+                                    <Bot className="h-3 w-3 text-[#E31824]" /> {tr("AI Assistant Reply")}</>
                                 )}
                               </span>
                               <span className={isUser ? "text-slate-300" : "text-[#666D7A]"}>
-                                {new Date(msg.created_at).toLocaleString()}
+                                {new Date(msg.created_at).toLocaleString(intlLocale())}
                               </span>
                             </div>
 
@@ -558,20 +547,19 @@ export default function AdminAiConversationsPage() {
                                 {safetyTriggered && (
                                   <Badge variant="danger">
                                     <ShieldAlert className="me-0.5 inline h-2.5 w-2.5" />
-                                    Safety: {msg.safety_payload_json?.severity || "warning"}
+                                    {tr("Safety:")}{" "}{msg.safety_payload_json?.severity || "warning"}
                                   </Badge>
                                 )}
                                 {scopeStatus && scopeStatus !== "in_scope" && (
-                                  <Badge variant="warning">Scope: {scopeStatus}</Badge>
+                                  <Badge variant="warning">{tr("Scope:")}{" "}{scopeStatus}</Badge>
                                 )}
                                 {productsCount > 0 && (
-                                  <Badge variant="success">{productsCount} Grounded Parts</Badge>
+                                  <Badge variant="success">{productsCount} {tr("Grounded Parts")}</Badge>
                                 )}
                                 {garagesCount > 0 && (
                                   <Badge variant="default">
                                     <Wrench className="me-0.5 inline h-2.5 w-2.5" />
-                                    {garagesCount} Garages
-                                  </Badge>
+                                    {garagesCount} {tr("Garages")}</Badge>
                                 )}
                                 {msg.provider_slug && (
                                   <span className="rounded bg-[#F5F6F8] px-1.5 py-0.5 font-mono text-[#3F444E]">
@@ -580,7 +568,7 @@ export default function AdminAiConversationsPage() {
                                 )}
                                 {((msg.input_tokens || 0) + (msg.output_tokens || 0)) > 0 && (
                                   <span className="text-[#666D7A]">
-                                    {((msg.input_tokens || 0) + (msg.output_tokens || 0)).toLocaleString()} tok
+                                    {((msg.input_tokens || 0) + (msg.output_tokens || 0)).toLocaleString(intlLocale())} tok
                                   </span>
                                 )}
                                 {(msg.latency_ms || 0) > 0 && (

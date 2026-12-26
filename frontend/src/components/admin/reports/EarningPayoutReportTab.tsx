@@ -31,6 +31,7 @@ import {
   formatCompact,
   formatSar,
 } from "./reportUtils";
+import { tr } from "@/lib/i18n";
 
 interface EarningPayoutPayload {
   year: number;
@@ -160,7 +161,7 @@ export function EarningPayoutReportTab() {
   const handleExportMonthly = () => {
     exportRowsToCsv(
       `earning-payout-report-${overview.year}`,
-      ["Month", "Sales (SAR)", "Orders", "Payouts (SAR)", "Net (SAR)"],
+      [tr("Month"), tr("Sales (SAR)"), tr("Orders"), tr("Payouts (SAR)"), tr("Net (SAR)")],
       overview.sales_stat.map((s, idx) => {
         const p = overview.payout_stat[idx]?.total ?? 0;
         return [s.month, s.total, s.orders, p, (s.total - p).toFixed(2)];
@@ -179,8 +180,7 @@ export function EarningPayoutReportTab() {
             </span>
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--sg-muted)]">
-                Net Retained (Sales − Payouts)
-              </div>
+                {tr("Net Retained (Sales − Payouts)")}</div>
               <div className="text-sm font-black tabular-nums text-[var(--sg-black)]">
                 {overview.net_retained_formatted}
               </div>
@@ -193,8 +193,7 @@ export function EarningPayoutReportTab() {
             </span>
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--sg-muted)]">
-                Platform Commission Earned
-              </div>
+                {tr("Platform Commission Earned")}</div>
               <div className="text-sm font-black tabular-nums text-[var(--sg-black)]">
                 {overview.total_commission_formatted}
               </div>
@@ -210,7 +209,7 @@ export function EarningPayoutReportTab() {
           >
             {overview.available_years.map((y) => (
               <option key={y} value={y}>
-                Year {y}
+                {tr("Year")}{" "}{y}
               </option>
             ))}
           </select>
@@ -229,7 +228,7 @@ export function EarningPayoutReportTab() {
                   {overview.total_sales_alltime_formatted}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--sg-muted)]">
-                  <span>Total Sales Alltime</span>
+                  <span>{tr("Total Sales Alltime")}</span>
                   {overview.sales_growth_pct !== 0 && (
                     <span
                       className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
@@ -252,7 +251,7 @@ export function EarningPayoutReportTab() {
             </div>
 
             <div className="mt-4 flex items-center justify-between rounded-xl bg-[#009EF7] px-3.5 py-2.5 text-xs font-extrabold text-white shadow-2xs">
-              <span>Sales this month</span>
+              <span>{tr("Sales this month")}</span>
               <span className="tabular-nums">{overview.sales_this_month_formatted}</span>
             </div>
           </div>
@@ -281,13 +280,13 @@ export function EarningPayoutReportTab() {
                 <div className="text-2xl font-black tracking-tight tabular-nums text-[var(--sg-black)]">
                   {overview.total_payouts_formatted}
                 </div>
-                <div className="mt-0.5 text-xs font-semibold text-[var(--sg-muted)]">Payouts</div>
+                <div className="mt-0.5 text-xs font-semibold text-[var(--sg-muted)]">{tr("Payouts")}</div>
               </div>
               <Users className="h-7 w-7 text-slate-300 shrink-0" />
             </div>
 
             <div className="mt-4 flex items-center justify-between rounded-xl bg-[#F0416C] px-3.5 py-2.5 text-xs font-extrabold text-white shadow-2xs">
-              <span>Payouts this month</span>
+              <span>{tr("Payouts this month")}</span>
               <span className="tabular-nums">{overview.payout_this_month_formatted}</span>
             </div>
           </div>
@@ -316,14 +315,13 @@ export function EarningPayoutReportTab() {
                 <div className="text-2xl font-black tracking-tight tabular-nums text-[var(--sg-black)]">
                   {overview.total_categories}
                 </div>
-                <div className="mt-0.5 text-xs font-semibold text-[var(--sg-muted)]">Total Category</div>
+                <div className="mt-0.5 text-xs font-semibold text-[var(--sg-muted)]">{tr("Total Category")}</div>
               </div>
               <LayoutGrid className="h-7 w-7 text-slate-300 shrink-0" />
             </div>
 
             <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--sg-muted)] mb-2.5">
-              Top Categories
-            </div>
+              {tr("Top Categories")}</div>
             <div className="space-y-3">
               {overview.top_categories.map((cat, idx) => (
                 <div key={cat.id} className="space-y-1">
@@ -353,7 +351,7 @@ export function EarningPayoutReportTab() {
                 </div>
               ))}
               {overview.top_categories.length === 0 && (
-                <p className="py-6 text-center text-xs text-[var(--sg-muted)]">No category sales recorded yet.</p>
+                <p className="py-6 text-center text-xs text-[var(--sg-muted)]">{tr("No category sales recorded yet.")}</p>
               )}
             </div>
           </div>
@@ -367,14 +365,13 @@ export function EarningPayoutReportTab() {
                 <div className="text-2xl font-black tracking-tight tabular-nums text-[var(--sg-black)]">
                   {overview.total_brands}
                 </div>
-                <div className="mt-0.5 text-xs font-semibold text-[var(--sg-muted)]">Total Brands</div>
+                <div className="mt-0.5 text-xs font-semibold text-[var(--sg-muted)]">{tr("Total Brands")}</div>
               </div>
               <Tag className="h-7 w-7 text-slate-300 shrink-0" />
             </div>
 
             <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--sg-muted)] mb-2.5">
-              Top Brands
-            </div>
+              {tr("Top Brands")}</div>
             <div className="space-y-3">
               {overview.top_brands.map((brand, idx) => (
                 <div key={brand.id} className="space-y-1">
@@ -404,7 +401,7 @@ export function EarningPayoutReportTab() {
                 </div>
               ))}
               {overview.top_brands.length === 0 && (
-                <p className="py-6 text-center text-xs text-[var(--sg-muted)]">No brand sales recorded yet.</p>
+                <p className="py-6 text-center text-xs text-[var(--sg-muted)]">{tr("No brand sales recorded yet.")}</p>
               )}
             </div>
           </div>
@@ -417,11 +414,11 @@ export function EarningPayoutReportTab() {
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-black text-[var(--sg-black)]">Net Sales</h2>
+              <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Net Sales")}</h2>
               <p className="text-xs text-[var(--sg-muted)]">
-                By Sale Category •{" "}
+                {tr("By Sale Category •")}{" "}
                 <strong className="text-[var(--sg-black)] tabular-nums">
-                  {netSales?.total_formatted ?? "SAR 0.00"}
+                  {netSales?.total_formatted ?? tr("SAR 0.00")}
                 </strong>
               </p>
             </div>
@@ -429,10 +426,10 @@ export function EarningPayoutReportTab() {
               value={netSalesInterval}
               onChange={setNetSalesInterval}
               options={[
-                { value: "ALL", label: "All" },
-                { value: "DAY", label: "Today" },
-                { value: "WEEK", label: "Week" },
-                { value: "MONTH", label: "Month" },
+                { value: "ALL", label: tr("All") },
+                { value: "DAY", label: tr("Today") },
+                { value: "WEEK", label: tr("Week") },
+                { value: "MONTH", label: tr("Month") },
               ]}
             />
           </div>
@@ -490,11 +487,11 @@ export function EarningPayoutReportTab() {
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-black text-[var(--sg-black)]">Payouts</h2>
+              <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Payouts")}</h2>
               <p className="text-xs text-[var(--sg-muted)]">
-                By Expense Category •{" "}
+                {tr("By Expense Category •")}{" "}
                 <strong className="text-[var(--sg-black)] tabular-nums">
-                  {payoutsData?.total_formatted ?? "SAR 0.00"}
+                  {payoutsData?.total_formatted ?? tr("SAR 0.00")}
                 </strong>
               </p>
             </div>
@@ -502,10 +499,10 @@ export function EarningPayoutReportTab() {
               value={payoutsInterval}
               onChange={setPayoutsInterval}
               options={[
-                { value: "ALL", label: "All" },
-                { value: "DAY", label: "Today" },
-                { value: "WEEK", label: "Week" },
-                { value: "MONTH", label: "Month" },
+                { value: "ALL", label: tr("All") },
+                { value: "DAY", label: tr("Today") },
+                { value: "WEEK", label: tr("Week") },
+                { value: "MONTH", label: tr("Month") },
               ]}
             />
           </div>
@@ -566,9 +563,9 @@ export function EarningPayoutReportTab() {
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-black text-[var(--sg-black)]">Sale Analytics</h2>
+              <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Sale Analytics")}</h2>
               <p className="text-xs text-[var(--sg-muted)]">
-                Period Total:{" "}
+                {tr("Period Total:")}{" "}
                 <strong className="text-[var(--sg-black)] tabular-nums">
                   {formatSar(saleAnalytic?.total ?? 0)}
                 </strong>
@@ -578,10 +575,10 @@ export function EarningPayoutReportTab() {
               value={saleAnalyticInterval}
               onChange={setSaleAnalyticInterval}
               options={[
-                { value: "ALL", label: "All" },
-                { value: "TODAY", label: "Today" },
-                { value: "WEEK", label: "Week" },
-                { value: "MONTH", label: "Month" },
+                { value: "ALL", label: tr("All") },
+                { value: "TODAY", label: tr("Today") },
+                { value: "WEEK", label: tr("Week") },
+                { value: "MONTH", label: tr("Month") },
               ]}
             />
           </div>
@@ -614,9 +611,9 @@ export function EarningPayoutReportTab() {
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-black text-[var(--sg-black)]">Payouts Analytics</h2>
+              <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Payouts Analytics")}</h2>
               <p className="text-xs text-[var(--sg-muted)]">
-                Period Total:{" "}
+                {tr("Period Total:")}{" "}
                 <strong className="text-[var(--sg-black)] tabular-nums">
                   {formatSar(payoutAnalytic?.total ?? 0)}
                 </strong>
@@ -626,10 +623,10 @@ export function EarningPayoutReportTab() {
               value={payoutAnalyticInterval}
               onChange={setPayoutAnalyticInterval}
               options={[
-                { value: "ALL", label: "All" },
-                { value: "TODAY", label: "Today" },
-                { value: "WEEK", label: "Week" },
-                { value: "MONTH", label: "Month" },
+                { value: "ALL", label: tr("All") },
+                { value: "TODAY", label: tr("Today") },
+                { value: "WEEK", label: tr("Week") },
+                { value: "MONTH", label: tr("Month") },
               ]}
             />
           </div>

@@ -105,7 +105,7 @@ class DistrictController extends Controller
     {
         $district = District::findOrFail($id);
     
-        if ($request->lang == env("DEFAULT_LANGUAGE")) {
+        if ($request->lang == \default_language()) {
             $district->name = $request->name;
         }
         $district->postal_code = $request->postal_code;

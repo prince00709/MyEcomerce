@@ -31,6 +31,7 @@ import type { FiltersMeta } from "@/components/admin/reports/reportUtils";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 type ReportTabKey =
   | "earnings"
@@ -72,50 +73,50 @@ function AdminReportsContent() {
   const tabs: Array<{ key: ReportTabKey; label: string; subtitle: string; icon: React.ReactNode }> = [
     {
       key: "earnings",
-      label: isArabic ? "تقرير الأرباح" : "Earning Report",
-      subtitle: "All-time sales, payouts, top categories & brands, and real-time revenue vs expense analytics",
+      label: tr("Earning Report"),
+      subtitle: tr("All-time sales, payouts, top categories & brands, and real-time revenue vs expense analytics"),
       icon: <BarChart3 className="h-3.5 w-3.5" />,
     },
     {
       key: "inhouse",
-      label: isArabic ? "مبيعات المتجر" : "In House Sale",
-      subtitle: "Filterable performance and estimated revenue of in-house spare parts",
+      label: tr("In House Sale"),
+      subtitle: tr("Filterable performance and estimated revenue of in-house spare parts"),
       icon: <ShoppingBag className="h-3.5 w-3.5" />,
     },
     {
       key: "sellers",
-      label: isArabic ? "مبيعات الموردين" : "Seller Sale",
-      subtitle: "Vendor-by-vendor units sold, order volume, verification status, and commissions",
+      label: tr("Seller Sale"),
+      subtitle: tr("Vendor-by-vendor units sold, order volume, verification status, and commissions"),
       icon: <Store className="h-3.5 w-3.5" />,
     },
     {
       key: "stock",
-      label: isArabic ? "مخزون المنتجات" : "Products Stock",
-      subtitle: "Inventory health, out-of-stock & low-stock alerts, and estimated stock valuation",
+      label: tr("Products Stock"),
+      subtitle: tr("Inventory health, out-of-stock & low-stock alerts, and estimated stock valuation"),
       icon: <Box className="h-3.5 w-3.5" />,
     },
     {
       key: "wishlist",
-      label: isArabic ? "قائمة الأمنيات" : "Products Wishlist",
-      subtitle: "Most wishlisted spare parts and unrealized demand conversion potential",
+      label: tr("Products Wishlist"),
+      subtitle: tr("Most wishlisted spare parts and unrealized demand conversion potential"),
       icon: <Heart className="h-3.5 w-3.5" />,
     },
     {
       key: "searches",
-      label: isArabic ? "عمليات البحث" : "User Searches",
-      subtitle: "Customer search demand, share of searches, and zero-match catalog gaps",
+      label: tr("User Searches"),
+      subtitle: tr("Customer search demand, share of searches, and zero-match catalog gaps"),
       icon: <Search className="h-3.5 w-3.5" />,
     },
     {
       key: "commission",
-      label: isArabic ? "سجل العمولات" : "Commission History",
-      subtitle: "Order-level platform commission and seller earnings ledger with date & vendor filters",
+      label: tr("Commission History"),
+      subtitle: tr("Order-level platform commission and seller earnings ledger with date & vendor filters"),
       icon: <Coins className="h-3.5 w-3.5" />,
     },
     {
       key: "orders",
-      label: isArabic ? "تحليلات الطلبات" : "Orders & Revenue",
-      subtitle: "AOV, paid conversion, cancellation rate, payment gateways, fulfillment pipeline, and top customers",
+      label: tr("Orders & Revenue"),
+      subtitle: tr("AOV, paid conversion, cancellation rate, payment gateways, fulfillment pipeline, and top customers"),
       icon: <Package className="h-3.5 w-3.5" />,
     },
   ];
@@ -139,7 +140,7 @@ function AdminReportsContent() {
       <AdminPageHeader
         title={currentTabMeta.label}
         subtitle={currentTabMeta.subtitle}
-        badge={isArabic ? "تقارير حية" : "Live Analytics"}
+        badge={tr("Live Analytics")}
         actions={
           <button
             type="button"
@@ -147,7 +148,7 @@ function AdminReportsContent() {
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 text-xs font-bold text-[var(--admin-ink)] hover:border-[var(--admin-accent)] cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            <span>{isArabic ? "تحديث" : "Refresh"}</span>
+            <span>{tr("Refresh")}</span>
           </button>
         }
       />

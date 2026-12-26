@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, Heart } from "lucide-react";
 import { AddToCartButton } from "./AddToCartButton";
+import { tr, formatLocaleNumber } from "@/lib/i18n";
 
 export type ProductCardImageStyle = "pop-out" | "floating";
 export type ProductCardTheme = "light" | "dark";
@@ -37,12 +38,8 @@ export interface ProductCardProps {
   onToggleCompare?: () => void;
 }
 
-const BDT_FORMATTER = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
-});
-
 function formatBdt(amount: number): string {
-  return `৳${BDT_FORMATTER.format(Math.max(0, Math.round(amount)))}`;
+  return `৳${formatLocaleNumber(Math.max(0, Math.round(amount)), { maximumFractionDigits: 0 })}`;
 }
 
 export function ProductCard({
@@ -242,7 +239,7 @@ export function ProductCard({
               e.stopPropagation();
               handleToggleWishlist();
             }}
-            aria-label={wishlisted ? `Remove ${name} from wishlist` : `Add ${name} to wishlist`}
+            aria-label={wishlisted ? tr("Remove {name} from wishlist", { name: name }) : tr("Add {name} to wishlist", { name: name })}
             aria-pressed={wishlisted}
             className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 cursor-pointer active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9321F] ${
               wishlisted
@@ -262,7 +259,7 @@ export function ProductCard({
               e.stopPropagation();
               handleToggleCompare();
             }}
-            aria-label={compared ? `Remove ${name} from compare` : `Add ${name} to compare`}
+            aria-label={compared ? tr("Remove {name} from compare", { name: name }) : tr("Add {name} to compare", { name: name })}
             aria-pressed={compared}
             className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 cursor-pointer active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9321F] ${
               compared
@@ -394,7 +391,7 @@ export function ProductCard({
                     : "text-red-700"
               }
             >
-              {inStock ? `In stock (${stock})` : "Out of stock"}
+              {inStock ? tr("In stock ({stock})", { stock: stock }) : tr("Out of stock")}
             </span>
           </div>
 
@@ -414,8 +411,8 @@ export function ProductCard({
                 maxQty={stock}
                 inStock={inStock}
                 isLoading={isMutating}
-                label="Add to cart"
-                outOfStockLabel="Out of stock"
+                label={tr("Add to cart")}
+                outOfStockLabel={tr("Out of stock")}
                 surface={isDark ? "dark" : "light"}
                 showIcon={false}
                 productName={name}

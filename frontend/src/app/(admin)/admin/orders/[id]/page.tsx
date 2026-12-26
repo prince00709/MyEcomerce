@@ -17,6 +17,8 @@ import {
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface OrderDetailItem {
   id: number;
@@ -64,17 +66,17 @@ interface OrderDetailPayload {
 }
 
 const DELIVERY_OPTIONS = [
-  { value: "pending", label: "Pending", pill: "bg-violet-600 text-white" },
-  { value: "confirmed", label: "Confirmed", pill: "bg-sky-600 text-white" },
-  { value: "picked_up", label: "Picked Up", pill: "bg-indigo-600 text-white" },
-  { value: "on_the_way", label: "On The Way", pill: "bg-cyan-600 text-white" },
-  { value: "delivered", label: "Delivered", pill: "bg-emerald-600 text-white" },
-  { value: "cancelled", label: "Cancelled", pill: "bg-rose-600 text-white" },
+  { value: "pending", get label() { return tr("Pending"); }, pill: "bg-violet-600 text-white" },
+  { value: "confirmed", get label() { return tr("Confirmed"); }, pill: "bg-sky-600 text-white" },
+  { value: "picked_up", get label() { return tr("Picked Up"); }, pill: "bg-indigo-600 text-white" },
+  { value: "on_the_way", get label() { return tr("On The Way"); }, pill: "bg-cyan-600 text-white" },
+  { value: "delivered", get label() { return tr("Delivered"); }, pill: "bg-emerald-600 text-white" },
+  { value: "cancelled", get label() { return tr("Cancelled"); }, pill: "bg-rose-600 text-white" },
 ];
 
 function formatPaymentMethod(raw: string): string {
-  if (!raw || raw === "cash_on_delivery") return "Cash on Delivery";
-  if (raw === "bank_transfer") return "Bank Transfer";
+  if (!raw || raw === "cash_on_delivery") return tr("Cash on Delivery");
+  if (raw === "bank_transfer") return tr("Bank Transfer");
   return raw.replace(/_/g, " ");
 }
 
@@ -112,13 +114,13 @@ export default function AdminOrderDetailPage() {
     }) =>
       apiClient.put(`/admin/orders/${encodeURIComponent(rawId)}/status`, payload),
     onSuccess: (res) => {
-      notify.success(res.data?.message || "Order updated");
+      notify.success(res.data?.message || tr("Order updated"));
       setTrackingDirty(false);
       qc.invalidateQueries({ queryKey: ["admin-order-detail", rawId] });
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to update order")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update order"))),
   });
 
   if (isLoading) {
@@ -133,25 +135,22 @@ export default function AdminOrderDetailPage() {
   if (isError || !order) {
     return (
       <div className="rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-10 text-center">
-        <h2 className="text-base font-extrabold text-[var(--admin-ink)]">Order not found</h2>
+        <h2 className="text-base font-extrabold text-[var(--admin-ink)]">{tr("Order not found")}</h2>
         <p className="mt-1 text-xs text-[var(--admin-muted)]">
-          The order link may be invalid or the order was deleted.
-        </p>
+          {tr("The order link may be invalid or the order was deleted.")}</p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => void refetch()}
             className="admin-accent-btn inline-flex h-9 items-center rounded-full px-4 text-xs font-bold"
           >
-            Retry
-          </button>
+            {tr("Retry")}</button>
           <Link
             href="/admin/orders"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--admin-line)] px-4 text-xs font-bold text-[var(--admin-ink)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to All Orders
-          </Link>
+            {tr("Back to All Orders")}</Link>
         </div>
       </div>
     );
@@ -218,13 +217,11 @@ export default function AdminOrderDetailPage() {
               SPARE<span className="text-[#E62E04]">GATE</span>
             </div>
             <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-              B2B Automotive Spare Parts Marketplace • Saudi Arabia
-            </div>
+              {tr("B2B Automotive Spare Parts Marketplace • Saudi Arabia")}</div>
           </div>
           <div className="text-right">
             <div className="text-base font-extrabold uppercase tracking-wider text-slate-900">
-              Order Invoice
-            </div>
+              {tr("Order Invoice")}</div>
             <div className="mt-0.5 font-mono text-xs font-bold text-violet-700">
               #{order.code}
             </div>
@@ -236,7 +233,7 @@ export default function AdminOrderDetailPage() {
                     : "bg-rose-100 text-rose-800"
                 }`}
               >
-                {order.payment_status === "paid" ? "PAID" : "UN-PAID"}
+                {order.payment_status === "paid" ? tr("PAID") : tr("UN-PAID")}
               </span>
             </div>
           </div>
@@ -246,12 +243,12 @@ export default function AdminOrderDetailPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/admin/orders"
-              title="Back to All Orders"
+              title={tr("Back to All Orders")}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <h1 className="text-sm font-extrabold text-slate-900">Order Details</h1>
+            <h1 className="text-sm font-extrabold text-slate-900">{tr("Order Details")}</h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -263,8 +260,7 @@ export default function AdminOrderDetailPage() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
               >
                 <Download className="h-3.5 w-3.5" />
-                Download Invoice
-              </a>
+                {tr("Download Invoice")}</a>
             )}
             <button
               type="button"
@@ -272,8 +268,7 @@ export default function AdminOrderDetailPage() {
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
-              Print
-            </button>
+              {tr("Print")}</button>
           </div>
         </div>
 
@@ -283,8 +278,7 @@ export default function AdminOrderDetailPage() {
             <div className="md:col-span-3" />
             <div className="md:col-span-3">
               <label className="mb-1.5 block text-[11px] font-bold text-slate-500">
-                Payment Status
-              </label>
+                {tr("Payment Status")}</label>
               <select
                 value={order.payment_status}
                 disabled={updateMutation.isPending}
@@ -293,15 +287,14 @@ export default function AdminOrderDetailPage() {
                 }
                 className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
               >
-                <option value="unpaid">Un-Paid</option>
-                <option value="paid">Paid</option>
+                <option value="unpaid">{tr("Un-Paid")}</option>
+                <option value="paid">{tr("Paid")}</option>
               </select>
             </div>
 
             <div className="md:col-span-3">
               <label className="mb-1.5 block text-[11px] font-bold text-slate-500">
-                Delivery Status
-              </label>
+                {tr("Delivery Status")}</label>
               <select
                 value={order.delivery_status}
                 disabled={updateMutation.isPending}
@@ -320,8 +313,7 @@ export default function AdminOrderDetailPage() {
 
             <div className="md:col-span-3">
               <label className="mb-1.5 block text-[11px] font-bold text-slate-500">
-                Tracking Code (optional)
-              </label>
+                {tr("Tracking Code (optional)")}</label>
               <div className="flex items-center gap-1.5">
                 <input
                   type="text"
@@ -335,7 +327,7 @@ export default function AdminOrderDetailPage() {
                       updateMutation.mutate({ tracking_code: trackingCode.trim() });
                     }
                   }}
-                  placeholder="Enter tracking code"
+                  placeholder={tr("Enter tracking code")}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3 font-mono text-xs text-slate-800 focus:border-sky-500 focus:outline-none"
                 />
                 {trackingDirty && (
@@ -345,7 +337,7 @@ export default function AdminOrderDetailPage() {
                     onClick={() =>
                       updateMutation.mutate({ tracking_code: trackingCode.trim() })
                     }
-                    title="Save Tracking Code"
+                    title={tr("Save Tracking Code")}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
                   >
                     {updateMutation.isPending ? (
@@ -366,7 +358,7 @@ export default function AdminOrderDetailPage() {
               <div className="inline-flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
                 <img
                   src={qrUrl}
-                  alt={`QR for order #${order.code}`}
+                  alt={tr("QR for order #{code}", { code: order.code })}
                   className="h-full w-full object-contain"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).style.display = "none";
@@ -392,13 +384,13 @@ export default function AdminOrderDetailPage() {
               <table className="w-full">
                 <tbody className="divide-y divide-slate-50">
                   <tr>
-                    <td className="py-1.5 font-semibold text-slate-500">Order #</td>
+                    <td className="py-1.5 font-semibold text-slate-500">{tr("Order #")}</td>
                     <td className="py-1.5 text-right font-mono font-extrabold text-violet-600">
                       #{order.code}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 font-semibold text-slate-500">Order status</td>
+                    <td className="py-1.5 font-semibold text-slate-500">{tr("Order status")}</td>
                     <td className="py-1.5 text-right">
                       <span
                         className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-extrabold ${deliveryMeta.pill}`}
@@ -408,25 +400,25 @@ export default function AdminOrderDetailPage() {
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 font-semibold text-slate-500">Order date</td>
+                    <td className="py-1.5 font-semibold text-slate-500">{tr("Order date")}</td>
                     <td className="py-1.5 text-right font-medium tabular-nums text-slate-700">
                       {order.date}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 font-semibold text-slate-500">Total amount</td>
+                    <td className="py-1.5 font-semibold text-slate-500">{tr("Total amount")}</td>
                     <td className="py-1.5 text-right font-extrabold tabular-nums text-slate-900">
                       {order.grand_total_formatted}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 font-semibold text-slate-500">Payment method</td>
+                    <td className="py-1.5 font-semibold text-slate-500">{tr("Payment method")}</td>
                     <td className="py-1.5 text-right font-medium text-slate-700">
                       {formatPaymentMethod(order.payment_type)}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 font-semibold text-slate-500">Additional Info</td>
+                    <td className="py-1.5 font-semibold text-slate-500">{tr("Additional Info")}</td>
                     <td className="py-1.5 text-right text-slate-600">
                       {order.additional_info || "—"}
                     </td>
@@ -442,12 +434,12 @@ export default function AdminOrderDetailPage() {
               <thead className="border-b border-slate-200/80 bg-slate-50/80 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="w-10 px-4 py-3">#</th>
-                  <th className="w-20 px-4 py-3">Photo</th>
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3">Delivery Type</th>
-                  <th className="px-4 py-3 text-center">Qty</th>
-                  <th className="px-4 py-3 text-right">Price</th>
-                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="w-20 px-4 py-3">{tr("Photo")}</th>
+                  <th className="px-4 py-3">{tr("Description")}</th>
+                  <th className="px-4 py-3">{tr("Delivery Type")}</th>
+                  <th className="px-4 py-3 text-center">{tr("Qty")}</th>
+                  <th className="px-4 py-3 text-right">{tr("Price")}</th>
+                  <th className="px-4 py-3 text-right">{tr("Total")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -473,12 +465,12 @@ export default function AdminOrderDetailPage() {
                       <div className="font-bold text-slate-900">{item.product_name}</div>
                       {item.sku && (
                         <div className="mt-0.5 font-mono text-[10px] text-slate-400">
-                          SKU: {item.sku}
+                          {tr("SKU:")}{" "}{item.sku}
                         </div>
                       )}
                       {item.variation && (
                         <div className="mt-0.5 text-[10px] font-medium text-slate-500">
-                          Variant: {item.variation}
+                          {tr("Variant:")}{" "}{item.variation}
                         </div>
                       )}
                     </td>
@@ -504,43 +496,43 @@ export default function AdminOrderDetailPage() {
           <div className="order-print-avoid-break flex justify-end">
             <div className="w-full max-w-xs space-y-2 text-xs">
               <div className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                <span className="font-semibold text-slate-500">Sub Total :</span>
+                <span className="font-semibold text-slate-500">{tr("Sub Total :")}</span>
                 <span className="font-bold tabular-nums text-slate-800">
                   {order.sub_total_formatted}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                <span className="font-semibold text-slate-500">Tax :</span>
+                <span className="font-semibold text-slate-500">{tr("Tax :")}</span>
                 <span className="font-bold tabular-nums text-slate-800">
                   {order.tax_formatted}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                <span className="font-semibold text-slate-500">Shipping :</span>
+                <span className="font-semibold text-slate-500">{tr("Shipping :")}</span>
                 <span className="font-bold tabular-nums text-slate-800">
                   {order.shipping_formatted}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                <span className="font-semibold text-slate-500">Coupon :</span>
+                <span className="font-semibold text-slate-500">{tr("Coupon :")}</span>
                 <span className="font-bold tabular-nums text-slate-800">
                   {order.coupon_discount_formatted}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-200 py-2">
-                <span className="font-extrabold text-slate-700">Total :</span>
+                <span className="font-extrabold text-slate-700">{tr("Total :")}</span>
                 <span className="text-lg font-extrabold tabular-nums text-slate-900">
                   {order.grand_total_formatted}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                <span className="font-semibold text-slate-500">Total Paid :</span>
+                <span className="font-semibold text-slate-500">{tr("Total Paid :")}</span>
                 <span className="font-bold tabular-nums text-emerald-700">
                   {order.total_paid_formatted}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="font-semibold text-slate-500">Total Due :</span>
+                <span className="font-semibold text-slate-500">{tr("Total Due :")}</span>
                 <span className="font-extrabold tabular-nums text-slate-900">
                   {order.total_due_formatted}
                 </span>
@@ -550,7 +542,7 @@ export default function AdminOrderDetailPage() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  title="Print Order Details"
+                  title={tr("Print Order Details")}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 cursor-pointer"
                 >
                   <Printer className="h-4 w-4" />
@@ -560,8 +552,8 @@ export default function AdminOrderDetailPage() {
           </div>
           {/* Print-Only Footer */}
           <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-4 mt-8 text-[10px] text-slate-400">
-            <span>Thank you for your business with MarketHub.</span>
-            <span>Printed on {new Date().toLocaleDateString()}</span>
+            <span>{tr("Thank you for your business with MarketHub.")}</span>
+            <span>{tr("Printed on")}{" "}{new Date().toLocaleDateString(intlLocale())}</span>
           </div>
         </div>
       </div>

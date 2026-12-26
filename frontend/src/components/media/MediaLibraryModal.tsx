@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Image as ImageIcon, Loader2, Search, Upload, X } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export interface MediaLibraryFile {
   id: number;
@@ -137,7 +138,7 @@ export function MediaLibraryModal({
         setPicked((prev) => (multiple ? [...prev.filter((item) => !uploaded.some((file) => file.id === item.id)), ...uploaded] : [uploaded[0]]));
       }
     } catch (err) {
-      setUploadError(getApiErrorMessage(err, "Upload failed."));
+      setUploadError(getApiErrorMessage(err, tr("Upload failed.")));
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -169,14 +170,13 @@ export function MediaLibraryModal({
               {heading}
             </h3>
             <p className="mt-0.5 text-[11px] text-[var(--admin-muted,#64748b)]">
-              Choose an uploaded {acceptType}, or upload a new one and select it.
-            </p>
+              {tr("Choose an uploaded")}{" "}{acceptType}{tr(", or upload a new one and select it.")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-            aria-label="Close image library"
+            aria-label={tr("Close image library")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -188,7 +188,7 @@ export function MediaLibraryModal({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search uploaded images..."
+              placeholder={tr("Search uploaded images...")}
               className="h-9 w-full rounded-lg border border-slate-200 bg-white ps-8 pe-3 text-xs outline-none focus:border-slate-400"
             />
           </label>
@@ -199,7 +199,7 @@ export function MediaLibraryModal({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
           >
             {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-            {uploading ? "Uploading..." : "Upload New"}
+            {uploading ? tr("Uploading...") : tr("Upload New")}
           </button>
           <input
             ref={inputRef}
@@ -216,17 +216,15 @@ export function MediaLibraryModal({
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           {isLoading ? (
             <div className="flex items-center justify-center py-16 text-xs text-slate-500">
-              <Loader2 className="me-2 h-4 w-4 animate-spin" /> Loading uploaded images...
-            </div>
+              <Loader2 className="me-2 h-4 w-4 animate-spin" /> {tr("Loading uploaded images...")}</div>
           ) : isError ? (
             <div className="py-12 text-center text-xs font-semibold text-red-600">
-              {getApiErrorMessage(error, "Could not load uploaded images.")}
+              {getApiErrorMessage(error, tr("Could not load uploaded images."))}
             </div>
           ) : files.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-xs text-slate-400">
               <ImageIcon className="mb-2 h-8 w-8 opacity-40" />
-              No uploaded images yet. Use Upload New to add one.
-            </div>
+              {tr("No uploaded images yet. Use Upload New to add one.")}</div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {files.map((file) => {
@@ -269,15 +267,14 @@ export function MediaLibraryModal({
               onClick={onClose}
               className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
-              Cancel
-            </button>
+              {tr("Cancel")}</button>
             <button
               type="button"
               disabled={picked.length === 0}
               onClick={() => onConfirm(picked)}
               className="h-9 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
             >
-              {confirmLabel || (multiple ? "Use selected" : "Use image")}
+              {confirmLabel || (multiple ? tr("Use selected") : tr("Use image"))}
             </button>
           </div>
         </div>

@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { CategorySkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function FlashDealsPage() {
   const { isArabic } = useApp();
@@ -26,14 +27,14 @@ export default function FlashDealsPage() {
         <div className="mb-7 flex items-center gap-2.5">
           <Flame className="h-6 w-6 text-[var(--sg-red)]" />
           <h1 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "العروض السريعة والخصومات" : "Flash Deals & Wholesale Offers"}
+            {tr("Flash Deals & Wholesale Offers")}
           </h1>
         </div>
 
         {isLoading ? (
           <CategorySkeleton count={4} />
         ) : deals.length === 0 ? (
-          <EmptyState title={isArabic ? "لا توجد عروض نشطة حالياً" : "No active flash deals right now"} />
+          <EmptyState title={tr("No active flash deals right now")} />
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {deals.map((deal) => (
@@ -56,11 +57,11 @@ export default function FlashDealsPage() {
                       {deal.title}
                     </h2>
                     <p className="text-xs text-[var(--sg-muted)]">
-                      {deal.products_count} {isArabic ? "منتج مشمول بالعرض" : "products in this deal"}
+                      {deal.products_count} {tr("products in this deal")}
                     </p>
                   </div>
                   <span className="rounded-lg bg-[var(--sg-red)] px-3 py-1.5 text-xs font-bold text-white">
-                    {isArabic ? "تسوق الآن" : "Shop Deal"}
+                    {tr("Shop Deal")}
                   </span>
                 </div>
               </Link>

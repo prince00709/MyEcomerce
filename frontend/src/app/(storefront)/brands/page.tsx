@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { CategorySkeleton } from "@/components/skeletons";
 import { Input } from "@/components/ui/primitives";
 import type { ApiResponse, BrandItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function BrandsPage() {
   const { isArabic } = useApp();
@@ -52,14 +53,14 @@ export default function BrandsPage() {
     <div className="bg-[var(--sg-surface)] py-8 sm:py-10">
       <div className="sg-container">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-[var(--sg-muted)]">
+        <nav aria-label={tr("Breadcrumb")} className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-[var(--sg-muted)]">
           <Link href="/" className="inline-flex items-center gap-1 hover:text-[var(--sg-red)]">
             <Home className="h-3.5 w-3.5" />
-            <span>{isArabic ? "الرئيسية" : "Home"}</span>
+            <span>{tr("Home")}</span>
           </Link>
           <DirChevron className="h-3.5 w-3.5 text-[var(--sg-subtle)]" />
           <span className="font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "تسوق بالماركة" : "Shop by Brand"}
+            {tr("Shop by Brand")}
           </span>
         </nav>
 
@@ -69,17 +70,13 @@ export default function BrandsPage() {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-[11px] font-extrabold text-[var(--sg-red)]">
                 <Award className="h-3.5 w-3.5" />
-                {isArabic
-                  ? `${brands.length} مصنّع معتمد • ${totalParts} قطعة غيار`
-                  : `${brands.length} Verified Brands • ${totalParts} Parts in Stock`}
+                {tr("{brands} Verified Brands • {totalParts} Parts in Stock", { brands: brands.length, totalParts: totalParts })}
               </span>
               <h1 className="mt-2 text-2xl font-black text-[var(--sg-black)] sm:text-3xl">
-                {isArabic ? "تسوّق حسب الماركة والمصنّع الأصلي" : "Shop by Auto Parts Brand"}
+                {tr("Shop by Auto Parts Brand")}
               </h1>
               <p className="mt-1 text-sm text-[var(--sg-muted)]">
-                {isArabic
-                  ? "قطع غيار أصلية OEM وبدائل عالمية معتمدة من أشهر مصنّعي السيارات والقطع في العالم."
-                  : "Browse genuine OEM and Tier-1 aftermarket manufacturers stocked across Riyadh, Jeddah & Dammam."}
+                {tr("Browse genuine OEM and Tier-1 aftermarket manufacturers stocked across Riyadh, Jeddah & Dammam.")}
               </p>
             </div>
             <div className="relative w-full md:w-72">
@@ -87,7 +84,7 @@ export default function BrandsPage() {
               <Input
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder={isArabic ? "ابحث عن ماركة (مثال: Bosch, Toyota)..." : "Search brand (e.g. Bosch, Toyota)..."}
+                placeholder={tr("Search brand (e.g. Bosch, Toyota)...")}
                 className="ps-9"
               />
             </div>
@@ -105,7 +102,7 @@ export default function BrandsPage() {
                     : "bg-[var(--sg-surface)] text-[var(--sg-ink)] hover:bg-black/10"
                 }`}
               >
-                {isArabic ? "الكل" : "ALL"} ({brands.length})
+                {tr("ALL")} ({brands.length})
               </button>
               {letters.map((ch) => (
                 <button
@@ -131,7 +128,7 @@ export default function BrandsPage() {
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-10 text-center">
             <p className="text-sm font-bold text-[var(--sg-ink)]">
-              {isArabic ? "لم يتم العثور على ماركات مطابقة" : "No brands matched your filter"}
+              {tr("No brands matched your filter")}
             </p>
             <button
               type="button"
@@ -141,7 +138,7 @@ export default function BrandsPage() {
               }}
               className="mt-3 text-xs font-extrabold text-[var(--sg-red)] underline cursor-pointer"
             >
-              {isArabic ? "عرض جميع الماركات" : "Show all brands"}
+              {tr("Show all brands")}
             </button>
           </div>
         ) : (
@@ -167,8 +164,7 @@ export default function BrandsPage() {
                           {brand.name}
                         </span>
                         <span className="mt-1 rounded bg-[var(--sg-red)]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[var(--sg-red)]">
-                          OEM / OES
-                        </span>
+                          {tr("OEM / OES")}</span>
                       </div>
                     )}
                   </div>
@@ -179,7 +175,7 @@ export default function BrandsPage() {
                     </div>
                     <div className="mt-1.5 inline-flex items-center justify-center gap-1 rounded-full bg-[var(--sg-surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--sg-muted)] group-hover:bg-red-50 group-hover:text-[var(--sg-red)]">
                       <span>
-                        {brand.products_count ?? 0} {isArabic ? "قطعة غيار" : "parts"}
+                        {brand.products_count ?? 0} {tr("parts")}
                       </span>
                       <ArrowRight
                         className={`h-3 w-3 ${isArabic ? "rotate-180" : ""}`}

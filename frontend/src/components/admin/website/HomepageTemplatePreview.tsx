@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export type PreviewDirection = "ltr" | "rtl";
 
@@ -59,7 +60,7 @@ export function HomepageTemplateThumbnail({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
-        alt={alt || `${template} homepage template preview (${direction.toUpperCase()})`}
+        alt={alt || tr("{template} homepage template preview ({direction})", { template: template, direction: direction.toUpperCase() })}
         loading="lazy"
         onError={() => {
           if (src !== fallbackSrc) setSrc(fallbackSrc);
@@ -100,9 +101,7 @@ export function HomepageTemplatePreview({
     <div className="flex flex-col items-center gap-3">
       <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2">
         <span className="text-xs font-bold text-slate-700">
-          {isArabic
-            ? "صورة معاينة كاملة وثابتة للقالب (جميع أقسام الصفحة الرئيسية)"
-            : "Full-Page Template Preview — Scroll to inspect all homepage sections"}
+          {tr("Full-Page Template Preview — Scroll to inspect all homepage sections")}
         </span>
 
         <div className="flex items-center gap-2">
@@ -117,8 +116,7 @@ export function HomepageTemplatePreview({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              LTR (EN)
-            </button>
+              {tr("LTR (EN)")}</button>
             <button
               type="button"
               onClick={() => onDirectionChange("rtl")}
@@ -128,8 +126,7 @@ export function HomepageTemplatePreview({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              RTL (AR)
-            </button>
+              {tr("RTL (AR)")}</button>
           </div>
 
           {/* Fit / Full Width Toggle */}
@@ -140,12 +137,8 @@ export function HomepageTemplatePreview({
           >
             {fullWidth ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             {fullWidth
-              ? isArabic
-                ? "ملاءمة العرض"
-                : "Fit Width"
-              : isArabic
-              ? "تكبير كامل"
-              : "Full Width"}
+              ? tr("Fit Width")
+              : tr("Full Width")}
           </button>
         </div>
       </div>
@@ -161,7 +154,7 @@ export function HomepageTemplatePreview({
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           <div className="ml-2 flex-1 rounded-md bg-white px-3 py-0.5 text-center font-mono text-[10px] text-slate-500 truncate">
-            {`${template} • ${direction.toUpperCase()} Preview`}
+            {tr("{template} • {direction} Preview", { template: template, direction: direction.toUpperCase() })}
           </div>
         </div>
 
@@ -169,7 +162,7 @@ export function HomepageTemplatePreview({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
-            alt={`${template} full-page template preview (${direction.toUpperCase()})`}
+            alt={tr("{template} full-page template preview ({direction})", { template: template, direction: direction.toUpperCase() })}
             onError={() => {
               if (src !== fallbackSrc) setSrc(fallbackSrc);
             }}

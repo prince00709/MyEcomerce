@@ -29,7 +29,11 @@ class AuctionProductBidController extends Controller
                     $array['view'] = 'emails.auction_bid';
                     $array['subject'] = translate('Auction Bid');
                     $array['from'] = env('MAIL_FROM_ADDRESS');
-                    $array['content'] = 'Hi! A new user bidded more then you for the product, ' . $product->name . '. ' . 'Highest bid amount: ' . $bid->amount;
+                    $array['content'] = \App\Services\BackendMessages::translate(
+                        'Hi! A new user bidded more then you for the product, {value1}. Highest bid amount: {value2}',
+                        null,
+                        ['value1' => $product->name, 'value2' => $bid->amount]
+                    );
                     $array['link'] = route('auction-product', $product->slug);
                     try {
                         Mail::to($secound_max_bid->user->email)->queue(new AuctionBidMailManager($array));

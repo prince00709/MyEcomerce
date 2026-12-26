@@ -54,6 +54,8 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { AiGeneratedReportRecord, AiReportColumnMeta } from "@/types/ai";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface AiReportDocumentViewProps {
   report: AiGeneratedReportRecord;
@@ -67,16 +69,16 @@ const CHART_COLORS = ["#E31824", "#0E1015", "#2563EB", "#059669", "#D97706", "#7
 function formatCellValue(value: unknown, type?: AiReportColumnMeta["type"]): string {
   if (value === null || value === undefined || value === "") return "—";
   if (type === "currency" && typeof value === "number") {
-    return `SAR ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `SAR ${value.toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
   if (type === "percentage" && typeof value === "number") {
-    return `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+    return `${value.toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
   }
   if (type === "integer" && typeof value === "number") {
-    return Math.round(value).toLocaleString();
+    return Math.round(value).toLocaleString(intlLocale());
   }
   if (type === "number" && typeof value === "number") {
-    return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return value.toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   if (type === "boolean") {
     return value ? "Yes" : "No";
@@ -259,10 +261,10 @@ export function AiReportDocumentView({
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        notify.success("Executive PDF downloaded");
+        notify.success(tr("Executive PDF downloaded"));
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Failed to generate PDF"));
+      notify.error(getApiErrorMessage(err, tr("Failed to generate PDF")));
     } finally {
       setPdfLoading(false);
     }
@@ -285,9 +287,9 @@ export function AiReportDocumentView({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-      notify.success("Multi-sheet Excel workbook downloaded");
+      notify.success(tr("Multi-sheet Excel workbook downloaded"));
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Failed to export Excel"));
+      notify.error(getApiErrorMessage(err, tr("Failed to export Excel")));
     } finally {
       setExcelLoading(false);
     }
@@ -302,9 +304,9 @@ export function AiReportDocumentView({
       const next = Boolean(res.data?.data?.is_saved);
       setIsSaved(next);
       onBookmarkToggled?.(next);
-      notify.success(next ? "Saved to bookmarks" : "Removed from bookmarks");
+      notify.success(next ? tr("Saved to bookmarks") : tr("Removed from bookmarks"));
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not update bookmark"));
+      notify.error(getApiErrorMessage(err, tr("Could not update bookmark")));
     } finally {
       setBookmarkLoading(false);
     }
@@ -313,7 +315,7 @@ export function AiReportDocumentView({
   const handleSaveTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!templateName.trim()) {
-      notify.error("Please enter a template name");
+      notify.error(tr("Please enter a template name"));
       return;
     }
     setSavingTemplate(true);
@@ -327,10 +329,10 @@ export function AiReportDocumentView({
         report_uuid: report.uuid,
         is_public: true,
       });
-      notify.success("Saved as reusable report template");
+      notify.success(tr("Saved as reusable report template"));
       setShowTemplateModal(false);
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Failed to save template"));
+      notify.error(getApiErrorMessage(err, tr("Failed to save template")));
     } finally {
       setSavingTemplate(false);
     }
@@ -339,7 +341,7 @@ export function AiReportDocumentView({
   const handleFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (followUpPrompt.trim().length < 3) {
-      notify.error("Enter a refinement instruction (e.g. 'Only show paid orders' or 'Top 10 by revenue')");
+      notify.error(tr("Enter a refinement instruction (e.g. 'Only show paid orders' or 'Top 10 by revenue')"));
       return;
     }
     setRefining(true);
@@ -351,11 +353,11 @@ export function AiReportDocumentView({
       const nextReport = res.data?.data?.report;
       if (nextReport) {
         setFollowUpPrompt("");
-        notify.success("Refined report generated");
+        notify.success(tr("Refined report generated"));
         onFollowUpResult?.(nextReport);
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Follow-up refinement failed"));
+      notify.error(getApiErrorMessage(err, tr("Follow-up refinement failed")));
     } finally {
       setRefining(false);
     }
@@ -386,7 +388,7 @@ export function AiReportDocumentView({
       <div className="no-print flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#E2E5EC] bg-white px-4 py-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Badge variant={report.ai_mode === "ai" ? "success" : "warning"}>
-            {report.ai_mode === "ai" ? "AI Verified" : "Fallback Engine"}
+            {report.ai_mode === "ai" ? tr("AI Verified") : tr("Fallback Engine")}
           </Badge>
           {report.provider_slug && (
             <span className="rounded-md bg-[#F5F6F8] px-2 py-1 font-mono text-[11px] text-[#3F444E]">
@@ -398,7 +400,7 @@ export function AiReportDocumentView({
             {report.execution_duration_ms} ms
           </span>
           {totalTokens > 0 && (
-            <span className="text-[#666D7A]">• {totalTokens.toLocaleString()} tokens</span>
+            <span className="text-[#666D7A]">• {totalTokens.toLocaleString(intlLocale())} tokens</span>
           )}
         </div>
 
@@ -409,17 +411,15 @@ export function AiReportDocumentView({
             onClick={() => handlePrint("full")}
             data-testid="btn-print-report"
           >
-            <Printer className="me-1.5 h-3.5 w-3.5" /> Print
-          </Button>
+            <Printer className="me-1.5 h-3.5 w-3.5" /> {tr("Print")}</Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => handlePrint("table")}
             data-testid="btn-print-table"
-            title="Print company letterhead + data table only"
+            title={tr("Print company letterhead + data table only")}
           >
-            <Table2 className="me-1.5 h-3.5 w-3.5" /> Print Table
-          </Button>
+            <Table2 className="me-1.5 h-3.5 w-3.5" /> {tr("Print Table")}</Button>
           <Button
             size="sm"
             variant="primary"
@@ -427,8 +427,7 @@ export function AiReportDocumentView({
             onClick={() => handlePdfAction("inline", "full")}
             data-testid="btn-pdf-view"
           >
-            <Eye className="me-1.5 h-3.5 w-3.5" /> PDF View
-          </Button>
+            <Eye className="me-1.5 h-3.5 w-3.5" /> {tr("PDF View")}</Button>
           <Button
             size="sm"
             variant="outline"
@@ -436,8 +435,7 @@ export function AiReportDocumentView({
             onClick={() => handlePdfAction("attachment", "full")}
             data-testid="btn-pdf-download"
           >
-            <Download className="me-1.5 h-3.5 w-3.5" /> PDF Download
-          </Button>
+            <Download className="me-1.5 h-3.5 w-3.5" /> {tr("PDF Download")}</Button>
           <Button
             size="sm"
             variant="outline"
@@ -445,8 +443,7 @@ export function AiReportDocumentView({
             onClick={handleExcelDownload}
             data-testid="btn-excel-export"
           >
-            <FileSpreadsheet className="me-1.5 h-3.5 w-3.5 text-emerald-700" /> Excel
-          </Button>
+            <FileSpreadsheet className="me-1.5 h-3.5 w-3.5 text-emerald-700" /> {tr("Excel")}</Button>
           <Button
             size="sm"
             variant="outline"
@@ -455,14 +452,13 @@ export function AiReportDocumentView({
               setShowTemplateModal(true);
             }}
           >
-            <FileText className="me-1.5 h-3.5 w-3.5" /> Save Template
-          </Button>
+            <FileText className="me-1.5 h-3.5 w-3.5" /> {tr("Save Template")}</Button>
           <Button
             size="sm"
             variant="outline"
             loading={bookmarkLoading}
             onClick={handleToggleBookmark}
-            title={isSaved ? "Remove bookmark" : "Bookmark report"}
+            title={isSaved ? tr("Remove bookmark") : tr("Bookmark report")}
           >
             {isSaved ? (
               <BookmarkCheck className="h-3.5 w-3.5 text-[#E31824]" />
@@ -473,8 +469,7 @@ export function AiReportDocumentView({
           {!standalone && (
             <Link href={`/admin/ai/reports/${report.uuid}`}>
               <Button size="sm" variant="outline">
-                <ExternalLink className="me-1.5 h-3.5 w-3.5" /> Full View
-              </Button>
+                <ExternalLink className="me-1.5 h-3.5 w-3.5" /> {tr("Full View")}</Button>
             </Link>
           )}
         </div>
@@ -543,21 +538,21 @@ export function AiReportDocumentView({
             <div className="text-start sm:text-end">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E31824] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-xs">
                 <Sparkles className="h-3 w-3" />
-                {printScope === "table" ? "Data Table Report" : "Official Executive Report"}
+                {printScope === "table" ? tr("Data Table Report") : tr("Official Executive Report")}
               </span>
               <div className="mt-2 space-y-0.5 text-[11px] text-slate-300">
                 <div>
-                  Report Ref:{" "}
+                  {tr("Report Ref:")}{" "}
                   <strong className="font-mono text-white">
                     {report.uuid.slice(0, 8).toUpperCase()}
                   </strong>
                 </div>
-                <div>Generated: {new Date(report.created_at).toLocaleString()}</div>
+                <div>{tr("Generated:")}{" "}{new Date(report.created_at).toLocaleString(intlLocale())}</div>
                 {(company.crNumber || company.vatNumber) && (
                   <div className="text-[10px] text-slate-400">
-                    {company.crNumber && <span>CR: {company.crNumber}</span>}
+                    {company.crNumber && <span>{tr("CR:")}{" "}{company.crNumber}</span>}
                     {company.crNumber && company.vatNumber && <span> • </span>}
-                    {company.vatNumber && <span>VAT: {company.vatNumber}</span>}
+                    {company.vatNumber && <span>{tr("VAT:")}{" "}{company.vatNumber}</span>}
                   </div>
                 )}
               </div>
@@ -570,15 +565,14 @@ export function AiReportDocumentView({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="default">{report.category || "General"}</Badge>
+                <Badge variant="default">{report.category || tr("General")}</Badge>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#3F444E] ring-1 ring-[#E2E5EC]">
                   <Calendar className="h-3 w-3 text-[#E31824]" />
-                  {report.date_range_label || "All Time"}
+                  {report.date_range_label || tr("All Time")}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#3F444E] ring-1 ring-[#E2E5EC]">
                   <Layers className="h-3 w-3 text-[#E31824]" />
-                  {report.row_count.toLocaleString()} Records
-                </span>
+                  {report.row_count.toLocaleString(intlLocale())} {tr("Records")}</span>
                 {report.user?.name && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#3F444E] ring-1 ring-[#E2E5EC]">
                     <UserIcon className="h-3 w-3 text-[#E31824]" />
@@ -587,13 +581,13 @@ export function AiReportDocumentView({
                 )}
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight text-[#0E1015]">
-                {report.title || "Generated Business Report"}
+                {report.title || tr("Generated Business Report")}
               </h1>
             </div>
           </div>
 
           <div className="mt-3 rounded-xl border-s-4 border-[#E31824] bg-white px-4 py-2.5 text-xs text-[#3F444E] shadow-2xs ring-1 ring-[#E2E5EC]">
-            <strong className="text-[#111111]">Report Query:</strong> {report.original_prompt}
+            <strong className="text-[#111111]">{tr("Report Query:")}</strong> {report.original_prompt}
           </div>
 
           {report.limitation_warning?.message && (
@@ -601,7 +595,7 @@ export function AiReportDocumentView({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <div>
                 <div className="font-bold">
-                  {report.limitation_warning.title || "Deterministic Fallback Active"}
+                  {report.limitation_warning.title || tr("Deterministic Fallback Active")}
                 </div>
                 <p className="mt-0.5">{report.limitation_warning.message}</p>
               </div>
@@ -615,9 +609,8 @@ export function AiReportDocumentView({
             <section className="ai-report-card-avoid-break print-hide-on-table-only">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#666D7A]">
-                  Key Performance Indicators
-                </h2>
-                <span className="text-[11px] text-[#9198A6]">Calculated from verified rows</span>
+                  {tr("Key Performance Indicators")}</h2>
+                <span className="text-[11px] text-[#9198A6]">{tr("Calculated from verified rows")}</span>
               </div>
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 {report.summary_cards.map((card, i) => (
@@ -651,9 +644,8 @@ export function AiReportDocumentView({
                   </div>
                   <div>
                     <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#111111]">
-                      Visual Analytics Breakdown
-                    </h2>
-                    <p className="text-[11px] text-[#666D7A]">Grouped by {chart.x_label}</p>
+                      {tr("Visual Analytics Breakdown")}</h2>
+                    <p className="text-[11px] text-[#666D7A]">{tr("Grouped by")}{" "}{chart.x_label}</p>
                   </div>
                 </div>
                 <div className="no-print flex rounded-xl border border-[#E2E5EC] bg-[#F8F9FB] p-0.5 text-[11px]">
@@ -763,8 +755,7 @@ export function AiReportDocumentView({
                   <Sparkles className="h-3.5 w-3.5" />
                 </div>
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#111111]">
-                  Executive AI Insights
-                </h2>
+                  {tr("Executive AI Insights")}</h2>
               </div>
 
               <div className="rounded-xl border border-[#E2E5EC] bg-white p-4 text-sm font-medium leading-relaxed text-[#111111] shadow-2xs">
@@ -776,8 +767,7 @@ export function AiReportDocumentView({
                   <div className="rounded-xl border border-[#E2E5EC] bg-white p-4">
                     <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#0E1015]">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      Key Observations
-                    </div>
+                      {tr("Key Observations")}</div>
                     <ul className="space-y-1.5 text-xs text-[#3F444E]">
                       {insights.observations.map((item, i) => (
                         <li key={i} className="leading-relaxed">
@@ -792,8 +782,7 @@ export function AiReportDocumentView({
                   <div className="rounded-xl border border-[#E2E5EC] bg-white p-4">
                     <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#0E1015]">
                       <TrendingUp className="h-3.5 w-3.5 text-blue-600" />
-                      Detected Trends
-                    </div>
+                      {tr("Detected Trends")}</div>
                     <ul className="space-y-1.5 text-xs text-[#3F444E]">
                       {insights.trends.map((item, i) => (
                         <li key={i} className="leading-relaxed">
@@ -808,8 +797,7 @@ export function AiReportDocumentView({
                   <div className="rounded-xl border border-[#E2E5EC] bg-white p-4">
                     <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#0E1015]">
                       <Lightbulb className="h-3.5 w-3.5 text-[#E31824]" />
-                      Recommendations
-                    </div>
+                      {tr("Recommendations")}</div>
                     <ul className="space-y-1.5 text-xs text-[#3F444E]">
                       {insights.recommendations.map((item, i) => (
                         <li key={i} className="leading-relaxed">
@@ -832,9 +820,8 @@ export function AiReportDocumentView({
                 </div>
                 <div>
                   <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#111111]">
-                    Verified Report Data ({filteredAndSortedRows.length.toLocaleString()} of{" "}
-                    {rawRows.length.toLocaleString()} Rows)
-                  </h2>
+                    {tr("Verified Report Data (")}{filteredAndSortedRows.length.toLocaleString(intlLocale())} of{" "}
+                    {rawRows.length.toLocaleString(intlLocale())} {tr("Rows)")}</h2>
                 </div>
               </div>
 
@@ -845,7 +832,7 @@ export function AiReportDocumentView({
                     type="text"
                     value={tableSearch}
                     onChange={(e) => setTableSearch(e.target.value)}
-                    placeholder="Filter rows in table..."
+                    placeholder={tr("Filter rows in table...")}
                     className="h-8 w-full rounded-lg border border-[#CBD1DC] bg-[#F8F9FB] pe-3 ps-8 text-xs text-[#111111] outline-none focus:border-[#111111] focus:bg-white"
                   />
                 </div>
@@ -855,8 +842,7 @@ export function AiReportDocumentView({
                   onClick={() => handlePrint("table")}
                   data-testid="btn-print-table-inline"
                 >
-                  <Printer className="me-1.5 h-3.5 w-3.5" /> Print This Table
-                </Button>
+                  <Printer className="me-1.5 h-3.5 w-3.5" /> {tr("Print This Table")}</Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -864,15 +850,13 @@ export function AiReportDocumentView({
                   onClick={() => handlePdfAction("inline", "table")}
                   data-testid="btn-table-pdf"
                 >
-                  <FileText className="me-1.5 h-3.5 w-3.5 text-[#E31824]" /> Table PDF
-                </Button>
+                  <FileText className="me-1.5 h-3.5 w-3.5 text-[#E31824]" /> {tr("Table PDF")}</Button>
               </div>
             </div>
 
             {filteredAndSortedRows.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#CBD1DC] p-10 text-center text-xs text-[#666D7A]">
-                No records match the current filters.
-              </div>
+                {tr("No records match the current filters.")}</div>
             ) : (
               <div className="overflow-x-auto rounded-2xl border border-[#E2E5EC] shadow-2xs">
                 <table className="w-full text-start text-xs">
@@ -960,7 +944,7 @@ export function AiReportDocumentView({
                           return (
                             <td key={col.key} className="px-3 py-2.5 text-start text-[11px]">
                               {idx === 0
-                                ? `Totals (${filteredAndSortedRows.length.toLocaleString()} rows)`
+                                ? tr("Totals ({filteredAndSortedRows} rows)", { filteredAndSortedRows: filteredAndSortedRows.length.toLocaleString(intlLocale()) })
                                 : ""}
                             </td>
                           );
@@ -980,8 +964,7 @@ export function AiReportDocumentView({
               {company.phone} • {company.email}
             </div>
             <div className="font-mono">
-              Ref: {report.uuid.slice(0, 8).toUpperCase()} • Verified Live Data
-            </div>
+              {tr("Ref:")}{" "}{report.uuid.slice(0, 8).toUpperCase()} {tr("• Verified Live Data")}</div>
           </footer>
         </div>
       </article>
@@ -997,13 +980,12 @@ export function AiReportDocumentView({
             type="text"
             value={followUpPrompt}
             onChange={(e) => setFollowUpPrompt(e.target.value)}
-            placeholder='Refine this report (e.g. "Only include paid orders", "Group by city", "Limit to top 15")...'
+            placeholder={tr("Refine this report (e.g. \"Only include paid orders\", \"Group by city\", \"Limit to top 15\")...")}
             className="h-9 w-full rounded-lg border border-[#CBD1DC] bg-[#F8F9FB] px-3 text-xs text-[#111111] outline-none focus:border-[#111111] focus:bg-white"
           />
         </div>
         <Button type="submit" size="sm" loading={refining}>
-          <Send className="me-1.5 h-3.5 w-3.5" /> Refine Report
-        </Button>
+          <Send className="me-1.5 h-3.5 w-3.5" /> {tr("Refine Report")}</Button>
       </form>
 
       {/* Inline PDF Preview Modal */}
@@ -1014,7 +996,7 @@ export function AiReportDocumentView({
               <div className="flex items-center gap-2 text-xs font-bold">
                 <Eye className="h-4 w-4 text-[#E31824]" />
                 <span>
-                  {pdfPreviewScope === "table" ? "Table PDF Preview" : "Executive PDF Preview"} —{" "}
+                  {pdfPreviewScope === "table" ? tr("Table PDF Preview") : tr("Executive PDF Preview")} —{" "}
                   {report.title}
                 </span>
               </div>
@@ -1024,8 +1006,7 @@ export function AiReportDocumentView({
                   variant="primary"
                   onClick={() => handlePdfAction("attachment", pdfPreviewScope)}
                 >
-                  <Download className="me-1.5 h-3.5 w-3.5" /> Download PDF
-                </Button>
+                  <Download className="me-1.5 h-3.5 w-3.5" /> {tr("Download PDF")}</Button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1040,7 +1021,7 @@ export function AiReportDocumentView({
             </div>
             <iframe
               src={pdfPreviewUrl}
-              title="Executive PDF Preview"
+              title={tr("Executive PDF Preview")}
               className="h-full w-full flex-1 bg-slate-100"
             />
           </div>
@@ -1055,7 +1036,7 @@ export function AiReportDocumentView({
             className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-[#111111]">Save as Reusable Report Template</h3>
+              <h3 className="text-sm font-extrabold text-[#111111]">{tr("Save as Reusable Report Template")}</h3>
               <button
                 type="button"
                 onClick={() => setShowTemplateModal(false)}
@@ -1065,27 +1046,26 @@ export function AiReportDocumentView({
               </button>
             </div>
             <Input
-              label="Template Name"
+              label={tr("Template Name")}
               value={templateName}
               onChange={(e) => setTemplateName(e.target.value)}
-              placeholder="e.g. Monthly Revenue by Payment Status"
+              placeholder={tr("e.g. Monthly Revenue by Payment Status")}
               required
             />
             <Input
-              label="Short Description (optional)"
+              label={tr("Short Description (optional)")}
               value={templateDesc}
               onChange={(e) => setTemplateDesc(e.target.value)}
-              placeholder="Executive monthly breakdown for finance team"
+              placeholder={tr("Executive monthly breakdown for finance team")}
             />
             <div className="rounded-xl bg-[#F8F9FB] p-3 text-[11px] text-[#3F444E]">
-              <strong>Saved Prompt:</strong> {report.original_prompt}
+              <strong>{tr("Saved Prompt:")}</strong> {report.original_prompt}
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" size="sm" variant="outline" onClick={() => setShowTemplateModal(false)}>
-                Cancel
-              </Button>
+                {tr("Cancel")}</Button>
               <Button type="submit" size="sm" loading={savingTemplate}>
-                {savingTemplate ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save Template"}
+                {savingTemplate ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : tr("Save Template")}
               </Button>
             </div>
           </form>

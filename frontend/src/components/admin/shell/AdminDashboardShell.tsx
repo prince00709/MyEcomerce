@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import Link from "next/link";
 import { navigateAdminTab } from "@/lib/admin-tab-navigation";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -66,6 +67,8 @@ import { LiquidSidebar } from "@/components/admin/shell/LiquidSidebar";
 import { AdminCursor } from "@/components/admin/shell/AdminCursor";
 import { AdminMoreSheet } from "@/components/admin/shell/AdminMoreSheet";
 import { AdminModuleTabs } from "@/components/admin/shell/AdminModuleTabs";
+import { tr } from "@/lib/i18n";
+import { intlLocale, currentLocale } from "@/lib/i18n";
 
 const FLYOUT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "ai-dashboard": LayoutDashboard,
@@ -86,15 +89,15 @@ const FLYOUT_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 function flyoutGroupLabel(group: number | undefined, isArabic: boolean) {
   switch (group) {
     case 2:
-      return isArabic ? "التقارير" : "Reports";
+      return tr("Reports");
     case 3:
-      return isArabic ? "الإعدادات" : "Configuration";
+      return tr("Configuration");
     case 4:
-      return isArabic ? "المراقبة" : "Monitoring";
+      return tr("Monitoring");
     case 5:
-      return isArabic ? "الحوكمة" : "Governance";
+      return tr("Governance");
     default:
-      return isArabic ? "نظرة عامة" : "Overview";
+      return tr("Overview");
   }
 }
 
@@ -207,10 +210,10 @@ function AdminRailItem({
 }
 
 function greetingForHour(hour: number, isArabic: boolean) {
-  if (hour >= 5 && hour < 12) return isArabic ? "صباح الخير" : "Good morning";
-  if (hour >= 12 && hour < 17) return isArabic ? "مساء الخير" : "Good afternoon";
-  if (hour >= 17 && hour < 21) return isArabic ? "مساء الخير" : "Good evening";
-  return isArabic ? "مساء الخير" : "Good night";
+  if (hour >= 5 && hour < 12) return tr("Good morning");
+  if (hour >= 12 && hour < 17) return tr("Good afternoon");
+  if (hour >= 17 && hour < 21) return tr("Good evening");
+  return tr("Good night");
 }
 
 function getDhakaHour(date: Date): number {
@@ -241,7 +244,7 @@ export function AdminDashboardShell({
   const router = useRouter();
   const search = searchParams.toString();
   const reduceMotion = useReducedMotion();
-  const { user, bootstrap, isLoading: isBootstrapping, isArabic, switchLocale, logout } = useApp();
+  const { user, bootstrap, isLoading: isBootstrapping, isArabic, logout, t: translateAdmin } = useApp();
 
   const [pinned, setPinned] = useState(false);
   const [navSearch, setNavSearch] = useState("");
@@ -399,14 +402,14 @@ export function AdminDashboardShell({
       const now = new Date();
       const hour = getDhakaHour(now);
       setClock({
-        label: now.toLocaleDateString(isArabic ? "ar-SA" : "en-GB", {
+        label: now.toLocaleDateString((currentLocale() === "en" ? "en-GB" : intlLocale()), {
           timeZone: "Asia/Dhaka",
           weekday: "long",
           day: "numeric",
           month: "long",
           year: "numeric",
         }),
-        time: now.toLocaleTimeString(isArabic ? "ar-SA" : "en-US", {
+        time: now.toLocaleTimeString(intlLocale(), {
           timeZone: "Asia/Dhaka",
           hour: "2-digit",
           minute: "2-digit",
@@ -441,7 +444,7 @@ export function AdminDashboardShell({
     const hits: Array<{ href: string; label: string; group: string; badge?: number }> = [];
     for (const mod of registry) {
       if (mod.label.toLowerCase().includes(q)) {
-        hits.push({ href: mod.href, label: mod.label, group: isArabic ? "وحدة" : "Module", badge: mod.badge });
+        hits.push({ href: mod.href, label: mod.label, group: tr("Module"), badge: mod.badge });
       }
       for (const main of mod.mains) {
         for (const p of main.children) {
@@ -457,7 +460,7 @@ export function AdminDashboardShell({
       }
     }
     return hits.slice(0, 14);
-  }, [registry, navSearch, isArabic]);
+  }, [registry, navSearch, isArabic, translateAdmin]);
 
   const activeRailId = activeContext.module.id;
 
@@ -802,7 +805,7 @@ export function AdminDashboardShell({
 
   const railWidth = wantsWide ? 240 : 76;
   const railHeight = wantsWide ? 72 : 48;
-  const menuSearchPlaceholder = isArabic ? "بحث في القائمة..." : "Search admin pages...";
+  const menuSearchPlaceholder = tr("Search admin pages...");
 
   const openFlyout = (mod: AdminNavModule, target: HTMLElement) => {
     if (railOverlaysBlocked()) return;
@@ -884,8 +887,8 @@ export function AdminDashboardShell({
       onMouseEnter={dismissRailOverlays}
       onPointerDown={dismissRailOverlays}
       onFocus={dismissRailOverlays}
-      title={wantsWide ? (isArabic ? "طي القائمة" : "Collapse labels") : isArabic ? "توسيع القائمة" : "Expand labels"}
-      aria-label={wantsWide ? (isArabic ? "طي القائمة" : "Collapse labels") : isArabic ? "توسيع القائمة" : "Expand labels"}
+      title={wantsWide ? (tr("Collapse labels")) : tr("Expand labels")}
+      aria-label={wantsWide ? (tr("Collapse labels")) : tr("Expand labels")}
       aria-expanded={wantsWide}
     >
       {railEdge === "top" ? (
@@ -972,7 +975,7 @@ export function AdminDashboardShell({
                       setSearchOpen(false);
                     }}
                     className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/70 transition hover:bg-white/20 hover:text-white"
-                    aria-label={isArabic ? "إغلاق البحث" : "Close search"}
+                    aria-label={tr("Close search")}
                   >
                     <X className="h-3 w-3" />
                   </motion.button>
@@ -1102,7 +1105,7 @@ export function AdminDashboardShell({
           {expanded && !railHorizontal && (
             <div className="min-w-0 text-xs leading-tight text-white">
               <div className="truncate font-semibold">{user.name}</div>
-              <div className="capitalize text-white/50">{user.user_type}</div>
+              <div className="capitalize text-white/50">{tr(user.user_type.charAt(0).toUpperCase() + user.user_type.slice(1))}</div>
             </div>
           )}
         </div>
@@ -1114,7 +1117,7 @@ export function AdminDashboardShell({
             } ${hoverKey === "storefront" ? "is-hover" : ""}`}
             onMouseEnter={() => setHoverKey("storefront")}
             onMouseLeave={() => setHoverKey(null)}
-            title={isArabic ? "العودة للمتجر" : "View Storefront"}
+            title={tr("View Storefront")}
           >
             <ExternalLink className="h-4 w-4" />
           </Link>
@@ -1129,7 +1132,7 @@ export function AdminDashboardShell({
             } ${hoverKey === "signout" ? "is-hover" : ""}`}
             onMouseEnter={() => setHoverKey("signout")}
             onMouseLeave={() => setHoverKey(null)}
-            title={isArabic ? "تسجيل الخروج" : "Sign Out"}
+            title={tr("Sign Out")}
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -1142,10 +1145,10 @@ export function AdminDashboardShell({
 
   // Mobile bottom bar order per approved plan: Dashboard -> Orders -> Products -> Customers -> More
   const bottomItems = [
-    { id: "dashboard", href: "/admin/dashboard", label: isArabic ? "الرئيسية" : "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: "orders", href: "/admin/orders", label: isArabic ? "الطلبات" : "Orders", icon: <Package className="h-4 w-4" /> },
-    { id: "products", href: "/admin/products", label: isArabic ? "المنتجات" : "Products", icon: <ShoppingBag className="h-4 w-4" /> },
-    { id: "customers", href: "/admin/customers", label: isArabic ? "العملاء" : "Customers", icon: <Users className="h-4 w-4" /> },
+    { id: "dashboard", href: "/admin/dashboard", label: tr("Dashboard"), icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: "orders", href: "/admin/orders", label: tr("Orders"), icon: <Package className="h-4 w-4" /> },
+    { id: "products", href: "/admin/products", label: tr("Products"), icon: <ShoppingBag className="h-4 w-4" /> },
+    { id: "customers", href: "/admin/customers", label: tr("Customers"), icon: <Users className="h-4 w-4" /> },
   ];
   const moreActive = mobileOpen || !bottomItems.some((item) => item.id === activeContext.module.id);
 
@@ -1200,9 +1203,7 @@ export function AdminDashboardShell({
                   {flyout.mod.label}
                 </div>
                 <div className="mt-0.5 text-[10.5px] font-medium text-[var(--admin-muted)]">
-                  {isArabic
-                    ? `${flyout.mod.mains.reduce((n, m) => n + m.children.length, 0)} صفحة`
-                    : `${flyout.mod.mains.reduce((n, m) => n + m.children.length, 0)} pages`}
+                  {tr("{children} pages", { children: flyout.mod.mains.reduce((n, m) => n + m.children.length, 0) })}
                 </div>
               </div>
             </div>
@@ -1372,11 +1373,11 @@ export function AdminDashboardShell({
               className={`admin-btn admin-ai-topbar-btn inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold shadow-[var(--admin-shadow)] ${
                 isAiActive ? "is-active" : ""
               }`}
-              title={isArabic ? "إدارة الذكاء الاصطناعي" : "AI Management"}
+              title={tr("AI Management")}
               aria-current={isAiActive ? "page" : undefined}
             >
               <Bot className="h-4 w-4" />
-              <span className="hidden sm:inline">{isArabic ? "الذكاء الاصطناعي" : "AI"}</span>
+              <span className="hidden sm:inline">{tr("AI")}</span>
             </Link>
 
             {/* Theme Customizer */}
@@ -1385,8 +1386,8 @@ export function AdminDashboardShell({
                 type="button"
                 className="admin-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] cursor-pointer"
                 onClick={() => setThemeOpen((open) => !open)}
-                aria-label={isArabic ? "تخصيص المظهر" : "Theme & colors"}
-                title={isArabic ? "تخصيص المظهر" : "Theme & colors"}
+                aria-label={tr("Theme & colors")}
+                title={tr("Theme & colors")}
                 aria-expanded={themeOpen}
               >
                 <Palette className="h-4 w-4" />
@@ -1394,7 +1395,7 @@ export function AdminDashboardShell({
               {themeOpen && (
                 <div className="admin-theme-panel absolute end-0 z-[85] mt-2 w-80 rounded-[20px] border border-[var(--admin-line)] bg-[var(--admin-card)] p-3.5 shadow-[0_18px_40px_rgba(23,23,28,0.16)]">
                   <div className="mb-2 text-xs font-semibold text-[var(--admin-ink)]">
-                    {isArabic ? "ألوان التمييز" : "Accent preset"}
+                    {tr("Accent preset")}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {ACCENT_PRESETS.map((color) => {
@@ -1415,10 +1416,10 @@ export function AdminDashboardShell({
                     })}
                   </div>
                   <div className="mt-1.5 text-[11px] font-semibold text-[var(--admin-muted)]">
-                    {ACCENT_NAMES[accent] || "Custom"} · {accent}
+                    {ACCENT_NAMES[accent] || tr("Custom")} · {accent}
                   </div>
                   <label className="mt-3 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--admin-ink)]">
-                    <span>{isArabic ? "لون مخصص" : "Custom accent"}</span>
+                    <span>{tr("Custom accent")}</span>
                     <input
                       type="color"
                       value={accent}
@@ -1428,7 +1429,7 @@ export function AdminDashboardShell({
                   </label>
 
                   <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {isArabic ? "لون الشريط الجانبي" : "Sidebar preset"}
+                    {tr("Sidebar preset")}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {SIDEBAR_PRESETS.map((color) => {
@@ -1449,10 +1450,10 @@ export function AdminDashboardShell({
                     })}
                   </div>
                   <div className="mt-1.5 text-[11px] font-semibold text-[var(--admin-muted)]">
-                    {SIDEBAR_NAMES[sidebarColor] || "Custom"} · {sidebarColor}
+                    {SIDEBAR_NAMES[sidebarColor] || tr("Custom")} · {sidebarColor}
                   </div>
                   <label className="mt-3 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--admin-ink)]">
-                    <span>{isArabic ? "لون مخصص للشريط" : "Custom sidebar"}</span>
+                    <span>{tr("Custom sidebar")}</span>
                     <input
                       type="color"
                       value={sidebarColor}
@@ -1462,7 +1463,7 @@ export function AdminDashboardShell({
                   </label>
 
                   <div className="mt-3 flex items-center justify-between text-xs font-semibold text-[var(--admin-ink)]">
-                    <span>{isArabic ? "النمط" : "Surface style"}</span>
+                    <span>{tr("Surface style")}</span>
                     <span className="rounded-full bg-[var(--admin-accent)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--admin-accent-ink)]">
                       {style}
                     </span>
@@ -1470,10 +1471,10 @@ export function AdminDashboardShell({
                   <div className="mt-2 grid grid-cols-4 gap-2">
                     {(
                       [
-                        ["light", isArabic ? "فاتح" : "Light"],
-                        ["solid", isArabic ? "صلب" : "Solid"],
-                        ["glass", isArabic ? "زجاج" : "Glass"],
-                        ["night", isArabic ? "ليلي" : "Night"],
+                        ["light", tr("Light")],
+                        ["solid", tr("Solid")],
+                        ["glass", tr("Glass")],
+                        ["night", tr("Night")],
                       ] as const
                     ).map(([option, label]) => {
                       const active = style === option;
@@ -1500,7 +1501,7 @@ export function AdminDashboardShell({
                   </div>
 
                   <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {isArabic ? "الوضع" : "Mode"}
+                    {tr("Mode")}
                   </div>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {(["light", "night"] as const).map((option) => (
@@ -1512,7 +1513,7 @@ export function AdminDashboardShell({
                         onClick={() => chooseMode(option)}
                       >
                         {mode === option && <Check className="h-3.5 w-3.5" />}
-                        {option === "light" ? (isArabic ? "فاتح" : "Light") : isArabic ? "ليلي" : "Night"}
+                        {option === "light" ? (tr("Light")) : tr("Night")}
                       </button>
                     ))}
                   </div>
@@ -1520,7 +1521,7 @@ export function AdminDashboardShell({
                   {style === "glass" && (
                     <label className="mt-3 block text-xs font-semibold text-[var(--admin-ink)]">
                       <span className="flex items-center justify-between">
-                        <span>{isArabic ? "شفافية الزجاج" : "Glass transparency"}</span>
+                        <span>{tr("Glass transparency")}</span>
                         <span className="tabular-nums">{Math.round((1 - glassAlpha) * 100)}%</span>
                       </span>
                       <input
@@ -1535,22 +1536,22 @@ export function AdminDashboardShell({
                           window.localStorage.setItem("admin-glass-alpha", String(next));
                         }}
                         className="mt-2 w-full accent-[var(--admin-accent)]"
-                        aria-label={isArabic ? "شفافية الزجاج" : "Glass transparency"}
+                        aria-label={tr("Glass transparency")}
                       />
                     </label>
                   )}
 
                   <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {isArabic ? "موضع الشريط الجانبي" : "Sidebar position"}
+                    {tr("Sidebar position")}
                   </div>
                   <div className="mt-2 grid grid-cols-3 gap-2">
                     {(
                       [
-                        ["auto", isArabic ? "تلقائي" : "Auto"],
-                        ["left", isArabic ? "يسار" : "Left"],
-                        ["right", isArabic ? "يمين" : "Right"],
-                        ["top", isArabic ? "أعلى" : "Top"],
-                        ["bottom", isArabic ? "أسفل" : "Bottom"],
+                        ["auto", tr("Auto")],
+                        ["left", tr("Left")],
+                        ["right", tr("Right")],
+                        ["top", tr("Top")],
+                        ["bottom", tr("Bottom")],
                       ] as const
                     ).map(([option, label]) => (
                       <button
@@ -1567,13 +1568,13 @@ export function AdminDashboardShell({
                   </div>
 
                   <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {isArabic ? "الحركة" : "Animations"}
+                    {tr("Animations")}
                   </div>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {(
                       [
-                        [true, isArabic ? "تشغيل" : "On"],
-                        [false, isArabic ? "إيقاف" : "Off"],
+                        [true, tr("On")],
+                        [false, tr("Off")],
                       ] as const
                     ).map(([option, label]) => (
                       <button
@@ -1594,14 +1595,7 @@ export function AdminDashboardShell({
 
             {quickAction}
 
-            <button
-              type="button"
-              onClick={() => switchLocale(isArabic ? "en" : "sa")}
-              className="admin-btn inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] shadow-[var(--admin-shadow)]"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              {isArabic ? "EN" : "العربية"}
-            </button>
+            <LanguageSwitcher variant="admin" />
           </div>
         </header>
 
@@ -1642,11 +1636,11 @@ export function AdminDashboardShell({
           type="button"
           className={`admin-bottom-item ${moreActive ? "is-active" : ""}`}
           onClick={() => setMobileOpen(true)}
-          aria-label={isArabic ? "المزيد" : "More"}
+          aria-label={tr("More")}
           aria-expanded={mobileOpen}
         >
           <Menu className="h-4 w-4" />
-          <span>{isArabic ? "المزيد" : "More"}</span>
+          <span>{tr("More")}</span>
         </button>
       </nav>
 

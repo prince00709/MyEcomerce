@@ -3,6 +3,7 @@
 import React from "react";
 import { Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
+import { tr } from "@/lib/i18n";
 
 export type AddToCartButtonStyle =
   | "3d-raised"
@@ -97,8 +98,8 @@ export function AddToCartButton({
   maxQty = 999,
   inStock = true,
   isLoading = false,
-  label = "Add to cart",
-  outOfStockLabel = "Out of stock",
+  label = tr("Add to cart"),
+  outOfStockLabel = tr("Out of stock"),
   surface = "light",
   showIcon = true,
   styleOverride,
@@ -154,7 +155,7 @@ export function AddToCartButton({
     return (
       <div
         role="group"
-        aria-label={`Quantity for ${productName}`}
+        aria-label={tr("Quantity for {productName}", { productName: productName })}
         className={`flex w-full items-center justify-between border p-0.5 transition-all duration-200 ${outerRadius}`}
         style={{
           borderColor: `${accent}66`,
@@ -170,7 +171,7 @@ export function AddToCartButton({
             e.stopPropagation();
             onDecrement();
           }}
-          aria-label={`Decrease quantity of ${productName}`}
+          aria-label={tr("Decrease quantity of {productName}", { productName: productName })}
           className={`flex items-center justify-center transition-all duration-150 active:scale-95 disabled:opacity-50 cursor-pointer ${sz.stepperBtn} ${innerRadius}`}
           style={{
             backgroundColor: preset === "dark-luxury" ? "#111318" : accent,
@@ -193,7 +194,7 @@ export function AddToCartButton({
             e.stopPropagation();
             onIncrement();
           }}
-          aria-label={`Increase quantity of ${productName}`}
+          aria-label={tr("Increase quantity of {productName}", { productName: productName })}
           className={`flex items-center justify-center transition-all duration-150 active:scale-95 disabled:opacity-45 cursor-pointer ${sz.stepperBtn} ${innerRadius}`}
           style={{
             backgroundColor: preset === "dark-luxury" ? "#111318" : accent,

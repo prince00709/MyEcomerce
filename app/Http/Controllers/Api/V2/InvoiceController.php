@@ -19,7 +19,8 @@ class InvoiceController extends Controller
         } else {
             $currency_code = Currency::findOrFail(get_setting('system_default_currency'))->code;
         }
-        $language_code = request()->header('App-Language');
+        $language_code = \App\Services\Localization::normalize(request()->header('X-App-Language') ?: request()->header('App-Language') ?: request()->query('lang') ?: app()->getLocale()) ?: \App\Services\Localization::defaultLanguage();
+        app()->setLocale($language_code);
 
         if (Language::where('code', $language_code)->first()->rtl == 1) {
             $direction = 'rtl';

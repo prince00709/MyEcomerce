@@ -15,6 +15,8 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 interface HomepageOption {
   id: string;
@@ -71,7 +73,7 @@ export default function SelectHomepagePage() {
       await apiClient.put("/admin/website/select-homepage", { homepage_select: selected });
       await queryClient.invalidateQueries({ queryKey: ["admin-website-select-homepage"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(isArabic ? "تم تحديث قالب الصفحة الرئيسية بنجاح" : "Homepage template updated successfully.");
+      notify.success(tr("Homepage template updated successfully."));
     } catch (err) {
       notify.error(getApiErrorMessage(err));
     } finally {
@@ -82,11 +84,9 @@ export default function SelectHomepagePage() {
   return (
     <div className="space-y-6 pb-20">
       <AdminPageHeader
-        title={isArabic ? "اختيار قالب الصفحة الرئيسية" : "Select Homepage"}
+        title={tr("Select Homepage")}
         subtitle={
-          isArabic
-            ? "اختر قالب الصفحة الرئيسية لمتجرك. مرر المؤشر على أي قالب لاستعراض الصفحة بالكامل أو اضغط عرض."
-            : "Choose a storefront homepage template. Hover over any preview to scroll through the full page, or open Live Preview."
+          tr("Choose a storefront homepage template. Hover over any preview to scroll through the full page, or open Live Preview.")
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -101,8 +101,7 @@ export default function SelectHomepagePage() {
                     : "text-slate-600 hover:bg-slate-50"
                 }`}
               >
-                LTR (English)
-              </button>
+                {tr("LTR (English)")}</button>
               <button
                 type="button"
                 onClick={() => setPreviewDir("rtl")}
@@ -122,7 +121,7 @@ export default function SelectHomepagePage() {
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {isArabic ? "عرض المتجر الحالي" : "Open Live Storefront"}
+              {tr("Open Live Storefront")}
             </Link>
           </div>
         }
@@ -163,7 +162,7 @@ export default function SelectHomepagePage() {
                     template={opt.id}
                     direction={previewDir}
                     previewImage={opt.preview_image}
-                    alt={isArabic ? opt.name_ar : opt.name}
+                    alt={localizePair(opt.name, opt.name_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                   />
 
                   {/* Top badges */}
@@ -185,7 +184,7 @@ export default function SelectHomepagePage() {
                   {/* Subtle bottom hint */}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent px-3 pb-2.5 pt-8 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                     <p className="text-[11px] font-semibold text-white">
-                      {isArabic ? "معاينة كاملة للصفحة عند التمرير" : "Scrolling full-page layout preview..."}
+                      {tr("Scrolling full-page layout preview...")}
                     </p>
                   </div>
                 </div>
@@ -194,10 +193,10 @@ export default function SelectHomepagePage() {
                 <div className="mt-3.5 flex flex-1 flex-col justify-between gap-3 px-1">
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">
-                      {isArabic ? opt.name_ar : opt.name}
+                      {localizePair(opt.name, opt.name_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                     </h3>
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">
-                      {isArabic ? opt.description_ar : opt.description}
+                      {localizePair(opt.description, opt.description_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
                     </p>
                   </div>
 
@@ -209,7 +208,7 @@ export default function SelectHomepagePage() {
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
                     >
                       <ExternalLink className="h-3 w-3" />
-                      {isArabic ? "معاينة حية" : "Live"}
+                      {tr("Live")}
                     </Link>
 
                     <button
@@ -221,7 +220,7 @@ export default function SelectHomepagePage() {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#E31824] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#B9121C] cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      {isArabic ? "عرض كامل" : "View"}
+                      {tr("View")}
                     </button>
                   </div>
                 </div>
@@ -234,12 +233,10 @@ export default function SelectHomepagePage() {
       <WebsiteSaveBar
         saving={saving}
         onSave={handleSave}
-        label={isArabic ? "حفظ وتفعيل القالب" : "Save Homepage Template"}
+        label={tr("Save Homepage Template")}
         hint={
           activeOption
-            ? isArabic
-              ? `القالب المحدد حالياً: ${activeOption.name_ar}`
-              : `Selected template: ${activeOption.name}`
+            ? tr("Selected template: {name}", { name: activeOption.name })
             : undefined
         }
       />
@@ -257,10 +254,10 @@ export default function SelectHomepagePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
-                  {isArabic ? previewOption.name_ar : previewOption.name}
+                  {localizePair(previewOption.name, previewOption.name_ar, (previewOption as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {isArabic ? previewOption.description_ar : previewOption.description}
+                  {localizePair(previewOption.description, previewOption.description_ar, (previewOption as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -270,7 +267,7 @@ export default function SelectHomepagePage() {
                   className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  {isArabic ? "معاينة حية بالبيانات" : "Open Live Preview"}
+                  {tr("Open Live Preview")}
                 </Link>
                 <button
                   type="button"
@@ -281,7 +278,7 @@ export default function SelectHomepagePage() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#E31824] px-4 py-2 text-xs font-bold text-white hover:bg-[#B9121C] cursor-pointer"
                 >
                   <LayoutTemplate className="h-3.5 w-3.5" />
-                  {isArabic ? "اختيار هذا القالب" : "Select Template"}
+                  {tr("Select Template")}
                 </button>
                 <button
                   type="button"
@@ -306,11 +303,9 @@ export default function SelectHomepagePage() {
             <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-6 py-3 text-xs text-slate-600">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Sparkles className="h-3.5 w-3.5 text-[#E31824]" />
-                {isArabic
-                  ? "يعرض هذا القالب منتجات وأقسام وماركات إيكوميرس نكست الحقيقية ديناميكياً."
-                  : "Renders your live ecomerceNext products, categories, vehicle finder, and B2B modules dynamically."}
+                {tr("Renders your live ecomerceNext products, categories, vehicle finder, and B2B modules dynamically.")}
               </span>
-              <span className="font-mono text-[11px] text-slate-400">template: {previewOption.id}</span>
+              <span className="font-mono text-[11px] text-slate-400">{tr("template:")}{" "}{previewOption.id}</span>
             </div>
           </div>
         </div>

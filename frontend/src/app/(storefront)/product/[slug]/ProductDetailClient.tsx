@@ -30,6 +30,7 @@ import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProduc
 import { ProductDetailsSkeleton } from "@/components/skeletons";
 import { Button, ErrorState, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface WholesaleTierItem {
   min_qty: number;
@@ -231,11 +232,9 @@ export default function ProductDetailPage() {
     return (
       <div className="sg-container py-10">
         <ErrorState
-          title={isArabic ? "القطعة غير موجودة" : "Part Not Found"}
+          title={tr("Part Not Found")}
           message={
-            isArabic
-              ? "تعذر العثور على قطعة الغيار المطلوبة أو أنها غير متوفرة حالياً."
-              : "This spare part could not be found or is currently unavailable."
+            tr("This spare part could not be found or is currently unavailable.")
           }
           onRetry={() => refetch()}
         />
@@ -263,7 +262,7 @@ export default function ProductDetailPage() {
 
   const handleWishlist = async () => {
     if (!user) {
-      notify.info(isArabic ? "يرجى تسجيل الدخول لإضافة القطعة للمفضلة" : "Please sign in to save parts to wishlist");
+      notify.info(tr("Please sign in to save parts to wishlist"));
       router.push("/login");
       return;
     }
@@ -323,7 +322,7 @@ export default function ProductDetailPage() {
         {/* Breadcrumb */}
         <nav className="flex flex-wrap items-center gap-2 text-xs text-[var(--sg-muted)]">
           <Link href="/" className="hover:text-[var(--sg-red)]">
-            {isArabic ? "الرئيسية" : "Home"}
+            {tr("Home")}
           </Link>
           <span>/</span>
           {product.category && (
@@ -391,23 +390,23 @@ export default function ProductDetailPage() {
               )}
               {product.part_type && (
                 <span className="rounded-full bg-[#111111] px-3 py-1 text-[11px] font-bold uppercase text-white">
-                  {product.part_type}
+                  {tr(product.part_type)}
                 </span>
               )}
               {isAvailable ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  {isArabic ? `متوفر (${effectiveStock})` : `In Stock (${effectiveStock})`}
+                  {tr("In Stock ({effectiveStock})", { effectiveStock: effectiveStock })}
                 </span>
               ) : (
                 <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700">
-                  {isArabic ? "نفد المخزون" : "Out of Stock"}
+                  {tr("Out of Stock")}
                 </span>
               )}
               {product.vehicle_match === true && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
                   <Car className="h-3.5 w-3.5" />
-                  {isArabic ? "متوافق مع مركبتك" : "Fits Your Vehicle"}
+                  {tr("Fits Your Vehicle")}
                 </span>
               )}
             </div>
@@ -420,7 +419,7 @@ export default function ProductDetailPage() {
             <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--sg-muted)]">
               {(product.oem_number || product.sku) && (
                 <span className="rounded-lg border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 py-1 font-mono font-bold text-[var(--sg-ink)]">
-                  OEM/SKU: {variantPrice?.sku || product.oem_number || product.sku}
+                  {tr("OEM/SKU:")}{" "}{variantPrice?.sku || product.oem_number || product.sku}
                 </span>
               )}
               <span className="inline-flex items-center gap-1">
@@ -443,7 +442,7 @@ export default function ProductDetailPage() {
                   <span className="text-sm text-[var(--sg-muted)] line-through">{product.old_price_formatted}</span>
                 )}
                 <span className="text-xs text-[var(--sg-muted)]">
-                  {isArabic ? "شامل ضريبة القيمة المضافة" : "VAT Inclusive (KSA)"}
+                  {tr("VAT Inclusive (KSA)")}
                 </span>
               </div>
 
@@ -451,7 +450,7 @@ export default function ProductDetailPage() {
               {wholesaleTiers.length > 0 && (
                 <div className="mt-4">
                   <div className="mb-2 text-xs font-extrabold text-[var(--sg-black)]">
-                    {isArabic ? "أسعار الجملة المتدرجة (اضغط لاختيار الكمية)" : "Wholesale Tier Pricing (Click to Apply Qty)"}
+                    {tr("Wholesale Tier Pricing (Click to Apply Qty)")}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {wholesaleTiers.map((tier, idx) => (
@@ -480,7 +479,7 @@ export default function ProductDetailPage() {
             {colors.length > 0 && (
               <div>
                 <div className="mb-2 text-xs font-bold text-[var(--sg-ink)]">
-                  {isArabic ? "اللون" : "Color"}: {selectedColor}
+                  {tr("Color")}: {selectedColor}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {colors.map((c) => (
@@ -550,7 +549,7 @@ export default function ProductDetailPage() {
                 className="flex-1 min-w-[180px]"
               >
                 <ShoppingCart className="h-4 w-4" />
-                {adding ? "..." : isArabic ? "أضف إلى السلة" : "Add to Cart"}
+                {adding ? "..." : tr("Add to Cart")}
               </Button>
 
               <Button
@@ -560,7 +559,7 @@ export default function ProductDetailPage() {
                 disabled={!isAvailable || adding}
                 onClick={() => handleAdd(true)}
               >
-                {isArabic ? "اشترِ الآن" : "Buy Now"}
+                {tr("Buy Now")}
               </Button>
 
               <Button
@@ -568,7 +567,7 @@ export default function ProductDetailPage() {
                 variant="outline"
                 size="lg"
                 onClick={handleWishlist}
-                aria-label="Wishlist"
+                aria-label={tr("Wishlist")}
                 className={inWishlist ? "border-[var(--sg-red)] text-[var(--sg-red)]" : ""}
               >
                 <Heart className={`h-4 w-4 ${inWishlist ? "fill-current" : ""}`} />
@@ -578,7 +577,7 @@ export default function ProductDetailPage() {
                 variant="outline"
                 size="lg"
                 onClick={() => toggleCompare(product.id)}
-                aria-label="Compare"
+                aria-label={tr("Compare")}
               >
                 <ArrowLeftRight className="h-4 w-4" />
               </Button>
@@ -589,9 +588,7 @@ export default function ProductDetailPage() {
               <div className="flex items-center gap-2.5 text-xs text-[var(--sg-ink-2)]">
                 <Truck className="h-5 w-5 text-[var(--sg-red)] shrink-0" />
                 <span>
-                  {isArabic
-                    ? `شحن سريع لجميع مناطق المملكة (خلال ${product.est_shipping_days || 2} أيام عمل)`
-                    : `Express KSA Dispatch (${product.est_shipping_days || 2} Business Days)`}
+                  {tr("Express KSA Dispatch ({est_shipping_days} Business Days)", { est_shipping_days: product.est_shipping_days || 2 })}
                 </span>
               </div>
               {product.seller && (
@@ -603,7 +600,7 @@ export default function ProductDetailPage() {
                     <Store className="h-5 w-5 text-[var(--sg-red)] shrink-0" />
                     <div>
                       <div className="font-bold text-[var(--sg-ink)]">{product.seller.name}</div>
-                      <div className="text-[var(--sg-muted)]">{isArabic ? "زيارة متجر المورد" : "Visit Verified Seller"}</div>
+                      <div className="text-[var(--sg-muted)]">{tr("Visit Verified Seller")}</div>
                     </div>
                   </Link>
                 ) : (
@@ -611,7 +608,7 @@ export default function ProductDetailPage() {
                     <Store className="h-5 w-5 text-[var(--sg-red)] shrink-0" />
                     <div>
                       <div className="font-bold text-[var(--sg-ink)]">{product.seller.name}</div>
-                      <div className="text-[var(--sg-muted)]">{isArabic ? "مستودع إيكوميرس نكست الرسمي" : "Official ecomerceNext Warehouse"}</div>
+                      <div className="text-[var(--sg-muted)]">{tr("Official ecomerceNext Warehouse")}</div>
                     </div>
                   </div>
                 )
@@ -624,9 +621,9 @@ export default function ProductDetailPage() {
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
           <div className="mb-6 flex flex-wrap gap-2 border-b border-[var(--sg-border)] pb-3">
             {[
-              { id: "description", label: isArabic ? "الوصف والمواصفات" : "Description & Specs" },
-              { id: "reviews", label: isArabic ? `التقييمات (${reviews.length})` : `Reviews (${reviews.length})` },
-              { id: "qa", label: isArabic ? `الأسئلة والأجوبة (${queries.length})` : `Q&A (${queries.length})` },
+              { id: "description", label: tr("Description & Specs") },
+              { id: "reviews", label: tr("Reviews ({reviews})", { reviews: reviews.length }) },
+              { id: "qa", label: tr("Q&A ({queries})", { queries: queries.length }) },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -647,7 +644,7 @@ export default function ProductDetailPage() {
             <div
               className="prose prose-sm max-w-none text-[var(--sg-ink-2)]"
               dangerouslySetInnerHTML={{
-                __html: product.description || (isArabic ? "لا يوجد وصف إضافي." : "No additional description."),
+                __html: product.description || (tr("No additional description.")),
               }}
             />
           )}
@@ -656,7 +653,7 @@ export default function ProductDetailPage() {
             <div className="space-y-6">
               {reviews.length === 0 && (
                 <p className="text-sm text-[var(--sg-muted)]">
-                  {isArabic ? "لا توجد تقييمات بعد. كن أول من يقيم هذه القطعة." : "No reviews yet. Be the first to review this part."}
+                  {tr("No reviews yet. Be the first to review this part.")}
                 </p>
               )}
               {reviews.map((rev) => (
@@ -675,7 +672,7 @@ export default function ProductDetailPage() {
 
               {user ? (
                 <form onSubmit={submitReview} className="space-y-3 rounded-xl bg-[var(--sg-surface)] p-4">
-                  <h3 className="text-sm font-extrabold">{isArabic ? "أضف تقييمك" : "Write a Review"}</h3>
+                  <h3 className="text-sm font-extrabold">{tr("Write a Review")}</h3>
                   <div className="flex items-center gap-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
@@ -697,18 +694,18 @@ export default function ProductDetailPage() {
                     rows={3}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder={isArabic ? "شارك تجربتك مع هذه القطعة..." : "Share your fitment and quality experience..."}
+                    placeholder={tr("Share your fitment and quality experience...")}
                   />
                   <Button type="submit" size="sm">
-                    {isArabic ? "إرسال التقييم" : "Submit Review"}
+                    {tr("Submit Review")}
                   </Button>
                 </form>
               ) : (
                 <p className="text-xs text-[var(--sg-muted)]">
                   <Link href="/login" className="font-bold text-[var(--sg-red)] hover:underline">
-                    {isArabic ? "سجّل الدخول" : "Sign in"}
+                    {tr("Sign in")}
                   </Link>{" "}
-                  {isArabic ? "لإضافة تقييم." : "to submit a review."}
+                  {tr("to submit a review.")}
                 </p>
               )}
             </div>
@@ -718,7 +715,7 @@ export default function ProductDetailPage() {
             <div className="space-y-5">
               {queries.length === 0 && (
                 <p className="text-sm text-[var(--sg-muted)]">
-                  {isArabic ? "لا توجد أسئلة حتى الآن." : "No questions asked yet."}
+                  {tr("No questions asked yet.")}
                 </p>
               )}
               {queries.map((q) => (
@@ -729,7 +726,7 @@ export default function ProductDetailPage() {
                   </div>
                   {q.reply && (
                     <p className="mt-2 rounded-lg bg-[var(--sg-surface)] p-2.5 text-xs text-[var(--sg-ink-2)]">
-                      <strong>{isArabic ? "الرد:" : "Answer:"}</strong> {q.reply}
+                      <strong>{tr("Answer:")}</strong> {q.reply}
                     </p>
                   )}
                 </div>
@@ -737,24 +734,24 @@ export default function ProductDetailPage() {
 
               {user ? (
                 <form onSubmit={submitQuestion} className="space-y-3 rounded-xl bg-[var(--sg-surface)] p-4">
-                  <h3 className="text-sm font-extrabold">{isArabic ? "اسأل عن المنتج أو المواصفات" : "Ask a Product Question"}</h3>
+                  <h3 className="text-sm font-extrabold">{tr("Ask a Product Question")}</h3>
                   <Textarea
                     required
                     rows={2}
                     value={questionText}
                     onChange={(e) => setQuestionText(e.target.value)}
-                    placeholder={isArabic ? "اكتب سؤالك هنا..." : "Does this part fit a 2022 Camry LE?"}
+                    placeholder={tr("Does this part fit a 2022 Camry LE?")}
                   />
                   <Button type="submit" size="sm">
-                    {isArabic ? "إرسال السؤال" : "Post Question"}
+                    {tr("Post Question")}
                   </Button>
                 </form>
               ) : (
                 <p className="text-xs text-[var(--sg-muted)]">
                   <Link href="/login" className="font-bold text-[var(--sg-red)] hover:underline">
-                    {isArabic ? "سجّل الدخول" : "Sign in"}
+                    {tr("Sign in")}
                   </Link>{" "}
-                  {isArabic ? "لطرح سؤال حول المنتج." : "to ask a product question."}
+                  {tr("to ask a product question.")}
                 </p>
               )}
             </div>
@@ -765,7 +762,7 @@ export default function ProductDetailPage() {
         {relatedProducts.length > 0 && (
           <div>
             <h2 className="mb-5 text-xl font-extrabold text-[var(--sg-black)]">
-              {isArabic ? "منتجات مشابهة" : "Related Products"}
+              {tr("Related Products")}
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {relatedProducts.map((p) => (

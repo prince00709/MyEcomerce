@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Search, X } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 interface SelectOptionItem {
   value: string;
@@ -295,7 +296,7 @@ export default function AdminSelectEnhancer() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleSearchKeyDown}
-          placeholder={active.rtl ? "ابحث..." : "Search..."}
+          placeholder={active.rtl ? "ابحث..." : tr("Search...")}
           className="w-full bg-transparent text-xs outline-none placeholder:opacity-50"
           autoComplete="off"
         />
@@ -307,7 +308,7 @@ export default function AdminSelectEnhancer() {
               searchInputRef.current?.focus();
             }}
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full opacity-60 hover:opacity-100"
-            aria-label="Clear search"
+            aria-label={tr("Clear search")}
           >
             <X className="h-3 w-3" />
           </button>
@@ -318,7 +319,7 @@ export default function AdminSelectEnhancer() {
       <div ref={listRef} className="max-h-[260px] overflow-y-auto p-1.5">
         {filtered.length === 0 ? (
           <div className="px-3 py-5 text-center text-xs opacity-55">
-            {active.rtl ? "لا توجد نتائج" : "No matching options"}
+            {active.rtl ? "لا توجد نتائج" : tr("No matching options")}
           </div>
         ) : (
           filtered.map((opt, idx) => {

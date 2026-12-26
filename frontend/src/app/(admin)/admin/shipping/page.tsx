@@ -37,6 +37,8 @@ import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface ProviderData {
   key: "pathao" | "steadfast" | "redx" | "dhl" | "local_ksa" | string;
@@ -122,9 +124,9 @@ const VALID_TABS: ShippingTab[] = ["providers", "configuration", "zones", "carri
 const STRATEGY_CARDS = [
   {
     key: "flat_rate",
-    title: "Flat Rate Shipping",
-    bestFor: "Best for beginners & simple pricing",
-    description: "Charge one fixed delivery fee per order regardless of weight, items, or seller count.",
+    get title() { return tr("Flat Rate Shipping"); },
+    get bestFor() { return tr("Best for beginners & simple pricing"); },
+    get description() { return tr("Charge one fixed delivery fee per order regardless of weight, items, or seller count."); },
     icon: DollarSign,
     color: "#059669",
     bg: "rgba(5, 150, 105, 0.08)",
@@ -132,9 +134,9 @@ const STRATEGY_CARDS = [
   },
   {
     key: "product_wise_shipping",
-    title: "Product Wise Shipping",
-    bestFor: "Best for mixed product sizes",
-    description: "Sums each individual product's shipping cost set in the catalog (respects Free Shipping products).",
+    get title() { return tr("Product Wise Shipping"); },
+    get bestFor() { return tr("Best for mixed product sizes"); },
+    get description() { return tr("Sums each individual product's shipping cost set in the catalog (respects Free Shipping products)."); },
     icon: Box,
     color: "#e11d48",
     bg: "rgba(225, 29, 72, 0.08)",
@@ -142,9 +144,9 @@ const STRATEGY_CARDS = [
   },
   {
     key: "area_wise_shipping",
-    title: "Area / City Wise Shipping",
-    bestFor: "Best for local city-based rates",
-    description: "Applies the fixed delivery fee configured for the customer's selected delivery city or area.",
+    get title() { return tr("Area / City Wise Shipping"); },
+    get bestFor() { return tr("Best for local city-based rates"); },
+    get description() { return tr("Applies the fixed delivery fee configured for the customer's selected delivery city or area."); },
     icon: MapPin,
     color: "#0284c7",
     bg: "rgba(2, 132, 199, 0.08)",
@@ -152,9 +154,9 @@ const STRATEGY_CARDS = [
   },
   {
     key: "seller_wise_shipping",
-    title: "Seller Wise Shipping",
-    bestFor: "Best for multi-vendor marketplaces",
-    description: "Charges one fixed rate per seller in the cart (admin rate for in-house items, vendor rate for sellers).",
+    get title() { return tr("Seller Wise Shipping"); },
+    get bestFor() { return tr("Best for multi-vendor marketplaces"); },
+    get description() { return tr("Charges one fixed rate per seller in the cart (admin rate for in-house items, vendor rate for sellers)."); },
     icon: Store,
     color: "#d97706",
     bg: "rgba(217, 119, 6, 0.08)",
@@ -162,9 +164,9 @@ const STRATEGY_CARDS = [
   },
   {
     key: "carrier_wise_shipping",
-    title: "Carrier & Weight Wise Shipping",
-    bestFor: "Best for parcel weight slabs & couriers",
-    description: "Calculates shipping by active carrier, delivery zone, and product weight (kg) or order-price slabs.",
+    get title() { return tr("Carrier & Weight Wise Shipping"); },
+    get bestFor() { return tr("Best for parcel weight slabs & couriers"); },
+    get description() { return tr("Calculates shipping by active carrier, delivery zone, and product weight (kg) or order-price slabs."); },
     icon: Truck,
     color: "#7c3aed",
     bg: "rgba(124, 58, 237, 0.08)",
@@ -192,85 +194,85 @@ function resolveCarrierLogo(name: string, customUrl?: string | null): string | n
 }
 
 const PROVIDER_FIELD_META: Record<string, { label: string; placeholder: string; secret?: boolean }> = {
-  PATHAO_CLIENT_ID: { label: "Pathao Client ID", placeholder: "Pathao Merchant Client ID" },
-  PATHAO_CLIENT_SECRET: { label: "Pathao Client Secret", placeholder: "Pathao Client Secret", secret: true },
-  STEADFAST_API_KEY: { label: "Steadfast API Key", placeholder: "Steadfast Courier API Key", secret: true },
-  STEADFAST_SECRET_KEY: { label: "Steadfast Secret Key", placeholder: "Steadfast Secret Key", secret: true },
-  REDX_API_TOKEN: { label: "RedX API Token", placeholder: "RedX Bearer Token", secret: true },
-  DHL_API_KEY: { label: "DHL Express API Key", placeholder: "International DHL API Key", secret: true },
-  FEDEX_API_KEY: { label: "FedEx API Key", placeholder: "International FedEx API Key", secret: true },
-  LOCAL_KSA_DELIVERY_LABEL: { label: "Display Label", placeholder: "Standard Express Delivery" },
+  PATHAO_CLIENT_ID: { get label() { return tr("Pathao Client ID"); }, get placeholder() { return tr("Pathao Merchant Client ID"); } },
+  PATHAO_CLIENT_SECRET: { get label() { return tr("Pathao Client Secret"); }, get placeholder() { return tr("Pathao Client Secret"); }, secret: true },
+  STEADFAST_API_KEY: { get label() { return tr("Steadfast API Key"); }, get placeholder() { return tr("Steadfast Courier API Key"); }, secret: true },
+  STEADFAST_SECRET_KEY: { get label() { return tr("Steadfast Secret Key"); }, get placeholder() { return tr("Steadfast Secret Key"); }, secret: true },
+  REDX_API_TOKEN: { get label() { return tr("RedX API Token"); }, get placeholder() { return tr("RedX Bearer Token"); }, secret: true },
+  DHL_API_KEY: { get label() { return tr("DHL Express API Key"); }, get placeholder() { return tr("International DHL API Key"); }, secret: true },
+  FEDEX_API_KEY: { get label() { return tr("FedEx API Key"); }, get placeholder() { return tr("International FedEx API Key"); }, secret: true },
+  LOCAL_KSA_DELIVERY_LABEL: { get label() { return tr("Display Label"); }, get placeholder() { return tr("Standard Express Delivery"); } },
 };
 
 const TAB_HEADER_META: Record<ShippingTab, { title: string; subtitle: string; guidelines: Array<{ title: string; text: string }> }> = {
   providers: {
-    title: "Shipping Providers & Courier APIs",
-    subtitle: "Connect Bangladesh and international courier credentials, manage sandbox testing, and toggle active providers.",
+    get title() { return tr("Shipping Providers & Courier APIs"); },
+    get subtitle() { return tr("Connect Bangladesh and international courier credentials, manage sandbox testing, and toggle active providers."); },
     guidelines: [
-      { title: "Sandbox First", text: "Keep Sandbox ON while testing booking APIs so live courier pickups are not triggered." },
-      { title: "API Security", text: "Client secrets and bearer tokens are masked by default and saved securely on the server." },
-      { title: "Active Providers", text: "Only enabled providers appear as delivery options during storefront checkout." },
-      { title: "Zone Sync", text: "Pair active courier providers with enabled delivery zones for smooth order routing." },
+      { get title() { return tr("Sandbox First"); }, get text() { return tr("Keep Sandbox ON while testing booking APIs so live courier pickups are not triggered."); } },
+      { get title() { return tr("API Security"); }, get text() { return tr("Client secrets and bearer tokens are masked by default and saved securely on the server."); } },
+      { get title() { return tr("Active Providers"); }, get text() { return tr("Only enabled providers appear as delivery options during storefront checkout."); } },
+      { get title() { return tr("Zone Sync"); }, get text() { return tr("Pair active courier providers with enabled delivery zones for smooth order routing."); } },
     ],
   },
   configuration: {
-    title: "Shipping Method & Configuration",
-    subtitle: "Pick one active shipping rule and configure its exact rates in two simple steps — checkout strictly follows your active selection.",
+    get title() { return tr("Shipping Method & Configuration"); },
+    get subtitle() { return tr("Pick one active shipping rule and configure its exact rates in two simple steps — checkout strictly follows your active selection."); },
     guidelines: [
-      { title: "One Active Rule", text: "Checkout strictly enforces whichever shipping method is currently marked Active in Step 1." },
-      { title: "Quick Novice Setup", text: "New stores can start with Flat Rate Shipping in seconds, then upgrade to Weight-Based Carriers later." },
-      { title: "Weight-Based Precision", text: "Select Carrier & Weight Wise Shipping and define kg slabs inside the Shipping Carriers tab." },
-      { title: "Address Hierarchy", text: "Enable States / Regions when shipping across divisions or provinces; disable for city-only flows." },
+      { get title() { return tr("One Active Rule"); }, get text() { return tr("Checkout strictly enforces whichever shipping method is currently marked Active in Step 1."); } },
+      { get title() { return tr("Quick Novice Setup"); }, get text() { return tr("New stores can start with Flat Rate Shipping in seconds, then upgrade to Weight-Based Carriers later."); } },
+      { get title() { return tr("Weight-Based Precision"); }, get text() { return tr("Select Carrier & Weight Wise Shipping and define kg slabs inside the Shipping Carriers tab."); } },
+      { get title() { return tr("Address Hierarchy"); }, get text() { return tr("Enable States / Regions when shipping across divisions or provinces; disable for city-only flows."); } },
     ],
   },
   zones: {
-    title: "Shipping Zones",
-    subtitle: "Organize domestic and international delivery regions used for carrier pricing slabs and checkout zone selection.",
+    get title() { return tr("Shipping Zones"); },
+    get subtitle() { return tr("Organize domestic and international delivery regions used for carrier pricing slabs and checkout zone selection."); },
     guidelines: [
-      { title: "Clear Region Names", text: "Use customer-friendly labels such as Dhaka Metro, Outside Dhaka, or International." },
-      { title: "Carrier Rate Matrix", text: "Every active zone automatically appears as a price column inside Shipping Carriers." },
-      { title: "Instant Visibility", text: "Toggling a zone inactive immediately hides it from customer checkout without deleting history." },
-      { title: "Safe Editing", text: "Renaming a zone preserves all existing carrier weight-range prices linked to that zone." },
+      { get title() { return tr("Clear Region Names"); }, get text() { return tr("Use customer-friendly labels such as Dhaka Metro, Outside Dhaka, or International."); } },
+      { get title() { return tr("Carrier Rate Matrix"); }, get text() { return tr("Every active zone automatically appears as a price column inside Shipping Carriers."); } },
+      { get title() { return tr("Instant Visibility"); }, get text() { return tr("Toggling a zone inactive immediately hides it from customer checkout without deleting history."); } },
+      { get title() { return tr("Safe Editing"); }, get text() { return tr("Renaming a zone preserves all existing carrier weight-range prices linked to that zone."); } },
     ],
   },
   carriers: {
-    title: "Shipping Carriers & Weight Rules",
-    subtitle: "Configure courier transit times, free-shipping flags, and product weight-based (kg) or price-based delivery slabs per zone.",
+    get title() { return tr("Shipping Carriers & Weight Rules"); },
+    get subtitle() { return tr("Configure courier transit times, free-shipping flags, and product weight-based (kg) or price-based delivery slabs per zone."); },
     guidelines: [
-      { title: "Weight Slabs (kg)", text: "Define non-overlapping kg slabs (e.g. 0–1 kg, 1–5 kg, 5–20 kg) so cart weight matches accurately." },
-      { title: "Product Weights", text: "Ensure products have accurate weight (kg) set in Catalog so weight-based totals calculate precisely." },
-      { title: "Free Shipping Override", text: "Enabling Free Shipping on a carrier sets checkout delivery cost to 0 regardless of weight slabs." },
-      { title: "Activate Carrier Strategy", text: "Remember to select Carrier & Weight Wise Shipping in Method & Configuration to enforce these slabs." },
+      { get title() { return tr("Weight Slabs (kg)"); }, get text() { return tr("Define non-overlapping kg slabs (e.g. 0–1 kg, 1–5 kg, 5–20 kg) so cart weight matches accurately."); } },
+      { get title() { return tr("Product Weights"); }, get text() { return tr("Ensure products have accurate weight (kg) set in Catalog so weight-based totals calculate precisely."); } },
+      { get title() { return tr("Free Shipping Override"); }, get text() { return tr("Enabling Free Shipping on a carrier sets checkout delivery cost to 0 regardless of weight slabs."); } },
+      { get title() { return tr("Activate Carrier Strategy"); }, get text() { return tr("Remember to select Carrier & Weight Wise Shipping in Method & Configuration to enforce these slabs."); } },
     ],
   },
   countries: {
-    title: "Shipping Countries",
-    subtitle: "Control which countries are available at checkout, add or edit ISO country entries, and activate or deactivate in bulk.",
+    get title() { return tr("Shipping Countries"); },
+    get subtitle() { return tr("Control which countries are available at checkout, add or edit ISO country entries, and activate or deactivate in bulk."); },
     guidelines: [
-      { title: "Bulk Controls", text: "Use Select All / Deselect All with Activate or Deactivate Selected to update regions in one click." },
-      { title: "ISO Alpha-2 Codes", text: "Use standard 2-letter ISO codes (e.g. BD, US, GB, AE) for courier and address compatibility." },
-      { title: "Simplified Checkout", text: "When only one country is active, checkout automatically defaults to that market." },
-      { title: "Search & Filter", text: "Filter by All, Active, or Inactive before using Select All to bulk-toggle only matching rows." },
+      { get title() { return tr("Bulk Controls"); }, get text() { return tr("Use Select All / Deselect All with Activate or Deactivate Selected to update regions in one click."); } },
+      { get title() { return tr("ISO Alpha-2 Codes"); }, get text() { return tr("Use standard 2-letter ISO codes (e.g. BD, US, GB, AE) for courier and address compatibility."); } },
+      { get title() { return tr("Simplified Checkout"); }, get text() { return tr("When only one country is active, checkout automatically defaults to that market."); } },
+      { get title() { return tr("Search & Filter"); }, get text() { return tr("Filter by All, Active, or Inactive before using Select All to bulk-toggle only matching rows."); } },
     ],
   },
   locations: {
-    title: "Locations & Area Delivery Rates",
-    subtitle: "Manage Divisions/States, Districts/Cities, and Areas with per-location delivery fees for every activated country.",
+    get title() { return tr("Locations & Area Delivery Rates"); },
+    get subtitle() { return tr("Manage Divisions/States, Districts/Cities, and Areas with per-location delivery fees for every activated country."); },
     guidelines: [
-      { title: "Activated Countries Only", text: "Only countries enabled in Shipping Countries appear here to keep location management clean." },
-      { title: "Area → City Priority", text: "Under Area / City Wise Shipping, checkout uses the selected Area fee first, falling back to City fee." },
-      { title: "Bulk Delivery Fees", text: "Select multiple cities or areas on any page and apply one delivery fee (৳) in a single click." },
-      { title: "Starter Areas", text: "Use Seed Starter Areas to populate popular Dhaka, Chattogram, Sylhet, Khulna & Rajshahi zones instantly." },
+      { get title() { return tr("Activated Countries Only"); }, get text() { return tr("Only countries enabled in Shipping Countries appear here to keep location management clean."); } },
+      { get title() { return tr("Area → City Priority"); }, get text() { return tr("Under Area / City Wise Shipping, checkout uses the selected Area fee first, falling back to City fee."); } },
+      { get title() { return tr("Bulk Delivery Fees"); }, get text() { return tr("Select multiple cities or areas on any page and apply one delivery fee (৳) in a single click."); } },
+      { get title() { return tr("Starter Areas"); }, get text() { return tr("Use Seed Starter Areas to populate popular Dhaka, Chattogram, Sylhet, Khulna & Rajshahi zones instantly."); } },
     ],
   },
   pickup: {
-    title: "Warehouse Pickup Points",
-    subtitle: "Manage store and warehouse self-pickup hubs, edit hub contact details, and toggle hub availability or cash-on-pickup.",
+    get title() { return tr("Warehouse Pickup Points"); },
+    get subtitle() { return tr("Manage store and warehouse self-pickup hubs, edit hub contact details, and toggle hub availability or cash-on-pickup."); },
     guidelines: [
-      { title: "Zero Delivery Fee", text: "Orders placed for an active Pickup Point automatically charge 0 shipping at checkout." },
-      { title: "Instant On / Off", text: "Pause any hub temporarily with its status switch without deleting its address or phone." },
-      { title: "Cash on Pickup", text: "Control whether walk-in customers can pay on collection for each individual pickup hub." },
-      { title: "Accurate Directions", text: "Include landmark details and a working phone number so buyers can locate the hub easily." },
+      { get title() { return tr("Zero Delivery Fee"); }, get text() { return tr("Orders placed for an active Pickup Point automatically charge 0 shipping at checkout."); } },
+      { get title() { return tr("Instant On / Off"); }, get text() { return tr("Pause any hub temporarily with its status switch without deleting its address or phone."); } },
+      { get title() { return tr("Cash on Pickup"); }, get text() { return tr("Control whether walk-in customers can pay on collection for each individual pickup hub."); } },
+      { get title() { return tr("Accurate Directions"); }, get text() { return tr("Include landmark details and a working phone number so buyers can locate the hub easily."); } },
     ],
   },
 };
@@ -291,7 +293,7 @@ function ToggleSwitch({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label || "Toggle"}
+      aria-label={label || tr("Toggle")}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
@@ -436,7 +438,7 @@ function ProviderCard({
           checked={provider.active}
           disabled={toggling}
           onChange={handleToggle}
-          label={`Toggle ${provider.name}`}
+          label={tr("Toggle {name}", { name: provider.name })}
         />
       </div>
 
@@ -463,7 +465,7 @@ function ProviderCard({
                       type="button"
                       onClick={() => setShownSecrets((prev) => ({ ...prev, [fieldKey]: !prev[fieldKey] }))}
                       className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
-                      aria-label={shown ? "Hide value" : "Show value"}
+                      aria-label={shown ? tr("Hide value") : tr("Show value")}
                     >
                       {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -476,10 +478,10 @@ function ProviderCard({
           {provider.supports_sandbox && (
             <div className="flex items-center justify-between rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 px-3.5 py-2.5">
               <div>
-                <div className="text-xs font-bold text-[var(--admin-ink)]">Sandbox / Test Mode</div>
-                <div className="text-[11px] text-[var(--admin-muted)]">Use test endpoint before live parcel booking</div>
+                <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Sandbox / Test Mode")}</div>
+                <div className="text-[11px] text-[var(--admin-muted)]">{tr("Use test endpoint before live parcel booking")}</div>
               </div>
-              <ToggleSwitch checked={sandbox} onChange={setSandbox} label={`${provider.name} Sandbox`} />
+              <ToggleSwitch checked={sandbox} onChange={setSandbox} label={tr("{name} Sandbox", { name: provider.name })} />
             </div>
           )}
         </div>
@@ -491,7 +493,7 @@ function ProviderCard({
           style={{ backgroundColor: tintColor }}
         >
           <Save className="h-3.5 w-3.5" />
-          <span>{saving ? "Saving..." : `Save ${provider.abbr} Credentials`}</span>
+          <span>{saving ? tr("Saving...") : tr("Save {abbr} Credentials", { abbr: provider.abbr })}</span>
         </button>
       </form>
     </div>
@@ -630,9 +632,9 @@ function AdminShippingContent() {
     const ok = await confirmAction({
       title: `${nextActive ? "Enable" : "Disable"} ${provider.name}?`,
       text: nextActive
-        ? "This courier provider will become available in your active shipping workflow."
-        : "Customers will no longer see this courier option at checkout.",
-      confirmButtonText: nextActive ? "Enable" : "Disable",
+        ? tr("This courier provider will become available in your active shipping workflow.")
+        : tr("Customers will no longer see this courier option at checkout."),
+      confirmButtonText: nextActive ? tr("Enable") : tr("Disable"),
       danger: !nextActive,
     });
     if (!ok) return;
@@ -651,9 +653,9 @@ function AdminShippingContent() {
     sandbox?: boolean,
   ) => {
     const ok = await confirmAction({
-      title: `Save ${provider.name} credentials?`,
-      text: "Updated API keys and mode settings will apply immediately.",
-      confirmButtonText: "Save Credentials",
+      title: tr("Save {name} credentials?", { name: provider.name }),
+      text: tr("Updated API keys and mode settings will apply immediately."),
+      confirmButtonText: tr("Save Credentials"),
     });
     if (!ok) return;
     try {
@@ -662,7 +664,7 @@ function AdminShippingContent() {
         credentials,
         sandbox,
       });
-      await notifySuccess(`${provider.name} credentials saved.`);
+      await notifySuccess(tr("{name} credentials saved.", { name: provider.name }));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -673,9 +675,9 @@ function AdminShippingContent() {
   const handleSaveMethodAndConfig = async () => {
     const strategyMeta = STRATEGY_CARDS.find((s) => s.key === selectedStrategy);
     const ok = await confirmAction({
-      title: `Apply "${strategyMeta?.title || selectedStrategy}"?`,
-      text: "Checkout will strictly calculate shipping using this rule and the saved configuration values.",
-      confirmButtonText: "Save & Activate",
+      title: tr("Apply \"{selectedStrategy}\"?", { selectedStrategy: strategyMeta?.title || selectedStrategy }),
+      text: tr("Checkout will strictly calculate shipping using this rule and the saved configuration values."),
+      confirmButtonText: tr("Save & Activate"),
     });
     if (!ok) return;
     setSavingMethodConfig(true);
@@ -691,7 +693,7 @@ function AdminShippingContent() {
         checkout_field_area: fieldArea,
         checkout_field_postal_code: fieldPostalCode,
       });
-      await notifySuccess(`Shipping method set to ${strategyMeta?.title || selectedStrategy} and configuration saved.`);
+      await notifySuccess(tr("Shipping method set to {selectedStrategy} and configuration saved.", { selectedStrategy: strategyMeta?.title || selectedStrategy }));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -738,9 +740,9 @@ function AdminShippingContent() {
       "Street Address",
     ].filter(Boolean);
     const ok = await confirmAction({
-      title: "Save Checkout Address Form Fields?",
-      text: `Customers will see: ${enabledNames.join(" → ")}.`,
-      confirmButtonText: "Save Fields",
+      title: tr("Save Checkout Address Form Fields?"),
+      text: tr("Customers will see: {enabledNames}.", { enabledNames: enabledNames.join(" → ") }),
+      confirmButtonText: tr("Save Fields"),
     });
     if (!ok) return;
     setSavingAddressFields(true);
@@ -753,7 +755,7 @@ function AdminShippingContent() {
         checkout_field_area: fieldArea,
         checkout_field_postal_code: fieldPostalCode,
       });
-      await notifySuccess("Checkout address form fields updated.");
+      await notifySuccess(tr("Checkout address form fields updated."));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -768,15 +770,15 @@ function AdminShippingContent() {
     const clean = zoneName.trim();
     if (!clean) return;
     const ok = await confirmAction({
-      title: `Create zone "${clean}"?`,
-      text: "This delivery zone will be active and available in carrier pricing matrices.",
-      confirmButtonText: "Create Zone",
+      title: tr("Create zone \"{clean}\"?", { clean: clean }),
+      text: tr("This delivery zone will be active and available in carrier pricing matrices."),
+      confirmButtonText: tr("Create Zone"),
     });
     if (!ok) return;
     try {
       await apiClient.post("/admin/shipping/zones", { name: clean });
       setZoneName("");
-      await notifySuccess("Shipping zone created.");
+      await notifySuccess(tr("Shipping zone created."));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -793,9 +795,9 @@ function AdminShippingContent() {
     e.preventDefault();
     if (!editingZone || !editZoneName.trim()) return;
     const ok = await confirmAction({
-      title: `Update zone "${editingZone.name}"?`,
-      text: `Save changes as "${editZoneName.trim()}" (${editZoneActive ? "Active" : "Inactive"}).`,
-      confirmButtonText: "Save Changes",
+      title: tr("Update zone \"{name}\"?", { name: editingZone.name }),
+      text: tr("Save changes as \"{editZoneName}\" ({Inactive}).", { editZoneName: editZoneName.trim(), Inactive: editZoneActive ? "Active" : "Inactive" }),
+      confirmButtonText: tr("Save Changes"),
     });
     if (!ok) return;
     try {
@@ -804,7 +806,7 @@ function AdminShippingContent() {
         status: editZoneActive,
       });
       setEditingZone(null);
-      await notifySuccess("Shipping zone updated.");
+      await notifySuccess(tr("Shipping zone updated."));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -815,14 +817,14 @@ function AdminShippingContent() {
     const next = z.status !== 1;
     const ok = await confirmAction({
       title: `${next ? "Activate" : "Deactivate"} "${z.name}"?`,
-      text: next ? "Customers will be able to select this zone at checkout." : "This zone will be hidden at checkout.",
-      confirmButtonText: next ? "Activate" : "Deactivate",
+      text: next ? tr("Customers will be able to select this zone at checkout.") : tr("This zone will be hidden at checkout."),
+      confirmButtonText: next ? tr("Activate") : tr("Deactivate"),
       danger: !next,
     });
     if (!ok) return;
     try {
       await apiClient.post(`/admin/shipping/zones/${z.id}/toggle`);
-      await notifySuccess(`Zone "${z.name}" ${next ? "activated" : "deactivated"}.`);
+      await notifySuccess(tr("Zone \"{name}\" {deactivated}.", { name: z.name, deactivated: next ? "activated" : "deactivated" }));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -831,15 +833,15 @@ function AdminShippingContent() {
 
   const handleDeleteZone = async (z: ZoneItem) => {
     const ok = await confirmAction({
-      title: `Delete zone "${z.name}"?`,
-      text: "This delivery zone will be permanently removed.",
-      confirmButtonText: "Delete Zone",
+      title: tr("Delete zone \"{name}\"?", { name: z.name }),
+      text: tr("This delivery zone will be permanently removed."),
+      confirmButtonText: tr("Delete Zone"),
       danger: true,
     });
     if (!ok) return;
     try {
       await apiClient.delete(`/admin/shipping/zones/${z.id}`);
-      await notifySuccess("Shipping zone deleted.");
+      await notifySuccess(tr("Shipping zone deleted."));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -933,11 +935,11 @@ function AdminShippingContent() {
     if (!carrierForm.name.trim()) return;
     const isEdit = editingCarrierId !== null;
     const ok = await confirmAction({
-      title: isEdit ? `Update carrier "${carrierForm.name.trim()}"?` : `Create carrier "${carrierForm.name.trim()}"?`,
+      title: isEdit ? tr("Update carrier \"{name}\"?", { name: carrierForm.name.trim() }) : tr("Create carrier \"{name}\"?", { name: carrierForm.name.trim() }),
       text: carrierForm.free_shipping
-        ? "This carrier will offer Free Shipping across all zones."
-        : `Save ${carrierForm.ranges.length} ${carrierForm.billing_type === "weight_based" ? "weight (kg)" : "order price"} pricing slab(s).`,
-      confirmButtonText: isEdit ? "Save Carrier" : "Create Carrier",
+        ? tr("This carrier will offer Free Shipping across all zones.")
+        : tr("Save {ranges} {price} pricing slab(s).", { ranges: carrierForm.ranges.length, price: carrierForm.billing_type === "weight_based" ? "weight (kg)" : "order price" }),
+      confirmButtonText: isEdit ? tr("Save Carrier") : tr("Create Carrier"),
     });
     if (!ok) return;
 
@@ -961,10 +963,10 @@ function AdminShippingContent() {
       };
       if (isEdit) {
         await apiClient.put(`/admin/shipping/carriers/${editingCarrierId}`, payload);
-        await notifySuccess("Carrier and pricing slabs updated.");
+        await notifySuccess(tr("Carrier and pricing slabs updated."));
       } else {
         await apiClient.post("/admin/shipping/carriers", payload);
-        await notifySuccess("Carrier created with pricing slabs.");
+        await notifySuccess(tr("Carrier created with pricing slabs."));
       }
       setCarrierModalOpen(false);
       refreshShipping();
@@ -979,14 +981,14 @@ function AdminShippingContent() {
     const next = c.status !== 1;
     const ok = await confirmAction({
       title: `${next ? "Activate" : "Deactivate"} "${c.name}"?`,
-      text: next ? "This carrier will be selectable during checkout." : "This carrier will be hidden from checkout.",
-      confirmButtonText: next ? "Activate" : "Deactivate",
+      text: next ? tr("This carrier will be selectable during checkout.") : tr("This carrier will be hidden from checkout."),
+      confirmButtonText: next ? tr("Activate") : tr("Deactivate"),
       danger: !next,
     });
     if (!ok) return;
     try {
       await apiClient.post(`/admin/shipping/carriers/${c.id}/toggle`);
-      await notifySuccess(`Carrier "${c.name}" ${next ? "activated" : "deactivated"}.`);
+      await notifySuccess(tr("Carrier \"{name}\" {deactivated}.", { name: c.name, deactivated: next ? "activated" : "deactivated" }));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -995,15 +997,15 @@ function AdminShippingContent() {
 
   const handleDeleteCarrier = async (c: CarrierItem) => {
     const ok = await confirmAction({
-      title: `Delete carrier "${c.name}"?`,
-      text: "This will permanently delete the carrier and all its weight/price slabs.",
-      confirmButtonText: "Delete Carrier",
+      title: tr("Delete carrier \"{name}\"?", { name: c.name }),
+      text: tr("This will permanently delete the carrier and all its weight/price slabs."),
+      confirmButtonText: tr("Delete Carrier"),
       danger: true,
     });
     if (!ok) return;
     try {
       await apiClient.delete(`/admin/shipping/carriers/${c.id}`);
-      await notifySuccess("Carrier deleted.");
+      await notifySuccess(tr("Carrier deleted."));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -1053,11 +1055,11 @@ function AdminShippingContent() {
   const handleBulkCountries = async (activate: boolean) => {
     if (selectedCountryIds.length === 0) return;
     const ok = await confirmAction({
-      title: `${activate ? "Activate" : "Deactivate"} ${selectedCountryIds.length} countries?`,
+      title: tr("{Deactivate} {selectedCountryIds} countries?", { Deactivate: activate ? "Activate" : "Deactivate", selectedCountryIds: selectedCountryIds.length }),
       text: activate
-        ? "All selected countries will be enabled for shipping at checkout."
-        : "All selected countries will be disabled for shipping.",
-      confirmButtonText: activate ? "Activate Selected" : "Deactivate Selected",
+        ? tr("All selected countries will be enabled for shipping at checkout.")
+        : tr("All selected countries will be disabled for shipping."),
+      confirmButtonText: activate ? tr("Activate Selected") : tr("Deactivate Selected"),
       danger: !activate,
     });
     if (!ok) return;
@@ -1068,7 +1070,7 @@ function AdminShippingContent() {
         status: activate,
       });
       setSelectedCountryIds([]);
-      await notifySuccess(`${selectedCountryIds.length} countries ${activate ? "activated" : "deactivated"}.`);
+      await notifySuccess(tr("{selectedCountryIds} countries {deactivated}.", { selectedCountryIds: selectedCountryIds.length, deactivated: activate ? "activated" : "deactivated" }));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -1094,9 +1096,9 @@ function AdminShippingContent() {
     if (!countryForm.name.trim() || !countryForm.code.trim()) return;
     const isEdit = Boolean(editingCountry);
     const ok = await confirmAction({
-      title: isEdit ? `Update "${editingCountry?.name}"?` : `Add country "${countryForm.name.trim()}"?`,
-      text: `ISO Code: ${countryForm.code.trim().toUpperCase()} • Status: ${countryForm.status ? "Active" : "Inactive"}.`,
-      confirmButtonText: isEdit ? "Save Country" : "Add Country",
+      title: isEdit ? tr("Update \"{name}\"?", { name: editingCountry?.name }) : tr("Add country \"{name}\"?", { name: countryForm.name.trim() }),
+      text: tr("ISO Code: {code} • Status: {Inactive}.", { code: countryForm.code.trim().toUpperCase(), Inactive: countryForm.status ? "Active" : "Inactive" }),
+      confirmButtonText: isEdit ? tr("Save Country") : tr("Add Country"),
     });
     if (!ok) return;
     try {
@@ -1107,10 +1109,10 @@ function AdminShippingContent() {
       };
       if (editingCountry) {
         await apiClient.put(`/admin/shipping/countries/${editingCountry.id}`, payload);
-        await notifySuccess("Country updated.");
+        await notifySuccess(tr("Country updated."));
       } else {
         await apiClient.post("/admin/shipping/countries", payload);
-        await notifySuccess("Country added.");
+        await notifySuccess(tr("Country added."));
       }
       setCountryModalOpen(false);
       refreshShipping();
@@ -1123,8 +1125,8 @@ function AdminShippingContent() {
     const next = c.status !== 1;
     const ok = await confirmAction({
       title: `${next ? "Activate" : "Deactivate"} ${c.name} (${c.code})?`,
-      text: next ? "Customers in this country can select it at checkout." : "This country will be hidden from checkout.",
-      confirmButtonText: next ? "Activate" : "Deactivate",
+      text: next ? tr("Customers in this country can select it at checkout.") : tr("This country will be hidden from checkout."),
+      confirmButtonText: next ? tr("Activate") : tr("Deactivate"),
       danger: !next,
     });
     if (!ok) return;
@@ -1161,18 +1163,18 @@ function AdminShippingContent() {
     if (!pickupForm.name.trim() || !pickupForm.address.trim() || !pickupForm.phone.trim()) return;
     const isEdit = Boolean(editingPickup);
     const ok = await confirmAction({
-      title: isEdit ? `Update "${editingPickup?.name}"?` : `Add pickup hub "${pickupForm.name.trim()}"?`,
+      title: isEdit ? tr("Update \"{name}\"?", { name: editingPickup?.name }) : tr("Add pickup hub \"{name}\"?", { name: pickupForm.name.trim() }),
       text: `${pickupForm.address.trim()} • ${pickupForm.pick_up_status ? "Active" : "Inactive"}.`,
-      confirmButtonText: isEdit ? "Save Hub" : "Add Hub",
+      confirmButtonText: isEdit ? tr("Save Hub") : tr("Add Hub"),
     });
     if (!ok) return;
     try {
       if (editingPickup) {
         await apiClient.put(`/admin/shipping/pickup-points/${editingPickup.id}`, pickupForm);
-        await notifySuccess("Pickup point updated.");
+        await notifySuccess(tr("Pickup point updated."));
       } else {
         await apiClient.post("/admin/shipping/pickup-points", pickupForm);
-        await notifySuccess("Pickup point created.");
+        await notifySuccess(tr("Pickup point created."));
       }
       setPickupModalOpen(false);
       refreshShipping();
@@ -1185,14 +1187,14 @@ function AdminShippingContent() {
     const next = p.pick_up_status !== 1;
     const ok = await confirmAction({
       title: `${next ? "Enable" : "Disable"} "${p.name}"?`,
-      text: next ? "Customers will be able to select this hub for self-pickup." : "This hub will be hidden at checkout.",
-      confirmButtonText: next ? "Enable Hub" : "Disable Hub",
+      text: next ? tr("Customers will be able to select this hub for self-pickup.") : tr("This hub will be hidden at checkout."),
+      confirmButtonText: next ? tr("Enable Hub") : tr("Disable Hub"),
       danger: !next,
     });
     if (!ok) return;
     try {
       await apiClient.post(`/admin/shipping/pickup-points/${p.id}/toggle`);
-      await notifySuccess(`Pickup hub "${p.name}" ${next ? "enabled" : "disabled"}.`);
+      await notifySuccess(tr("Pickup hub \"{name}\" {disabled}.", { name: p.name, disabled: next ? "enabled" : "disabled" }));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -1201,15 +1203,15 @@ function AdminShippingContent() {
 
   const handleDeletePickup = async (p: PickupPointItem) => {
     const ok = await confirmAction({
-      title: `Delete "${p.name}"?`,
-      text: "This pickup hub will be permanently removed.",
-      confirmButtonText: "Delete Hub",
+      title: tr("Delete \"{name}\"?", { name: p.name }),
+      text: tr("This pickup hub will be permanently removed."),
+      confirmButtonText: tr("Delete Hub"),
       danger: true,
     });
     if (!ok) return;
     try {
       await apiClient.delete(`/admin/shipping/pickup-points/${p.id}`);
-      await notifySuccess("Pickup point deleted.");
+      await notifySuccess(tr("Pickup point deleted."));
       refreshShipping();
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -1256,51 +1258,51 @@ function AdminShippingContent() {
   const tabKpis: Array<{ label: string; value: string | number; hint: string; tone: string; bg: string; border: string }> =
     activeTab === "providers"
       ? [
-          { label: "Active Providers", value: `${activeProvidersCount} / ${providers.length}`, hint: "Enabled courier APIs", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
-          { label: "Configured APIs", value: configuredProvidersCount, hint: "Credentials saved", tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
-          { label: "Sandbox Mode", value: sandboxProvidersCount, hint: "Providers in test mode", tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
-          { label: "Active Zones", value: `${activeZonesCount} / ${zones.length}`, hint: "Ready for dispatch", tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
+          { label: tr("Active Providers"), value: `${activeProvidersCount} / ${providers.length}`, hint: tr("Enabled courier APIs"), tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+          { label: tr("Configured APIs"), value: configuredProvidersCount, hint: tr("Credentials saved"), tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
+          { label: tr("Sandbox Mode"), value: sandboxProvidersCount, hint: tr("Providers in test mode"), tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
+          { label: tr("Active Zones"), value: `${activeZonesCount} / ${zones.length}`, hint: tr("Ready for dispatch"), tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
         ]
       : activeTab === "configuration"
       ? [
-          { label: "Active Rule", value: activeStrategyObj.title.replace(" Shipping", ""), hint: "Enforced at checkout", tone: activeStrategyObj.color, bg: activeStrategyObj.bg, border: activeStrategyObj.border },
-          { label: "Flat Rate Fee", value: `৳${Number(data.flat_rate_shipping_cost || 0).toFixed(2)}`, hint: "Per-order fixed rate", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
-          { label: "Admin Seller Fee", value: `৳${Number(data.shipping_cost_admin || 0).toFixed(2)}`, hint: "In-house seller rate", tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
-          { label: "Address Fields", value: `${[fieldCountry, hasState, fieldCity, fieldArea, fieldPostalCode].filter(Boolean).length} + Street`, hint: [fieldCountry, hasState, fieldCity, fieldArea, fieldPostalCode].some(Boolean) ? "Custom form fields" : "Address Bar Only mode", tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
+          { label: tr("Active Rule"), value: activeStrategyObj.title.replace(" Shipping", ""), hint: tr("Enforced at checkout"), tone: activeStrategyObj.color, bg: activeStrategyObj.bg, border: activeStrategyObj.border },
+          { label: tr("Flat Rate Fee"), value: `৳${Number(data.flat_rate_shipping_cost || 0).toFixed(2)}`, hint: tr("Per-order fixed rate"), tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+          { label: tr("Admin Seller Fee"), value: `৳${Number(data.shipping_cost_admin || 0).toFixed(2)}`, hint: tr("In-house seller rate"), tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
+          { label: tr("Address Fields"), value: `${[fieldCountry, hasState, fieldCity, fieldArea, fieldPostalCode].filter(Boolean).length} + Street`, hint: [fieldCountry, hasState, fieldCity, fieldArea, fieldPostalCode].some(Boolean) ? tr("Custom form fields") : tr("Address Bar Only mode"), tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
         ]
       : activeTab === "zones"
       ? [
-          { label: "Total Zones", value: zones.length, hint: "Configured regions", tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
-          { label: "Active Zones", value: activeZonesCount, hint: "Visible at checkout", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
-          { label: "Inactive Zones", value: inactiveZonesCount, hint: "Paused regions", tone: "#e11d48", bg: "rgba(225, 29, 72, 0.07)", border: "rgba(225, 29, 72, 0.24)" },
-          { label: "Avg Default Rate", value: `৳${avgZoneRate}`, hint: "Across carrier slabs", tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
+          { label: tr("Total Zones"), value: zones.length, hint: tr("Configured regions"), tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
+          { label: tr("Active Zones"), value: activeZonesCount, hint: tr("Visible at checkout"), tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+          { label: tr("Inactive Zones"), value: inactiveZonesCount, hint: tr("Paused regions"), tone: "#e11d48", bg: "rgba(225, 29, 72, 0.07)", border: "rgba(225, 29, 72, 0.24)" },
+          { label: tr("Avg Default Rate"), value: `৳${avgZoneRate}`, hint: tr("Across carrier slabs"), tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
         ]
       : activeTab === "carriers"
       ? [
-          { label: "Total Carriers", value: carriers.length, hint: "Courier partners", tone: "#4f46e5", bg: "rgba(79, 70, 229, 0.07)", border: "rgba(79, 70, 229, 0.24)" },
-          { label: "Active Carriers", value: activeCarriersCount, hint: "Available at checkout", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
-          { label: "Weight-Based", value: weightCarriersCount, hint: "Product kg slabs", tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
-          { label: "Free Shipping", value: freeCarriersCount, hint: "Zero-fee carriers", tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
+          { label: tr("Total Carriers"), value: carriers.length, hint: tr("Courier partners"), tone: "#4f46e5", bg: "rgba(79, 70, 229, 0.07)", border: "rgba(79, 70, 229, 0.24)" },
+          { label: tr("Active Carriers"), value: activeCarriersCount, hint: tr("Available at checkout"), tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+          { label: tr("Weight-Based"), value: weightCarriersCount, hint: tr("Product kg slabs"), tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
+          { label: tr("Free Shipping"), value: freeCarriersCount, hint: tr("Zero-fee carriers"), tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
         ]
       : activeTab === "countries"
       ? [
-          { label: "Total Countries", value: countries.length, hint: "In directory", tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
-          { label: "Enabled", value: activeCountriesCount, hint: "Shippable destinations", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
-          { label: "Disabled", value: inactiveCountriesCount, hint: "Hidden from checkout", tone: "#64748b", bg: "rgba(100, 116, 139, 0.08)", border: "rgba(100, 116, 139, 0.24)" },
-          { label: "Selected Rows", value: selectedCountryIds.length, hint: "Ready for bulk action", tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
+          { label: tr("Total Countries"), value: countries.length, hint: tr("In directory"), tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
+          { label: tr("Enabled"), value: activeCountriesCount, hint: tr("Shippable destinations"), tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+          { label: tr("Disabled"), value: inactiveCountriesCount, hint: tr("Hidden from checkout"), tone: "#64748b", bg: "rgba(100, 116, 139, 0.08)", border: "rgba(100, 116, 139, 0.24)" },
+          { label: tr("Selected Rows"), value: selectedCountryIds.length, hint: tr("Ready for bulk action"), tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
         ]
       : activeTab === "locations"
       ? [
-          { label: "Active Countries", value: locationsSummary?.totals.active_countries ?? activeCountriesCount, hint: "Managed markets", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
-          { label: "Divisions / States", value: (locationsSummary?.totals.states ?? 0).toLocaleString(), hint: "Across active countries", tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
-          { label: "Districts / Cities", value: (locationsSummary?.totals.cities ?? 0).toLocaleString(), hint: "With delivery pricing", tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
-          { label: "Areas / Thanas", value: (locationsSummary?.totals.areas ?? 0).toLocaleString(), hint: "Fine-grained zones", tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
+          { label: tr("Active Countries"), value: locationsSummary?.totals.active_countries ?? activeCountriesCount, hint: tr("Managed markets"), tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+          { label: tr("Divisions / States"), value: (locationsSummary?.totals.states ?? 0).toLocaleString(intlLocale()), hint: tr("Across active countries"), tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
+          { label: tr("Districts / Cities"), value: (locationsSummary?.totals.cities ?? 0).toLocaleString(intlLocale()), hint: tr("With delivery pricing"), tone: "#7c3aed", bg: "rgba(124, 58, 237, 0.07)", border: "rgba(124, 58, 237, 0.24)" },
+          { label: tr("Areas / Thanas"), value: (locationsSummary?.totals.areas ?? 0).toLocaleString(intlLocale()), hint: tr("Fine-grained zones"), tone: "#d97706", bg: "rgba(217, 119, 6, 0.08)", border: "rgba(217, 119, 6, 0.26)" },
         ]
       : [
-          { label: "Total Pickup Hubs", value: pickupPoints.length, hint: "Configured locations", tone: "#ea580c", bg: "rgba(234, 88, 12, 0.07)", border: "rgba(234, 88, 12, 0.24)" },
-          { label: "Active Hubs", value: activePickupCount, hint: "Open for self-pickup", tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
-          { label: "Inactive Hubs", value: inactivePickupCount, hint: "Temporarily closed", tone: "#e11d48", bg: "rgba(225, 29, 72, 0.07)", border: "rgba(225, 29, 72, 0.24)" },
-          { label: "Cash on Pickup", value: copPickupCount, hint: "Pay-at-counter hubs", tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
+          { label: tr("Total Pickup Hubs"), value: pickupPoints.length, hint: tr("Configured locations"), tone: "#ea580c", bg: "rgba(234, 88, 12, 0.07)", border: "rgba(234, 88, 12, 0.24)" },
+          { label: tr("Active Hubs"), value: activePickupCount, hint: tr("Open for self-pickup"), tone: "#059669", bg: "rgba(5, 150, 105, 0.07)", border: "rgba(5, 150, 105, 0.24)" },
+          { label: tr("Inactive Hubs"), value: inactivePickupCount, hint: tr("Temporarily closed"), tone: "#e11d48", bg: "rgba(225, 29, 72, 0.07)", border: "rgba(225, 29, 72, 0.24)" },
+          { label: tr("Cash on Pickup"), value: copPickupCount, hint: tr("Pay-at-counter hubs"), tone: "#0284c7", bg: "rgba(2, 132, 199, 0.07)", border: "rgba(2, 132, 199, 0.24)" },
         ];
 
   const headerBadge =
@@ -1333,8 +1335,7 @@ function AdminShippingContent() {
                 className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Carrier
-              </button>
+                {tr("Add Carrier")}</button>
             )}
             {activeTab === "countries" && (
               <button
@@ -1343,8 +1344,7 @@ function AdminShippingContent() {
                 className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Country
-              </button>
+                {tr("Add Country")}</button>
             )}
             {activeTab === "pickup" && (
               <button
@@ -1353,8 +1353,7 @@ function AdminShippingContent() {
                 className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Pickup Hub
-              </button>
+                {tr("Add Pickup Hub")}</button>
             )}
             <button
               type="button"
@@ -1362,16 +1361,14 @@ function AdminShippingContent() {
               className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-ink)] cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </button>
+              {tr("Refresh")}</button>
             <Link
               href="/checkout"
               target="_blank"
               className="inline-flex h-10 items-center gap-1.5 rounded-full bg-sky-50 px-3.5 text-xs font-bold text-sky-700 transition hover:bg-sky-100"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              Preview Checkout
-            </Link>
+              {tr("Preview Checkout")}</Link>
           </div>
         }
       />
@@ -1407,8 +1404,8 @@ function AdminShippingContent() {
               <div className="flex items-center gap-3">
                 <span className="h-6 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-indigo-600 to-sky-500" />
                 <div>
-                  <h3 className="text-sm font-black text-[var(--admin-ink)]">Delivery Zones Quick Toggle</h3>
-                  <p className="text-[11px] text-[var(--admin-muted)]">Inactive zones are automatically hidden at checkout</p>
+                  <h3 className="text-sm font-black text-[var(--admin-ink)]">{tr("Delivery Zones Quick Toggle")}</h3>
+                  <p className="text-[11px] text-[var(--admin-muted)]">{tr("Inactive zones are automatically hidden at checkout")}</p>
                 </div>
               </div>
               <button
@@ -1416,8 +1413,7 @@ function AdminShippingContent() {
                 onClick={() => handleTabSelect("zones")}
                 className="rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
               >
-                Manage Zones
-              </button>
+                {tr("Manage Zones")}</button>
             </div>
             <div className="max-h-80 divide-y divide-[var(--admin-line)] overflow-y-auto pt-1">
               {zones.map((z) => (
@@ -1427,14 +1423,13 @@ function AdminShippingContent() {
                     <span className="font-mono font-semibold text-[var(--admin-muted)] tabular-nums">
                       {z.rate_formatted}
                     </span>
-                    <ToggleSwitch checked={z.status === 1} onChange={() => handleToggleZone(z)} label={`Toggle ${z.name}`} />
+                    <ToggleSwitch checked={z.status === 1} onChange={() => handleToggleZone(z)} label={tr("Toggle {name}", { name: z.name })} />
                   </div>
                 </div>
               ))}
               {zones.length === 0 && (
                 <p className="py-10 text-center text-xs text-[var(--admin-muted)]">
-                  No delivery zones configured yet. Click Manage Zones to add one.
-                </p>
+                  {tr("No delivery zones configured yet. Click Manage Zones to add one.")}</p>
               )}
             </div>
           </div>
@@ -1458,14 +1453,13 @@ function AdminShippingContent() {
                   1
                 </span>
                 <div>
-                  <h2 className="text-sm font-black text-[var(--admin-ink)]">Step 1 — Choose Active Shipping Method</h2>
+                  <h2 className="text-sm font-black text-[var(--admin-ink)]">{tr("Step 1 — Choose Active Shipping Method")}</h2>
                   <p className="text-xs text-[var(--admin-muted)]">
-                    Select how checkout calculates delivery fees. Only the selected rule will be applied.
-                  </p>
+                    {tr("Select how checkout calculates delivery fees. Only the selected rule will be applied.")}</p>
                 </div>
               </div>
               <span className="rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
-                Currently Active: {activeStrategyObj.title}
+                {tr("Currently Active:")}{" "}{activeStrategyObj.title}
               </span>
             </div>
 
@@ -1497,8 +1491,7 @@ function AdminShippingContent() {
                       <div className="flex items-center gap-1.5">
                         {isLive && (
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                            Live
-                          </span>
+                            {tr("Live")}</span>
                         )}
                         {isSelected && <CheckCircle2 className="h-5 w-5" style={{ color: card.color }} />}
                       </div>
@@ -1529,11 +1522,10 @@ function AdminShippingContent() {
                 </span>
                 <div>
                   <h3 className="text-sm font-black text-[var(--admin-ink)]">
-                    Step 2 — Configure {STRATEGY_CARDS.find((s) => s.key === selectedStrategy)?.title}
+                    {tr("Step 2 — Configure")}{" "}{STRATEGY_CARDS.find((s) => s.key === selectedStrategy)?.title}
                   </h3>
                   <p className="text-xs text-[var(--admin-muted)]">
-                    Showing only the settings needed for your selected shipping method.
-                  </p>
+                    {tr("Showing only the settings needed for your selected shipping method.")}</p>
                 </div>
               </div>
 
@@ -1542,15 +1534,12 @@ function AdminShippingContent() {
                   <div className="rounded-xl border border-emerald-300 bg-emerald-50/40 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-xs font-extrabold text-[var(--admin-ink)]">
-                        Flat Rate Shipping Cost (BDT)
-                      </label>
+                        {tr("Flat Rate Shipping Cost (BDT)")}</label>
                       <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                        Per Order
-                      </span>
+                        {tr("Per Order")}</span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-[var(--admin-muted)]">
-                      Every customer order will be charged this exact fixed delivery fee regardless of weight or item count.
-                    </p>
+                      {tr("Every customer order will be charged this exact fixed delivery fee regardless of weight or item count.")}</p>
                     <Input
                       type="number"
                       min="0"
@@ -1567,15 +1556,12 @@ function AdminShippingContent() {
                   <div className="rounded-xl border border-amber-300 bg-amber-50/40 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-xs font-extrabold text-[var(--admin-ink)]">
-                        In-House / Admin Seller Shipping Cost (BDT)
-                      </label>
+                        {tr("In-House / Admin Seller Shipping Cost (BDT)")}</label>
                       <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                        Per Seller
-                      </span>
+                        {tr("Per Seller")}</span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-[var(--admin-muted)]">
-                      Applied to your own in-house products and as the fallback rate when a vendor has not set their own rate.
-                    </p>
+                      {tr("Applied to your own in-house products and as the fallback rate when a vendor has not set their own rate.")}</p>
                     <Input
                       type="number"
                       min="0"
@@ -1592,19 +1578,16 @@ function AdminShippingContent() {
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/40 p-4">
                     <div>
                       <div className="text-xs font-extrabold text-rose-950">
-                        Calculated Directly From Each Product&apos;s Shipping Cost
-                      </div>
+                        {tr("Calculated Directly From Each Product's Shipping Cost")}</div>
                       <p className="mt-1 text-[11px] leading-relaxed text-rose-900/80">
-                        No global rate is needed here. Checkout automatically sums each product&apos;s shipping cost set in{" "}
-                        <strong>Products → Edit Product → Shipping</strong> (products marked Free Shipping charge ৳0).
-                      </p>
+                        {tr("No global rate is needed here. Checkout automatically sums each product's shipping cost set in")}{" "}
+                        <strong>{tr("Products → Edit Product → Shipping")}</strong> {tr("(products marked Free Shipping charge ৳0).")}</p>
                     </div>
                     <Link
                       href="/admin/products"
                       className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700"
                     >
-                      Manage Products
-                    </Link>
+                      {tr("Manage Products")}</Link>
                   </div>
                 )}
 
@@ -1612,12 +1595,10 @@ function AdminShippingContent() {
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
                     <div>
                       <div className="text-xs font-extrabold text-sky-950">
-                        Calculated By Customer&apos;s Selected Delivery Area / City
-                      </div>
+                        {tr("Calculated By Customer's Selected Delivery Area / City")}</div>
                       <p className="mt-1 text-[11px] leading-relaxed text-sky-900/80">
-                        Checkout charges the selected <strong>Area</strong> fee first (if set), otherwise falls back to the{" "}
-                        <strong>City / District</strong> fee for any activated country.
-                      </p>
+                        {tr("Checkout charges the selected")}{" "}<strong>{tr("Area")}</strong> {tr("fee first (if set), otherwise falls back to the")}{" "}
+                        <strong>{tr("City / District")}</strong> {tr("fee for any activated country.")}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -1625,14 +1606,13 @@ function AdminShippingContent() {
                         onClick={() => handleTabSelect("locations")}
                         className="rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer"
                       >
-                        Manage Divisions, Districts &amp; Area Rates
-                      </button>
+                        {tr("Manage Divisions, Districts & Area Rates")}</button>
                       <button
                         type="button"
                         onClick={() => handleTabSelect("countries")}
                         className="rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-bold text-sky-700 hover:bg-sky-50 cursor-pointer"
                       >
-                        Shipping Countries ({activeCountriesCount})
+                        {tr("Shipping Countries (")}{activeCountriesCount})
                       </button>
                     </div>
                   </div>
@@ -1642,14 +1622,10 @@ function AdminShippingContent() {
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-300 bg-violet-50/50 p-4">
                     <div>
                       <div className="text-xs font-extrabold text-violet-950">
-                        Carrier Weight (kg) &amp; Zone Pricing Matrix ({activeCarriersCount} active carrier
-                        {activeCarriersCount === 1 ? "" : "s"}, {activeZonesCount} active zone
-                        {activeZonesCount === 1 ? "" : "s"})
+                        {tr("Carrier Weight (kg) & Zone Pricing Matrix (")}{activeCarriersCount} {tr("active carrier")}{activeCarriersCount === 1 ? "" : "s"}, {activeZonesCount} {tr("active zone")}{activeZonesCount === 1 ? "" : "s"})
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-violet-900/80">
-                        Checkout calculates total cart weight (kg) or subtotal and applies the matching carrier slab for the
-                        customer&apos;s delivery zone.
-                      </p>
+                        {tr("Checkout calculates total cart weight (kg) or subtotal and applies the matching carrier slab for the customer's delivery zone.")}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -1657,15 +1633,13 @@ function AdminShippingContent() {
                         onClick={() => handleTabSelect("carriers")}
                         className="rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-violet-700 cursor-pointer"
                       >
-                        Configure Weight Slabs
-                      </button>
+                        {tr("Configure Weight Slabs")}</button>
                       <button
                         type="button"
                         onClick={() => handleTabSelect("zones")}
                         className="rounded-xl border border-violet-300 bg-white px-3.5 py-2 text-xs font-bold text-violet-700 hover:bg-violet-50 cursor-pointer"
                       >
-                        Manage Zones
-                      </button>
+                        {tr("Manage Zones")}</button>
                     </div>
                   </div>
                 )}
@@ -1678,7 +1652,7 @@ function AdminShippingContent() {
                     className="admin-accent-btn inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-black uppercase tracking-wider shadow-sm disabled:opacity-50 cursor-pointer"
                   >
                     <Save className="h-4 w-4" />
-                    {savingMethodConfig ? "Saving..." : "Save Method & Settings"}
+                    {savingMethodConfig ? tr("Saving...") : tr("Save Method & Settings")}
                   </button>
                 </div>
               </div>
@@ -1695,10 +1669,9 @@ function AdminShippingContent() {
               >
                 <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-sky-500 to-blue-600" />
                 <div>
-                  <h3 className="text-sm font-black text-[var(--admin-ink)]">Checkout Address Form Fields</h3>
+                  <h3 className="text-sm font-black text-[var(--admin-ink)]">{tr("Checkout Address Form Fields")}</h3>
                   <p className="text-xs text-[var(--admin-muted)]">
-                    Toggle any combination — or turn all OFF for a minimal Address Bar Only checkout.
-                  </p>
+                    {tr("Toggle any combination — or turn all OFF for a minimal Address Bar Only checkout.")}</p>
                 </div>
               </div>
 
@@ -1706,8 +1679,7 @@ function AdminShippingContent() {
                 {/* One-click Novice Presets */}
                 <div>
                   <div className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--admin-muted)]">
-                    Quick Presets
-                  </div>
+                    {tr("Quick Presets")}</div>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -1718,8 +1690,7 @@ function AdminShippingContent() {
                           : "border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-ink)] hover:border-sky-400"
                       }`}
                     >
-                      Address Bar Only
-                    </button>
+                      {tr("Address Bar Only")}</button>
                     <button
                       type="button"
                       onClick={() => applyAddressFieldPreset("division_only")}
@@ -1729,8 +1700,7 @@ function AdminShippingContent() {
                           : "border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-ink)] hover:border-sky-400"
                       }`}
                     >
-                      Division Only
-                    </button>
+                      {tr("Division Only")}</button>
                     <button
                       type="button"
                       onClick={() => applyAddressFieldPreset("division_district")}
@@ -1740,8 +1710,7 @@ function AdminShippingContent() {
                           : "border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-ink)] hover:border-sky-400"
                       }`}
                     >
-                      Division + District
-                    </button>
+                      {tr("Division + District")}</button>
                     <button
                       type="button"
                       onClick={() => applyAddressFieldPreset("full")}
@@ -1751,8 +1720,7 @@ function AdminShippingContent() {
                           : "border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-ink)] hover:border-sky-400"
                       }`}
                     >
-                      Full Hierarchy
-                    </button>
+                      {tr("Full Hierarchy")}</button>
                   </div>
                 </div>
 
@@ -1760,32 +1728,32 @@ function AdminShippingContent() {
                 <div className="space-y-2">
                   {[
                     {
-                      label: "Country",
-                      hint: "Let buyers pick from activated countries (defaults to Bangladesh if OFF).",
+                      label: tr("Country"),
+                      hint: tr("Let buyers pick from activated countries (defaults to Bangladesh if OFF)."),
                       checked: fieldCountry,
                       onChange: setFieldCountry,
                     },
                     {
-                      label: "State / Division",
-                      hint: "e.g. Dhaka, Chattogram, Sylhet, or international states/provinces.",
+                      label: tr("State / Division"),
+                      hint: tr("e.g. Dhaka, Chattogram, Sylhet, or international states/provinces."),
                       checked: hasState,
                       onChange: setHasState,
                     },
                     {
-                      label: "City / District",
-                      hint: "Loads under selected Division (or directly under Country if Division is OFF).",
+                      label: tr("City / District"),
+                      hint: tr("Loads under selected Division (or directly under Country if Division is OFF)."),
                       checked: fieldCity,
                       onChange: setFieldCity,
                     },
                     {
-                      label: "Area / Thana",
-                      hint: "Sub-city zone (e.g. Gulshan, Uttara, Mirpur) for granular delivery pricing.",
+                      label: tr("Area / Thana"),
+                      hint: tr("Sub-city zone (e.g. Gulshan, Uttara, Mirpur) for granular delivery pricing."),
                       checked: fieldArea,
                       onChange: setFieldArea,
                     },
                     {
-                      label: "Postal / ZIP Code",
-                      hint: "Optional numeric postal or ZIP code field on the address form.",
+                      label: tr("Postal / ZIP Code"),
+                      hint: tr("Optional numeric postal or ZIP code field on the address form."),
                       checked: fieldPostalCode,
                       onChange: setFieldPostalCode,
                     },
@@ -1798,7 +1766,7 @@ function AdminShippingContent() {
                         <div className="text-xs font-bold text-[var(--admin-ink)]">{item.label}</div>
                         <div className="text-[11px] text-[var(--admin-muted)]">{item.hint}</div>
                       </div>
-                      <ToggleSwitch checked={item.checked} onChange={item.onChange} label={`Show ${item.label}`} />
+                      <ToggleSwitch checked={item.checked} onChange={item.onChange} label={tr("Show {label}", { label: item.label })} />
                     </div>
                   ))}
                 </div>
@@ -1806,46 +1774,42 @@ function AdminShippingContent() {
                 {/* Live Flow Preview */}
                 <div className="rounded-xl border border-sky-100 bg-sky-50/40 p-3.5">
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">
-                    Live Checkout Address Flow Preview
-                  </div>
+                    {tr("Live Checkout Address Flow Preview")}</div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-bold text-[var(--admin-ink)]">
                     {fieldCountry && (
                       <>
-                        <span className="rounded-lg bg-white px-2.5 py-1 shadow-2xs ring-1 ring-sky-200">Country</span>
+                        <span className="rounded-lg bg-white px-2.5 py-1 shadow-2xs ring-1 ring-sky-200">{tr("Country")}</span>
                         <span className="text-sky-600">→</span>
                       </>
                     )}
                     {hasState && (
                       <>
-                        <span className="rounded-lg bg-sky-600 px-2.5 py-1 text-white shadow-2xs">Division / State</span>
+                        <span className="rounded-lg bg-sky-600 px-2.5 py-1 text-white shadow-2xs">{tr("Division / State")}</span>
                         <span className="text-sky-600">→</span>
                       </>
                     )}
                     {fieldCity && (
                       <>
                         <span className="rounded-lg bg-white px-2.5 py-1 shadow-2xs ring-1 ring-sky-200">
-                          District / City
-                        </span>
+                          {tr("District / City")}</span>
                         <span className="text-sky-600">→</span>
                       </>
                     )}
                     {fieldArea && (
                       <>
-                        <span className="rounded-lg bg-indigo-600 px-2.5 py-1 text-white shadow-2xs">Area / Thana</span>
+                        <span className="rounded-lg bg-indigo-600 px-2.5 py-1 text-white shadow-2xs">{tr("Area / Thana")}</span>
                         <span className="text-sky-600">→</span>
                       </>
                     )}
                     {fieldPostalCode && (
                       <>
                         <span className="rounded-lg bg-white px-2.5 py-1 shadow-2xs ring-1 ring-sky-200">
-                          Postal Code
-                        </span>
+                          {tr("Postal Code")}</span>
                         <span className="text-sky-600">→</span>
                       </>
                     )}
                     <span className="rounded-lg bg-emerald-600 px-2.5 py-1 text-white shadow-2xs">
-                      Street Address (Always On)
-                    </span>
+                      {tr("Street Address (Always On)")}</span>
                   </div>
                 </div>
 
@@ -1855,8 +1819,7 @@ function AdminShippingContent() {
                     onClick={() => handleTabSelect("locations")}
                     className="text-xs font-bold text-sky-700 hover:underline cursor-pointer"
                   >
-                    Manage Divisions, Cities &amp; Areas →
-                  </button>
+                    {tr("Manage Divisions, Cities & Areas →")}</button>
                   <button
                     type="button"
                     disabled={savingAddressFields}
@@ -1864,7 +1827,7 @@ function AdminShippingContent() {
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sky-600 px-4 text-xs font-bold text-white hover:bg-sky-700 disabled:opacity-50 cursor-pointer"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    {savingAddressFields ? "Saving..." : "Save Address Fields"}
+                    {savingAddressFields ? tr("Saving...") : tr("Save Address Fields")}
                   </button>
                 </div>
               </div>
@@ -1886,8 +1849,8 @@ function AdminShippingContent() {
             <div className="flex items-center gap-2.5">
               <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-emerald-500 to-teal-500" />
               <div>
-                <h2 className="text-sm font-black text-[var(--admin-ink)]">Delivery Zones ({zones.length})</h2>
-                <p className="text-xs text-[var(--admin-muted)]">Add, rename, toggle, or remove regional delivery zones.</p>
+                <h2 className="text-sm font-black text-[var(--admin-ink)]">{tr("Delivery Zones (")}{zones.length})</h2>
+                <p className="text-xs text-[var(--admin-muted)]">{tr("Add, rename, toggle, or remove regional delivery zones.")}</p>
               </div>
             </div>
           </div>
@@ -1898,23 +1861,22 @@ function AdminShippingContent() {
                 required
                 value={zoneName}
                 onChange={(e) => setZoneName(e.target.value)}
-                placeholder="New zone name (e.g. Dhaka Metro, Outside Dhaka, International)"
+                placeholder={tr("New zone name (e.g. Dhaka Metro, Outside Dhaka, International)")}
                 className="flex-1 min-w-[220px]"
               />
               <Button type="submit" size="sm">
                 <Plus className="h-3.5 w-3.5" />
-                Add Zone
-              </Button>
+                {tr("Add Zone")}</Button>
             </form>
 
             <div className="overflow-x-auto rounded-xl border border-[var(--admin-line)]">
               <table className="w-full text-start text-xs">
                 <thead className="border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/70 text-[11px] font-bold uppercase text-[var(--admin-muted)]">
                   <tr>
-                    <th className="px-4 py-3 text-start">Zone Name</th>
-                    <th className="px-4 py-3 text-start">Default Carrier Rate</th>
-                    <th className="px-4 py-3 text-start">Status</th>
-                    <th className="px-4 py-3 text-end">Actions</th>
+                    <th className="px-4 py-3 text-start">{tr("Zone Name")}</th>
+                    <th className="px-4 py-3 text-start">{tr("Default Carrier Rate")}</th>
+                    <th className="px-4 py-3 text-start">{tr("Status")}</th>
+                    <th className="px-4 py-3 text-end">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--admin-line)]">
@@ -1923,15 +1885,15 @@ function AdminShippingContent() {
                       <td className="px-4 py-3 font-bold text-[var(--admin-ink)]">{z.name}</td>
                       <td className="px-4 py-3 font-mono text-[var(--admin-muted)]">{z.rate_formatted}</td>
                       <td className="px-4 py-3">
-                        <ToggleSwitch checked={z.status === 1} onChange={() => handleToggleZone(z)} label={`Toggle ${z.name}`} />
+                        <ToggleSwitch checked={z.status === 1} onChange={() => handleToggleZone(z)} label={tr("Toggle {name}", { name: z.name })} />
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => openEditZone(z)}
-                            title="Edit zone"
-                            aria-label={`Edit ${z.name}`}
+                            title={tr("Edit zone")}
+                            aria-label={tr("Edit {name}", { name: z.name })}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1939,8 +1901,8 @@ function AdminShippingContent() {
                           <button
                             type="button"
                             onClick={() => handleDeleteZone(z)}
-                            title="Delete zone"
-                            aria-label={`Delete ${z.name}`}
+                            title={tr("Delete zone")}
+                            aria-label={tr("Delete {name}", { name: z.name })}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1952,8 +1914,7 @@ function AdminShippingContent() {
                   {zones.length === 0 && (
                     <tr>
                       <td colSpan={4} className="px-4 py-10 text-center text-xs text-[var(--admin-muted)]">
-                        No shipping zones configured yet.
-                      </td>
+                        {tr("No shipping zones configured yet.")}</td>
                     </tr>
                   )}
                 </tbody>
@@ -1977,11 +1938,10 @@ function AdminShippingContent() {
               <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-violet-600 to-indigo-500" />
               <div>
                 <h2 className="text-sm font-black text-[var(--admin-ink)]">
-                  Shipping Carriers & Weight Pricing Matrix ({carriers.length})
+                  {tr("Shipping Carriers & Weight Pricing Matrix (")}{carriers.length})
                 </h2>
                 <p className="text-xs text-[var(--admin-muted)]">
-                  Define product weight (kg) or order-price slabs per delivery zone for exact checkout calculation.
-                </p>
+                  {tr("Define product weight (kg) or order-price slabs per delivery zone for exact checkout calculation.")}</p>
               </div>
             </div>
             <button
@@ -1990,8 +1950,7 @@ function AdminShippingContent() {
               className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Carrier
-            </button>
+              {tr("Add Carrier")}</button>
           </div>
 
           <div className="space-y-3 p-5 pt-5">
@@ -2021,16 +1980,15 @@ function AdminShippingContent() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-black text-[var(--admin-ink)]">{c.name}</span>
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                            SLA: {c.transit_time || "1-3 Days"}
+                            {tr("SLA:")}{" "}{c.transit_time || tr("1-3 Days")}
                           </span>
                           {c.free_shipping === 1 ? (
                             <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                              Free Shipping
-                            </span>
+                              {tr("Free Shipping")}</span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[10px] font-extrabold text-violet-700">
                               <Scale className="h-3 w-3" />
-                              {isWeight ? "Weight Based (kg)" : "Price Based"}
+                              {isWeight ? tr("Weight Based (kg)") : tr("Price Based")}
                             </span>
                           )}
                         </div>
@@ -2047,8 +2005,7 @@ function AdminShippingContent() {
                               ))
                             ) : (
                               <span className="text-[11px] text-amber-700">
-                                No slabs configured yet — click Edit to add weight rates.
-                              </span>
+                                {tr("No slabs configured yet — click Edit to add weight rates.")}</span>
                             )}
                           </div>
                         )}
@@ -2056,22 +2013,21 @@ function AdminShippingContent() {
                     </div>
 
                     <div className="flex items-center gap-2.5">
-                      <ToggleSwitch checked={c.status === 1} onChange={() => handleToggleCarrier(c)} label={`Toggle ${c.name}`} />
+                      <ToggleSwitch checked={c.status === 1} onChange={() => handleToggleCarrier(c)} label={tr("Toggle {name}", { name: c.name })} />
                       <button
                         type="button"
                         onClick={() => openEditCarrier(c)}
-                        title="Edit carrier & weight slabs"
-                        aria-label={`Edit ${c.name}`}
+                        title={tr("Edit carrier & weight slabs")}
+                        aria-label={tr("Edit {name}", { name: c.name })}
                         className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                        Edit
-                      </button>
+                        {tr("Edit")}</button>
                       <button
                         type="button"
                         onClick={() => handleDeleteCarrier(c)}
-                        title="Delete carrier"
-                        aria-label={`Delete ${c.name}`}
+                        title={tr("Delete carrier")}
+                        aria-label={tr("Delete {name}", { name: c.name })}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -2084,8 +2040,7 @@ function AdminShippingContent() {
 
             {carriers.length === 0 && (
               <p className="py-10 text-center text-xs text-[var(--admin-muted)]">
-                No carriers created yet. Click <strong>Add Carrier</strong> to configure weight-based shipping rates.
-              </p>
+                {tr("No carriers created yet. Click")}{" "}<strong>{tr("Add Carrier")}</strong> {tr("to configure weight-based shipping rates.")}</p>
             )}
           </div>
         </div>
@@ -2108,11 +2063,10 @@ function AdminShippingContent() {
               <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-sky-500 to-blue-600" />
               <div>
                 <h2 className="text-sm font-black text-[var(--admin-ink)]">
-                  Shipping Countries ({activeCountriesCount} active of {countries.length})
+                  {tr("Shipping Countries (")}{activeCountriesCount} {tr("active of")}{" "}{countries.length})
                 </h2>
                 <p className="text-xs text-[var(--admin-muted)]">
-                  Select countries in bulk to activate or deactivate, or add/edit ISO country details.
-                </p>
+                  {tr("Select countries in bulk to activate or deactivate, or add/edit ISO country details.")}</p>
               </div>
             </div>
 
@@ -2123,7 +2077,7 @@ function AdminShippingContent() {
                   type="text"
                   value={countrySearch}
                   onChange={(e) => setCountrySearch(e.target.value)}
-                  placeholder="Search country or ISO..."
+                  placeholder={tr("Search country or ISO...")}
                   className="h-9 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] ps-8 pe-3 text-xs outline-none focus:border-[var(--admin-ink)]"
                 />
               </div>
@@ -2155,7 +2109,7 @@ function AdminShippingContent() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-bold text-[var(--admin-ink)] hover:border-sky-500 cursor-pointer"
               >
                 <CheckSquare className="h-3.5 w-3.5 text-sky-600" />
-                Select All ({filteredCountries.length})
+                {tr("Select All (")}{filteredCountries.length})
               </button>
               <button
                 type="button"
@@ -2164,8 +2118,7 @@ function AdminShippingContent() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-bold text-[var(--admin-muted)] hover:text-[var(--admin-ink)] disabled:opacity-40 cursor-pointer"
               >
                 <Square className="h-3.5 w-3.5" />
-                Deselect All
-              </button>
+                {tr("Deselect All")}</button>
               {selectedCountryIds.length > 0 && (
                 <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800">
                   {selectedCountryIds.length} selected
@@ -2181,16 +2134,14 @@ function AdminShippingContent() {
                   onClick={() => handleBulkCountries(true)}
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                 >
-                  Activate Selected
-                </button>
+                  {tr("Activate Selected")}</button>
                 <button
                   type="button"
                   disabled={bulkCountryBusy}
                   onClick={() => handleBulkCountries(false)}
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
                 >
-                  Deactivate Selected
-                </button>
+                  {tr("Deactivate Selected")}</button>
               </div>
             )}
           </div>
@@ -2204,14 +2155,14 @@ function AdminShippingContent() {
                       type="checkbox"
                       checked={allFilteredSelected}
                       onChange={(e) => (e.target.checked ? selectAllFilteredCountries() : deselectAllCountries())}
-                      aria-label="Select all visible countries"
+                      aria-label={tr("Select all visible countries")}
                       className="h-4 w-4 rounded cursor-pointer"
                     />
                   </th>
                   <th className="px-3 py-3 text-start">ISO</th>
-                  <th className="px-3 py-3 text-start">Country Name</th>
-                  <th className="px-3 py-3 text-start">Status</th>
-                  <th className="px-4 py-3 text-end">Actions</th>
+                  <th className="px-3 py-3 text-start">{tr("Country Name")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Status")}</th>
+                  <th className="px-4 py-3 text-end">{tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--admin-line)]">
@@ -2224,7 +2175,7 @@ function AdminShippingContent() {
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleSelectCountry(c.id)}
-                          aria-label={`Select ${c.name}`}
+                          aria-label={tr("Select {name}", { name: c.name })}
                           className="h-4 w-4 rounded cursor-pointer"
                         />
                       </td>
@@ -2237,23 +2188,22 @@ function AdminShippingContent() {
                         {c.name}
                         {c.code === "BD" && (
                           <span className="ms-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                            Primary Market
-                          </span>
+                            {tr("Primary Market")}</span>
                         )}
                       </td>
                       <td className="px-3 py-2.5">
                         <ToggleSwitch
                           checked={c.status === 1}
                           onChange={() => handleToggleCountry(c)}
-                          label={`Toggle ${c.name}`}
+                          label={tr("Toggle {name}", { name: c.name })}
                         />
                       </td>
                       <td className="px-4 py-2.5 text-end">
                         <button
                           type="button"
                           onClick={() => openEditCountry(c)}
-                          title="Edit country"
-                          aria-label={`Edit ${c.name}`}
+                          title={tr("Edit country")}
+                          aria-label={tr("Edit {name}", { name: c.name })}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -2265,8 +2215,7 @@ function AdminShippingContent() {
                 {visibleCountries.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-4 py-10 text-center text-xs text-[var(--admin-muted)]">
-                      No countries match your search or filter.
-                    </td>
+                      {tr("No countries match your search or filter.")}</td>
                   </tr>
                 )}
               </tbody>
@@ -2277,12 +2226,12 @@ function AdminShippingContent() {
           {filteredCountries.length > COUNTRIES_PER_PAGE && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--admin-line)] bg-[var(--admin-bg)]/40 px-5 py-3 text-xs">
               <div className="text-[var(--admin-muted)]">
-                Showing{" "}
+                {tr("Showing")}{" "}
                 <strong className="text-[var(--admin-ink)]">
                   {showAllCountries ? filteredCountries.length : visibleCountries.length}
                 </strong>{" "}
                 of <strong className="text-[var(--admin-ink)]">{filteredCountries.length}</strong> countries
-                {!showAllCountries && ` (Page ${countryPage} of ${totalCountryPages})`}
+                {!showAllCountries && tr(" (Page {countryPage} of {totalCountryPages})", { countryPage: countryPage, totalCountryPages: totalCountryPages })}
               </div>
               <div className="flex items-center gap-2">
                 {!showAllCountries && (
@@ -2293,16 +2242,14 @@ function AdminShippingContent() {
                       onClick={() => setCountryPage((p) => Math.max(1, p - 1))}
                       className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 py-1.5 font-bold text-[var(--admin-ink)] disabled:opacity-40 cursor-pointer"
                     >
-                      Previous
-                    </button>
+                      {tr("Previous")}</button>
                     <button
                       type="button"
                       disabled={countryPage >= totalCountryPages}
                       onClick={() => setCountryPage((p) => Math.min(totalCountryPages, p + 1))}
                       className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 py-1.5 font-bold text-[var(--admin-ink)] disabled:opacity-40 cursor-pointer"
                     >
-                      Next
-                    </button>
+                      {tr("Next")}</button>
                   </>
                 )}
                 <button
@@ -2310,7 +2257,7 @@ function AdminShippingContent() {
                   onClick={() => setShowAllCountries((v) => !v)}
                   className="rounded-lg bg-sky-50 px-3 py-1.5 font-bold text-sky-700 hover:bg-sky-100 cursor-pointer"
                 >
-                  {showAllCountries ? "Paginate (30/page)" : "Show All"}
+                  {showAllCountries ? tr("Paginate (30/page)") : tr("Show All")}
                 </button>
               </div>
             </div>
@@ -2337,11 +2284,10 @@ function AdminShippingContent() {
               <span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-orange-500 to-amber-500" />
               <div>
                 <h2 className="text-sm font-black text-[var(--admin-ink)]">
-                  Warehouse Pickup Points ({pickupPoints.length})
+                  {tr("Warehouse Pickup Points (")}{pickupPoints.length})
                 </h2>
                 <p className="text-xs text-[var(--admin-muted)]">
-                  Enable or pause hubs anytime, edit hub details, or configure Cash on Pickup.
-                </p>
+                  {tr("Enable or pause hubs anytime, edit hub details, or configure Cash on Pickup.")}</p>
               </div>
             </div>
             <button
@@ -2350,8 +2296,7 @@ function AdminShippingContent() {
               className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Pickup Hub
-            </button>
+              {tr("Add Pickup Hub")}</button>
           </div>
 
           <div className="space-y-3 p-5 pt-5">
@@ -2374,12 +2319,11 @@ function AdminShippingContent() {
                             : "bg-slate-200 text-slate-600"
                         }`}
                       >
-                        {p.pick_up_status === 1 ? "Active" : "Inactive"}
+                        {p.pick_up_status === 1 ? tr("Active") : tr("Inactive")}
                       </span>
                       {p.cash_on_pickup_status === 1 && (
                         <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700">
-                          Cash on Pickup
-                        </span>
+                          {tr("Cash on Pickup")}</span>
                       )}
                     </div>
                     <div className="mt-1 text-[var(--admin-muted)]">
@@ -2392,23 +2336,22 @@ function AdminShippingContent() {
                   <ToggleSwitch
                     checked={p.pick_up_status === 1}
                     onChange={() => handleTogglePickup(p)}
-                    label={`Toggle ${p.name}`}
+                    label={tr("Toggle {name}", { name: p.name })}
                   />
                   <button
                     type="button"
                     onClick={() => openEditPickup(p)}
-                    title="Edit pickup hub"
-                    aria-label={`Edit ${p.name}`}
+                    title={tr("Edit pickup hub")}
+                    aria-label={tr("Edit {name}", { name: p.name })}
                     className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    Edit
-                  </button>
+                    {tr("Edit")}</button>
                   <button
                     type="button"
                     onClick={() => handleDeletePickup(p)}
-                    title="Delete pickup hub"
-                    aria-label={`Delete ${p.name}`}
+                    title={tr("Delete pickup hub")}
+                    aria-label={tr("Delete {name}", { name: p.name })}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -2419,8 +2362,7 @@ function AdminShippingContent() {
 
             {pickupPoints.length === 0 && (
               <p className="py-10 text-center text-xs text-[var(--admin-muted)]">
-                No warehouse pickup hubs configured yet. Click <strong>Add Pickup Hub</strong> to create one.
-              </p>
+                {tr("No warehouse pickup hubs configured yet. Click")}{" "}<strong>{tr("Add Pickup Hub")}</strong> {tr("to create one.")}</p>
             )}
           </div>
         </div>
@@ -2433,7 +2375,7 @@ function AdminShippingContent() {
             <Info className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="text-sm font-black text-[var(--admin-ink)]">Configuration Guidelines</h3>
+            <h3 className="text-sm font-black text-[var(--admin-ink)]">{tr("Configuration Guidelines")}</h3>
             <p className="text-xs text-[var(--admin-muted)]">{headerMeta.subtitle}</p>
           </div>
         </div>
@@ -2461,7 +2403,7 @@ function AdminShippingContent() {
             >
               <div className="flex items-center gap-2">
                 <span className="h-5 w-1.5 rounded-full bg-emerald-600" />
-                <h3 className="text-sm font-black text-[var(--admin-ink)]">Edit Shipping Zone</h3>
+                <h3 className="text-sm font-black text-[var(--admin-ink)]">{tr("Edit Shipping Zone")}</h3>
               </div>
               <button
                 type="button"
@@ -2473,12 +2415,12 @@ function AdminShippingContent() {
             </div>
             <form onSubmit={handleUpdateZone} className="space-y-4 p-5 pt-5">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Zone Name</label>
+                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Zone Name")}</label>
                 <Input required value={editZoneName} onChange={(e) => setEditZoneName(e.target.value)} />
               </div>
               <div className="flex items-center justify-between rounded-xl border border-[var(--admin-line)] px-3.5 py-2.5">
-                <span className="text-xs font-bold text-[var(--admin-ink)]">Active Zone</span>
-                <ToggleSwitch checked={editZoneActive} onChange={setEditZoneActive} label="Active Zone" />
+                <span className="text-xs font-bold text-[var(--admin-ink)]">{tr("Active Zone")}</span>
+                <ToggleSwitch checked={editZoneActive} onChange={setEditZoneActive} label={tr("Active Zone")} />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
@@ -2486,15 +2428,13 @@ function AdminShippingContent() {
                   onClick={() => setEditingZone(null)}
                   className="admin-cancel-btn inline-flex h-10 items-center rounded-xl px-4 text-xs font-bold cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold cursor-pointer"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  Save Changes
-                </button>
+                  {tr("Save Changes")}</button>
               </div>
             </form>
           </div>
@@ -2517,7 +2457,7 @@ function AdminShippingContent() {
               <div className="flex items-center gap-2">
                 <span className="h-5 w-1.5 rounded-full bg-violet-600" />
                 <h3 className="text-sm font-black text-[var(--admin-ink)]">
-                  {editingCarrierId ? "Edit Carrier & Weight Pricing Matrix" : "Add Shipping Carrier"}
+                  {editingCarrierId ? tr("Edit Carrier & Weight Pricing Matrix") : tr("Add Shipping Carrier")}
                 </h3>
               </div>
               <button
@@ -2536,7 +2476,7 @@ function AdminShippingContent() {
                   {resolveCarrierLogo(carrierForm.name, carrierForm.logo_url) ? (
                     <img
                       src={resolveCarrierLogo(carrierForm.name, carrierForm.logo_url) || ""}
-                      alt={carrierForm.name || "Carrier logo"}
+                      alt={carrierForm.name || tr("Carrier logo")}
                       className="h-14 w-14 shrink-0 rounded-xl border border-[var(--admin-line)] bg-white object-contain p-1 shadow-2xs"
                     />
                   ) : (
@@ -2545,10 +2485,10 @@ function AdminShippingContent() {
                     </div>
                   )}
                   <div className="min-w-0 space-y-1.5">
-                    <div className="text-xs font-bold text-[var(--admin-ink)]">Carrier Logo</div>
+                    <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Carrier Logo")}</div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ImagePickButton
-                        label="Upload"
+                        label={tr("Upload")}
                         className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-50 px-2.5 text-[11px] font-bold text-violet-700 hover:bg-violet-100 cursor-pointer"
                         onSelect={(file) => setCarrierForm((p) => ({ ...p, logo: file.id, logo_url: file.url }))}
                       />
@@ -2558,43 +2498,41 @@ function AdminShippingContent() {
                           onClick={() => setCarrierForm((p) => ({ ...p, logo: null, logo_url: null }))}
                           className="rounded-lg px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
                         >
-                          Remove
-                        </button>
+                          {tr("Remove")}</button>
                       )}
                     </div>
                   </div>
                 </div>
                 <div className="sm:col-span-5">
-                  <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Carrier Name</label>
+                  <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Carrier Name")}</label>
                   <Input
                     required
                     value={carrierForm.name}
                     onChange={(e) => setCarrierForm((p) => ({ ...p, name: e.target.value }))}
-                    placeholder="e.g. Pathao Express / Steadfast / DHL"
+                    placeholder={tr("e.g. Pathao Express / Steadfast / DHL")}
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Transit SLA</label>
+                  <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Transit SLA")}</label>
                   <Input
                     required
                     value={carrierForm.transit_time}
                     onChange={(e) => setCarrierForm((p) => ({ ...p, transit_time: e.target.value }))}
-                    placeholder="e.g. 1-3 Days"
+                    placeholder={tr("e.g. 1-3 Days")}
                   />
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/50 px-4 py-3">
                 <div>
-                  <div className="text-xs font-bold text-[var(--admin-ink)]">Free Shipping Carrier</div>
+                  <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Free Shipping Carrier")}</div>
                   <div className="text-[11px] text-[var(--admin-muted)]">
-                    Turn ON for 0 shipping cost, or OFF to configure weight/price slabs below.
-                  </div>
+                    {tr("Turn ON for 0 shipping cost, or OFF to configure weight/price slabs below.")}</div>
                 </div>
                 <ToggleSwitch
                   checked={carrierForm.free_shipping}
                   onChange={(v) => setCarrierForm((p) => ({ ...p, free_shipping: v }))}
-                  label="Free Shipping Carrier"
+                  label={tr("Free Shipping Carrier")}
                 />
               </div>
 
@@ -2602,7 +2540,7 @@ function AdminShippingContent() {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <label className="text-xs font-bold text-[var(--admin-ink)]">Billing Basis:</label>
+                      <label className="text-xs font-bold text-[var(--admin-ink)]">{tr("Billing Basis:")}</label>
                       <select
                         value={carrierForm.billing_type}
                         onChange={(e) =>
@@ -2613,8 +2551,8 @@ function AdminShippingContent() {
                         }
                         className="h-9 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-bold text-[var(--admin-ink)]"
                       >
-                        <option value="weight_based">Product Weight Based (kg)</option>
-                        <option value="price_based">Order Price Based (BDT)</option>
+                        <option value="weight_based">{tr("Product Weight Based (kg)")}</option>
+                        <option value="price_based">{tr("Order Price Based (BDT)")}</option>
                       </select>
                     </div>
                     <button
@@ -2623,12 +2561,11 @@ function AdminShippingContent() {
                       className="inline-flex h-8 items-center gap-1 rounded-lg bg-violet-50 px-3 text-xs font-bold text-violet-700 hover:bg-violet-100 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Add Slab
-                    </button>
+                      {tr("Add Slab")}</button>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--admin-muted)]">
-                    <span>Scroll sideways with the mouse wheel to see every zone column.</span>
+                    <span>{tr("Scroll sideways with the mouse wheel to see every zone column.")}</span>
                   </div>
                   <div
                     ref={slabScrollRef}
@@ -2638,10 +2575,10 @@ function AdminShippingContent() {
                       <thead className="border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/70 text-[10px] font-bold uppercase text-[var(--admin-muted)]">
                         <tr>
                           <th className="whitespace-nowrap px-3 py-2.5 text-start">
-                            Min ({carrierForm.billing_type === "weight_based" ? "kg" : "BDT"})
+                            {tr("Min (")}{carrierForm.billing_type === "weight_based" ? "kg" : "BDT"})
                           </th>
                           <th className="whitespace-nowrap px-3 py-2.5 text-start">
-                            Max ({carrierForm.billing_type === "weight_based" ? "kg" : "BDT"})
+                            {tr("Max (")}{carrierForm.billing_type === "weight_based" ? "kg" : "BDT"})
                           </th>
                           {zones.map((z) => (
                             <th key={z.id} className="min-w-[140px] max-w-[180px] px-3 py-2.5 text-start leading-snug">
@@ -2716,7 +2653,7 @@ function AdminShippingContent() {
                                   type="button"
                                   onClick={() => removeRangeRow(idx)}
                                   className="rounded-lg p-1 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                                  aria-label="Remove slab"
+                                  aria-label={tr("Remove slab")}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -2736,15 +2673,14 @@ function AdminShippingContent() {
                   onClick={() => setCarrierModalOpen(false)}
                   className="admin-cancel-btn inline-flex h-10 items-center rounded-xl px-4 text-xs font-bold cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={savingCarrier}
                   className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {savingCarrier ? "Saving..." : editingCarrierId ? "Update Carrier" : "Create Carrier"}
+                  {savingCarrier ? tr("Saving...") : editingCarrierId ? tr("Update Carrier") : tr("Create Carrier")}
                 </button>
               </div>
             </form>
@@ -2767,7 +2703,7 @@ function AdminShippingContent() {
               <div className="flex items-center gap-2">
                 <span className="h-5 w-1.5 rounded-full bg-sky-600" />
                 <h3 className="text-sm font-black text-[var(--admin-ink)]">
-                  {editingCountry ? "Edit Country" : "Add Shipping Country"}
+                  {editingCountry ? tr("Edit Country") : tr("Add Shipping Country")}
                 </h3>
               </div>
               <button
@@ -2780,30 +2716,30 @@ function AdminShippingContent() {
             </div>
             <form onSubmit={handleSaveCountry} className="space-y-4 p-5 pt-5">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Country Name</label>
+                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Country Name")}</label>
                 <Input
                   required
                   value={countryForm.name}
                   onChange={(e) => setCountryForm((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="e.g. Bangladesh"
+                  placeholder={tr("e.g. Bangladesh")}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">ISO Code (2 letters)</label>
+                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("ISO Code (2 letters)")}</label>
                 <Input
                   required
                   maxLength={5}
                   value={countryForm.code}
                   onChange={(e) => setCountryForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
-                  placeholder="e.g. BD"
+                  placeholder={tr("e.g. BD")}
                 />
               </div>
               <div className="flex items-center justify-between rounded-xl border border-[var(--admin-line)] px-3.5 py-2.5">
-                <span className="text-xs font-bold text-[var(--admin-ink)]">Active for Shipping</span>
+                <span className="text-xs font-bold text-[var(--admin-ink)]">{tr("Active for Shipping")}</span>
                 <ToggleSwitch
                   checked={countryForm.status}
                   onChange={(v) => setCountryForm((p) => ({ ...p, status: v }))}
-                  label="Active for Shipping"
+                  label={tr("Active for Shipping")}
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -2812,14 +2748,13 @@ function AdminShippingContent() {
                   onClick={() => setCountryModalOpen(false)}
                   className="admin-cancel-btn inline-flex h-10 items-center rounded-xl px-4 text-xs font-bold cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold cursor-pointer"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {editingCountry ? "Save Country" : "Add Country"}
+                  {editingCountry ? tr("Save Country") : tr("Add Country")}
                 </button>
               </div>
             </form>
@@ -2842,7 +2777,7 @@ function AdminShippingContent() {
               <div className="flex items-center gap-2">
                 <span className="h-5 w-1.5 rounded-full bg-orange-600" />
                 <h3 className="text-sm font-black text-[var(--admin-ink)]">
-                  {editingPickup ? "Edit Pickup Point" : "Add Warehouse Pickup Hub"}
+                  {editingPickup ? tr("Edit Pickup Point") : tr("Add Warehouse Pickup Hub")}
                 </h3>
               </div>
               <button
@@ -2855,47 +2790,47 @@ function AdminShippingContent() {
             </div>
             <form onSubmit={handleSavePickup} className="space-y-4 p-5 pt-5">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Hub Name</label>
+                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Hub Name")}</label>
                 <Input
                   required
                   value={pickupForm.name}
                   onChange={(e) => setPickupForm((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="e.g. Dhaka Central Pickup Hub"
+                  placeholder={tr("e.g. Dhaka Central Pickup Hub")}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Full Address</label>
+                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Full Address")}</label>
                 <Input
                   required
                   value={pickupForm.address}
                   onChange={(e) => setPickupForm((p) => ({ ...p, address: e.target.value }))}
-                  placeholder="House, Road, Area, City"
+                  placeholder={tr("House, Road, Area, City")}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">Contact Phone</label>
+                <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Contact Phone")}</label>
                 <Input
                   required
                   value={pickupForm.phone}
                   onChange={(e) => setPickupForm((p) => ({ ...p, phone: e.target.value }))}
-                  placeholder="+880 1XXX-XXXXXX"
+                  placeholder={tr("+880 1XXX-XXXXXX")}
                 />
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between rounded-xl border border-[var(--admin-line)] px-3.5 py-2.5">
-                  <span className="text-xs font-bold text-[var(--admin-ink)]">Hub Active (Visible at Checkout)</span>
+                  <span className="text-xs font-bold text-[var(--admin-ink)]">{tr("Hub Active (Visible at Checkout)")}</span>
                   <ToggleSwitch
                     checked={pickupForm.pick_up_status}
                     onChange={(v) => setPickupForm((p) => ({ ...p, pick_up_status: v }))}
-                    label="Hub Active"
+                    label={tr("Hub Active")}
                   />
                 </div>
                 <div className="flex items-center justify-between rounded-xl border border-[var(--admin-line)] px-3.5 py-2.5">
-                  <span className="text-xs font-bold text-[var(--admin-ink)]">Allow Cash on Pickup</span>
+                  <span className="text-xs font-bold text-[var(--admin-ink)]">{tr("Allow Cash on Pickup")}</span>
                   <ToggleSwitch
                     checked={pickupForm.cash_on_pickup_status}
                     onChange={(v) => setPickupForm((p) => ({ ...p, cash_on_pickup_status: v }))}
-                    label="Allow Cash on Pickup"
+                    label={tr("Allow Cash on Pickup")}
                   />
                 </div>
               </div>
@@ -2905,14 +2840,13 @@ function AdminShippingContent() {
                   onClick={() => setPickupModalOpen(false)}
                   className="admin-cancel-btn inline-flex h-10 items-center rounded-xl px-4 text-xs font-bold cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold cursor-pointer"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {editingPickup ? "Save Hub" : "Add Hub"}
+                  {editingPickup ? tr("Save Hub") : tr("Add Hub")}
                 </button>
               </div>
             </form>

@@ -9,6 +9,7 @@ import { TableSkeleton } from "@/components/skeletons";
 import { Badge, Button } from "@/components/ui/primitives";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AddonsPayload {
   addons: Array<{ id: number; name: string; unique_identifier: string; version: string; activated: number }>;
@@ -30,23 +31,23 @@ export default function AdminAddonsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Addons & Extended Modules Hub"
-        subtitle="Manage installed addons, affiliate settings, club points, and refund requests."
+        title={tr("Addons & Extended Modules Hub")}
+        subtitle={tr("Manage installed addons, affiliate settings, club points, and refund requests.")}
         badge={data?.addons?.length || 0}
       />
 
       <StatStrip
         animate
         items={[
-          { label: "Wholesale Parts", value: data?.stats?.wholesale_products ?? 0 },
-          { label: "Refund Requests", value: data?.stats?.refund_requests ?? 0, tone: (data?.stats?.refund_requests ?? 0) > 0 ? "warning" : "default" },
-          { label: "Affiliate Users", value: data?.stats?.affiliate_users ?? 0 },
-          { label: "Preorder & Auction", value: (data?.stats?.preorder_products ?? 0) + (data?.stats?.auction_products ?? 0) },
+          { label: tr("Wholesale Parts"), value: data?.stats?.wholesale_products ?? 0 },
+          { label: tr("Refund Requests"), value: data?.stats?.refund_requests ?? 0, tone: (data?.stats?.refund_requests ?? 0) > 0 ? "warning" : "default" },
+          { label: tr("Affiliate Users"), value: data?.stats?.affiliate_users ?? 0 },
+          { label: tr("Preorder & Auction"), value: (data?.stats?.preorder_products ?? 0) + (data?.stats?.auction_products ?? 0) },
         ]}
       />
 
       <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-3">
-        <h2 className="text-sm font-extrabold">Installed System Addons (POS, OTP, Refund, Club Point, Wholesale, Affiliate, Offline Payment, Seller Subscription)</h2>
+        <h2 className="text-sm font-extrabold">{tr("Installed System Addons (POS, OTP, Refund, Club Point, Wholesale, Affiliate, Offline Payment, Seller Subscription)")}</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(data?.addons || []).map((a) => (
             <div key={a.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--sg-border)] p-4">
@@ -60,7 +61,7 @@ export default function AdminAddonsPage() {
                 onClick={async () => {
                   try {
                     await apiClient.post(`/admin/addons/${a.id}/toggle`);
-                    notify.success(`${a.name} toggled.`);
+                    notify.success(tr("{name} toggled.", { name: a.name }));
                     qc.invalidateQueries({ queryKey: ["admin-addons"] });
                     qc.invalidateQueries({ queryKey: ["bootstrap"] });
                   } catch (err) {
@@ -68,7 +69,7 @@ export default function AdminAddonsPage() {
                   }
                 }}
               >
-                {a.activated ? "Active" : "Inactive"}
+                {a.activated ? tr("Active") : tr("Inactive")}
               </Button>
             </div>
           ))}
@@ -77,14 +78,14 @@ export default function AdminAddonsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-3">
-          <h2 className="text-sm font-extrabold">Refund Requests ({data?.refunds?.length || 0})</h2>
+          <h2 className="text-sm font-extrabold">{tr("Refund Requests (")}{data?.refunds?.length || 0})</h2>
           {!data?.refunds?.length ? (
-            <p className="text-xs text-[var(--sg-muted)]">No refund requests.</p>
+            <p className="text-xs text-[var(--sg-muted)]">{tr("No refund requests.")}</p>
           ) : (
             data.refunds.map((r) => (
               <div key={r.id} className="rounded-xl border border-[var(--sg-border)] p-3 text-xs space-y-2">
                 <div className="flex justify-between font-bold">
-                  <span>Order #{r.order_code} ({r.customer_name})</span>
+                  <span>{tr("Order #")}{r.order_code} ({r.customer_name})</span>
                   <span className="text-[var(--sg-red)]">{r.refund_amount} SAR</span>
                 </div>
                 <p className="text-[var(--sg-muted)]">{r.reason}</p>
@@ -94,26 +95,24 @@ export default function AdminAddonsPage() {
                       size="sm"
                       onClick={async () => {
                         await apiClient.post(`/admin/refunds/${r.id}/status`, { action: "approve" });
-                        notify.success("Refund approved.");
+                        notify.success(tr("Refund approved."));
                         qc.invalidateQueries({ queryKey: ["admin-addons"] });
                       }}
                     >
-                      Approve
-                    </Button>
+                      {tr("Approve")}</Button>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={async () => {
                         await apiClient.post(`/admin/refunds/${r.id}/status`, { action: "reject", reject_reason: "Policy criteria not met" });
-                        notify.info("Refund rejected.");
+                        notify.info(tr("Refund rejected."));
                         qc.invalidateQueries({ queryKey: ["admin-addons"] });
                       }}
                     >
-                      Reject
-                    </Button>
+                      {tr("Reject")}</Button>
                   </div>
                 ) : (
-                  <Badge tone={r.refund_status === 1 ? "success" : "danger"}>{r.refund_status === 1 ? "Approved" : "Rejected"}</Badge>
+                  <Badge tone={r.refund_status === 1 ? "success" : "danger"}>{r.refund_status === 1 ? tr("Approved") : tr("Rejected")}</Badge>
                 )}
               </div>
             ))
@@ -121,26 +120,26 @@ export default function AdminAddonsPage() {
         </div>
 
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-3">
-          <h2 className="text-sm font-extrabold">Affiliate Partners ({data?.affiliates?.length || 0})</h2>
+          <h2 className="text-sm font-extrabold">{tr("Affiliate Partners (")}{data?.affiliates?.length || 0})</h2>
           {!data?.affiliates?.length ? (
-            <p className="text-xs text-[var(--sg-muted)]">No affiliate applications yet.</p>
+            <p className="text-xs text-[var(--sg-muted)]">{tr("No affiliate applications yet.")}</p>
           ) : (
             data.affiliates.map((af) => (
               <div key={af.id} className="flex items-center justify-between rounded-xl border border-[var(--sg-border)] p-3 text-xs">
                 <div>
                   <div className="font-bold">{af.user_name}</div>
-                  <div className="text-[var(--sg-muted)]">{af.user_email} • Balance: {af.balance} SAR</div>
+                  <div className="text-[var(--sg-muted)]">{af.user_email} {tr("• Balance:")}{" "}{af.balance} SAR</div>
                 </div>
                 <Button
                   size="sm"
                   variant={af.status ? "primary" : "outline"}
                   onClick={async () => {
                     await apiClient.post(`/admin/affiliates/${af.id}/status`, { status: !af.status });
-                    notify.success("Affiliate status updated.");
+                    notify.success(tr("Affiliate status updated."));
                     qc.invalidateQueries({ queryKey: ["admin-addons"] });
                   }}
                 >
-                  {af.status ? "Approved" : "Approve"}
+                  {af.status ? tr("Approved") : tr("Approve")}
                 </Button>
               </div>
             ))

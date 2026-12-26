@@ -9,6 +9,7 @@ import {
   readPopupDismissed,
   savePopupDismissed,
 } from "@/lib/storefront-preferences";
+import { tr } from "@/lib/i18n";
 
 const BRAND_GRADIENT = "linear-gradient(135deg, var(--sg-red, #E31824) 0%, #ff7a45 100%)";
 
@@ -22,8 +23,8 @@ export function WelcomePopup() {
   const reduceMotion = useReducedMotion();
   const appearance = bootstrap?.website?.appearance;
   const enabled = Boolean(appearance?.show_website_popup);
-  const title = (appearance?.website_popup_title || "").trim();
-  const content = (appearance?.website_popup_content || "").trim();
+  const title = (bootstrap?.localized_site?.website_popup_title || appearance?.website_popup_title || "").trim();
+  const content = (bootstrap?.localized_site?.website_popup_content || appearance?.website_popup_content || "").trim();
   const hasContent = Boolean(title || content);
 
   const [open, setOpen] = useState(false);
@@ -133,7 +134,7 @@ export function WelcomePopup() {
                 ref={closeButtonRef}
                 type="button"
                 onClick={dismiss}
-                aria-label={isArabic ? "إغلاق النافذة المنبثقة" : "Close popup"}
+                aria-label={tr("Close popup")}
                 className="absolute end-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -145,7 +146,7 @@ export function WelcomePopup() {
                 id="sg-welcome-popup-title"
                 className="text-xl font-black leading-snug tracking-tight text-[var(--sg-black)] sm:text-2xl"
               >
-                {title || (isArabic ? "مرحباً بك" : "Welcome")}
+                {title || (tr("Welcome"))}
               </h2>
               {content && (
                 <p
@@ -162,7 +163,7 @@ export function WelcomePopup() {
                 className="group mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white shadow-[0_16px_30px_-14px_var(--sg-red,#E31824)] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 cursor-pointer"
                 style={{ background: BRAND_GRADIENT }}
               >
-                {isArabic ? "حسناً، شكراً" : "Got it"}
+                {tr("Got it")}
                 <ArrowRight
                   className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"

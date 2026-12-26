@@ -416,7 +416,7 @@ class AdminCatalogToolsController extends Controller
                     }
 
                     ProductTranslation::firstOrCreate(
-                        ['product_id' => $product->id, 'lang' => env('DEFAULT_LANGUAGE', 'en')],
+                        ['product_id' => $product->id, 'lang' => 'en'],
                         ['name' => $name, 'unit' => $data['unit'], 'description' => $data['description']]
                     );
                 });

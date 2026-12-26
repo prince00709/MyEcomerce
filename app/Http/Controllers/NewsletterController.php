@@ -68,9 +68,9 @@ class NewsletterController extends Controller
 
     public function testEmail(Request $request){
         $array['view'] = 'emails.newsletter';
-        $array['subject'] = "SMTP Test";
+        $array['subject'] = \App\Services\BackendMessages::translate("SMTP Test");
         $array['from'] = env('MAIL_FROM_ADDRESS');
-        $array['content'] = "This is a test email.";
+        $array['content'] = \App\Services\BackendMessages::translate("This is a test email.");
 
         try {
             Mail::to($request->email)->queue(new EmailManager($array));

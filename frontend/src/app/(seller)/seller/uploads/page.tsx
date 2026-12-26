@@ -7,6 +7,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { ProductGridSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface UploadFile {
   id: number;
@@ -35,7 +36,7 @@ export default function SellerUploadsPage() {
       const fd = new FormData();
       fd.append("file", file);
       await apiClient.post("/uploads", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      notify.success("File uploaded to your media library.");
+      notify.success(tr("File uploaded to your media library."));
       qc.invalidateQueries({ queryKey: ["seller-uploads"] });
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -47,7 +48,7 @@ export default function SellerUploadsPage() {
   const handleDelete = async (id: number) => {
     try {
       await apiClient.delete(`/uploads/${id}`);
-      notify.success("File deleted.");
+      notify.success(tr("File deleted."));
       qc.invalidateQueries({ queryKey: ["seller-uploads"] });
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -57,10 +58,10 @@ export default function SellerUploadsPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">Uploaded Media Files ({files.length})</h1>
+        <h1 className="text-xl font-extrabold">{tr("Uploaded Media Files (")}{files.length})</h1>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--sg-red)] px-4 py-2 text-xs font-extrabold text-white hover:opacity-90">
           <Upload className="h-4 w-4" />
-          <span>{uploading ? "Uploading..." : "Upload New File"}</span>
+          <span>{uploading ? tr("Uploading...") : tr("Upload New File")}</span>
           <input type="file" accept="image/*" className="hidden" onChange={handleUpload} />
         </label>
       </div>
@@ -69,15 +70,14 @@ export default function SellerUploadsPage() {
         <ProductGridSkeleton count={8} />
       ) : files.length === 0 ? (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-10 text-center text-sm text-[var(--sg-muted)]">
-          No media files uploaded yet.
-        </div>
+          {tr("No media files uploaded yet.")}</div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {files.map((f) => (
             <div key={f.id} className="overflow-hidden rounded-xl border border-[var(--sg-border)] bg-white p-2.5">
               <div className="aspect-square overflow-hidden rounded-lg bg-[var(--sg-surface)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.url} alt={f.name || "Upload"} className="h-full w-full object-contain" />
+                <img src={f.url} alt={f.name || tr("Upload")} className="h-full w-full object-contain" />
               </div>
               <div className="mt-2 flex items-center justify-between gap-1">
                 <span className="truncate text-[11px] font-bold">{f.name || f.file_original_name || `#${f.id}`}</span>

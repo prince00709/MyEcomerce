@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingCart, Tag, Trash2 } from "l
 import { useApp } from "@/providers/AppProviders";
 import { useCartStore } from "@/stores/useCartStore";
 import { Button, EmptyState, Input } from "@/components/ui/primitives";
+import { tr } from "@/lib/i18n";
 
 export default function CartPage() {
   const { isArabic } = useApp();
@@ -25,11 +26,11 @@ export default function CartPage() {
       <div className="sg-container">
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "سلة التسوق" : "Shopping Cart"}
+            {tr("Shopping Cart")}
           </h1>
           {items.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => clearCart()}>
-              {isArabic ? "تفريغ السلة" : "Clear Cart"}
+              {tr("Clear Cart")}
             </Button>
           )}
         </div>
@@ -37,15 +38,13 @@ export default function CartPage() {
         {items.length === 0 ? (
           <EmptyState
             icon={<ShoppingCart className="h-12 w-12" />}
-            title={isArabic ? "سلة التسوق فارغة" : "Your cart is empty"}
+            title={tr("Your cart is empty")}
             description={
-              isArabic
-                ? "أضف قطع الغيار الأصلية أو البديلة لبدء الطلب."
-                : "Add genuine OEM or aftermarket auto parts to start your order."
+              tr("Add genuine OEM or aftermarket auto parts to start your order.")
             }
             action={
               <Link href="/search">
-                <Button>{isArabic ? "تصفح قطع الغيار" : "Browse Auto Parts"}</Button>
+                <Button>{tr("Browse Auto Parts")}</Button>
               </Link>
             }
           />
@@ -138,7 +137,7 @@ export default function CartPage() {
                             });
                           }}
                           className="text-[var(--sg-muted)] hover:text-red-600 cursor-pointer"
-                          aria-label="Remove item"
+                          aria-label={tr("Remove item")}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -153,20 +152,20 @@ export default function CartPage() {
             <div className="lg:col-span-4">
               <div className="sticky top-24 rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-5">
                 <h2 className="text-base font-extrabold text-[var(--sg-black)]">
-                  {isArabic ? "ملخص الطلب" : "Order Summary"}
+                  {tr("Order Summary")}
                 </h2>
 
                 {/* Coupon */}
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--sg-ink)]">
                     <Tag className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                    {isArabic ? "كود الخصم" : "Promo / Coupon Code"}
+                    {tr("Promo / Coupon Code")}
                   </label>
                   {cart?.coupon_code ? (
                     <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
                       <span>{cart.coupon_code}</span>
                       <button type="button" onClick={() => removeCoupon()} className="underline cursor-pointer">
-                        {isArabic ? "إزالة" : "Remove"}
+                        {tr("Remove")}
                       </button>
                     </div>
                   ) : (
@@ -182,10 +181,10 @@ export default function CartPage() {
                       <Input
                         value={couponCode}
                         onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder={isArabic ? "أدخل الكود" : "Enter code"}
+                        placeholder={tr("Enter code")}
                       />
                       <Button type="submit" variant="secondary" size="sm">
-                        {isArabic ? "تطبيق" : "Apply"}
+                        {tr("Apply")}
                       </Button>
                     </form>
                   )}
@@ -194,32 +193,32 @@ export default function CartPage() {
                 {/* Totals */}
                 <div className="space-y-2.5 border-t border-[var(--sg-border)] pt-4 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-[var(--sg-muted)]">{isArabic ? "المجموع الفرعي" : "Subtotal"}</span>
+                    <span className="text-[var(--sg-muted)]">{tr("Subtotal")}</span>
                     <span className="font-bold">{cart?.summary.subtotal_formatted}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[var(--sg-muted)]">{isArabic ? "الضريبة" : "Tax"}</span>
+                    <span className="text-[var(--sg-muted)]">{tr("Tax")}</span>
                     <span className="font-bold">{cart?.summary.tax_formatted}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[var(--sg-muted)]">{isArabic ? "الشحن" : "Shipping"}</span>
+                    <span className="text-[var(--sg-muted)]">{tr("Shipping")}</span>
                     <span className="font-bold">{cart?.summary.shipping_formatted}</span>
                   </div>
                   {(cart?.summary.discount ?? 0) > 0 && (
                     <div className="flex justify-between text-emerald-700">
-                      <span>{isArabic ? "الخصم" : "Discount"}</span>
+                      <span>{tr("Discount")}</span>
                       <span className="font-bold">-{cart?.summary.discount_formatted}</span>
                     </div>
                   )}
                   <div className="flex justify-between border-t border-[var(--sg-border)] pt-3 text-base font-extrabold">
-                    <span>{isArabic ? "الإجمالي" : "Grand Total"}</span>
+                    <span>{tr("Grand Total")}</span>
                     <span className="text-[var(--sg-red)]">{cart?.summary.grand_total_formatted}</span>
                   </div>
                 </div>
 
                 <Link href="/checkout" className="block">
                   <Button size="lg" className="w-full">
-                    <span>{isArabic ? "إتمام الطلب الآن" : "Proceed to Checkout"}</span>
+                    <span>{tr("Proceed to Checkout")}</span>
                     <DirArrow className="h-4 w-4" />
                   </Button>
                 </Link>

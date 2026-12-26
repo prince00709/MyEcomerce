@@ -8,6 +8,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerOrdersPage() {
   const { isArabic } = useApp();
@@ -36,21 +37,21 @@ export default function SellerOrdersPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-        {isArabic ? "طلبات المتجر" : "Shop Orders"}
+        {tr("Shop Orders")}
       </h1>
       {orders.length === 0 ? (
-        <EmptyState title={isArabic ? "لا توجد طلبات حالياً" : "No shop orders yet"} />
+        <EmptyState title={tr("No shop orders yet")} />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[var(--sg-border)] bg-white">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-xs text-[var(--sg-muted)]">
-                <th className="p-3.5 text-start">Code</th>
-                <th className="p-3.5 text-start">Customer</th>
-                <th className="p-3.5 text-start">Date</th>
-                <th className="p-3.5 text-start">Total</th>
-                <th className="p-3.5 text-start">Status</th>
-                <th className="p-3.5 text-end">Action</th>
+                <th className="p-3.5 text-start">{tr("Code")}</th>
+                <th className="p-3.5 text-start">{tr("Customer")}</th>
+                <th className="p-3.5 text-start">{tr("Date")}</th>
+                <th className="p-3.5 text-start">{tr("Total")}</th>
+                <th className="p-3.5 text-start">{tr("Status")}</th>
+                <th className="p-3.5 text-end">{tr("Action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -67,7 +68,7 @@ export default function SellerOrdersPage() {
                   </td>
                   <td className="p-3.5 text-end">
                     <Link href={`/seller/orders/${ord.id}`} className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-                      {isArabic ? "إدارة" : "Manage"}
+                      {tr("Manage")}
                     </Link>
                   </td>
                 </tr>

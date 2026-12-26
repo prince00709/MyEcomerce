@@ -20,6 +20,7 @@ import {
   Sparkles,
   UserPlus,
 } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export interface CustomerLifecycleStage {
   code: string;
@@ -210,10 +211,10 @@ export function CustomerLifecycleAndFraudPanel({
                     }`}
                   >
                     {isHighRisk
-                      ? "Fraud Detected — High Risk Account"
+                      ? tr("Fraud Detected — High Risk Account")
                       : isMediumRisk
-                      ? "Fraud Watchlist — Medium Risk Signals"
-                      : "Fraud Check Passed — Low Risk"}
+                      ? tr("Fraud Watchlist — Medium Risk Signals")
+                      : tr("Fraud Check Passed — Low Risk")}
                   </h4>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
@@ -224,7 +225,7 @@ export function CustomerLifecycleAndFraudPanel({
                         : "bg-emerald-600 text-white"
                     }`}
                   >
-                    Risk Score: {fraud.score}/100
+                    {tr("Risk Score:")}{" "}{fraud.score}/100
                   </span>
                 </div>
                 <p
@@ -260,8 +261,8 @@ export function CustomerLifecycleAndFraudPanel({
           {signals.length > 0 && (
             <div className="space-y-2 pt-1">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
-                Why This Customer Was Flagged ({signals.length}{" "}
-                {signals.length === 1 ? "Reason" : "Reasons"})
+                {tr("Why This Customer Was Flagged (")}{signals.length}{" "}
+                {signals.length === 1 ? tr("Reason") : tr("Reasons")})
               </div>
               {signals.map((sig) => (
                 <div
@@ -289,7 +290,7 @@ export function CustomerLifecycleAndFraudPanel({
                   </div>
                   <p className="text-[11px] leading-relaxed text-slate-600">{sig.reason}</p>
                   <div className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
-                    Evidence: {sig.evidence}
+                    {tr("Evidence:")}{" "}{sig.evidence}
                   </div>
                 </div>
               ))}
@@ -304,8 +305,7 @@ export function CustomerLifecycleAndFraudPanel({
               className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 text-[11px] font-extrabold text-white transition hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
             >
               <Ban className="h-3.5 w-3.5" />
-              Block Suspected Fraud Account
-            </button>
+              {tr("Block Suspected Fraud Account")}</button>
           )}
         </div>
       )}
@@ -316,7 +316,7 @@ export function CustomerLifecycleAndFraudPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-indigo-600" />
-              <h4 className="font-extrabold text-slate-900">Customer Lifecycle</h4>
+              <h4 className="font-extrabold text-slate-900">{tr("Customer Lifecycle")}</h4>
             </div>
             <span
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${getStageBadgeClasses(
@@ -354,7 +354,7 @@ export function CustomerLifecycleAndFraudPanel({
                   {step.label}
                 </div>
                 <div className="mt-0.5 text-[9px] text-slate-500">
-                  {step.date || (step.completed ? "Done" : "Pending")}
+                  {step.date || (step.completed ? tr("Done") : tr("Pending"))}
                 </div>
               </div>
             ))}
@@ -363,26 +363,26 @@ export function CustomerLifecycleAndFraudPanel({
           {/* Lifecycle Health Metrics */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl bg-slate-50 p-2.5">
-              <div className="text-[10px] font-bold text-slate-400">Account Age</div>
+              <div className="text-[10px] font-bold text-slate-400">{tr("Account Age")}</div>
               <div className="mt-0.5 text-xs font-extrabold tabular-nums text-slate-900">
                 {lifecycle.metrics.account_age_days}{" "}
                 {lifecycle.metrics.account_age_days === 1 ? "day" : "days"}
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 p-2.5">
-              <div className="text-[10px] font-bold text-slate-400">Avg Order Value</div>
+              <div className="text-[10px] font-bold text-slate-400">{tr("Avg Order Value")}</div>
               <div className="mt-0.5 text-xs font-extrabold tabular-nums text-slate-900">
                 {lifecycle.metrics.avg_order_value_formatted}
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 p-2.5">
-              <div className="text-[10px] font-bold text-slate-400">Fulfillment Rate</div>
+              <div className="text-[10px] font-bold text-slate-400">{tr("Fulfillment Rate")}</div>
               <div className="mt-0.5 text-xs font-extrabold tabular-nums text-emerald-700">
                 {lifecycle.metrics.fulfillment_rate}%
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 p-2.5">
-              <div className="text-[10px] font-bold text-slate-400">Cancellation Rate</div>
+              <div className="text-[10px] font-bold text-slate-400">{tr("Cancellation Rate")}</div>
               <div
                 className={`mt-0.5 text-xs font-extrabold tabular-nums ${
                   lifecycle.metrics.cancellation_rate >= 40
@@ -398,23 +398,23 @@ export function CustomerLifecycleAndFraudPanel({
           {/* Secondary Activity Counts */}
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-600">
             <span className="rounded-lg bg-slate-100 px-2 py-1">
-              Delivered: {lifecycle.metrics.delivered_orders_count}
+              {tr("Delivered:")}{" "}{lifecycle.metrics.delivered_orders_count}
             </span>
             <span className="rounded-lg bg-slate-100 px-2 py-1">
-              Cancelled: {lifecycle.metrics.cancelled_orders_count}
+              {tr("Cancelled:")}{" "}{lifecycle.metrics.cancelled_orders_count}
             </span>
             <span className="rounded-lg bg-slate-100 px-2 py-1">
-              Refunds: {lifecycle.metrics.refund_requests_count}
+              {tr("Refunds:")}{" "}{lifecycle.metrics.refund_requests_count}
             </span>
             <span className="rounded-lg bg-slate-100 px-2 py-1">
-              RFQs: {lifecycle.metrics.rfqs_count}
+              {tr("RFQs:")}{" "}{lifecycle.metrics.rfqs_count}
             </span>
             <span className="rounded-lg bg-slate-100 px-2 py-1">
-              Tickets: {lifecycle.metrics.tickets_count}
+              {tr("Tickets:")}{" "}{lifecycle.metrics.tickets_count}
             </span>
             {lifecycle.metrics.last_order_date && (
               <span className="rounded-lg bg-indigo-50 px-2 py-1 text-indigo-700">
-                Last Order: {lifecycle.metrics.last_order_date}
+                {tr("Last Order:")}{" "}{lifecycle.metrics.last_order_date}
               </span>
             )}
           </div>
@@ -424,14 +424,13 @@ export function CustomerLifecycleAndFraudPanel({
             <div className="flex items-center justify-between">
               <h5 className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                 <Clock className="h-3.5 w-3.5" />
-                Lifecycle Activity Timeline ({lifecycle.timeline.length})
+                {tr("Lifecycle Activity Timeline (")}{lifecycle.timeline.length})
               </h5>
             </div>
 
             {lifecycle.timeline.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-[11px] text-slate-400">
-                No lifecycle events recorded yet.
-              </div>
+                {tr("No lifecycle events recorded yet.")}</div>
             ) : (
               <div className="relative space-y-3 ps-5 before:absolute before:bottom-2 before:start-[11px] before:top-2 before:w-px before:bg-slate-200">
                 {lifecycle.timeline.map((ev) => (
@@ -457,8 +456,7 @@ export function CustomerLifecycleAndFraudPanel({
                             href={`/admin/orders/${encodeURIComponent(ev.order_encrypted_id)}`}
                             className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-violet-700 hover:underline"
                           >
-                            View Order
-                            <ExternalLink className="h-2.5 w-2.5" />
+                            {tr("View Order")}<ExternalLink className="h-2.5 w-2.5" />
                           </Link>
                         )}
                       </div>

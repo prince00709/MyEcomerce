@@ -18,20 +18,20 @@ class ApiV1LocaleMiddleware
             return Language::where('status', 1)->get()->keyBy('code');
         });
 
+        $defaultLang = \App\Services\Localization::defaultLanguage();
         $requestedLang = $request->header('X-App-Language')
             ?: $request->header('App-Language')
             ?: $request->query('lang')
+            ?: $request->cookie('sg_locale')
             ?: Session::get('locale')
-            ?: env('DEFAULT_LANGUAGE', 'sa');
+            ?: $defaultLang;
 
-        if ($requestedLang === 'ar') {
-            $requestedLang = $languages->has('sa') ? 'sa' : ($languages->has('ar') ? 'ar' : $requestedLang);
-        }
+        $requestedLang = \App\Services\Localization::normalize($requestedLang);
 
         if (!$languages->has($requestedLang)) {
-            $requestedLang = $languages->has(env('DEFAULT_LANGUAGE', 'sa'))
-                ? env('DEFAULT_LANGUAGE', 'sa')
-                : ($languages->keys()->first() ?: 'en');
+            $requestedLang = $languages->has($defaultLang)
+                ? $defaultLang
+                : ($languages->has('en') ? 'en' : ($languages->keys()->first() ?: 'en'));
         }
 
         App::setLocale($requestedLang);

@@ -22,6 +22,8 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import type { ApiResponse, HomepageSectionEntry } from "@/types";
+import { tr, localizePair } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface NapaCategoryItem {
   id: number;
@@ -80,23 +82,21 @@ const DEFAULT_PART_SUBLINKS: Record<number, string[]> = {
 
 const HERO_SLIDES = [
   {
-    eyebrow: "ecomerceNext PRO",
-    headlineTop: "BUILT FOR",
-    headlineAccent: "THE JOB",
-    subtitle:
-      "Professional-grade OEM & aftermarket spare parts designed for strength, precision, and everyday Gulf climate reliability.",
-    cta: "FIND OUT MORE",
+    get eyebrow() { return tr("ecomerceNext PRO"); },
+    get headlineTop() { return tr("BUILT FOR"); },
+    get headlineAccent() { return tr("THE JOB"); },
+    get subtitle() { return tr("Professional-grade OEM & aftermarket spare parts designed for strength, precision, and everyday Gulf climate reliability."); },
+    get cta() { return tr("FIND OUT MORE"); },
     href: "/search",
     image:
       "https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=1400&q=80",
   },
   {
-    eyebrow: "GENUINE OEM STOCK",
-    headlineTop: "EXACT FIT",
-    headlineAccent: "EVERY VEHICLE",
-    subtitle:
-      "Verify compatibility across 16+ vehicle makes, 66+ models, and 50,000+ genuine SKUs with same-day KSA dispatch.",
-    cta: "SHOP PARTS NOW",
+    get eyebrow() { return tr("GENUINE OEM STOCK"); },
+    get headlineTop() { return tr("EXACT FIT"); },
+    get headlineAccent() { return tr("EVERY VEHICLE"); },
+    get subtitle() { return tr("Verify compatibility across 16+ vehicle makes, 66+ models, and 50,000+ genuine SKUs with same-day KSA dispatch."); },
+    get cta() { return tr("SHOP PARTS NOW"); },
     href: "/categories",
     image:
       "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1400&q=80",
@@ -106,12 +106,12 @@ const HERO_SLIDES = [
 export function NapaProHomepage({ sections }: NapaProHomepageProps) {
   const router = useRouter();
   const { isArabic } = useApp();
-  const t = (en: string, ar: string) => (isArabic ? ar : en);
+  const t = (en: string, ar: string) => localizePair(en, ar);
 
   const formatPrice = (p: NapaProductItem) => {
     if (p.price_formatted) return p.price_formatted;
     const amt = Number(p.price ?? p.unit_price ?? 0);
-    return `${isArabic ? "ر.س" : "SAR"} ${amt.toLocaleString("en-US", {
+    return `${tr("SAR")} ${amt.toLocaleString(intlLocale(), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
@@ -305,7 +305,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
           {/* Left / Right Circular Carousel Arrows */}
           <button
             type="button"
-            aria-label="Previous slide"
+            aria-label={tr("Previous slide")}
             onClick={() => setHeroIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
             className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg transition hover:scale-105 cursor-pointer"
           >
@@ -313,7 +313,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
           </button>
           <button
             type="button"
-            aria-label="Next slide"
+            aria-label={tr("Next slide")}
             onClick={() => setHeroIdx((i) => (i + 1) % HERO_SLIDES.length)}
             className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg transition hover:scale-105 cursor-pointer"
           >
@@ -530,7 +530,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
               cat.children && cat.children.length > 0
                 ? cat.children.slice(0, 4).map((c) => ({ label: c.name, href: `/category/${c.slug}` }))
                 : (DEFAULT_PART_SUBLINKS[idx % 10] || DEFAULT_PART_SUBLINKS[0]).map((label) => ({
-                    label,
+                    label: tr(label),
                     href: `/category/${cat.slug}`,
                   }));
 
@@ -640,7 +640,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
             />
             <img
               src="https://images.unsplash.com/photo-1615906655593-ad0386982a0f?auto=format&fit=crop&w=1200&q=80"
-              alt="Brake disc fitment"
+              alt={tr("Brake disc fitment")}
               className="h-full w-full object-cover"
             />
           </div>
@@ -714,7 +714,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
             />
             <img
               src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
-              alt="Performance Auto Parts"
+              alt={tr("Performance Auto Parts")}
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
               className="block"
             />
@@ -728,7 +728,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
           <div className="relative min-h-[220px] md:col-span-6">
             <img
               src="https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=1200&q=80"
-              alt="Express Automotive Parts Delivery"
+              alt={tr("Express Automotive Parts Delivery")}
               className="h-full w-full object-cover"
             />
             <div
@@ -1014,23 +1014,23 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
             {[
               {
                 name: "Khalid Al-Mansoor",
-                role: "Workshop Owner, Riyadh",
-                text: "Fastest OEM brake & filter sourcing in KSA. Every part matched our fleet vehicles on the very first order.",
+                role: tr("Workshop Owner, Riyadh"),
+                text: tr("Fastest OEM brake & filter sourcing in KSA. Every part matched our fleet vehicles on the very first order."),
               },
               {
                 name: "Tariq Al-Harbi",
-                role: "Fleet Manager, Jeddah",
-                text: "The vehicle fitment finder and B2B wholesale pricing cut our maintenance downtime in half.",
+                role: tr("Fleet Manager, Jeddah"),
+                text: tr("The vehicle fitment finder and B2B wholesale pricing cut our maintenance downtime in half."),
               },
               {
                 name: "Faisal Al-Otaibi",
-                role: "Auto Parts Retailer",
-                text: "Genuine Bosch, Denso & Toyota OEM stock with reliable next-day courier delivery across the Kingdom.",
+                role: tr("Auto Parts Retailer"),
+                text: tr("Genuine Bosch, Denso & Toyota OEM stock with reliable next-day courier delivery across the Kingdom."),
               },
               {
                 name: "Omar Al-Qahtani",
-                role: "Service Center Lead",
-                text: "Clear ZATCA VAT invoices, responsive support team, and zero wrong-part returns.",
+                role: tr("Service Center Lead"),
+                text: tr("Clear ZATCA VAT invoices, responsive support team, and zero wrong-part returns."),
               },
             ].map((rev) => (
               <div key={rev.name} className="flex flex-col justify-between rounded-md bg-white p-5 text-slate-900 shadow-lg">

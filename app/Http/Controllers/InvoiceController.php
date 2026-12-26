@@ -19,7 +19,7 @@ class InvoiceController extends Controller
         } else {
             $currency_code = Currency::findOrFail(get_setting('system_default_currency'))->code;
         }
-        $language_code = Session::get('locale', Config::get('app.locale'));
+        $language_code = \App\Services\Localization::normalize((string) (app()->getLocale() ?: Session::get('locale', Config::get('app.locale')))) ?: \App\Services\Localization::defaultLanguage();
 
         if (Language::where('code', $language_code)->first()->rtl == 1) {
             $direction = 'rtl';
@@ -120,7 +120,7 @@ class InvoiceController extends Controller
         $order = Order::findOrFail($id);
 
         // You may want to apply the same font logic here too if needed
-        $language_code = Session::get('locale', Config::get('app.locale'));
+        $language_code = \App\Services\Localization::normalize((string) (app()->getLocale() ?: Session::get('locale', Config::get('app.locale')))) ?: \App\Services\Localization::defaultLanguage();
         $direction = Language::where('code', $language_code)->first()->rtl == 1 ? 'rtl' : 'ltr';
         $text_align = $direction == 'rtl' ? 'right' : 'left';
         $not_text_align = $direction == 'rtl' ? 'left' : 'right';

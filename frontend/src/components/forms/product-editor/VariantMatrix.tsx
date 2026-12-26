@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Search, Trash2, Wand2, X } from "lucide-react";
 import { Button, Input } from "@/components/ui/primitives";
 import type { AttributeMeta, ColorMeta, VariantRow } from "./types";
+import { tr } from "@/lib/i18n";
 
 interface VariantMatrixProps {
   productName: string;
@@ -168,7 +169,7 @@ export function VariantMatrix({
       <div className="grid gap-3 md:grid-cols-12 md:items-start">
         <div className="md:col-span-3">
           <div className="flex h-11 items-center justify-between rounded-lg border border-[var(--sg-border)] bg-slate-50 px-3 text-xs font-semibold text-slate-700">
-            <span>Colors</span>
+            <span>{tr("Colors")}</span>
             {selectedColors.length > 0 && (
               <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">
                 {selectedColors.length}
@@ -188,7 +189,7 @@ export function VariantMatrix({
                 type="text"
                 value={colorSearch}
                 onChange={(e) => setColorSearch(e.target.value)}
-                placeholder={`Search ${colorsCatalog.length} colors...`}
+                placeholder={tr("Search {colorsCatalog} colors...", { colorsCatalog: colorsCatalog.length })}
                 className="h-7 w-full bg-transparent pl-7 pr-6 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
               />
               {colorSearch && (
@@ -203,7 +204,7 @@ export function VariantMatrix({
             </div>
             <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto p-2">
               {filteredColors.length === 0 ? (
-                <span className="px-2 py-1 text-xs text-slate-400">No matching colors.</span>
+                <span className="px-2 py-1 text-xs text-slate-400">{tr("No matching colors.")}</span>
               ) : (
                 filteredColors.map((c) => {
                   const active = selectedColors.includes(c.code);
@@ -231,7 +232,7 @@ export function VariantMatrix({
           </div>
         </div>
         <div className="flex items-center md:col-span-1 md:pt-2.5">
-          <label className="relative inline-flex cursor-pointer items-center" title="Enable color variants">
+          <label className="relative inline-flex cursor-pointer items-center" title={tr("Enable color variants")}>
             <input
               type="checkbox"
               checked={colorsActive}
@@ -247,7 +248,7 @@ export function VariantMatrix({
       <div className="grid gap-3 md:grid-cols-12 md:items-start">
         <div className="md:col-span-3">
           <div className="flex h-11 items-center justify-between rounded-lg border border-[var(--sg-border)] bg-slate-50 px-3 text-xs font-semibold text-slate-700">
-            <span>Attributes</span>
+            <span>{tr("Attributes")}</span>
             {selectedAttributes.length > 0 && (
               <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">
                 {selectedAttributes.length}
@@ -258,7 +259,7 @@ export function VariantMatrix({
         <div className="md:col-span-9">
           <div className="flex flex-wrap gap-1.5 rounded-lg border border-[var(--sg-border)] bg-white p-2">
             {attributesCatalog.length === 0 ? (
-              <span className="px-2 py-1 text-xs text-slate-400">No attributes configured.</span>
+              <span className="px-2 py-1 text-xs text-slate-400">{tr("No attributes configured.")}</span>
             ) : (
               attributesCatalog.map((attr) => {
                 const active = selectedAttributes.includes(attr.id);
@@ -280,8 +281,7 @@ export function VariantMatrix({
             )}
           </div>
           <p className="mt-1.5 text-[11px] text-slate-500">
-            Select one or more attributes, then pick their values below to auto-generate SKU combinations.
-          </p>
+            {tr("Select one or more attributes, then pick their values below to auto-generate SKU combinations.")}</p>
         </div>
       </div>
 
@@ -300,7 +300,7 @@ export function VariantMatrix({
             <div className="md:col-span-9">
               <div className="flex flex-wrap gap-1.5 rounded-lg border border-[var(--sg-border)] bg-white p-2">
                 {attr.values.length === 0 ? (
-                  <span className="text-xs text-slate-400">No values for this attribute.</span>
+                  <span className="text-xs text-slate-400">{tr("No values for this attribute.")}</span>
                 ) : (
                   attr.values.map((v) => {
                     const active = pickedVals.includes(v.value);
@@ -331,7 +331,7 @@ export function VariantMatrix({
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
             <span className="text-xs font-bold text-slate-700">
-              {variants.length} Variant Combination{variants.length === 1 ? "" : "s"}
+              {variants.length} {tr("Variant Combination")}{variants.length === 1 ? "" : "s"}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <Input
@@ -340,7 +340,7 @@ export function VariantMatrix({
                 min={0}
                 value={bulkPrice}
                 onChange={(e) => setBulkPrice(e.target.value)}
-                placeholder="Bulk price"
+                placeholder={tr("Bulk price")}
                 className="h-8 w-28 text-xs"
               />
               <Input
@@ -348,12 +348,11 @@ export function VariantMatrix({
                 min={0}
                 value={bulkQty}
                 onChange={(e) => setBulkQty(e.target.value)}
-                placeholder="Bulk qty"
+                placeholder={tr("Bulk qty")}
                 className="h-8 w-24 text-xs"
               />
               <Button type="button" variant="outline" size="sm" onClick={applyBulk} className="h-8 text-xs">
-                <Wand2 className="h-3.5 w-3.5" /> Apply to All
-              </Button>
+                <Wand2 className="h-3.5 w-3.5" /> {tr("Apply to All")}</Button>
             </div>
           </div>
 
@@ -361,10 +360,10 @@ export function VariantMatrix({
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[var(--sg-border)] bg-slate-50 text-[11px] font-bold uppercase text-slate-600">
                 <tr>
-                  <th className="px-3 py-2.5">Variant</th>
-                  <th className="px-3 py-2.5">Variant Price (SAR)</th>
+                  <th className="px-3 py-2.5">{tr("Variant")}</th>
+                  <th className="px-3 py-2.5">{tr("Variant Price (SAR)")}</th>
                   <th className="px-3 py-2.5">SKU</th>
-                  <th className="px-3 py-2.5">Quantity</th>
+                  <th className="px-3 py-2.5">{tr("Quantity")}</th>
                   <th className="w-10 px-3 py-2.5 text-center"></th>
                 </tr>
               </thead>
@@ -403,7 +402,7 @@ export function VariantMatrix({
                         type="button"
                         onClick={() => removeVariant(idx)}
                         className="rounded-md p-1.5 text-red-500 hover:bg-red-50 cursor-pointer"
-                        title="Remove variant"
+                        title={tr("Remove variant")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

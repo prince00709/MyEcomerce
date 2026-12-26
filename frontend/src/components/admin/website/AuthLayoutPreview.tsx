@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export type AuthPreviewDirection = "ltr" | "rtl";
 
@@ -45,7 +46,7 @@ export function AuthLayoutThumbnail({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
-        alt={alt || `${layout} authentication layout preview (${direction.toUpperCase()})`}
+        alt={alt || tr("{layout} authentication layout preview ({direction})", { layout: layout, direction: direction.toUpperCase() })}
         loading="lazy"
         onError={() => {
           if (src !== fallbackSrc) setSrc(fallbackSrc);
@@ -84,9 +85,7 @@ export function AuthLayoutPreview({
     <div className="flex flex-col items-center gap-3">
       <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2">
         <span className="text-xs font-bold text-slate-700">
-          {isArabic
-            ? "معاينة كاملة لصفحة تسجيل الدخول مع الهيدر والفوتر"
-            : "Full-Page Auth Preview — Includes live Storefront Header, Auth Layout & Footer"}
+          {tr("Full-Page Auth Preview — Includes live Storefront Header, Auth Layout & Footer")}
         </span>
 
         <div className="flex items-center gap-2">
@@ -100,8 +99,7 @@ export function AuthLayoutPreview({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              LTR (EN)
-            </button>
+              {tr("LTR (EN)")}</button>
             <button
               type="button"
               onClick={() => onDirectionChange("rtl")}
@@ -111,8 +109,7 @@ export function AuthLayoutPreview({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              RTL (AR)
-            </button>
+              {tr("RTL (AR)")}</button>
           </div>
 
           <button
@@ -121,7 +118,7 @@ export function AuthLayoutPreview({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-slate-400 cursor-pointer"
           >
             {fullWidth ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            <span>{fullWidth ? "Fit Width" : "Full Width"}</span>
+            <span>{fullWidth ? tr("Fit Width") : tr("Full Width")}</span>
           </button>
         </div>
       </div>
@@ -130,7 +127,7 @@ export function AuthLayoutPreview({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
-          alt={`${layout} authentication layout full preview (${direction.toUpperCase()})`}
+          alt={tr("{layout} authentication layout full preview ({direction})", { layout: layout, direction: direction.toUpperCase() })}
           onError={() => {
             if (src !== fallbackSrc) setSrc(fallbackSrc);
           }}

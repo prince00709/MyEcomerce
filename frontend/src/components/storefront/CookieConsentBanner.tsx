@@ -9,6 +9,7 @@ import {
   saveCookieConsent,
   type CookieConsentRecord,
 } from "@/lib/storefront-preferences";
+import { tr } from "@/lib/i18n";
 
 const DEFAULT_TEXT =
   "We use cookies to improve your browsing experience, measure traffic, and show relevant offers.";
@@ -77,7 +78,7 @@ export function CookieConsentBanner() {
   const reduceMotion = useReducedMotion();
   const appearance = bootstrap?.website?.appearance;
   const enabled = Boolean(appearance?.show_cookies_agreement);
-  const message = (appearance?.cookies_agreement_text || "").trim() || DEFAULT_TEXT;
+  const message = (bootstrap?.localized_site?.cookies_agreement_text || appearance?.cookies_agreement_text || "").trim() || DEFAULT_TEXT;
 
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -130,7 +131,7 @@ export function CookieConsentBanner() {
           transition={{ duration: 0.2 }}
           className="pointer-events-none fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-4"
           role="region"
-          aria-label={isArabic ? "موافقة الكوكيز" : "Cookie consent"}
+          aria-label={tr("Cookie consent")}
         >
           <motion.div
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 70, scale: 0.92 }}
@@ -172,10 +173,10 @@ export function CookieConsentBanner() {
 
                   <div className="min-w-0">
                     <span className="inline-flex items-center rounded-full bg-[var(--sg-red-soft)] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-red)]">
-                      {isArabic ? "الخصوصية" : "Privacy settings"}
+                      {tr("Privacy settings")}
                     </span>
                     <p className="mt-1.5 text-base font-black leading-snug text-[var(--sg-black)] sm:text-lg">
-                      {isArabic ? "نستخدم ملفات تعريف الارتباط" : "We value your privacy"}
+                      {tr("We value your privacy")}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--sg-ink-2)] sm:text-[13px]">{message}</p>
                   </div>
@@ -189,14 +190,14 @@ export function CookieConsentBanner() {
                     style={{ background: BRAND_GRADIENT }}
                   >
                     <Check className="h-4 w-4" aria-hidden="true" />
-                    {isArabic ? "قبول الكل" : "Accept All"}
+                    {tr("Accept All")}
                   </button>
                   <button
                     type="button"
                     onClick={() => persist("rejected", { analytics: false, marketing: false })}
                     className="inline-flex h-11 items-center justify-center rounded-xl border border-[var(--sg-border-strong)] bg-white px-4 text-xs font-extrabold text-[var(--sg-ink)] transition hover:-translate-y-0.5 hover:bg-[var(--sg-surface)] cursor-pointer"
                   >
-                    {isArabic ? "رفض غير الضروري" : "Reject Non-Essential"}
+                    {tr("Reject Non-Essential")}
                   </button>
                   <button
                     type="button"
@@ -206,7 +207,7 @@ export function CookieConsentBanner() {
                     className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[var(--sg-ink-2)] transition hover:bg-[var(--sg-surface)] cursor-pointer"
                   >
                     <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {isArabic ? "التفضيلات" : "Manage Preferences"}
+                    {tr("Manage Preferences")}
                   </button>
                 </div>
               </div>
@@ -224,29 +225,25 @@ export function CookieConsentBanner() {
                   >
                     <div className="mt-4 grid gap-2.5 rounded-2xl border border-[var(--sg-border)] bg-[var(--sg-surface)] p-3 sm:grid-cols-3">
                       <ConsentOption
-                        title={isArabic ? "ضرورية" : "Necessary"}
+                        title={tr("Necessary")}
                         description={
-                          isArabic
-                            ? "مطلوبة دائماً لعمل الموقع."
-                            : "Always on for cart, login and security."
+                          tr("Always on for cart, login and security.")
                         }
                         checked
                         locked
                       />
                       <ConsentOption
-                        title={isArabic ? "التحليلات" : "Analytics"}
+                        title={tr("Analytics")}
                         description={
-                          isArabic
-                            ? "يساعدنا على قياس أداء المتجر."
-                            : "Helps us measure storefront usage."
+                          tr("Helps us measure storefront usage.")
                         }
                         checked={analytics}
                         onChange={setAnalytics}
                       />
                       <ConsentOption
-                        title={isArabic ? "التسويق" : "Marketing"}
+                        title={tr("Marketing")}
                         description={
-                          isArabic ? "لعرض عروض وإعلانات مناسبة." : "Used for relevant offers and ads."
+                          tr("Used for relevant offers and ads.")
                         }
                         checked={marketing}
                         onChange={setMarketing}
@@ -259,7 +256,7 @@ export function CookieConsentBanner() {
                           className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--sg-border-strong)] bg-white px-3.5 text-xs font-bold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)] cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          {isArabic ? "إلغاء" : "Cancel"}
+                          {tr("Cancel")}
                         </button>
                         <button
                           type="button"
@@ -268,7 +265,7 @@ export function CookieConsentBanner() {
                           style={{ background: BRAND_GRADIENT }}
                         >
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          {isArabic ? "حفظ التفضيلات" : "Save Preferences"}
+                          {tr("Save Preferences")}
                         </button>
                       </div>
                     </div>

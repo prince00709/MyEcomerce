@@ -10,6 +10,8 @@ import { TableSkeleton } from "@/components/skeletons";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse, PaginationMeta } from "@/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface LogEntry {
   id: number;
@@ -56,17 +58,14 @@ export default function AdminAiLogsPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={isArabic ? "سجلات طلبات الذكاء الاصطناعي" : "AI API Request Logs"}
+        title={tr("AI API Request Logs")}
         subtitle={
-          isArabic
-            ? "سجل تدقيق آمن لكل طلب ذكاء اصطناعي مع المزود والنموذج الفعلي وزمن الاستجابة والأخطاء المنقحة."
-            : "Audited log of every AI gateway attempt with actual provider/model, fallback hops, tokens, cost, and redacted errors."
+          tr("Audited log of every AI gateway attempt with actual provider/model, fallback hops, tokens, cost, and redacted errors.")
         }
         actions={
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-            Refresh
-          </Button>
+            {tr("Refresh")}</Button>
         }
       />
 
@@ -75,29 +74,29 @@ export default function AdminAiLogsPage() {
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#E2E5EC] bg-white p-4">
         <div className="w-64">
           <Input
-            label="Search model / provider / error"
+            label={tr("Search model / provider / error")}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder="gemini, openai, rate_limit..."
+            placeholder={tr("gemini, openai, rate_limit...")}
           />
         </div>
         <div className="w-44">
           <Select
-            label="Status"
+            label={tr("Status")}
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
               setPage(1);
             }}
           >
-            <option value="">All Statuses</option>
-            <option value="success">Success</option>
-            <option value="failed">Failed</option>
-            <option value="timeout">Timeout</option>
-            <option value="blocked_quota">Blocked Quota</option>
+            <option value="">{tr("All Statuses")}</option>
+            <option value="success">{tr("Success")}</option>
+            <option value="failed">{tr("Failed")}</option>
+            <option value="timeout">{tr("Timeout")}</option>
+            <option value="blocked_quota">{tr("Blocked Quota")}</option>
           </Select>
         </div>
         <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#3F444E]">
@@ -109,36 +108,35 @@ export default function AdminAiLogsPage() {
               setPage(1);
             }}
           />
-          Fallbacks Only
-        </label>
+          {tr("Fallbacks Only")}</label>
       </div>
 
       {isLoading ? (
         <TableSkeleton rows={10} cols={7} />
       ) : isError || !data ? (
-        <ErrorState title="Failed to load API logs" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load API logs")} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title="No AI API logs yet" description="Logs will appear here once AI requests are made." />
+        <EmptyState title={tr("No AI API logs yet")} description={tr("Logs will appear here once AI requests are made.")} />
       ) : (
         <div className="rounded-2xl border border-[#E2E5EC] bg-white p-4">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-[#E2E5EC] text-[#666D7A]">
-                  <th className="py-2.5 text-start">Time</th>
-                  <th className="py-2.5 text-start">Feature</th>
-                  <th className="py-2.5 text-start">Provider / Model</th>
-                  <th className="py-2.5 text-start">Status</th>
-                  <th className="py-2.5 text-end">Tokens (In/Out)</th>
-                  <th className="py-2.5 text-end">Est. SAR</th>
-                  <th className="py-2.5 text-end">Latency</th>
+                  <th className="py-2.5 text-start">{tr("Time")}</th>
+                  <th className="py-2.5 text-start">{tr("Feature")}</th>
+                  <th className="py-2.5 text-start">{tr("Provider / Model")}</th>
+                  <th className="py-2.5 text-start">{tr("Status")}</th>
+                  <th className="py-2.5 text-end">{tr("Tokens (In/Out)")}</th>
+                  <th className="py-2.5 text-end">{tr("Est. SAR")}</th>
+                  <th className="py-2.5 text-end">{tr("Latency")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0F2F6]">
                 {data.items.map((log) => (
                   <tr key={log.id}>
                     <td className="py-2.5 text-[11px] text-[#666D7A] whitespace-nowrap">
-                      {new Date(log.created_at).toLocaleString()}
+                      {new Date(log.created_at).toLocaleString(intlLocale())}
                       {log.user ? <div className="text-[#111111]">{log.user.name}</div> : null}
                     </td>
                     <td className="py-2.5 font-mono text-[11px]">{log.feature_key}</td>
@@ -146,7 +144,7 @@ export default function AdminAiLogsPage() {
                       <div className="font-mono font-semibold text-[#111111]">{log.model_identifier}</div>
                       <div className="flex items-center gap-1 text-[10px] text-[#666D7A]">
                         <span>{log.provider_slug}</span>
-                        {log.was_fallback && <Badge variant="warning">Fallback #{log.attempt_number}</Badge>}
+                        {log.was_fallback && <Badge variant="warning">{tr("Fallback #")}{log.attempt_number}</Badge>}
                       </div>
                     </td>
                     <td className="py-2.5">

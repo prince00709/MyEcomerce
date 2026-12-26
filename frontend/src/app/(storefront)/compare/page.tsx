@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { useAppStore } from "@/stores/useAppStore";
 import { Button, EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function ComparePage() {
   const { isArabic } = useApp();
@@ -32,26 +33,24 @@ export default function ComparePage() {
       <div className="sg-container">
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "مقارنة قطع الغيار" : "Compare Auto Parts"}
+            {tr("Compare Auto Parts")}
           </h1>
           {compareIds.length > 0 && (
             <Button variant="outline" size="sm" onClick={clearCompare}>
-              {isArabic ? "مسح الكل" : "Clear All"}
+              {tr("Clear All")}
             </Button>
           )}
         </div>
 
         {compareIds.length === 0 ? (
           <EmptyState
-            title={isArabic ? "قائمة المقارنة فارغة" : "No parts in compare list"}
+            title={tr("No parts in compare list")}
             description={
-              isArabic
-                ? "أضف حتى 4 قطع غيار للمقارنة بين أرقام OEM والأسعار والمخزون."
-                : "Add up to 4 auto parts to compare OEM numbers, brands, pricing, and availability."
+              tr("Add up to 4 auto parts to compare OEM numbers, brands, pricing, and availability.")
             }
             action={
               <Link href="/search">
-                <Button>{isArabic ? "تصفح المنتجات" : "Browse Products"}</Button>
+                <Button>{tr("Browse Products")}</Button>
               </Link>
             }
           />
@@ -63,7 +62,7 @@ export default function ComparePage() {
               <tbody>
                 <tr className="border-b border-[var(--sg-border)]">
                   <th className="w-40 bg-[var(--sg-surface)] p-4 text-start font-bold">
-                    {isArabic ? "القطعة" : "Part"}
+                    {tr("Part")}
                   </th>
                   {products.map((p) => (
                     <td key={p.id} className="p-4 align-top">
@@ -85,7 +84,7 @@ export default function ComparePage() {
                   ))}
                 </tr>
                 <tr className="border-b border-[var(--sg-border)]">
-                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{isArabic ? "السعر" : "Price"}</th>
+                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{tr("Price")}</th>
                   {products.map((p) => (
                     <td key={p.id} className="p-4 font-extrabold text-[var(--sg-red)]">
                       {p.price_formatted}
@@ -93,7 +92,7 @@ export default function ComparePage() {
                   ))}
                 </tr>
                 <tr className="border-b border-[var(--sg-border)]">
-                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">OEM / SKU</th>
+                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{tr("OEM / SKU")}</th>
                   {products.map((p) => (
                     <td key={p.id} className="p-4 font-mono text-xs">
                       {p.oem_number || p.sku || "—"}
@@ -101,7 +100,7 @@ export default function ComparePage() {
                   ))}
                 </tr>
                 <tr className="border-b border-[var(--sg-border)]">
-                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{isArabic ? "الماركة" : "Brand"}</th>
+                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{tr("Brand")}</th>
                   {products.map((p) => (
                     <td key={p.id} className="p-4">
                       {p.brand?.name || "—"}
@@ -109,13 +108,13 @@ export default function ComparePage() {
                   ))}
                 </tr>
                 <tr>
-                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{isArabic ? "المخزون" : "Stock"}</th>
+                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{tr("Stock")}</th>
                   {products.map((p) => (
                     <td key={p.id} className="p-4">
                       {p.in_stock ? (
-                        <span className="font-semibold text-emerald-600">{isArabic ? "متوفر" : "In Stock"}</span>
+                        <span className="font-semibold text-emerald-600">{tr("In Stock")}</span>
                       ) : (
-                        <span className="text-red-600">{isArabic ? "غير متوفر" : "Out of Stock"}</span>
+                        <span className="text-red-600">{tr("Out of Stock")}</span>
                       )}
                     </td>
                   ))}

@@ -39,6 +39,7 @@ import { useAiAssistantStore, type AiLaunchContext } from "@/stores/useAiAssista
 import { useAppStore } from "@/stores/useAppStore";
 import type { ApiResponse } from "@/types";
 import type { AiConversationRecord, AiLimitationNotice, AiMessageRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
 
 class StructuredAiLimitationError extends Error {
   notice: AiLimitationNotice;
@@ -361,7 +362,7 @@ export function AiAssistantWorkspace({
       if (lim) {
         setLimitationNotice(lim);
       } else {
-        notify.error(getApiErrorMessage(err, "Failed to load conversation"));
+        notify.error(getApiErrorMessage(err, tr("Failed to load conversation")));
       }
     }
   };
@@ -380,7 +381,7 @@ export function AiAssistantWorkspace({
       setConversations((prev) => prev.filter((c) => c.uuid !== uuid));
       if (activeConv?.uuid === uuid) startNewChat();
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not delete conversation"));
+      notify.error(getApiErrorMessage(err, tr("Could not delete conversation")));
     }
   };
 
@@ -460,13 +461,13 @@ export function AiAssistantWorkspace({
         setFilePreview(null);
         setInput("");
         await openConversation(conv.uuid);
-        notify.success(isRtl ? "تم تحليل الصورة. يرجى تأكيد القطعة." : "Image analyzed. Please confirm the part.");
+        notify.success(tr("Image analyzed. Please confirm the part."));
       } catch (err) {
         const lim = extractLimitationFromError(err);
         if (lim) {
           setLimitationNotice(lim);
         } else {
-          notify.error(getApiErrorMessage(err, "Image identification failed"));
+          notify.error(getApiErrorMessage(err, tr("Image identification failed")));
         }
       } finally {
         setSending(false);
@@ -633,7 +634,7 @@ export function AiAssistantWorkspace({
       if (lim) {
         setLimitationNotice(lim);
       } else {
-        notify.error(getApiErrorMessage(err, "AI assistant could not respond right now. Please retry."));
+        notify.error(getApiErrorMessage(err, tr("AI assistant could not respond right now. Please retry.")));
       }
     } finally {
       setSending(false);
@@ -645,7 +646,7 @@ export function AiAssistantWorkspace({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      notify.warning("Voice recognition is not supported in this browser.");
+      notify.warning(tr("Voice recognition is not supported in this browser."));
       return;
     }
 
@@ -676,7 +677,7 @@ export function AiAssistantWorkspace({
     const file = e.target.files?.[0];
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      notify.error("Please select a JPEG, PNG, or WebP image.");
+      notify.error(tr("Please select a JPEG, PNG, or WebP image."));
       return;
     }
     setSelectedFile(file);
@@ -690,20 +691,18 @@ export function AiAssistantWorkspace({
           <Bot className="h-6 w-6" />
         </div>
         <h2 className="mt-3 text-base font-bold text-[#111111]">
-          {isArabic ? "مساعد الذكاء الاصطناعي غير متاح حالياً" : "AI Spare Parts Assistant is Currently Unavailable"}
+          {tr("AI Spare Parts Assistant is Currently Unavailable")}
         </h2>
         <p className="mx-auto mt-1 max-w-md text-xs text-[#666D7A]">
-          {isArabic
-            ? "يمكنك متابعة البحث عن قطع الغيار وفحص توافق المركبات ومقارنة الموردين وحجز الورش كالمعتاد."
-            : "Standard ecomerceNext part search, vehicle fitment lookup, Smart Comparison, and garage bookings remain fully active."}
+          {tr("Standard ecomerceNext part search, vehicle fitment lookup, Smart Comparison, and garage bookings remain fully active.")}
         </p>
         <div className="mt-4 flex justify-center gap-2">
           <Link href="/search">
-            <Button size="sm">{isArabic ? "تصفح قطع الغيار" : "Browse Spare Parts"}</Button>
+            <Button size="sm">{tr("Browse Spare Parts")}</Button>
           </Link>
           <Link href="/garages">
             <Button size="sm" variant="outline">
-              {isArabic ? "الورش المعتمدة" : "Find Garages"}
+              {tr("Find Garages")}
             </Button>
           </Link>
         </div>
@@ -742,17 +741,17 @@ export function AiAssistantWorkspace({
         <aside className="flex w-full flex-col border-b border-[#E2E5EC] bg-[#F8F9FB] lg:w-64 lg:border-b-0 lg:border-e">
           <div className="flex items-center justify-between border-b border-[#E2E5EC] p-3.5">
             <span className="text-xs font-bold text-[#111111]">
-              {isRtl ? "المحادثات السابقة" : "Conversations"}
+              {tr("Conversations")}
             </span>
             <Button size="sm" variant="primary" onClick={startNewChat}>
               <Plus className="me-1 h-3.5 w-3.5" />
-              {isRtl ? "جديد" : "New"}
+              {tr("New")}
             </Button>
           </div>
           <div className="flex-1 space-y-1 overflow-y-auto p-2">
             {conversations.length === 0 ? (
               <p className="p-3 text-center text-[11px] text-[#666D7A]">
-                {isRtl ? "لا توجد محادثات سابقة بعد." : "No saved conversations yet."}
+                {tr("No saved conversations yet.")}
               </p>
             ) : (
               conversations.map((c) => (
@@ -769,13 +768,13 @@ export function AiAssistantWorkspace({
                     onClick={() => openConversation(c.uuid)}
                     className="min-w-0 flex-1 truncate text-start font-medium"
                   >
-                    {c.title || (isRtl ? "محادثة قطع غيار" : "Spare Parts Chat")}
+                    {c.title || (tr("Spare Parts Chat"))}
                   </button>
                   <button
                     type="button"
                     onClick={() => deleteConversation(c.uuid)}
                     className="opacity-60 hover:text-red-500 hover:opacity-100"
-                    aria-label="Delete conversation"
+                    aria-label={tr("Delete conversation")}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -796,12 +795,10 @@ export function AiAssistantWorkspace({
             </div>
             <div>
               <div className="text-sm font-bold">
-                {isRtl ? "مساعد سبير جيت الذكي لقطع الغيار" : "ecomerceNext AI Spare Parts Assistant"}
+                {tr("ecomerceNext AI Spare Parts Assistant")}
               </div>
               <div className="text-[11px] text-slate-300">
-                {isRtl
-                  ? "بيانات حقيقية من الكتالوج • توافق موثق • ورش معتمدة في السعودية"
-                  : "Live KSA Catalog • Verified Fitment • Certified Garages • SAR"}
+                {tr("Live KSA Catalog • Verified Fitment • Certified Garages • SAR")}
               </div>
             </div>
           </div>
@@ -824,7 +821,7 @@ export function AiAssistantWorkspace({
               }`}
             >
               <Car className="h-3.5 w-3.5" />
-              <span>{makeId || vin ? (isRtl ? "المركبة محددة" : "Vehicle Set") : isRtl ? "تحديد المركبة" : "Set Vehicle"}</span>
+              <span>{makeId || vin ? (tr("Vehicle Set")) : tr("Set Vehicle")}</span>
             </button>
 
             <div className="flex rounded-lg bg-white/10 p-0.5 text-[11px]">
@@ -846,7 +843,7 @@ export function AiAssistantWorkspace({
               <button
                 type="button"
                 onClick={() => setSpeakReplies((v) => !v)}
-                title="Toggle spoken replies"
+                title={tr("Toggle spoken replies")}
                 className={`rounded-lg p-1.5 ${speakReplies ? "bg-[#E31824]" : "bg-white/10 hover:bg-white/20"}`}
               >
                 {speakReplies ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -873,11 +870,11 @@ export function AiAssistantWorkspace({
                   }}
                   className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
                 >
-                  <option value="">{isRtl ? "مركباتي المحفوظة..." : "My Garage vehicle..."}</option>
+                  <option value="">{tr("My Garage vehicle...")}</option>
                   {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                   {savedVehicles.map((sv: any) => (
                     <option key={sv.id} value={sv.id}>
-                      {sv.display_label || sv.nickname || `Vehicle #${sv.id}`}
+                      {sv.display_label || sv.nickname || tr("Vehicle #{id}", { id: sv.id })}
                     </option>
                   ))}
                 </select>
@@ -892,7 +889,7 @@ export function AiAssistantWorkspace({
                 }}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
               >
-                <option value="">{isRtl ? "الشركة المصنعة" : "Vehicle Make"}</option>
+                <option value="">{tr("Vehicle Make")}</option>
                 {(makes || []).map((m) => (
                   <option key={m.id} value={m.id}>
                     {isRtl && m.name_ar ? m.name_ar : m.name}
@@ -909,7 +906,7 @@ export function AiAssistantWorkspace({
                 disabled={!makeId}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs disabled:opacity-50"
               >
-                <option value="">{isRtl ? "الموديل" : "Model"}</option>
+                <option value="">{tr("Model")}</option>
                 {(models || []).map((m) => (
                   <option key={m.id} value={m.id}>
                     {isRtl && m.name_ar ? m.name_ar : m.name}
@@ -919,7 +916,7 @@ export function AiAssistantWorkspace({
 
               <input
                 type="number"
-                placeholder={isRtl ? "السنة (2021)" : "Year (e.g. 2021)"}
+                placeholder={tr("Year (e.g. 2021)")}
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
@@ -931,7 +928,7 @@ export function AiAssistantWorkspace({
                 disabled={!modelId}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs disabled:opacity-50"
               >
-                <option value="">{isRtl ? "المحرك" : "Engine"}</option>
+                <option value="">{tr("Engine")}</option>
                 {(engines || []).map((eng) => (
                   <option key={eng.id} value={eng.id}>
                     {eng.name} {eng.capacity || ""}
@@ -956,14 +953,14 @@ export function AiAssistantWorkspace({
               <input
                 type="text"
                 maxLength={17}
-                placeholder={isRtl ? "رقم الشاصي VIN (17 خانة - اختياري)" : "17-char VIN (optional)"}
+                placeholder={tr("17-char VIN (optional)")}
                 value={vin}
                 onChange={(e) => setVin(e.target.value.toUpperCase())}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 font-mono text-xs"
               />
               <input
                 type="text"
-                placeholder={isRtl ? "رقم القطعة OEM (اختياري)" : "OEM / Manufacturer Part Number (optional)"}
+                placeholder={tr("OEM / Manufacturer Part Number (optional)")}
                 value={oemNumber}
                 onChange={(e) => setOemNumber(e.target.value)}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 font-mono text-xs"
@@ -980,12 +977,10 @@ export function AiAssistantWorkspace({
                 <Bot className="h-6 w-6" />
               </div>
               <h3 className="mt-3 text-base font-bold text-[#111111]">
-                {isRtl ? "صف مشكلة مركبتك أو ابحث عن قطع الغيار" : "Describe your vehicle issue or search spare parts"}
+                {tr("Describe your vehicle issue or search spare parts")}
               </h3>
               <p className="mt-1 text-xs text-[#666D7A]">
-                {isRtl
-                  ? "أستطيع اقتراح الأنظمة المحتملة، البحث في كتالوج سبير جيت الحقيقي، فحص التوافق الموثق، وترشيح ورش معتمدة. إرشادات الذكاء الاصطناعي لا تغني عن الفحص الميكانيكي."
-                  : "I analyze symptoms, search real ecomerceNext catalog listings, verify fitment records, compare parts, and recommend certified KSA garages. AI guidance is informational, not a confirmed mechanical diagnosis."}
+                {tr("I analyze symptoms, search real ecomerceNext catalog listings, verify fitment records, compare parts, and recommend certified KSA garages. AI guidance is informational, not a confirmed mechanical diagnosis.")}
               </p>
 
               <div className="mt-5 grid gap-2 text-start sm:grid-cols-3">
@@ -1042,8 +1037,8 @@ export function AiAssistantWorkspace({
                           {lang === "ar"
                             ? "ما يمكن لمساعد سبير جيت الذكي القيام به"
                             : lang === "bn"
-                            ? "ecomerceNext AI আপনাকে যেভাবে সাহায্য করতে পারে"
-                            : "What ecomerceNext AI Can Help You With"}
+                            ? tr("ecomerceNext AI আপনাকে যেভাবে সাহায্য করতে পারে")
+                            : tr("What ecomerceNext AI Can Help You With")}
                         </span>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
@@ -1074,7 +1069,7 @@ export function AiAssistantWorkspace({
                             ? "تم اختصار الرد بسبب حد الرموز (Tokens)."
                             : lang === "bn"
                             ? "টোকেন সীমার কারণে উত্তরটি সংক্ষিপ্ত হয়েছে।"
-                            : "This response reached the maximum token length.")}
+                            : tr("This response reached the maximum token length."))}
                       </span>
                       <button
                         type="button"
@@ -1089,7 +1084,7 @@ export function AiAssistantWorkspace({
                         }
                         className="rounded-lg bg-amber-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-800"
                       >
-                        {lang === "ar" ? "متابعة الإجابة" : lang === "bn" ? "বাকিটা দেখুন" : "Continue"}
+                        {lang === "ar" ? "متابعة الإجابة" : lang === "bn" ? "বাকিটা দেখুন" : tr("Continue")}
                       </button>
                     </div>
                   )}
@@ -1099,10 +1094,10 @@ export function AiAssistantWorkspace({
                     <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-blue-950">
-                          {isRtl ? "نتيجة التعرف على الصورة" : "Visual Part Identification Estimate"}
+                          {tr("Visual Part Identification Estimate")}
                         </span>
                         <div className="flex gap-1">
-                          <Badge variant="info">Confidence: {ident.confidence}</Badge>
+                          <Badge variant="info">{tr("Confidence:")}{" "}{ident.confidence}</Badge>
                           <Badge
                             variant={
                               ident.verification_status === "verified_catalog_oem_match" ? "success" : "warning"
@@ -1114,19 +1109,19 @@ export function AiAssistantWorkspace({
                       </div>
                       <div className="mt-2 grid gap-1 text-[11px] text-blue-950 sm:grid-cols-2">
                         <div>
-                          <strong>Category:</strong> {ident.potential_category}
+                          <strong>{tr("Category:")}</strong> {ident.potential_category}
                         </div>
                         <div>
-                          <strong>Part:</strong> {ident.potential_part_name}
+                          <strong>{tr("Part:")}</strong> {ident.potential_part_name}
                         </div>
                         {ident.potential_manufacturer && (
                           <div>
-                            <strong>Manufacturer:</strong> {ident.potential_manufacturer}
+                            <strong>{tr("Manufacturer:")}</strong> {ident.potential_manufacturer}
                           </div>
                         )}
                         {ident.potential_oem_numbers.length > 0 && (
                           <div className="font-mono">
-                            <strong>OEM #:</strong> {ident.potential_oem_numbers.join(", ")}
+                            <strong>{tr("OEM #:")}</strong> {ident.potential_oem_numbers.join(", ")}
                           </div>
                         )}
                       </div>
@@ -1145,7 +1140,7 @@ export function AiAssistantWorkspace({
                             }}
                           >
                             <CheckCircle2 className="me-1 h-3.5 w-3.5" />
-                            {isRtl ? "تأكيد القطعة ومتابعة البحث" : "Confirm Identified Part"}
+                            {tr("Confirm Identified Part")}
                           </Button>
                         </div>
                       )}
@@ -1157,7 +1152,7 @@ export function AiAssistantWorkspace({
                     <div className="mt-3 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wide text-[#666D7A]">
-                          {isRtl ? "قطع الغيار المتاحة في سبير جيت" : "ecomerceNext Catalog Matches"} (
+                          {tr("ecomerceNext Catalog Matches")} (
                           {payload.products.length})
                         </span>
                         {payload.compare_url && (
@@ -1166,7 +1161,7 @@ export function AiAssistantWorkspace({
                             className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E31824] hover:underline"
                           >
                             <GitCompare className="h-3.5 w-3.5" />
-                            {isRtl ? "مقارنة القطع الموصى بها" : "Compare Recommended Parts"}
+                            {tr("Compare Recommended Parts")}
                           </Link>
                         )}
                       </div>
@@ -1182,7 +1177,7 @@ export function AiAssistantWorkspace({
                   {payload?.garages && payload.garages.length > 0 && (
                     <div className="mt-3 space-y-2.5">
                       <span className="block text-[11px] font-bold uppercase tracking-wide text-[#666D7A]">
-                        {isRtl ? "ورش الصيانة الموثقة الموصى بها" : "Recommended Verified Garages"} (
+                        {tr("Recommended Verified Garages")} (
                         {payload.garages.length})
                       </span>
                       <div className="grid gap-2.5 sm:grid-cols-2">
@@ -1235,9 +1230,7 @@ export function AiAssistantWorkspace({
             <div className="flex items-center gap-2 text-xs text-[#666D7A]">
               <Loader2 className="h-4 w-4 animate-spin text-[#E31824]" />
               <span>
-                {isRtl
-                  ? "جارٍ فحص السلامة والبحث في كتالوج سبير جيت..."
-                  : "Checking safety rules & searching ecomerceNext catalog..."}
+                {tr("Checking safety rules & searching ecomerceNext catalog...")}
               </span>
             </div>
           )}
@@ -1269,7 +1262,7 @@ export function AiAssistantWorkspace({
                         <Link href="/login">
                           <Button size="sm" variant="primary">
                             <LogIn className="me-1 h-3.5 w-3.5" />
-                            {lang === "ar" ? "تسجيل الدخول" : lang === "bn" ? "সাইন ইন করুন" : "Sign In"}
+                            {lang === "ar" ? "تسجيل الدخول" : lang === "bn" ? "সাইন ইন করুন" : tr("Sign In")}
                           </Button>
                         </Link>
                       )}
@@ -1283,19 +1276,19 @@ export function AiAssistantWorkspace({
                           }}
                         >
                           <Plus className="me-1 h-3.5 w-3.5" />
-                          {lang === "ar" ? "بدء جلسة جديدة" : lang === "bn" ? "নতুন সেশন শুরু করুন" : "Start New Session"}
+                          {lang === "ar" ? "بدء جلسة جديدة" : lang === "bn" ? "নতুন সেশন শুরু করুন" : tr("Start New Session")}
                         </Button>
                       )}
                       {limitationNotice.action_hint === "retry" && lastFailedPrompt && (
                         <Button size="sm" variant="primary" onClick={() => handleSend(lastFailedPrompt)}>
                           <RotateCcw className="me-1 h-3.5 w-3.5" />
-                          {lang === "ar" ? "إعادة المحاولة" : lang === "bn" ? "আবার চেষ্টা করুন" : "Retry"}
+                          {lang === "ar" ? "إعادة المحاولة" : lang === "bn" ? "আবার চেষ্টা করুন" : tr("Retry")}
                         </Button>
                       )}
                       <Link href="/search">
                         <Button size="sm" variant="outline">
                           <Search className="me-1 h-3.5 w-3.5" />
-                          {lang === "ar" ? "تصفح قطع الغيار" : lang === "bn" ? "পার্টস সার্চ করুন" : "Browse Parts"}
+                          {lang === "ar" ? "تصفح قطع الغيار" : lang === "bn" ? "পার্টস সার্চ করুন" : tr("Browse Parts")}
                         </Button>
                       </Link>
                     </div>
@@ -1304,7 +1297,7 @@ export function AiAssistantWorkspace({
                 <button
                   type="button"
                   onClick={() => setLimitationNotice(null)}
-                  aria-label="Dismiss limitation notice"
+                  aria-label={tr("Dismiss limitation notice")}
                   className="rounded-lg p-1 text-amber-800 hover:bg-amber-200/60"
                 >
                   <X className="h-4 w-4" />
@@ -1315,9 +1308,9 @@ export function AiAssistantWorkspace({
 
           {lastFailedPrompt && !limitationNotice && !sending && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-              <span>{isRtl ? "فشل إرسال الرسالة الأخيرة." : "Last request failed."}</span>
+              <span>{tr("Last request failed.")}</span>
               <Button size="sm" variant="outline" onClick={() => handleSend(lastFailedPrompt)}>
-                <RotateCcw className="me-1 h-3 w-3" /> {isRtl ? "إعادة المحاولة" : "Retry"}
+                <RotateCcw className="me-1 h-3 w-3" /> {tr("Retry")}
               </Button>
             </div>
           )}
@@ -1330,11 +1323,11 @@ export function AiAssistantWorkspace({
           <div className="flex items-center justify-between gap-3 border-t border-[#E2E5EC] bg-[#F5F6F8] px-4 py-2 text-xs">
             <div className="flex items-center gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={filePreview} alt="Upload preview" className="h-12 w-12 rounded-lg border object-cover" />
+              <img src={filePreview} alt={tr("Upload preview")} className="h-12 w-12 rounded-lg border object-cover" />
               <div>
                 <div className="font-semibold text-[#111111]">{selectedFile.name}</div>
                 <div className="text-[11px] text-[#666D7A]">
-                  {isRtl ? "سيتم تحليل الصورة بنموذج رؤية معتمد" : "Ready for AI Vision Part Identification"}
+                  {tr("Ready for AI Vision Part Identification")}
                 </div>
               </div>
             </div>
@@ -1367,7 +1360,7 @@ export function AiAssistantWorkspace({
                   ? `تم الوصول إلى الحد اليومي للمحادثات (${chatQuota.used}/${chatQuota.limit}). يرجى المحاولة غداً.`
                   : lang === "bn"
                   ? `আজকের চ্যাট সীমা পূর্ণ হয়েছে (${chatQuota.used}/${chatQuota.limit})। অনুগ্রহ করে আগামীকাল আবার চেষ্টা করুন।`
-                  : `Today's chat limit is reached (${chatQuota.used}/${chatQuota.limit}). Please try again tomorrow.`}
+                  : tr("Today's chat limit is reached ({used}/{limit}). Please try again tomorrow.", { used: chatQuota.used, limit: chatQuota.limit })}
               </span>
             ) : (
               <span>
@@ -1375,7 +1368,7 @@ export function AiAssistantWorkspace({
                   ? `المتبقي اليوم: ${chatQuota.remaining} من ${chatQuota.limit} محادثات`
                   : lang === "bn"
                   ? `আজকে বাকি আছে: ${chatQuota.remaining} / ${chatQuota.limit}টি চ্যাট`
-                  : `${chatQuota.remaining} of ${chatQuota.limit} chats left today`}
+                  : tr("{remaining} of {limit} chats left today", { remaining: chatQuota.remaining, limit: chatQuota.limit })}
               </span>
             )}
           </div>
@@ -1402,7 +1395,7 @@ export function AiAssistantWorkspace({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                title={isRtl ? "رفع صورة قطعة أو رقم OEM" : "Upload part / OEM label / damaged part photo"}
+                title={tr("Upload part / OEM label / damaged part photo")}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E5EC] text-[#3F444E] hover:border-[#111111] hover:text-[#111111]"
               >
                 <Camera className="h-4 w-4" />
@@ -1414,7 +1407,7 @@ export function AiAssistantWorkspace({
             <button
               type="button"
               onClick={toggleVoiceInput}
-              title={isRtl ? "إدخال صوتي" : "Voice Input"}
+              title={tr("Voice Input")}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                 listening
                   ? "border-[#E31824] bg-[#E31824] text-white"
@@ -1436,14 +1429,10 @@ export function AiAssistantWorkspace({
                   ? "تم الوصول إلى الحد اليومي للمحادثات اليوم..."
                   : lang === "bn"
                   ? "আজকের চ্যাট সীমা পূর্ণ হয়েছে..."
-                  : "Today's chat limit is reached. Please come back tomorrow."
+                  : tr("Today's chat limit is reached. Please come back tomorrow.")
                 : selectedFile
-                ? isRtl
-                  ? "أضف ملاحظة اختيارية حول الصورة ثم أرسل..."
-                  : "Add optional note about this part photo and send..."
-                : isRtl
-                ? "اكتب مشكلة السيارة، الموديل، رقم OEM، أو المدينة..."
-                : "Describe vehicle issue, make/model/year, OEM #, or KSA city..."
+                ? tr("Add optional note about this part photo and send...")
+                : tr("Describe vehicle issue, make/model/year, OEM #, or KSA city...")
             }
             className="h-10 min-w-0 flex-1 rounded-xl border border-[#CBD1DC] bg-[#F8F9FB] px-3.5 text-xs text-[#111111] outline-none focus:border-[#111111] focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
           />

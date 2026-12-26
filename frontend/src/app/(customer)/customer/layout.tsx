@@ -19,31 +19,32 @@ import {
 } from "lucide-react";
 import { DashboardShell, type DashboardNavItem } from "@/components/layout/DashboardShell";
 import { useApp } from "@/providers/AppProviders";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
   const { isArabic } = useApp();
 
   const navItems: DashboardNavItem[] = [
-    { href: "/customer/dashboard", label: isArabic ? "لوحة التحكم" : "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
-    { href: "/customer/orders", label: isArabic ? "طلباتي" : "My Orders", icon: <Package className="h-4 w-4" /> },
-    { href: "/customer/refunds", label: isArabic ? "المرتجعات والاسترداد" : "Refunds & Returns", icon: <RotateCcw className="h-4 w-4" /> },
-    { href: "/customer/addresses", label: isArabic ? "العناوين" : "Addresses", icon: <MapPin className="h-4 w-4" /> },
-    { href: "/customer/wishlist", label: isArabic ? "المفضلة" : "Wishlist", icon: <Heart className="h-4 w-4" /> },
-    { href: "/customer/followed-sellers", label: isArabic ? "الموردون المتابعون" : "Followed Sellers", icon: <Store className="h-4 w-4" /> },
-    { href: "/customer/rfqs", label: isArabic ? "طلبات التسعير RFQ" : "My RFQs", icon: <FileText className="h-4 w-4" /> },
-    { href: "/customer/reviews", label: isArabic ? "تقييماتي" : "My Reviews", icon: <Star className="h-4 w-4" /> },
-    { href: "/customer/conversations", label: isArabic ? "الرسائل" : "Conversations", icon: <MessageSquare className="h-4 w-4" /> },
-    { href: "/customer/support-tickets", label: isArabic ? "تذاكر الدعم" : "Support Tickets", icon: <LifeBuoy className="h-4 w-4" /> },
-    { href: "/customer/club-points", label: isArabic ? "نقاط الولاء" : "Club Points", icon: <Award className="h-4 w-4" /> },
-    { href: "/customer/affiliate", label: isArabic ? "التسويق بالعمولة" : "Affiliate Program", icon: <Share2 className="h-4 w-4" /> },
-    { href: "/customer/notifications", label: isArabic ? "الإشعارات" : "Notifications", icon: <Bell className="h-4 w-4" /> },
-    { href: "/customer/profile", label: isArabic ? "الملف الشخصي" : "Profile & Password", icon: <User className="h-4 w-4" /> },
+    { href: "/customer/dashboard", label: tr("Dashboard"), icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: "/customer/orders", label: tr("My Orders"), icon: <Package className="h-4 w-4" /> },
+    { href: "/customer/refunds", label: tr("Refunds & Returns"), icon: <RotateCcw className="h-4 w-4" /> },
+    { href: "/customer/addresses", label: tr("Addresses"), icon: <MapPin className="h-4 w-4" /> },
+    { href: "/customer/wishlist", label: tr("Wishlist"), icon: <Heart className="h-4 w-4" /> },
+    { href: "/customer/followed-sellers", label: tr("Followed Sellers"), icon: <Store className="h-4 w-4" /> },
+    { href: "/customer/rfqs", label: tr("My RFQs"), icon: <FileText className="h-4 w-4" /> },
+    { href: "/customer/reviews", label: tr("My Reviews"), icon: <Star className="h-4 w-4" /> },
+    { href: "/customer/conversations", label: tr("Conversations"), icon: <MessageSquare className="h-4 w-4" /> },
+    { href: "/customer/support-tickets", label: tr("Support Tickets"), icon: <LifeBuoy className="h-4 w-4" /> },
+    { href: "/customer/club-points", label: tr("Club Points"), icon: <Award className="h-4 w-4" /> },
+    { href: "/customer/affiliate", label: tr("Affiliate Program"), icon: <Share2 className="h-4 w-4" /> },
+    { href: "/customer/notifications", label: tr("Notifications"), icon: <Bell className="h-4 w-4" /> },
+    { href: "/customer/profile", label: tr("Profile & Password"), icon: <User className="h-4 w-4" /> },
   ];
 
   return (
     <DashboardShell
-      portalTitle={isArabic ? "بوابة العميل" : "Customer Portal"}
-      portalSubtitle={isArabic ? "حسابي في إيكوميرس نكست" : "My ecomerceNext Account"}
+      portalTitle={tr("Customer Portal")}
+      portalSubtitle={tr("My ecomerceNext Account")}
       allowedRoles={["customer", "admin", "staff", "seller"]}
       navItems={navItems}
     >

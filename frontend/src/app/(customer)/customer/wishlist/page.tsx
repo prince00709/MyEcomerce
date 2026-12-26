@@ -11,6 +11,7 @@ import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProduc
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { Button, EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 type RawWishlistEntry =
   | ProductCardItem
@@ -41,11 +42,11 @@ export default function CustomerWishlistPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "قائمة المفضلة" : "My Saved Wishlist"}
+          {tr("My Saved Wishlist")}
         </h1>
         {products.length > 0 && (
           <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-700">
-            {products.length} {isArabic ? "منتج" : "items"}
+            {products.length} {tr("items")}
           </span>
         )}
       </div>
@@ -53,10 +54,10 @@ export default function CustomerWishlistPage() {
       {products.length === 0 ? (
         <EmptyState
           icon={<Heart className="h-10 w-10" />}
-          title={isArabic ? "قائمة المفضلة فارغة" : "Your wishlist is empty"}
+          title={tr("Your wishlist is empty")}
           action={
             <Link href="/search">
-              <Button>{isArabic ? "تصفح المنتجات" : "Browse Products"}</Button>
+              <Button>{tr("Browse Products")}</Button>
             </Link>
           }
         />
@@ -69,12 +70,12 @@ export default function CustomerWishlistPage() {
                 type="button"
                 onClick={async () => {
                   await apiClient.post("/customer/wishlists/toggle", { product_id: product.id });
-                  notify.info(isArabic ? "تمت الإزالة من المفضلة" : "Removed from wishlist");
+                  notify.info(tr("Removed from wishlist"));
                   qc.invalidateQueries({ queryKey: ["customer-wishlists"] });
                 }}
                 className="absolute end-3 bottom-16 z-10 rounded-full bg-white p-1.5 text-red-600 shadow hover:bg-red-50 cursor-pointer"
-                title={isArabic ? "إزالة" : "Remove"}
-                aria-label={`Remove ${product.name}`}
+                title={tr("Remove")}
+                aria-label={tr("Remove {name}", { name: product.name })}
               >
                 <Trash2 className="h-4 w-4" />
               </button>

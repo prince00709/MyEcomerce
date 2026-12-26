@@ -8,6 +8,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerClubPointsPage() {
   const { isArabic } = useApp();
@@ -24,16 +25,16 @@ export default function CustomerClubPointsPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-        {isArabic ? "نقاط الولاء والمكافآت" : "Club Points & Rewards"}
+        {tr("Club Points & Rewards")}
       </h1>
       {points.length === 0 ? (
-        <EmptyState icon={<Award className="h-10 w-10" />} title={isArabic ? "لا توجد نقاط ولاء بعد" : "No club points earned yet"} />
+        <EmptyState icon={<Award className="h-10 w-10" />} title={tr("No club points earned yet")} />
       ) : (
         <div className="space-y-3">
           {points.map((p) => (
             <div key={p.id} className="flex items-center justify-between rounded-2xl border border-[var(--sg-border)] bg-white p-5">
               <div className="font-bold">{p.points} pts</div>
-              <span className="text-xs text-[var(--sg-muted)]">{p.convert_status ? "Converted" : "Available"}</span>
+              <span className="text-xs text-[var(--sg-muted)]">{p.convert_status ? tr("Converted") : tr("Available")}</span>
             </div>
           ))}
         </div>

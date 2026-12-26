@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export interface SearchableOption {
   value: string;
@@ -26,8 +27,8 @@ export function SearchableSelect({
   onChange,
   options,
   placeholder,
-  searchPlaceholder = "Search...",
-  emptyText = "No matches found",
+  searchPlaceholder = tr("Search..."),
+  emptyText = tr("No matches found"),
   disabled = false,
   variant = "light",
   allowClear = true,
@@ -112,7 +113,7 @@ export function SearchableSelect({
             <span
               role="button"
               tabIndex={-1}
-              aria-label="Clear selection"
+              aria-label={tr("Clear selection")}
               onClick={(e) => {
                 e.stopPropagation();
                 onChange("");

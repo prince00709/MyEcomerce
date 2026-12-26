@@ -19,6 +19,14 @@ class AppServiceProvider extends ServiceProvider
       Schema::defaultStringLength(191);
       Paginator::useBootstrap();
 
+      $translator = $this->app['translator'];
+      $translator->addPath(resource_path('lang'));
+      $translator->addJsonPath(resource_path('lang'));
+
+      \Illuminate\Support\Facades\Validator::resolver(function ($translator, $data, $rules, $messages, $attributes) {
+          return new \App\Validation\LocalizedValidator($translator, $data, $rules, $messages, $attributes);
+      });
+
       // When HTTPS is forced (or the public APP_URL is https), generate all
       // route/asset URLs as https — otherwise the page loads on https while
       // images/links stay on http (mixed content) behind a reverse proxy.
@@ -45,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
    */
   public function register()
   {
-    //
+      if (!is_dir($this->app->langPath()) && is_dir(resource_path('lang'))) {
+          $this->app->useLangPath(resource_path('lang'));
+      }
   }
 }

@@ -19,6 +19,7 @@ import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitiv
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface MetaFeedRow {
   id: string;
@@ -66,7 +67,7 @@ export default function AdminMetaCatalogPage() {
   const copyUrl = (url: string, label: string) => {
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedUrl(url);
-    toast.info(`Copied ${label} URL`, { autoClose: 1500 });
+    toast.info(tr("Copied {label} URL", { label: label }), { autoClose: 1500 });
     setTimeout(() => setCopiedUrl((prev) => (prev === url ? null : prev)), 1500);
   };
 
@@ -88,9 +89,9 @@ export default function AdminMetaCatalogPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(`Meta Catalog ${format.toUpperCase()} downloaded`);
+      toast.success(tr("Meta Catalog {format} downloaded", { format: format.toUpperCase() }));
     } catch (err) {
-      toast.error(getApiErrorMessage(err, `Failed to download ${format.toUpperCase()} feed`));
+      toast.error(getApiErrorMessage(err, tr("Failed to download {format} feed", { format: format.toUpperCase() })));
     } finally {
       setDownloadingFormat(null);
     }
@@ -99,13 +100,11 @@ export default function AdminMetaCatalogPage() {
   return (
     <div className="space-y-5 pb-12">
       <AdminPageHeader
-        title={isArabic ? "كتالوج ميتا (فيسبوك وإنستغرام)" : "Meta Product Catalog Feed"}
+        title={tr("Meta Product Catalog Feed")}
         subtitle={
-          isArabic
-            ? "تصدير ومزامنة كتالوج قطع الغيار مع Facebook و Instagram Commerce Manager بصيغة CSV و XML"
-            : "Export and sync your spare parts catalog with Facebook & Instagram Commerce Manager via live CSV and XML feeds"
+          tr("Export and sync your spare parts catalog with Facebook & Instagram Commerce Manager via live CSV and XML feeds")
         }
-        badge={summary ? `${summary.total_in_stock_items} active items` : undefined}
+        badge={summary ? tr("{total_in_stock_items} active items", { total_in_stock_items: summary.total_in_stock_items }) : undefined}
         actions={
           <button
             type="button"
@@ -114,34 +113,33 @@ export default function AdminMetaCatalogPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
-            Refresh Feed
-          </button>
+            {tr("Refresh Feed")}</button>
         }
       />
 
       <StatStrip
         items={[
           {
-            label: "In-Stock Feed Items",
+            label: tr("In-Stock Feed Items"),
             value: summary?.total_in_stock_items ?? 0,
             tone: "success",
-            hint: "Included in Meta feed",
+            hint: tr("Included in Meta feed"),
           },
           {
-            label: "Total Catalog Rows",
+            label: tr("Total Catalog Rows"),
             value: summary?.total_all_items ?? 0,
-            hint: "Including expanded variants",
+            hint: tr("Including expanded variants"),
           },
           {
-            label: "Out-of-Stock Excluded",
+            label: tr("Out-of-Stock Excluded"),
             value: summary?.out_of_stock_excluded ?? 0,
             tone: (summary?.out_of_stock_excluded ?? 0) > 0 ? "warning" : "default",
-            hint: "Filtered out automatically",
+            hint: tr("Filtered out automatically"),
           },
           {
-            label: "Feed Currency",
+            label: tr("Feed Currency"),
             value: summary?.currency ?? "SAR",
-            hint: "ISO currency code",
+            hint: tr("ISO currency code"),
           },
         ]}
       />
@@ -149,15 +147,14 @@ export default function AdminMetaCatalogPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Manual Download Controls */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs lg:col-span-5">
-          <h2 className="text-sm font-extrabold text-slate-900">Admin Feed Export</h2>
+          <h2 className="text-sm font-extrabold text-slate-900">{tr("Admin Feed Export")}</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Download a snapshot of your Meta catalog in CSV or Google/Meta RSS XML format.
-          </p>
+            {tr("Download a snapshot of your Meta catalog in CSV or Google/Meta RSS XML format.")}</p>
 
           <label className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs cursor-pointer">
             <div>
-              <div className="font-bold text-slate-800">Published &amp; Approved Only</div>
-              <div className="text-[11px] text-slate-500">Exclude draft or unapproved products from download</div>
+              <div className="font-bold text-slate-800">{tr("Published & Approved Only")}</div>
+              <div className="text-[11px] text-slate-500">{tr("Exclude draft or unapproved products from download")}</div>
             </div>
             <input
               type="checkbox"
@@ -179,8 +176,7 @@ export default function AdminMetaCatalogPage() {
               ) : (
                 <FileSpreadsheet className="h-4 w-4" />
               )}
-              Download CSV
-            </button>
+              {tr("Download CSV")}</button>
             <button
               type="button"
               disabled={downloadingFormat !== null}
@@ -192,8 +188,7 @@ export default function AdminMetaCatalogPage() {
               ) : (
                 <Code2 className="h-4 w-4" />
               )}
-              Download XML
-            </button>
+              {tr("Download XML")}</button>
           </div>
         </div>
 
@@ -201,16 +196,15 @@ export default function AdminMetaCatalogPage() {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs lg:col-span-7">
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-sky-600" />
-            <h2 className="text-sm font-extrabold text-slate-900">Public Scheduled Feed URLs</h2>
+            <h2 className="text-sm font-extrabold text-slate-900">{tr("Public Scheduled Feed URLs")}</h2>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Paste either URL into Meta Commerce Manager → Data Sources → Scheduled Feed. Public feeds always include only approved, published, and in-stock products.
-          </p>
+            {tr("Paste either URL into Meta Commerce Manager → Data Sources → Scheduled Feed. Public feeds always include only approved, published, and in-stock products.")}</p>
 
           <div className="mt-4 space-y-3">
             {[
-              { label: "Public CSV Feed URL", url: summary?.public_csv_url || "" },
-              { label: "Public XML Feed URL", url: summary?.public_xml_url || "" },
+              { label: tr("Public CSV Feed URL"), url: summary?.public_csv_url || "" },
+              { label: tr("Public XML Feed URL"), url: summary?.public_xml_url || "" },
             ].map((feed) => (
               <div key={feed.label}>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">{feed.label}</label>
@@ -232,14 +226,13 @@ export default function AdminMetaCatalogPage() {
                     ) : (
                       <Clipboard className="h-3.5 w-3.5 text-slate-400" />
                     )}
-                    Copy
-                  </button>
+                    {tr("Copy")}</button>
                   {feed.url && (
                     <a
                       href={feed.url}
                       target="_blank"
                       rel="noreferrer"
-                      title="Open live feed"
+                      title={tr("Open live feed")}
                       className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -256,14 +249,12 @@ export default function AdminMetaCatalogPage() {
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
         <div className="flex items-center justify-between border-b border-slate-200/80 px-5 py-3.5">
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">Live Feed Preview</h3>
+            <h3 className="text-sm font-extrabold text-slate-900">{tr("Live Feed Preview")}</h3>
             <p className="text-[11px] text-slate-500">
-              Showing first {summary?.preview.length ?? 0} eligible items exactly as Meta Commerce Manager receives them.
-            </p>
+              {tr("Showing first")}{" "}{summary?.preview.length ?? 0} {tr("eligible items exactly as Meta Commerce Manager receives them.")}</p>
           </div>
           <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700">
-            Schema: Meta / Google RSS 2.0
-          </span>
+            {tr("Schema: Meta / Google RSS 2.0")}</span>
         </div>
 
         {isLoading ? (
@@ -275,20 +266,19 @@ export default function AdminMetaCatalogPage() {
         ) : !summary?.preview.length ? (
           <div className="py-12 text-center text-xs text-slate-400">
             <Package className="mx-auto mb-2 h-8 w-8 opacity-40" />
-            No eligible in-stock products found for the Meta catalog feed.
-          </div>
+            {tr("No eligible in-stock products found for the Meta catalog feed.")}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-start text-xs">
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/90 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-3 text-start">Feed ID</th>
-                  <th className="min-w-[240px] px-3 py-3 text-start">Item</th>
-                  <th className="px-3 py-3 text-start">Brand / MPN</th>
-                  <th className="px-3 py-3 text-start">Category</th>
-                  <th className="px-3 py-3 text-start">Price</th>
-                  <th className="px-3 py-3 text-center">Qty</th>
-                  <th className="px-4 py-3 text-end">Availability</th>
+                  <th className="px-4 py-3 text-start">{tr("Feed ID")}</th>
+                  <th className="min-w-[240px] px-3 py-3 text-start">{tr("Item")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Brand / MPN")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Category")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Price")}</th>
+                  <th className="px-3 py-3 text-center">{tr("Qty")}</th>
+                  <th className="px-4 py-3 text-end">{tr("Availability")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

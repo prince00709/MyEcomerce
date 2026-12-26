@@ -45,6 +45,7 @@ import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AdminCustomerRow {
   id: number;
@@ -239,10 +240,10 @@ export default function AdminCustomersPage() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!form.name.trim()) throw new Error("Customer name is required");
-      if (!form.email.trim()) throw new Error("Email address is required");
+      if (!form.name.trim()) throw new Error(tr("Customer name is required"));
+      if (!form.email.trim()) throw new Error(tr("Email address is required"));
       if (!editingCustomer && form.password.length < 6) {
-        throw new Error("Password must be at least 6 characters");
+        throw new Error(tr("Password must be at least 6 characters"));
       }
 
       const payload: Record<string, unknown> = {
@@ -272,7 +273,7 @@ export default function AdminCustomersPage() {
     },
     onSuccess: (res) => {
       notify.success(
-        res.data?.message || (editingCustomer ? "Customer updated" : "Customer added")
+        res.data?.message || (editingCustomer ? tr("Customer updated") : tr("Customer added"))
       );
       setFormOpen(false);
       setEditingCustomer(null);
@@ -281,40 +282,40 @@ export default function AdminCustomersPage() {
         qc.invalidateQueries({ queryKey: ["admin-customer-detail", detailCustomerId] });
       }
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to save customer")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save customer"))),
   });
 
   const toggleBanMutation = useMutation({
     mutationFn: async (id: number) => apiClient.post(`/admin/customers/${id}/toggle-ban`),
     onSuccess: (res) => {
-      notify.success(res.data?.message || "Customer status updated");
+      notify.success(res.data?.message || tr("Customer status updated"));
       qc.invalidateQueries({ queryKey: ["admin-customers"] });
       if (detailCustomerId) {
         qc.invalidateQueries({ queryKey: ["admin-customer-detail", detailCustomerId] });
       }
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to update customer status")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update customer status"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/customers/${id}`),
     onSuccess: (_, id) => {
-      notify.success("Customer deleted");
+      notify.success(tr("Customer deleted"));
       if (detailCustomerId === id) setDetailCustomerId(null);
       qc.invalidateQueries({ queryKey: ["admin-customers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to delete customer")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to delete customer"))),
   });
 
   const impersonateMutation = useMutation({
     mutationFn: async (id: number) => apiClient.post(`/admin/customers/${id}/impersonate`),
     onSuccess: async (res) => {
-      notify.success(res.data?.message || "Logged in as customer");
+      notify.success(res.data?.message || tr("Logged in as customer"));
       await qc.cancelQueries();
       qc.clear();
       window.location.assign(res.data?.data?.redirect || "/customer/dashboard");
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to login as customer")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to login as customer"))),
   });
 
   const openDetails = (c: AdminCustomerRow) => {
@@ -346,8 +347,8 @@ export default function AdminCustomersPage() {
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load customers"
-        message={getApiErrorMessage(error, "The customer list did not load. Retry to fetch the current accounts.")}
+        title={tr("Could not load customers")}
+        message={getApiErrorMessage(error, tr("The customer list did not load. Retry to fetch the current accounts."))}
         onRetry={() => void refetch()}
       />
     );
@@ -356,13 +357,11 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-5 pb-16">
       <AdminPageHeader
-        title={isArabic ? "العملاء وحسابات الأعمال B2B" : "Customers & B2B Directory"}
+        title={tr("Customers & B2B Directory")}
         subtitle={
-          isArabic
-            ? "إدارة حسابات التجزئة والشركات والورش وأرصدة المحفظة وحظر الحسابات"
-            : "Add, edit, inspect, and manage retail shoppers and B2B workshop accounts"
+          tr("Add, edit, inspect, and manage retail shoppers and B2B workshop accounts")
         }
-        badge={`${pagination.total} ${isArabic ? "عميل" : "accounts"}`}
+        badge={`${pagination.total} ${tr("accounts")}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ViewModeSwitcher value={viewMode} onChange={setViewMode} modes={["list", "card"]} />
@@ -372,7 +371,7 @@ export default function AdminCustomersPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-4 text-xs font-extrabold text-white shadow-2xs transition hover:opacity-95 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              {isArabic ? "إضافة عميل" : "Add Customer"}
+              {tr("Add Customer")}
             </button>
           </div>
         }
@@ -380,11 +379,11 @@ export default function AdminCustomersPage() {
 
       <StatStrip
         items={[
-          { label: "Total Customers", value: stats.total },
-          { label: "B2B / Business (Page)", value: stats.b2b, tone: "warning" },
-          { label: "Orders (Page)", value: stats.totalOrders, tone: "success" },
+          { label: tr("Total Customers"), value: stats.total },
+          { label: tr("B2B / Business (Page)"), value: stats.b2b, tone: "warning" },
+          { label: tr("Orders (Page)"), value: stats.totalOrders, tone: "success" },
           {
-            label: "Blocked Accounts (Page)",
+            label: tr("Blocked Accounts (Page)"),
             value: stats.banned,
             tone: stats.banned > 0 ? "danger" : "default",
           },
@@ -397,10 +396,10 @@ export default function AdminCustomersPage() {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { id: "", label: "All Customers" },
-                { id: "active", label: "Active" },
-                { id: "banned", label: "Blocked" },
-                { id: "fraud", label: "Fraud Alerts" },
+                { id: "", label: tr("All Customers") },
+                { id: "active", label: tr("Active") },
+                { id: "banned", label: tr("Blocked") },
+                { id: "fraud", label: tr("Fraud Alerts") },
               ] as const
             ).map((pill) => (
               <button
@@ -432,7 +431,7 @@ export default function AdminCustomersPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by name, email, phone, company, or CR number..."
+              placeholder={tr("Search by name, email, phone, company, or CR number...")}
               className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 ps-9 pe-3 text-xs focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
             />
           </div>
@@ -445,11 +444,11 @@ export default function AdminCustomersPage() {
             }}
             className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-[var(--sg-red)] focus:outline-none"
           >
-            <option value="">All Account Types</option>
-            <option value="retail">Retail</option>
-            <option value="business">B2B / Business</option>
-            <option value="guest">Guest (Checkout)</option>
-            <option value="other">Other</option>
+            <option value="">{tr("All Account Types")}</option>
+            <option value="retail">{tr("Retail")}</option>
+            <option value="business">{tr("B2B / Business")}</option>
+            <option value="guest">{tr("Guest (Checkout)")}</option>
+            <option value="other">{tr("Other")}</option>
           </select>
         </div>
       </div>
@@ -458,18 +457,16 @@ export default function AdminCustomersPage() {
       {customers.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <User className="mx-auto h-10 w-10 text-slate-300" />
-          <h3 className="mt-3 text-sm font-extrabold text-slate-900">No customers found</h3>
+          <h3 className="mt-3 text-sm font-extrabold text-slate-900">{tr("No customers found")}</h3>
           <p className="mt-1 text-xs text-slate-500">
-            Try adjusting your search or add a new customer account.
-          </p>
+            {tr("Try adjusting your search or add a new customer account.")}</p>
           <button
             type="button"
             onClick={openAddDrawer}
             className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white hover:bg-slate-800 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add Customer
-          </button>
+            {tr("Add Customer")}</button>
         </div>
       ) : viewMode === "list" ? (
         <div
@@ -481,12 +478,12 @@ export default function AdminCustomersPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3.5">Customer</th>
-                  <th className="px-4 py-3.5">Contact</th>
-                  <th className="px-4 py-3.5">Account Type</th>
-                  <th className="px-4 py-3.5">Orders &amp; Spend</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th className="px-4 py-3.5">{tr("Customer")}</th>
+                  <th className="px-4 py-3.5">{tr("Contact")}</th>
+                  <th className="px-4 py-3.5">{tr("Account Type")}</th>
+                  <th className="px-4 py-3.5">{tr("Orders & Spend")}</th>
+                  <th className="px-4 py-3.5">{tr("Status")}</th>
+                  <th className="px-4 py-3.5 text-right">{tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -517,7 +514,7 @@ export default function AdminCustomersPage() {
                             {c.name}
                           </button>
                           <div className="mt-0.5 text-[10px] text-slate-400">
-                            Joined {c.created_at_formatted || "—"}
+                            {tr("Joined")}{" "}{c.created_at_formatted || "—"}
                           </div>
                         </div>
                       </div>
@@ -540,14 +537,12 @@ export default function AdminCustomersPage() {
                       {c.is_guest || c.account_type === "guest" ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800">
                           <User className="h-3 w-3" />
-                          Guest
-                        </span>
+                          {tr("Guest")}</span>
                       ) : c.account_type === "business" ? (
                         <div>
                           <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
                             <Building2 className="h-3 w-3" />
-                            B2B Business
-                          </span>
+                            {tr("B2B Business")}</span>
                           {c.company_name && (
                             <div className="mt-1 font-semibold text-slate-700">
                               {c.company_name}
@@ -555,19 +550,18 @@ export default function AdminCustomersPage() {
                           )}
                           {c.commercial_registration_no && (
                             <div className="font-mono text-[10px] text-slate-400">
-                              CR: {c.commercial_registration_no}
+                              {tr("CR:")}{" "}{c.commercial_registration_no}
                             </div>
                           )}
                         </div>
                       ) : c.account_type === "retail" ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
                           <User className="h-3 w-3" />
-                          Retail
-                        </span>
+                          {tr("Retail")}</span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-0.5 text-[10px] font-bold capitalize text-violet-700">
                           <User className="h-3 w-3" />
-                          {c.account_type || "Other"}
+                          {c.account_type || tr("Other")}
                         </span>
                       )}
                     </td>
@@ -586,13 +580,11 @@ export default function AdminCustomersPage() {
                         {c.banned ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-700">
                             <Ban className="h-3 w-3" />
-                            Blocked
-                          </span>
+                            {tr("Blocked")}</span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
                             <CheckCircle2 className="h-3 w-3" />
-                            Active
-                          </span>
+                            {tr("Active")}</span>
                         )}
                         {c.lifecycle_stage && (
                           <span
@@ -607,7 +599,7 @@ export default function AdminCustomersPage() {
                           <button
                             type="button"
                             onClick={() => openDetails(c)}
-                            title={c.fraud.top_reason || "Fraud signal detected — click to inspect"}
+                            title={c.fraud.top_reason || tr("Fraud signal detected — click to inspect")}
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold cursor-pointer ${
                               c.fraud.risk_level === "high"
                                 ? "bg-rose-600 text-white"
@@ -615,7 +607,7 @@ export default function AdminCustomersPage() {
                             }`}
                           >
                             <ShieldAlert className="h-2.5 w-2.5" />
-                            {c.fraud.risk_level === "high" ? "Fraud Risk" : "Watchlist"} (
+                            {c.fraud.risk_level === "high" ? tr("Fraud Risk") : tr("Watchlist")} (
                             {c.fraud.score})
                           </button>
                         )}
@@ -626,32 +618,30 @@ export default function AdminCustomersPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          title="View Customer Details"
+                          title={tr("View Customer Details")}
                           onClick={() => openDetails(c)}
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-50 px-2.5 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 cursor-pointer"
                         >
                           <Eye className="h-3.5 w-3.5" />
-                          Details
-                        </button>
+                          {tr("Details")}</button>
                         {!c.is_guest && c.account_type !== "guest" ? (
                           <>
                             <button
                               type="button"
                               title={
                                 c.banned
-                                  ? "Unblock customer to login as them"
-                                  : "Login as this customer"
+                                  ? tr("Unblock customer to login as them")
+                                  : tr("Login as this customer")
                               }
                               disabled={c.banned || impersonateMutation.isPending}
                               onClick={() => impersonateMutation.mutate(c.id)}
                               className="inline-flex h-8 items-center gap-1 rounded-lg bg-indigo-50 px-2.5 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-40 cursor-pointer"
                             >
                               <LogIn className="h-3.5 w-3.5" />
-                              Login as
-                            </button>
+                              {tr("Login as")}</button>
                             <button
                               type="button"
-                              title="Edit Customer"
+                              title={tr("Edit Customer")}
                               onClick={() => openEditDrawer(c)}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 cursor-pointer"
                             >
@@ -659,7 +649,7 @@ export default function AdminCustomersPage() {
                             </button>
                             <button
                               type="button"
-                              title={c.banned ? "Unblock Customer" : "Block Customer"}
+                              title={c.banned ? tr("Unblock Customer") : tr("Block Customer")}
                               disabled={toggleBanMutation.isPending}
                               onClick={() => toggleBanMutation.mutate(c.id)}
                               className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition cursor-pointer ${
@@ -671,20 +661,18 @@ export default function AdminCustomersPage() {
                               {c.banned ? (
                                 <>
                                   <ShieldCheck className="h-3.5 w-3.5" />
-                                  Unblock
-                                </>
+                                  {tr("Unblock")}</>
                               ) : (
                                 <>
                                   <Ban className="h-3.5 w-3.5" />
-                                  Block
-                                </>
+                                  {tr("Block")}</>
                               )}
                             </button>
                             <button
                               type="button"
-                              title="Delete Customer"
+                              title={tr("Delete Customer")}
                               onClick={() => {
-                                if (confirm(`Delete customer "${c.name}"?`)) {
+                                if (confirm(tr("Delete customer \"{name}\"?", { name: c.name }))) {
                                   deleteMutation.mutate(c.id);
                                 }
                               }}
@@ -700,8 +688,7 @@ export default function AdminCustomersPage() {
                             className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-2.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
                           >
                             <Plus className="h-3 w-3" />
-                            Register
-                          </button>
+                            {tr("Register")}</button>
                         )}
                       </div>
                     </td>
@@ -742,17 +729,17 @@ export default function AdminCustomersPage() {
                     c.banned ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"
                   }`}
                 >
-                  {c.banned ? "Blocked" : "Active"}
+                  {c.banned ? tr("Blocked") : tr("Active")}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-center">
                 <div>
-                  <div className="text-[10px] text-slate-400">Orders</div>
+                  <div className="text-[10px] text-slate-400">{tr("Orders")}</div>
                   <div className="font-extrabold text-slate-900">{c.orders_count}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-400">Spent</div>
+                  <div className="text-[10px] text-slate-400">{tr("Spent")}</div>
                   <div className="font-extrabold text-slate-900">{c.total_spent_formatted}</div>
                 </div>
               </div>
@@ -764,8 +751,7 @@ export default function AdminCustomersPage() {
                   className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-sky-50 font-bold text-sky-700 hover:bg-sky-100 cursor-pointer"
                 >
                   <Eye className="h-3.5 w-3.5" />
-                  Details
-                </button>
+                  {tr("Details")}</button>
                 {!c.is_guest && c.account_type !== "guest" ? (
                   <>
                     <button
@@ -775,15 +761,13 @@ export default function AdminCustomersPage() {
                       className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-indigo-50 px-2.5 font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 cursor-pointer"
                     >
                       <LogIn className="h-3.5 w-3.5" />
-                      Login
-                    </button>
+                      {tr("Login")}</button>
                     <button
                       type="button"
                       onClick={() => openEditDrawer(c)}
                       className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 px-2.5 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
-                      Edit
-                    </button>
+                      {tr("Edit")}</button>
                   </>
                 ) : (
                   <button
@@ -792,8 +776,7 @@ export default function AdminCustomersPage() {
                     className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-slate-900 px-3 font-bold text-white hover:bg-slate-800 cursor-pointer"
                   >
                     <Plus className="h-3 w-3" />
-                    Register
-                  </button>
+                    {tr("Register")}</button>
                 )}
               </div>
             </div>
@@ -805,9 +788,8 @@ export default function AdminCustomersPage() {
       {pagination.last_page > 1 && (
         <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-xs">
           <span className="text-slate-500">
-            Page <strong>{pagination.current_page}</strong> of{" "}
-            <strong>{pagination.last_page}</strong> ({pagination.total} customers)
-          </span>
+            {tr("Page")}{" "}<strong>{pagination.current_page}</strong> of{" "}
+            <strong>{pagination.last_page}</strong> ({pagination.total} {tr("customers)")}</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -815,16 +797,14 @@ export default function AdminCustomersPage() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
             >
-              Prev
-            </button>
+              {tr("Prev")}</button>
             <button
               type="button"
               disabled={pagination.current_page >= pagination.last_page}
               onClick={() => setPage((p) => p + 1)}
               className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
             >
-              Next
-            </button>
+              {tr("Next")}</button>
           </div>
         </div>
       )}
@@ -836,12 +816,12 @@ export default function AdminCustomersPage() {
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900">
-                  {editingCustomer ? "Edit Customer" : "Add New Customer"}
+                  {editingCustomer ? tr("Edit Customer") : tr("Add New Customer")}
                 </h2>
                 <p className="text-[11px] text-slate-500">
                   {editingCustomer
-                    ? "Update contact info or B2B credentials"
-                    : "Create a new retail or B2B wholesale customer account"}
+                    ? tr("Update contact info or B2B credentials")
+                    : tr("Create a new retail or B2B wholesale customer account")}
                 </p>
               </div>
               <button
@@ -857,8 +837,8 @@ export default function AdminCustomersPage() {
               <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
                 {(
                   [
-                    { id: "retail", label: "Retail Customer" },
-                    { id: "business", label: "B2B / Business" },
+                    { id: "retail", label: tr("Retail Customer") },
+                    { id: "business", label: tr("B2B / Business") },
                   ] as const
                 ).map((t) => (
                   <button
@@ -878,13 +858,13 @@ export default function AdminCustomersPage() {
 
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
-                  Full Name <span className="text-rose-500">*</span>
+                  {tr("Full Name")}{" "}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="e.g. Abdullah Al-Harbi"
+                  placeholder={tr("e.g. Abdullah Al-Harbi")}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                 />
               </div>
@@ -892,7 +872,7 @@ export default function AdminCustomersPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Email <span className="text-rose-500">*</span>
+                    {tr("Email")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="email"
@@ -903,12 +883,12 @@ export default function AdminCustomersPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Phone</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Phone")}</label>
                   <input
                     type="text"
                     value={form.phone}
                     onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                    placeholder="+9665XXXXXXXX"
+                    placeholder={tr("+9665XXXXXXXX")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
@@ -916,33 +896,33 @@ export default function AdminCustomersPage() {
 
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
-                  {editingCustomer ? "New Password (leave blank to keep)" : "Password *" }
+                  {editingCustomer ? tr("New Password (leave blank to keep)") : tr("Password *") }
                 </label>
                 <input
                   type="password"
                   value={form.password}
                   onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                  placeholder={editingCustomer ? "••••••••" : "Minimum 6 characters"}
+                  placeholder={editingCustomer ? "••••••••" : tr("Minimum 6 characters")}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                 />
               </div>
 
               {form.account_type === "business" && (
                 <div className="space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-                  <div className="font-extrabold text-indigo-900">B2B Company Credentials</div>
+                  <div className="font-extrabold text-indigo-900">{tr("B2B Company Credentials")}</div>
                   <div>
-                    <label className="mb-1 block font-bold text-slate-700">Company Name</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("Company Name")}</label>
                     <input
                       type="text"
                       value={form.company_name}
                       onChange={(e) => setForm((f) => ({ ...f, company_name: e.target.value }))}
-                      placeholder="e.g. Al-Noor Auto Workshop LLC"
+                      placeholder={tr("e.g. Al-Noor Auto Workshop LLC")}
                       className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 focus:border-indigo-500 focus:outline-none"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">CR Number</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("CR Number")}</label>
                       <input
                         type="text"
                         value={form.commercial_registration_no}
@@ -954,7 +934,7 @@ export default function AdminCustomersPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">VAT Number</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("VAT Number")}</label>
                       <input
                         type="text"
                         value={form.vat_number}
@@ -965,7 +945,7 @@ export default function AdminCustomersPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1 block font-bold text-slate-700">B2B Approval Status</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("B2B Approval Status")}</label>
                     <select
                       value={form.b2b_status}
                       onChange={(e) =>
@@ -976,9 +956,9 @@ export default function AdminCustomersPage() {
                       }
                       className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 focus:border-indigo-500 focus:outline-none"
                     >
-                      <option value="approved">Approved</option>
-                      <option value="pending">Pending</option>
-                      <option value="rejected">Rejected</option>
+                      <option value="approved">{tr("Approved")}</option>
+                      <option value="pending">{tr("Pending")}</option>
+                      <option value="rejected">{tr("Rejected")}</option>
                     </select>
                   </div>
                 </div>
@@ -986,24 +966,24 @@ export default function AdminCustomersPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">City</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("City")}</label>
                   <input
                     type="text"
                     value={form.city}
                     onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
-                    placeholder="Riyadh / Jeddah / Dammam"
+                    placeholder={tr("Riyadh / Jeddah / Dammam")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Address</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Address")}</label>
                 <input
                   type="text"
                   value={form.address}
                   onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-                  placeholder="Street, district, building..."
+                  placeholder={tr("Street, district, building...")}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                 />
               </div>
@@ -1015,8 +995,7 @@ export default function AdminCustomersPage() {
                 onClick={() => setFormOpen(false)}
                 className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Cancel
-              </button>
+                {tr("Cancel")}</button>
               <button
                 type="button"
                 disabled={saveMutation.isPending}
@@ -1024,7 +1003,7 @@ export default function AdminCustomersPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
               >
                 {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {editingCustomer ? "Save Changes" : "Create Customer"}
+                {editingCustomer ? tr("Save Changes") : tr("Create Customer")}
               </button>
             </div>
           </div>
@@ -1036,7 +1015,7 @@ export default function AdminCustomersPage() {
         <div className="fixed inset-0 z-[60] flex justify-end bg-slate-900/40 backdrop-blur-[1px]">
           <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <h2 className="text-base font-extrabold text-slate-900">Customer Details</h2>
+              <h2 className="text-base font-extrabold text-slate-900">{tr("Customer Details")}</h2>
               <button
                 type="button"
                 onClick={() => setDetailCustomerId(null)}
@@ -1078,7 +1057,7 @@ export default function AdminCustomersPage() {
                                 : "bg-emerald-100 text-emerald-700"
                             }`}
                           >
-                            {customerDetail.banned ? "Blocked" : "Active"}
+                            {customerDetail.banned ? tr("Blocked") : tr("Active")}
                           </span>
                         </div>
                         <div className="mt-1 space-y-0.5 text-slate-500">
@@ -1091,7 +1070,7 @@ export default function AdminCustomersPage() {
                             </div>
                           )}
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                            <Calendar className="h-3.5 w-3.5" /> Joined{" "}
+                            <Calendar className="h-3.5 w-3.5" /> {tr("Joined")}{" "}
                             {customerDetail.created_at_formatted}
                           </div>
                         </div>
@@ -1108,16 +1087,14 @@ export default function AdminCustomersPage() {
                       className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
                     >
                       <LogIn className="h-3.5 w-3.5" />
-                      Login as Customer
-                    </button>
+                      {tr("Login as Customer")}</button>
                     <button
                       type="button"
                       onClick={() => openEditDrawer(customerDetail)}
                       className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3.5 font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
+                      {tr("Edit")}</button>
                     <button
                       type="button"
                       disabled={toggleBanMutation.isPending}
@@ -1131,13 +1108,11 @@ export default function AdminCustomersPage() {
                       {customerDetail.banned ? (
                         <>
                           <ShieldCheck className="h-3.5 w-3.5" />
-                          Unblock
-                        </>
+                          {tr("Unblock")}</>
                       ) : (
                         <>
                           <Ban className="h-3.5 w-3.5" />
-                          Block
-                        </>
+                          {tr("Block")}</>
                       )}
                     </button>
                   </div>
@@ -1146,16 +1121,14 @@ export default function AdminCustomersPage() {
                   <div className="grid grid-cols-3 gap-3">
                     <div className="rounded-xl border border-slate-200/80 p-3">
                       <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-400">
-                        <ShoppingBag className="h-3 w-3" /> Orders
-                      </div>
+                        <ShoppingBag className="h-3 w-3" /> {tr("Orders")}</div>
                       <div className="mt-1 text-lg font-extrabold tabular-nums text-slate-900">
                         {customerDetail.orders_count}
                       </div>
                     </div>
                     <div className="rounded-xl border border-slate-200/80 p-3">
                       <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-400">
-                        <Package className="h-3 w-3" /> Total Spent
-                      </div>
+                        <Package className="h-3 w-3" /> {tr("Total Spent")}</div>
                       <div className="mt-1 text-base font-extrabold tabular-nums text-slate-900">
                         {customerDetail.total_spent_formatted}
                       </div>
@@ -1175,27 +1148,26 @@ export default function AdminCustomersPage() {
                   {customerDetail.account_type === "business" && (
                     <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-1.5">
                       <div className="flex items-center gap-1.5 font-extrabold text-indigo-900">
-                        <Building2 className="h-4 w-4" /> B2B Business Information
-                      </div>
+                        <Building2 className="h-4 w-4" /> {tr("B2B Business Information")}</div>
                       <div className="grid grid-cols-2 gap-2 pt-1 text-slate-700">
                         <div>
-                          <span className="text-slate-400">Company: </span>
+                          <span className="text-slate-400">{tr("Company:")}{" "}</span>
                           <strong>{customerDetail.company_name || "—"}</strong>
                         </div>
                         <div>
-                          <span className="text-slate-400">CR #: </span>
+                          <span className="text-slate-400">{tr("CR #:")}{" "}</span>
                           <strong className="font-mono">
                             {customerDetail.commercial_registration_no || "—"}
                           </strong>
                         </div>
                         <div>
-                          <span className="text-slate-400">VAT #: </span>
+                          <span className="text-slate-400">{tr("VAT #:")}{" "}</span>
                           <strong className="font-mono">
                             {customerDetail.vat_number || "—"}
                           </strong>
                         </div>
                         <div>
-                          <span className="text-slate-400">Status: </span>
+                          <span className="text-slate-400">{tr("Status:")}{" "}</span>
                           <strong className="capitalize">
                             {customerDetail.b2b_status || "approved"}
                           </strong>
@@ -1209,7 +1181,7 @@ export default function AdminCustomersPage() {
                     <div className="space-y-2">
                       <h4 className="flex items-center gap-1.5 font-extrabold text-slate-900">
                         <MapPin className="h-4 w-4 text-slate-400" />
-                        Saved Addresses ({customerDetail.addresses.length})
+                        {tr("Saved Addresses (")}{customerDetail.addresses.length})
                       </h4>
                       <div className="space-y-2">
                         {customerDetail.addresses.map((a) => (
@@ -1230,12 +1202,11 @@ export default function AdminCustomersPage() {
                   {/* Recent Orders */}
                   <div className="space-y-2">
                     <h4 className="font-extrabold text-slate-900">
-                      Recent Orders ({customerDetail.recent_orders.length})
+                      {tr("Recent Orders (")}{customerDetail.recent_orders.length})
                     </h4>
                     {customerDetail.recent_orders.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-400">
-                        This customer has not placed any orders yet.
-                      </div>
+                        {tr("This customer has not placed any orders yet.")}</div>
                     ) : (
                       <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80">
                         {customerDetail.recent_orders.map((o) => (
@@ -1270,7 +1241,7 @@ export default function AdminCustomersPage() {
                                       : "bg-rose-100 text-rose-700"
                                   }`}
                                 >
-                                  {o.payment_status === "paid" ? "Paid" : "Un-Paid"}
+                                  {o.payment_status === "paid" ? tr("Paid") : tr("Un-Paid")}
                                 </span>
                               </div>
                             </div>
@@ -1291,10 +1262,9 @@ export default function AdminCustomersPage() {
           <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold text-slate-900">Guest Customer Details</h2>
+                <h2 className="text-base font-extrabold text-slate-900">{tr("Guest Customer Details")}</h2>
                 <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800">
-                  Guest Checkout
-                </span>
+                  {tr("Guest Checkout")}</span>
               </div>
               <button
                 type="button"
@@ -1334,18 +1304,17 @@ export default function AdminCustomersPage() {
                 className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 font-extrabold text-white hover:bg-slate-800 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                Convert to Registered Customer Account
-              </button>
+                {tr("Convert to Registered Customer Account")}</button>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Guest Orders</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Guest Orders")}</div>
                   <div className="mt-1 text-lg font-extrabold tabular-nums text-slate-900">
                     {guestDetail.orders_count}
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Total Spent</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Total Spent")}</div>
                   <div className="mt-1 text-base font-extrabold tabular-nums text-slate-900">
                     {guestDetail.total_spent_formatted}
                   </div>
@@ -1359,7 +1328,7 @@ export default function AdminCustomersPage() {
 
               <div className="space-y-2">
                 <h4 className="font-extrabold text-slate-900">
-                  Guest Orders ({guestDetail.recent_orders?.length || 0})
+                  {tr("Guest Orders (")}{guestDetail.recent_orders?.length || 0})
                 </h4>
                 <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80">
                   {(guestDetail.recent_orders || []).map((o) => (
@@ -1390,7 +1359,7 @@ export default function AdminCustomersPage() {
                               : "bg-rose-100 text-rose-700"
                           }`}
                         >
-                          {o.payment_status === "paid" ? "Paid" : "Un-Paid"}
+                          {o.payment_status === "paid" ? tr("Paid") : tr("Un-Paid")}
                         </span>
                       </div>
                     </div>

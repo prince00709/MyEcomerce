@@ -8,6 +8,7 @@ import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProduc
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function TodaysDealPage() {
   const { isArabic } = useApp();
@@ -23,12 +24,12 @@ export default function TodaysDealPage() {
     <div className="bg-[var(--sg-surface)] py-10">
       <div className="sg-container">
         <h1 className="mb-6 text-2xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "عروض اليوم" : "Today's Deals"}
+          {tr("Today's Deals")}
         </h1>
         {isLoading ? (
           <ProductGridSkeleton count={8} />
         ) : products.length === 0 ? (
-          <EmptyState title={isArabic ? "لا توجد عروض اليوم" : "No deals today"} />
+          <EmptyState title={tr("No deals today")} />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((p) => (

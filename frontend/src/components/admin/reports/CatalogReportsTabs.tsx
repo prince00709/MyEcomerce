@@ -25,6 +25,7 @@ import {
   type FiltersMeta,
   type PaginationMeta,
 } from "./reportUtils";
+import { tr } from "@/lib/i18n";
 
 /* -------------------------------------------------------------------------- */
 /* 1. IN-HOUSE PRODUCT SALE REPORT                                            */
@@ -85,7 +86,7 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
     if (!data) return;
     exportRowsToCsv(
       "inhouse-product-sale-report",
-      ["Product ID", "Product Name", "OEM", "Category", "Brand", "Unit Price", "Stock", "Units Sold", "Est. Revenue"],
+      [tr("Product ID"), tr("Product Name"), "OEM", tr("Category"), tr("Brand"), tr("Unit Price"), tr("Stock"), tr("Units Sold"), tr("Est. Revenue")],
       data.data.map((r) => [
         r.id,
         r.name,
@@ -104,10 +105,10 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "In-House Products", value: data?.summary.total_products ?? 0 },
-          { label: "Total Units Sold", value: data?.summary.total_units ?? 0, tone: "success" },
-          { label: "Est. Gross Revenue", value: data?.summary.est_revenue_formatted ?? "SAR 0.00", tone: "success" },
-          { label: "Avg Unit Price", value: data?.summary.avg_price_formatted ?? "SAR 0.00" },
+          { label: tr("In-House Products"), value: data?.summary.total_products ?? 0 },
+          { label: tr("Total Units Sold"), value: data?.summary.total_units ?? 0, tone: "success" },
+          { label: tr("Est. Gross Revenue"), value: data?.summary.est_revenue_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Avg Unit Price"), value: data?.summary.avg_price_formatted ?? "SAR 0.00" },
         ]}
       />
 
@@ -122,7 +123,7 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search product name or OEM..."
+            placeholder={tr("Search product name or OEM...")}
             className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-3 text-xs font-medium outline-none focus:border-[var(--sg-black)]"
           />
         </div>
@@ -134,7 +135,7 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="">All Categories</option>
+          <option value="">{tr("All Categories")}</option>
           {(filters?.categories || []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -149,7 +150,7 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="">All Brands</option>
+          <option value="">{tr("All Brands")}</option>
           {(filters?.brands || []).map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
@@ -164,10 +165,10 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="sales_desc">Most Sold</option>
-          <option value="revenue_desc">Highest Revenue</option>
-          <option value="price_desc">Highest Price</option>
-          <option value="stock_asc">Lowest Stock</option>
+          <option value="sales_desc">{tr("Most Sold")}</option>
+          <option value="revenue_desc">{tr("Highest Revenue")}</option>
+          <option value="price_desc">{tr("Highest Price")}</option>
+          <option value="stock_asc">{tr("Lowest Stock")}</option>
         </select>
         <ExportCsvButton onClick={handleExport} disabled={!data?.data.length} />
       </div>
@@ -175,7 +176,7 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
       {/* Visual Top 10 Chart */}
       {data && data.top_chart.length > 0 && (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
-          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">Top In-House Products by Units Sold</h3>
+          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">{tr("Top In-House Products by Units Sold")}</h3>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={data.top_chart} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -186,7 +187,7 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
                   contentStyle={{ borderRadius: 12, border: "1px solid #E5E7EB", fontSize: 12 }}
                   formatter={(v, name) => [name === "est_revenue" ? formatSar(Number(v || 0)) : v, name === "est_revenue" ? "Est. Revenue" : "Units Sold"]}
                 />
-                <Bar dataKey="num_of_sale" name="Units Sold" fill="#1D82FA" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                <Bar dataKey="num_of_sale" name={tr("Units Sold")} fill="#1D82FA" radius={[6, 6, 0, 0]} maxBarSize={36} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -200,27 +201,25 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
               <tr>
                 <th className="px-3 py-2.5 text-start">#</th>
-                <th className="px-3 py-2.5 text-start">Product Name</th>
-                <th className="px-3 py-2.5 text-start">Category</th>
-                <th className="px-3 py-2.5 text-start">Brand</th>
-                <th className="px-3 py-2.5 text-end">Unit Price</th>
-                <th className="px-3 py-2.5 text-end">Stock</th>
-                <th className="px-3 py-2.5 text-end">Num of Sale</th>
-                <th className="px-3 py-2.5 text-end">Est. Revenue</th>
+                <th className="px-3 py-2.5 text-start">{tr("Product Name")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Category")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Brand")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Unit Price")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Stock")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Num of Sale")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Est. Revenue")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    Loading in-house sales...
-                  </td>
+                    {tr("Loading in-house sales...")}</td>
                 </tr>
               ) : (data?.data || []).length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    No matching in-house products found.
-                  </td>
+                    {tr("No matching in-house products found.")}</td>
                 </tr>
               ) : (
                 data!.data.map((row, idx) => (
@@ -236,7 +235,7 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
                         {row.name}
                       </Link>
                       {row.oem_number && (
-                        <div className="font-mono text-[10px] text-[var(--sg-muted)]">OEM: {row.oem_number}</div>
+                        <div className="font-mono text-[10px] text-[var(--sg-muted)]">{tr("OEM:")}{" "}{row.oem_number}</div>
                       )}
                     </td>
                     <td className="px-3 py-3 text-[var(--sg-ink)]">{row.category}</td>
@@ -331,7 +330,7 @@ export function SellerSaleReportTab() {
     if (!data) return;
     exportRowsToCsv(
       "seller-sale-report",
-      ["Seller Name", "Shop Name", "Status", "Products", "Units Sold", "Orders", "Order Amount (SAR)", "Commission Paid (SAR)"],
+      [tr("Seller Name"), tr("Shop Name"), tr("Status"), tr("Products"), tr("Units Sold"), tr("Orders"), tr("Order Amount (SAR)"), tr("Commission Paid (SAR)")],
       data.data.map((r) => [
         r.seller_name,
         r.shop_name,
@@ -349,10 +348,10 @@ export function SellerSaleReportTab() {
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total Sellers", value: data?.summary.total_sellers ?? 0 },
-          { label: "Approved Sellers", value: data?.summary.approved_sellers ?? 0, tone: "success" },
-          { label: "Seller Units Sold", value: data?.summary.total_units_sold ?? 0 },
-          { label: "Total Seller Order Amount", value: data?.summary.total_order_amount_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Total Sellers"), value: data?.summary.total_sellers ?? 0 },
+          { label: tr("Approved Sellers"), value: data?.summary.approved_sellers ?? 0, tone: "success" },
+          { label: tr("Seller Units Sold"), value: data?.summary.total_units_sold ?? 0 },
+          { label: tr("Total Seller Order Amount"), value: data?.summary.total_order_amount_formatted ?? "SAR 0.00", tone: "success" },
         ]}
       />
 
@@ -366,7 +365,7 @@ export function SellerSaleReportTab() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search seller or shop name..."
+            placeholder={tr("Search seller or shop name...")}
             className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-3 text-xs font-medium outline-none focus:border-[var(--sg-black)]"
           />
         </div>
@@ -378,9 +377,9 @@ export function SellerSaleReportTab() {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="all">All Verification Status</option>
-          <option value="1">Approved</option>
-          <option value="0">Non Approved</option>
+          <option value="all">{tr("All Verification Status")}</option>
+          <option value="1">{tr("Approved")}</option>
+          <option value="0">{tr("Non Approved")}</option>
         </select>
         <select
           value={sort}
@@ -390,16 +389,16 @@ export function SellerSaleReportTab() {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="amount_desc">Highest Order Amount</option>
-          <option value="units_desc">Most Units Sold</option>
-          <option value="products_desc">Most Products</option>
+          <option value="amount_desc">{tr("Highest Order Amount")}</option>
+          <option value="units_desc">{tr("Most Units Sold")}</option>
+          <option value="products_desc">{tr("Most Products")}</option>
         </select>
         <ExportCsvButton onClick={handleExport} disabled={!data?.data.length} />
       </div>
 
       {data && data.top_chart.length > 0 && (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
-          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">Top Sellers by Order Amount (SAR)</h3>
+          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">{tr("Top Sellers by Order Amount (SAR)")}</h3>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={data.top_chart} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -422,28 +421,26 @@ export function SellerSaleReportTab() {
           <table className="w-full text-start text-xs">
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
               <tr>
-                <th className="px-3 py-2.5 text-start">Seller Name</th>
-                <th className="px-3 py-2.5 text-start">Shop Name</th>
-                <th className="px-3 py-2.5 text-start">Status</th>
-                <th className="px-3 py-2.5 text-end">Products</th>
-                <th className="px-3 py-2.5 text-end">Units Sold</th>
-                <th className="px-3 py-2.5 text-end">Order Amount</th>
-                <th className="px-3 py-2.5 text-end">Commission</th>
-                <th className="px-3 py-2.5 text-end">Rating</th>
+                <th className="px-3 py-2.5 text-start">{tr("Seller Name")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Shop Name")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Status")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Products")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Units Sold")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Order Amount")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Commission")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Rating")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    Loading seller sales...
-                  </td>
+                    {tr("Loading seller sales...")}</td>
                 </tr>
               ) : (data?.data || []).length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    No sellers matched your filter.
-                  </td>
+                    {tr("No sellers matched your filter.")}</td>
                 </tr>
               ) : (
                 data!.data.map((row) => (
@@ -464,7 +461,7 @@ export function SellerSaleReportTab() {
                           row.verification_status ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
                         }`}
                       >
-                        {row.verification_status ? "Approved" : "Pending"}
+                        {row.verification_status ? tr("Approved") : tr("Pending")}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-end tabular-nums font-semibold">{row.products_count}</td>
@@ -555,7 +552,7 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
     if (!data) return;
     exportRowsToCsv(
       "products-stock-report",
-      ["Product ID", "Product Name", "OEM", "Category", "Source", "Unit Price", "Stock", "Inventory Value", "Status"],
+      [tr("Product ID"), tr("Product Name"), "OEM", tr("Category"), tr("Source"), tr("Unit Price"), tr("Stock"), tr("Inventory Value"), tr("Status")],
       data.data.map((r) => [
         r.id,
         r.name,
@@ -577,10 +574,10 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total SKUs", value: s?.total_skus ?? 0, hint: `${s?.total_units ?? 0} total units` },
-          { label: "Out of Stock", value: s?.out_of_stock ?? 0, tone: (s?.out_of_stock ?? 0) > 0 ? "danger" : "default" },
-          { label: "Low Stock (1–5)", value: s?.low_stock ?? 0, tone: (s?.low_stock ?? 0) > 0 ? "warning" : "default" },
-          { label: "Est. Inventory Value", value: s?.inventory_value_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Total SKUs"), value: s?.total_skus ?? 0, hint: tr("{total_units} total units", { total_units: s?.total_units ?? 0 }) },
+          { label: tr("Out of Stock"), value: s?.out_of_stock ?? 0, tone: (s?.out_of_stock ?? 0) > 0 ? "danger" : "default" },
+          { label: tr("Low Stock (1–5)"), value: s?.low_stock ?? 0, tone: (s?.low_stock ?? 0) > 0 ? "warning" : "default" },
+          { label: tr("Est. Inventory Value"), value: s?.inventory_value_formatted ?? "SAR 0.00", tone: "success" },
         ]}
       />
 
@@ -588,11 +585,11 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
       {s && s.total_skus > 0 && (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-4 shadow-2xs space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-            <span className="text-[var(--sg-black)]">Catalog Inventory Health</span>
+            <span className="text-[var(--sg-black)]">{tr("Catalog Inventory Health")}</span>
             <div className="flex items-center gap-4 text-[11px] tabular-nums">
-              <span className="text-emerald-700">Healthy: {s.healthy_stock}</span>
-              <span className="text-amber-600">Low: {s.low_stock}</span>
-              <span className="text-red-600">Out: {s.out_of_stock}</span>
+              <span className="text-emerald-700">{tr("Healthy:")}{" "}{s.healthy_stock}</span>
+              <span className="text-amber-600">{tr("Low:")}{" "}{s.low_stock}</span>
+              <span className="text-red-600">{tr("Out:")}{" "}{s.out_of_stock}</span>
             </div>
           </div>
           <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -614,7 +611,7 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search product or OEM..."
+            placeholder={tr("Search product or OEM...")}
             className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-3 text-xs font-medium outline-none focus:border-[var(--sg-black)]"
           />
         </div>
@@ -626,7 +623,7 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="">All Categories</option>
+          <option value="">{tr("All Categories")}</option>
           {(filters?.categories || []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -641,9 +638,9 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="all">All Stock Levels</option>
-          <option value="out">Out of Stock (0)</option>
-          <option value="low">Low Stock (1–5)</option>
+          <option value="all">{tr("All Stock Levels")}</option>
+          <option value="out">{tr("Out of Stock (0)")}</option>
+          <option value="low">{tr("Low Stock (1–5)")}</option>
           <option value="healthy">Healthy (&gt;5)</option>
         </select>
         <select
@@ -654,9 +651,9 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="all">All Sources</option>
-          <option value="admin">In-House</option>
-          <option value="seller">Seller</option>
+          <option value="all">{tr("All Sources")}</option>
+          <option value="admin">{tr("In-House")}</option>
+          <option value="seller">{tr("Seller")}</option>
         </select>
         <select
           value={sort}
@@ -666,10 +663,10 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="stock_asc">Lowest Stock First</option>
-          <option value="stock_desc">Highest Stock First</option>
-          <option value="value_desc">Highest Inventory Value</option>
-          <option value="newest">Newest Added</option>
+          <option value="stock_asc">{tr("Lowest Stock First")}</option>
+          <option value="stock_desc">{tr("Highest Stock First")}</option>
+          <option value="value_desc">{tr("Highest Inventory Value")}</option>
+          <option value="newest">{tr("Newest Added")}</option>
         </select>
         <ExportCsvButton onClick={handleExport} disabled={!data?.data.length} />
       </div>
@@ -680,27 +677,25 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
           <table className="w-full text-start text-xs">
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
               <tr>
-                <th className="px-3 py-2.5 text-start">Product Name</th>
-                <th className="px-3 py-2.5 text-start">Category</th>
-                <th className="px-3 py-2.5 text-start">Source</th>
-                <th className="px-3 py-2.5 text-end">Unit Price</th>
-                <th className="px-3 py-2.5 text-end">Stock</th>
-                <th className="px-3 py-2.5 text-end">Inventory Value</th>
-                <th className="px-3 py-2.5 text-end">Health</th>
+                <th className="px-3 py-2.5 text-start">{tr("Product Name")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Category")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Source")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Unit Price")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Stock")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Inventory Value")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Health")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
               {isLoading ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    Loading stock report...
-                  </td>
+                    {tr("Loading stock report...")}</td>
                 </tr>
               ) : (data?.data || []).length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    No products matched your stock filter.
-                  </td>
+                    {tr("No products matched your stock filter.")}</td>
                 </tr>
               ) : (
                 data!.data.map((row) => (
@@ -713,12 +708,12 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
                         {row.name}
                       </Link>
                       {row.oem_number && (
-                        <div className="font-mono text-[10px] text-[var(--sg-muted)]">OEM: {row.oem_number}</div>
+                        <div className="font-mono text-[10px] text-[var(--sg-muted)]">{tr("OEM:")}{" "}{row.oem_number}</div>
                       )}
                     </td>
                     <td className="px-3 py-3 text-[var(--sg-ink)]">{row.category}</td>
                     <td className="px-3 py-3 capitalize text-[var(--sg-muted)]">
-                      {row.added_by === "admin" ? "In-House" : "Seller"}
+                      {row.added_by === "admin" ? tr("In-House") : tr("Seller")}
                     </td>
                     <td className="px-3 py-3 text-end tabular-nums">{row.unit_price_formatted}</td>
                     <td className="px-3 py-3 text-end font-mono font-black tabular-nums text-[var(--sg-black)]">
@@ -735,7 +730,7 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
                               : "bg-emerald-50 text-emerald-700"
                         }`}
                       >
-                        {row.status === "out" ? "Out of Stock" : row.status === "low" ? "Low Stock" : "Healthy"}
+                        {row.status === "out" ? tr("Out of Stock") : row.status === "low" ? tr("Low Stock") : tr("Healthy")}
                       </span>
                     </td>
                   </tr>
@@ -805,7 +800,7 @@ export function WishlistReportTab({ filters }: { filters?: FiltersMeta }) {
     if (!data) return;
     exportRowsToCsv(
       "products-wishlist-report",
-      ["Product ID", "Product Name", "Category", "Brand", "Unit Price", "Stock", "Wishlist Count", "Units Sold", "Potential Value"],
+      [tr("Product ID"), tr("Product Name"), tr("Category"), tr("Brand"), tr("Unit Price"), tr("Stock"), tr("Wishlist Count"), tr("Units Sold"), tr("Potential Value")],
       data.data.map((r) => [
         r.id,
         r.name,
@@ -824,10 +819,10 @@ export function WishlistReportTab({ filters }: { filters?: FiltersMeta }) {
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total Wishlist Saves", value: data?.summary.total_wishes ?? 0, tone: "danger" },
-          { label: "Wishlisted Products", value: data?.summary.unique_products ?? 0 },
-          { label: "Conversion Potential", value: data?.summary.potential_revenue_formatted ?? "SAR 0.00", tone: "success" },
-          { label: "Showing Catalog Items", value: data?.meta.total ?? 0 },
+          { label: tr("Total Wishlist Saves"), value: data?.summary.total_wishes ?? 0, tone: "danger" },
+          { label: tr("Wishlisted Products"), value: data?.summary.unique_products ?? 0 },
+          { label: tr("Conversion Potential"), value: data?.summary.potential_revenue_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Showing Catalog Items"), value: data?.meta.total ?? 0 },
         ]}
       />
 
@@ -841,7 +836,7 @@ export function WishlistReportTab({ filters }: { filters?: FiltersMeta }) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search product name or OEM..."
+            placeholder={tr("Search product name or OEM...")}
             className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-3 text-xs font-medium outline-none focus:border-[var(--sg-black)]"
           />
         </div>
@@ -853,7 +848,7 @@ export function WishlistReportTab({ filters }: { filters?: FiltersMeta }) {
           }}
           className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold"
         >
-          <option value="">All Categories</option>
+          <option value="">{tr("All Categories")}</option>
           {(filters?.categories || []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -870,7 +865,7 @@ export function WishlistReportTab({ filters }: { filters?: FiltersMeta }) {
             }}
             className="accent-[var(--sg-red)]"
           />
-          <span>Only Wishlisted</span>
+          <span>{tr("Only Wishlisted")}</span>
         </label>
         <ExportCsvButton onClick={handleExport} disabled={!data?.data.length} />
       </div>
@@ -880,28 +875,26 @@ export function WishlistReportTab({ filters }: { filters?: FiltersMeta }) {
           <table className="w-full text-start text-xs">
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
               <tr>
-                <th className="px-3 py-2.5 text-start">Product Name</th>
-                <th className="px-3 py-2.5 text-start">Category</th>
-                <th className="px-3 py-2.5 text-start">Brand</th>
-                <th className="px-3 py-2.5 text-end">Price</th>
-                <th className="px-3 py-2.5 text-end">Stock</th>
-                <th className="px-3 py-2.5 text-end">Number of Wish</th>
-                <th className="px-3 py-2.5 text-end">Units Sold</th>
-                <th className="px-3 py-2.5 text-end">Potential Value</th>
+                <th className="px-3 py-2.5 text-start">{tr("Product Name")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Category")}</th>
+                <th className="px-3 py-2.5 text-start">{tr("Brand")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Price")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Stock")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Number of Wish")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Units Sold")}</th>
+                <th className="px-3 py-2.5 text-end">{tr("Potential Value")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    Loading wishlist report...
-                  </td>
+                    {tr("Loading wishlist report...")}</td>
                 </tr>
               ) : (data?.data || []).length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-[var(--sg-muted)]">
-                    No wishlist records found.
-                  </td>
+                    {tr("No wishlist records found.")}</td>
                 </tr>
               ) : (
                 data!.data.map((row) => (

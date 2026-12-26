@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { ProfileSkeleton } from "@/components/skeletons";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerProfilePage() {
   const qc = useQueryClient();
@@ -58,37 +59,36 @@ export default function SellerProfilePage() {
   return (
     <div className="max-w-3xl space-y-6">
       <h1 className="flex items-center gap-2 text-xl font-extrabold">
-        <User className="h-5 w-5 text-[var(--sg-red)]" /> Seller Account & Bank Payout Info
-      </h1>
+        <User className="h-5 w-5 text-[var(--sg-red)]" /> {tr("Seller Account & Bank Payout Info")}</h1>
 
       <form onSubmit={handleSave} className="space-y-4 rounded-2xl border border-[var(--sg-border)] bg-white p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold">Full Name *</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Full Name *")}</label>
             <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">Phone</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Phone")}</label>
             <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">Bank Name</label>
-            <Input value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} placeholder="Al Rajhi Bank / SNB" />
+            <label className="mb-1 block text-xs font-bold">{tr("Bank Name")}</label>
+            <Input value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} placeholder={tr("Al Rajhi Bank / SNB")} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">Account Holder Name</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Account Holder Name")}</label>
             <Input value={form.bank_acc_name} onChange={(e) => setForm({ ...form, bank_acc_name: e.target.value })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">IBAN / Account Number</label>
+            <label className="mb-1 block text-xs font-bold">{tr("IBAN / Account Number")}</label>
             <Input value={form.bank_acc_no} onChange={(e) => setForm({ ...form, bank_acc_no: e.target.value })} placeholder="SA..." />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">SWIFT / Routing Code</label>
+            <label className="mb-1 block text-xs font-bold">{tr("SWIFT / Routing Code")}</label>
             <Input value={form.bank_routing_no} onChange={(e) => setForm({ ...form, bank_routing_no: e.target.value })} />
           </div>
         </div>
-        <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save Profile & Bank Details"}</Button>
+        <Button type="submit" disabled={saving}>{saving ? tr("Saving...") : tr("Save Profile & Bank Details")}</Button>
       </form>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Activity, Truck } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 const BUILDINGS = [
   { x: 10, w: 34, h: 30, wins: [16, 28] },
@@ -47,7 +48,7 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
         <button
           type="button"
           onClick={() => setScene("truck")}
-          title="Delivery Truck Skyline"
+          title={tr("Delivery Truck Skyline")}
           className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition cursor-pointer ${
             scene === "truck" ? "bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]" : "text-white/60 hover:text-white"
           }`}
@@ -57,7 +58,7 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
         <button
           type="button"
           onClick={() => setScene("pulse")}
-          title="Live Pulse Wave"
+          title={tr("Live Pulse Wave")}
           className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition cursor-pointer ${
             scene === "pulse" ? "bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]" : "text-white/60 hover:text-white"
           }`}

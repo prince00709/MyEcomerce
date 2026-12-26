@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Badge, Button, Select, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface RefundsPayload {
   refunds: Array<{
@@ -39,7 +40,7 @@ export default function CustomerRefundsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderDetailId) return notify.warning("Please select an order item.");
+    if (!orderDetailId) return notify.warning(tr("Please select an order item."));
     setSubmitting(true);
     try {
       const r = await apiClient.post("/customer/refunds", { order_detail_id: Number(orderDetailId), reason });
@@ -64,16 +65,16 @@ export default function CustomerRefundsPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <RotateCcw className="h-5 w-5 text-[var(--sg-red)]" />
-        <h1 className="text-xl font-extrabold">Refunds & Return Requests</h1>
+        <h1 className="text-xl font-extrabold">{tr("Refunds & Return Requests")}</h1>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-[var(--sg-border)] bg-white p-6 lg:col-span-5">
-          <h2 className="text-sm font-extrabold">Request a Refund / Return</h2>
+          <h2 className="text-sm font-extrabold">{tr("Request a Refund / Return")}</h2>
           <div>
-            <label className="mb-1 block text-xs font-bold">Order Item</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Order Item")}</label>
             <Select value={orderDetailId} onChange={(e) => setOrderDetailId(e.target.value)} required>
-              <option value="">Select eligible order item...</option>
+              <option value="">{tr("Select eligible order item...")}</option>
               {eligibleItems.map((it) => (
                 <option key={it.id} value={it.id}>
                   #{it.orderCode} — {it.product_name} ({it.price_formatted})
@@ -82,33 +83,33 @@ export default function CustomerRefundsPage() {
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">Reason for Return / Refund</label>
-            <Textarea required minLength={5} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Describe fitment issue, damage, or discrepancy..." />
+            <label className="mb-1 block text-xs font-bold">{tr("Reason for Return / Refund")}</label>
+            <Textarea required minLength={5} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Describe fitment issue, damage, or discrepancy...")} />
           </div>
           <Button type="submit" disabled={submitting} className="w-full">
-            {submitting ? "Submitting..." : "Submit Refund Request"}
+            {submitting ? tr("Submitting...") : tr("Submit Refund Request")}
           </Button>
         </form>
 
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 lg:col-span-7">
-          <h2 className="mb-4 text-sm font-extrabold">Submitted Refund Requests ({data?.refunds?.length || 0})</h2>
+          <h2 className="mb-4 text-sm font-extrabold">{tr("Submitted Refund Requests (")}{data?.refunds?.length || 0})</h2>
           {!data?.refunds?.length ? (
-            <p className="py-8 text-center text-xs text-[var(--sg-muted)]">You have no refund requests.</p>
+            <p className="py-8 text-center text-xs text-[var(--sg-muted)]">{tr("You have no refund requests.")}</p>
           ) : (
             <div className="space-y-3">
               {data.refunds.map((r) => (
                 <div key={r.id} className="rounded-xl border border-[var(--sg-border)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold">Order #{r.order_code}</span>
+                    <span className="font-mono text-xs font-bold">{tr("Order #")}{r.order_code}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-extrabold text-[var(--sg-red)]">{r.refund_amount_formatted}</span>
                       <Badge tone={r.refund_status === 1 ? "success" : r.refund_status === 2 ? "danger" : "warning"}>
-                        {r.refund_status === 1 ? "Approved" : r.refund_status === 2 ? "Rejected" : "Pending"}
+                        {r.refund_status === 1 ? tr("Approved") : r.refund_status === 2 ? tr("Rejected") : tr("Pending")}
                       </Badge>
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-[var(--sg-ink)]">{r.reason}</p>
-                  {r.reject_reason && <p className="mt-1 text-xs text-red-600">Rejection note: {r.reject_reason}</p>}
+                  {r.reject_reason && <p className="mt-1 text-xs text-red-600">{tr("Rejection note:")}{" "}{r.reject_reason}</p>}
                 </div>
               ))}
             </div>

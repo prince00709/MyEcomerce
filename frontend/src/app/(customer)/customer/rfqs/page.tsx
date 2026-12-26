@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerRfqsPage() {
   const { isArabic } = useApp();
@@ -39,12 +40,12 @@ export default function CustomerRfqsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "طلبات عروض الأسعار RFQ" : "My Requests for Quotation (RFQs)"}
+          {tr("My Requests for Quotation (RFQs)")}
         </h1>
         <Link href="/rfq">
           <Button size="sm">
             <Plus className="h-4 w-4" />
-            {isArabic ? "طلب عرض سعر جديد" : "New RFQ"}
+            {tr("New RFQ")}
           </Button>
         </Link>
       </div>
@@ -52,10 +53,10 @@ export default function CustomerRfqsPage() {
       {rfqs.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-10 w-10" />}
-          title={isArabic ? "لم ترسل أي طلبات تسعير بعد" : "No RFQs submitted yet"}
+          title={tr("No RFQs submitted yet")}
           action={
             <Link href="/rfq">
-              <Button>{isArabic ? "اطلب تسعيرة جملة" : "Submit First RFQ"}</Button>
+              <Button>{tr("Submit First RFQ")}</Button>
             </Link>
           }
         />
@@ -76,7 +77,7 @@ export default function CustomerRfqsPage() {
               </div>
               {rfq.quoted_total && (
                 <div className="mt-2 text-sm font-extrabold text-emerald-700">
-                  {isArabic ? "السعر المعروض:" : "Quoted Total:"} {rfq.quoted_total} SAR
+                  {tr("Quoted Total:")} {rfq.quoted_total} SAR
                 </div>
               )}
               {rfq.admin_notes && <p className="mt-1 text-xs text-[var(--sg-muted)]">{rfq.admin_notes}</p>}

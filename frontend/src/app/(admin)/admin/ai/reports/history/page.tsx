@@ -23,6 +23,8 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import type { ApiResponse } from "@/types";
 import type { AiGeneratedReportRecord } from "@/types/ai";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 export default function AdminAiReportHistoryPage() {
   const queryClient = useQueryClient();
@@ -65,10 +67,10 @@ export default function AdminAiReportHistoryPage() {
   const deleteMutation = useMutation({
     mutationFn: async (uuid: string) => apiClient.delete(`/admin/ai/reports/${uuid}`),
     onSuccess: () => {
-      notify.success("Report removed from history");
+      notify.success(tr("Report removed from history"));
       queryClient.invalidateQueries({ queryKey: ["admin-ai-reports-history"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Delete failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
   });
 
   const bookmarkMutation = useMutation({
@@ -76,7 +78,7 @@ export default function AdminAiReportHistoryPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-ai-reports-history"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Bookmark failed")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Bookmark failed"))),
   });
 
   const downloadBlob = async (uuid: string, type: "pdf" | "excel") => {
@@ -101,7 +103,7 @@ export default function AdminAiReportHistoryPage() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     } catch (err) {
-      notify.error(getApiErrorMessage(err, `Failed to export ${type.toUpperCase()}`));
+      notify.error(getApiErrorMessage(err, tr("Failed to export {type}", { type: type.toUpperCase() })));
     }
   };
 
@@ -111,19 +113,17 @@ export default function AdminAiReportHistoryPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="AI Report History Archive"
-        subtitle="Browse, view, print, download PDF/Excel, bookmark, or refine any previously generated ecomerceNext AI report."
+        title={tr("AI Report History Archive")}
+        subtitle={tr("Browse, view, print, download PDF/Excel, bookmark, or refine any previously generated ecomerceNext AI report.")}
         actions={
           <div className="flex gap-2">
             <Link href="/admin/ai/reports">
               <Button size="sm" variant="primary">
-                <FileBarChart2 className="me-1.5 h-3.5 w-3.5" /> New Report
-              </Button>
+                <FileBarChart2 className="me-1.5 h-3.5 w-3.5" /> {tr("New Report")}</Button>
             </Link>
             <Link href="/admin/ai/reports/templates">
               <Button size="sm" variant="outline">
-                <LayoutTemplate className="me-1.5 h-3.5 w-3.5" /> Saved Templates
-              </Button>
+                <LayoutTemplate className="me-1.5 h-3.5 w-3.5" /> {tr("Saved Templates")}</Button>
             </Link>
           </div>
         }
@@ -142,7 +142,7 @@ export default function AdminAiReportHistoryPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search report title, prompt, or UUID..."
+            placeholder={tr("Search report title, prompt, or UUID...")}
             className="h-9 w-full rounded-lg border border-[#CBD1DC] bg-[#F8F9FB] pe-3 ps-8 text-xs text-[#111111] outline-none focus:border-[#111111] focus:bg-white"
           />
         </div>
@@ -155,7 +155,7 @@ export default function AdminAiReportHistoryPage() {
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2.5 text-xs"
         >
-          <option value="all">All Categories</option>
+          <option value="all">{tr("All Categories")}</option>
           {(meta?.categories || []).map((c) => (
             <option key={c} value={c}>
               {c}
@@ -171,10 +171,10 @@ export default function AdminAiReportHistoryPage() {
           }}
           className="h-9 rounded-lg border border-[#CBD1DC] bg-white px-2.5 text-xs"
         >
-          <option value="all">All Statuses</option>
-          <option value="completed">Completed</option>
-          <option value="out_of_scope">Out of Scope</option>
-          <option value="failed">Failed</option>
+          <option value="all">{tr("All Statuses")}</option>
+          <option value="completed">{tr("Completed")}</option>
+          <option value="out_of_scope">{tr("Out of Scope")}</option>
+          <option value="failed">{tr("Failed")}</option>
         </select>
 
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E2E5EC] bg-[#F8F9FB] px-3 py-2 text-xs font-semibold">
@@ -187,7 +187,7 @@ export default function AdminAiReportHistoryPage() {
             }}
             className="accent-[#E31824]"
           />
-          <span>Bookmarked Only</span>
+          <span>{tr("Bookmarked Only")}</span>
         </label>
       </div>
 
@@ -195,23 +195,22 @@ export default function AdminAiReportHistoryPage() {
       {isLoading ? (
         <TableSkeleton rows={6} cols={6} />
       ) : isError ? (
-        <ErrorState title="Failed to load report history" onRetry={() => refetch()} />
+        <ErrorState title={tr("Failed to load report history")} onRetry={() => refetch()} />
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#CBD1DC] bg-white p-10 text-center text-xs text-[#666D7A]">
-          No AI reports found matching your filters.
-        </div>
+          {tr("No AI reports found matching your filters.")}</div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[#E2E5EC] bg-white shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-[#E2E5EC] bg-[#F8F9FB] text-[#666D7A]">
-                  <th className="px-4 py-3 text-start">Report & Prompt</th>
-                  <th className="px-3 py-3 text-start">Category / Period</th>
-                  <th className="px-3 py-3 text-start">Status / Mode</th>
-                  <th className="px-3 py-3 text-start">Rows / Speed</th>
-                  <th className="px-3 py-3 text-start">Generated</th>
-                  <th className="px-4 py-3 text-end">Actions</th>
+                  <th className="px-4 py-3 text-start">{tr("Report & Prompt")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Category / Period")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Status / Mode")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Rows / Speed")}</th>
+                  <th className="px-3 py-3 text-start">{tr("Generated")}</th>
+                  <th className="px-4 py-3 text-end">{tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0F2F6]">
@@ -222,15 +221,15 @@ export default function AdminAiReportHistoryPage() {
                         href={`/admin/ai/reports/${rep.uuid}`}
                         className="font-bold text-[#111111] hover:text-[#E31824]"
                       >
-                        {rep.title || "Untitled Report"}
+                        {rep.title || tr("Untitled Report")}
                       </Link>
                       <div className="mt-0.5 line-clamp-1 text-[11px] text-[#666D7A]">
                         {rep.original_prompt}
                       </div>
                     </td>
                     <td className="px-3 py-3">
-                      <Badge variant="default">{rep.category || "General"}</Badge>
-                      <div className="mt-1 text-[11px] text-[#666D7A]">{rep.date_range_label || "All Time"}</div>
+                      <Badge variant="default">{rep.category || tr("General")}</Badge>
+                      <div className="mt-1 text-[11px] text-[#666D7A]">{rep.date_range_label || tr("All Time")}</div>
                     </td>
                     <td className="px-3 py-3">
                       <Badge
@@ -249,18 +248,18 @@ export default function AdminAiReportHistoryPage() {
                       </div>
                     </td>
                     <td className="px-3 py-3 text-[11px]">
-                      <div className="font-bold text-[#111111]">{rep.row_count.toLocaleString()} rows</div>
+                      <div className="font-bold text-[#111111]">{rep.row_count.toLocaleString(intlLocale())} rows</div>
                       <div className="inline-flex items-center gap-1 text-[#666D7A]">
                         <Clock className="h-3 w-3" /> {rep.execution_duration_ms}ms
                       </div>
                     </td>
                     <td className="px-3 py-3 text-[11px] text-[#666D7A]">
-                      {new Date(rep.created_at).toLocaleString()}
+                      {new Date(rep.created_at).toLocaleString(intlLocale())}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <Link href={`/admin/ai/reports/${rep.uuid}`}>
-                          <Button size="sm" variant="outline" title="Open professional report view">
+                          <Button size="sm" variant="outline" title={tr("Open professional report view")}>
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
                         </Link>
@@ -269,7 +268,7 @@ export default function AdminAiReportHistoryPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              title="Download PDF"
+                              title={tr("Download PDF")}
                               onClick={() => downloadBlob(rep.uuid, "pdf")}
                             >
                               <Download className="h-3.5 w-3.5" />
@@ -277,7 +276,7 @@ export default function AdminAiReportHistoryPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              title="Download Excel"
+                              title={tr("Download Excel")}
                               onClick={() => downloadBlob(rep.uuid, "excel")}
                             >
                               <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -287,7 +286,7 @@ export default function AdminAiReportHistoryPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          title="Toggle Bookmark"
+                          title={tr("Toggle Bookmark")}
                           onClick={() => bookmarkMutation.mutate(rep.uuid)}
                         >
                           {rep.is_saved ? (
@@ -299,7 +298,7 @@ export default function AdminAiReportHistoryPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          title="Delete Report"
+                          title={tr("Delete Report")}
                           onClick={() => deleteMutation.mutate(rep.uuid)}
                         >
                           <Trash2 className="h-3.5 w-3.5 text-red-600" />
@@ -315,20 +314,17 @@ export default function AdminAiReportHistoryPage() {
           {meta && meta.last_page > 1 && (
             <div className="flex items-center justify-between border-t border-[#E2E5EC] px-4 py-3 text-xs">
               <span className="text-[#666D7A]">
-                Page {meta.current_page} of {meta.last_page} ({meta.total} total reports)
-              </span>
+                {tr("Page")}{" "}{meta.current_page} of {meta.last_page} ({meta.total} {tr("total reports)")}</span>
               <div className="flex gap-1.5">
                 <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                  Previous
-                </Button>
+                  {tr("Previous")}</Button>
                 <Button
                   size="sm"
                   variant="outline"
                   disabled={page >= meta.last_page}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  Next
-                </Button>
+                  {tr("Next")}</Button>
               </div>
             </div>
           )}

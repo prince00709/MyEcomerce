@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, Input, Select } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerCouponsPage() {
   const { isArabic } = useApp();
@@ -37,19 +38,18 @@ export default function SellerCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-extrabold">{isArabic ? "كوبونات الخصم" : "Shop Coupons"}</h1>
+      <h1 className="text-xl font-extrabold">{tr("Shop Coupons")}</h1>
 
       <form onSubmit={handleCreate} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 grid gap-3 sm:grid-cols-4">
-        <Input required placeholder="CODE2026" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
-        <Input type="number" required placeholder="Discount" value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} />
+        <Input required placeholder={tr("CODE2026")} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
+        <Input type="number" required placeholder={tr("Discount")} value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} />
         <Select value={form.discount_type} onChange={(e) => setForm({ ...form, discount_type: e.target.value })}>
-          <option value="percent">Percent (%)</option>
-          <option value="amount">Fixed (SAR)</option>
+          <option value="percent">{tr("Percent (%)")}</option>
+          <option value="amount">{tr("Fixed (SAR)")}</option>
         </Select>
         <Button type="submit">
           <Plus className="h-4 w-4" />
-          Add Coupon
-        </Button>
+          {tr("Add Coupon")}</Button>
       </form>
 
       <div className="space-y-2.5">
@@ -65,7 +65,7 @@ export default function SellerCouponsPage() {
               type="button"
               onClick={async () => {
                 await apiClient.delete(`/seller/coupons/${c.id}`);
-                notify.info("Coupon deleted");
+                notify.info(tr("Coupon deleted"));
                 qc.invalidateQueries({ queryKey: ["seller-coupons"] });
               }}
               className="text-red-600 cursor-pointer"

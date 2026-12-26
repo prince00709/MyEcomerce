@@ -4,6 +4,7 @@ import React from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/primitives";
 import type { NoteMeta } from "./types";
+import { tr } from "@/lib/i18n";
 
 interface PresetNoteModalProps {
   open: boolean;
@@ -41,8 +42,7 @@ export function PresetNoteModal({
         <div className="max-h-80 space-y-2 overflow-y-auto p-5">
           {notes.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-500">
-              No preset notes configured yet.
-            </p>
+              {tr("No preset notes configured yet.")}</p>
           ) : (
             notes.map((n) => (
               <div
@@ -65,8 +65,7 @@ export function PresetNoteModal({
 
         <div className="flex justify-end border-t border-[var(--sg-border)] px-5 py-3">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Close
-          </Button>
+            {tr("Close")}</Button>
         </div>
       </div>
     </div>

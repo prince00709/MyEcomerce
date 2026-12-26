@@ -10,6 +10,7 @@ import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface ConvMessage {
   id: number;
@@ -40,7 +41,7 @@ export default function CustomerConversationDetailPage() {
     try {
       await apiClient.post(`/customer/conversations/${params.id}/messages`, { message });
       setMessage("");
-      notify.success("Message sent.");
+      notify.success(tr("Message sent."));
       qc.invalidateQueries({ queryKey: ["customer-conv", params.id] });
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -54,18 +55,17 @@ export default function CustomerConversationDetailPage() {
   return (
     <div className="space-y-5 max-w-3xl">
       <Link href="/customer/conversations" className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sg-muted)] hover:text-[var(--sg-red)]">
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to Conversations
-      </Link>
-      <h1 className="text-xl font-extrabold">{(!Array.isArray(data) && data?.title) || `Conversation #${params.id}`}</h1>
+        <ArrowLeft className="h-3.5 w-3.5" /> {tr("Back to Conversations")}</Link>
+      <h1 className="text-xl font-extrabold">{(!Array.isArray(data) && data?.title) || tr("Conversation #{id}", { id: params.id })}</h1>
 
       <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 space-y-3">
         {messages.length === 0 ? (
-          <p className="text-xs text-[var(--sg-muted)]">No messages yet.</p>
+          <p className="text-xs text-[var(--sg-muted)]">{tr("No messages yet.")}</p>
         ) : (
           messages.map((m) => (
             <div key={m.id} className="rounded-xl bg-[var(--sg-surface)] p-3.5">
               <div className="flex justify-between text-[11px] font-bold text-[var(--sg-muted)]">
-                <span>{m.user_name || "Participant"}</span>
+                <span>{m.user_name || tr("Participant")}</span>
                 <span>{m.created_at}</span>
               </div>
               <p className="mt-1 text-sm text-[var(--sg-ink)]">{m.message}</p>
@@ -75,7 +75,7 @@ export default function CustomerConversationDetailPage() {
       </div>
 
       <form onSubmit={handleSend} className="flex gap-2">
-        <Textarea rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Type your message..." className="flex-1" />
+        <Textarea rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={tr("Type your message...")} className="flex-1" />
         <Button type="submit" disabled={sending}>
           <Send className="h-4 w-4" />
         </Button>

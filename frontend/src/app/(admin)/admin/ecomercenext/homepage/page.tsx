@@ -24,6 +24,8 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 interface HomepageSectionItem {
   id: number;
@@ -170,14 +172,13 @@ export default function AdminHomepageManagerPage() {
   if (isError || !data) {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-        <p className="text-sm font-bold text-red-700">Failed to load homepage configuration.</p>
+        <p className="text-sm font-bold text-red-700">{tr("Failed to load homepage configuration.")}</p>
         <button
           type="button"
           onClick={() => refetch()}
           className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-4 text-xs font-bold text-white cursor-pointer"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Retry
-        </button>
+          <RefreshCw className="h-3.5 w-3.5" /> {tr("Retry")}</button>
       </div>
     );
   }
@@ -202,7 +203,7 @@ export default function AdminHomepageManagerPage() {
       const r = await apiClient.put(`/admin/ecomercenext/homepage/sections/${sec.id}`, {
         is_enabled: !sec.is_enabled,
       });
-      notify.success(r.data.message || "Section updated");
+      notify.success(r.data.message || tr("Section updated"));
       await refreshAll();
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -223,7 +224,7 @@ export default function AdminHomepageManagerPage() {
       const r = await apiClient.post("/admin/ecomercenext/homepage/sections/reorder", {
         order: reordered.map((s) => s.id),
       });
-      notify.success(r.data.message || "Order updated");
+      notify.success(r.data.message || tr("Order updated"));
       await refreshAll();
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -264,7 +265,7 @@ export default function AdminHomepageManagerPage() {
         subtitle_ar: sectionDraft.subtitle_ar.trim() || null,
         config: nextConfig,
       });
-      notify.success(r.data.message || "Homepage section saved");
+      notify.success(r.data.message || tr("Homepage section saved"));
       setEditingSectionId(null);
       await refreshAll();
     } catch (err) {
@@ -287,7 +288,7 @@ export default function AdminHomepageManagerPage() {
         link: bannerForm.link.trim() || null,
         is_active: true,
       });
-      notify.success(r.data.message || "Announcement banner created");
+      notify.success(r.data.message || tr("Announcement banner created"));
       setBannerForm({ badge_en: "", badge_ar: "", content: "", content_ar: "", link: "/search" });
       await refreshAll();
     } catch (err) {
@@ -303,7 +304,7 @@ export default function AdminHomepageManagerPage() {
       const r = await apiClient.put(`/admin/ecomercenext/homepage/banners/${banner.id}`, {
         is_active: !banner.is_active,
       });
-      notify.success(r.data.message || "Banner status updated");
+      notify.success(r.data.message || tr("Banner status updated"));
       await refreshAll();
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -316,7 +317,7 @@ export default function AdminHomepageManagerPage() {
     setBusyId(`banner-del-${id}`);
     try {
       const r = await apiClient.delete(`/admin/ecomercenext/homepage/banners/${id}`);
-      notify.success(r.data.message || "Banner deleted");
+      notify.success(r.data.message || tr("Banner deleted"));
       await refreshAll();
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -339,7 +340,7 @@ export default function AdminHomepageManagerPage() {
         quote_ar: testimonialForm.quote_ar.trim() || null,
         rating: Number(testimonialForm.rating) || 5,
       });
-      notify.success(r.data.message || "Testimonial added");
+      notify.success(r.data.message || tr("Testimonial added"));
       setTestimonialForm({
         author_name_en: "",
         author_name_ar: "",
@@ -361,7 +362,7 @@ export default function AdminHomepageManagerPage() {
     setBusyId(`testimonial-del-${id}`);
     try {
       const r = await apiClient.delete(`/admin/ecomercenext/homepage/testimonials/${id}`);
-      notify.success(r.data.message || "Testimonial deleted");
+      notify.success(r.data.message || tr("Testimonial deleted"));
       await refreshAll();
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -380,7 +381,7 @@ export default function AdminHomepageManagerPage() {
         name_ar: partnerForm.name_ar.trim() || null,
         url: partnerForm.url.trim() || null,
       });
-      notify.success(r.data.message || "Partner added");
+      notify.success(r.data.message || tr("Partner added"));
       setPartnerForm({ name_en: "", name_ar: "", url: "" });
       await refreshAll();
     } catch (err) {
@@ -394,7 +395,7 @@ export default function AdminHomepageManagerPage() {
     setBusyId(`partner-del-${id}`);
     try {
       const r = await apiClient.delete(`/admin/ecomercenext/homepage/partners/${id}`);
-      notify.success(r.data.message || "Partner deleted");
+      notify.success(r.data.message || tr("Partner deleted"));
       await refreshAll();
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -404,17 +405,17 @@ export default function AdminHomepageManagerPage() {
   };
 
   const tabs: Array<{ key: TabKey; label: string; count: number; icon: React.ReactNode }> = [
-    { key: "sections", label: "Homepage Sections", count: sections.length, icon: <LayoutGrid className="h-3.5 w-3.5" /> },
-    { key: "banners", label: "Announcement Banners", count: banners.length, icon: <Megaphone className="h-3.5 w-3.5" /> },
-    { key: "testimonials", label: "Testimonials", count: testimonials.length, icon: <MessageSquareQuote className="h-3.5 w-3.5" /> },
-    { key: "partners", label: "Business Partners", count: partners.length, icon: <Building2 className="h-3.5 w-3.5" /> },
+    { key: "sections", label: tr("Homepage Sections"), count: sections.length, icon: <LayoutGrid className="h-3.5 w-3.5" /> },
+    { key: "banners", label: tr("Announcement Banners"), count: banners.length, icon: <Megaphone className="h-3.5 w-3.5" /> },
+    { key: "testimonials", label: tr("Testimonials"), count: testimonials.length, icon: <MessageSquareQuote className="h-3.5 w-3.5" /> },
+    { key: "partners", label: tr("Business Partners"), count: partners.length, icon: <Building2 className="h-3.5 w-3.5" /> },
   ];
 
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="Homepage Sections & Banners Manager"
-        subtitle="Reorder, edit, and toggle visibility of storefront homepage modules, promo announcement bars, testimonials, and partners in real time."
+        title={tr("Homepage Sections & Banners Manager")}
+        subtitle={tr("Reorder, edit, and toggle visibility of storefront homepage modules, promo announcement bars, testimonials, and partners in real time.")}
         badge={`${enabledCount}/${sections.length} Active`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -424,26 +425,27 @@ export default function AdminHomepageManagerPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold hover:border-[var(--sg-black)] cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </button>
+              {tr("Refresh")}</button>
             <Link
               href="/"
               target="_blank"
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sky-50 px-3 text-xs font-bold text-sky-700 hover:bg-sky-100"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              Preview Storefront
-            </Link>
+              {tr("Preview Storefront")}</Link>
           </div>
         }
       />
+      <ContentTranslationsPanel embedded section="homepage_sections" />
+<ContentTranslationsPanel embedded section="top_banners" />
+<ContentTranslationsPanel embedded section="testimonials" />
 
       <StatStrip
         items={[
-          { label: "Active Sections", value: `${enabledCount} / ${sections.length}`, tone: "success" },
-          { label: "Hidden Sections", value: sections.length - enabledCount },
-          { label: "Announcement Banners", value: `${activeBannerCount} / ${banners.length}` },
-          { label: "Testimonials & Partners", value: `${testimonials.length} • ${partners.length}` },
+          { label: tr("Active Sections"), value: `${enabledCount} / ${sections.length}`, tone: "success" },
+          { label: tr("Hidden Sections"), value: sections.length - enabledCount },
+          { label: tr("Announcement Banners"), value: `${activeBannerCount} / ${banners.length}` },
+          { label: tr("Testimonials & Partners"), value: `${testimonials.length} • ${partners.length}` },
         ]}
       />
 
@@ -481,8 +483,7 @@ export default function AdminHomepageManagerPage() {
         <div className="space-y-2.5">
           {sections.length === 0 ? (
             <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-8 text-center text-sm text-[var(--sg-muted)]">
-              No homepage sections found in the database.
-            </div>
+              {tr("No homepage sections found in the database.")}</div>
           ) : (
             sections.map((sec, idx) => {
               const isExpanded = editingSectionId === sec.id;
@@ -507,11 +508,11 @@ export default function AdminHomepageManagerPage() {
                               : "bg-slate-100 text-slate-500"
                           }`}
                         >
-                          {sec.is_enabled ? "Visible on Home" : "Hidden"}
+                          {sec.is_enabled ? tr("Visible on Home") : tr("Hidden")}
                         </span>
                         {sec.config && typeof sec.config.limit === "number" && (
                           <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                            Limit: {sec.config.limit}
+                            {tr("Limit:")}{" "}{sec.config.limit}
                           </span>
                         )}
                       </div>
@@ -528,7 +529,7 @@ export default function AdminHomepageManagerPage() {
                           type="button"
                           disabled={idx === 0 || busyId !== null}
                           onClick={() => moveSection(idx, -1)}
-                          aria-label={`Move ${sec.title_en || sec.key} up`}
+                          aria-label={tr("Move {key} up", { key: sec.title_en || sec.key })}
                           className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--sg-ink)] hover:bg-white disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
@@ -537,7 +538,7 @@ export default function AdminHomepageManagerPage() {
                           type="button"
                           disabled={idx === sections.length - 1 || busyId !== null}
                           onClick={() => moveSection(idx, 1)}
-                          aria-label={`Move ${sec.title_en || sec.key} down`}
+                          aria-label={tr("Move {key} down", { key: sec.title_en || sec.key })}
                           className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--sg-ink)] hover:bg-white disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
@@ -551,19 +552,17 @@ export default function AdminHomepageManagerPage() {
                       >
                         {isExpanded ? (
                           <>
-                            <ChevronUp className="h-3.5 w-3.5" /> Close
-                          </>
+                            <ChevronUp className="h-3.5 w-3.5" /> {tr("Close")}</>
                         ) : (
                           <>
-                            <ChevronDown className="h-3.5 w-3.5" /> Edit
-                          </>
+                            <ChevronDown className="h-3.5 w-3.5" /> {tr("Edit")}</>
                         )}
                       </button>
 
                       <ToggleSwitch
                         checked={sec.is_enabled}
                         disabled={busyId === `sec-toggle-${sec.id}`}
-                        label={`Toggle ${sec.title_en || sec.key}`}
+                        label={tr("Toggle {key}", { key: sec.title_en || sec.key })}
                         onChange={() => toggleSection(sec)}
                       />
                     </div>
@@ -574,8 +573,7 @@ export default function AdminHomepageManagerPage() {
                       <div className="grid gap-3 md:grid-cols-2">
                         <div>
                           <label className="mb-1 block text-[11px] font-bold text-[var(--sg-muted)]">
-                            Title (English)
-                          </label>
+                            {tr("Title (English)")}</label>
                           <input
                             type="text"
                             value={sectionDraft.title_en}
@@ -585,8 +583,7 @@ export default function AdminHomepageManagerPage() {
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-bold text-[var(--sg-muted)]">
-                            Title (Arabic)
-                          </label>
+                            {tr("Title (Arabic)")}</label>
                           <input
                             type="text"
                             dir="rtl"
@@ -597,8 +594,7 @@ export default function AdminHomepageManagerPage() {
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-bold text-[var(--sg-muted)]">
-                            Subtitle (English)
-                          </label>
+                            {tr("Subtitle (English)")}</label>
                           <input
                             type="text"
                             value={sectionDraft.subtitle_en}
@@ -608,8 +604,7 @@ export default function AdminHomepageManagerPage() {
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-bold text-[var(--sg-muted)]">
-                            Subtitle (Arabic)
-                          </label>
+                            {tr("Subtitle (Arabic)")}</label>
                           <input
                             type="text"
                             dir="rtl"
@@ -621,8 +616,7 @@ export default function AdminHomepageManagerPage() {
                         {sec.config && typeof sec.config.limit === "number" && (
                           <div>
                             <label className="mb-1 block text-[11px] font-bold text-[var(--sg-muted)]">
-                              Items Display Limit (1–24)
-                            </label>
+                              {tr("Items Display Limit (1–24)")}</label>
                             <input
                               type="number"
                               min={1}
@@ -640,8 +634,7 @@ export default function AdminHomepageManagerPage() {
                           onClick={() => setEditingSectionId(null)}
                           className="h-8 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold text-[var(--sg-muted)] hover:text-[var(--sg-black)] cursor-pointer"
                         >
-                          Cancel
-                        </button>
+                          {tr("Cancel")}</button>
                         <button
                           type="button"
                           disabled={busyId === `sec-save-${sec.id}`}
@@ -649,8 +642,7 @@ export default function AdminHomepageManagerPage() {
                           className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[var(--sg-black)] px-4 text-xs font-bold text-white hover:bg-[var(--sg-red)] disabled:opacity-50 cursor-pointer"
                         >
                           <Save className="h-3.5 w-3.5" />
-                          Save Section
-                        </button>
+                          {tr("Save Section")}</button>
                       </div>
                     </div>
                   )}
@@ -668,14 +660,13 @@ export default function AdminHomepageManagerPage() {
             onSubmit={createBanner}
             className="rounded-2xl border border-[var(--sg-border)] bg-white p-4 shadow-2xs"
           >
-            <h2 className="text-sm font-black text-[var(--sg-black)]">Add Top Announcement Banner</h2>
+            <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Add Top Announcement Banner")}</h2>
             <p className="mt-0.5 text-xs text-[var(--sg-muted)]">
-              Displayed in the top promo bar across the storefront header.
-            </p>
+              {tr("Displayed in the top promo bar across the storefront header.")}</p>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <input
                 type="text"
-                placeholder="Badge EN (e.g. EXPRESS KSA)"
+                placeholder={tr("Badge EN (e.g. EXPRESS KSA)")}
                 value={bannerForm.badge_en}
                 onChange={(e) => setBannerForm((f) => ({ ...f, badge_en: e.target.value }))}
                 className="h-9 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -691,7 +682,7 @@ export default function AdminHomepageManagerPage() {
               <input
                 type="text"
                 required
-                placeholder="Announcement message (English) *"
+                placeholder={tr("Announcement message (English) *")}
                 value={bannerForm.content}
                 onChange={(e) => setBannerForm((f) => ({ ...f, content: e.target.value }))}
                 className="h-9 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -706,7 +697,7 @@ export default function AdminHomepageManagerPage() {
               />
               <input
                 type="text"
-                placeholder="Target link (e.g. /search)"
+                placeholder={tr("Target link (e.g. /search)")}
                 value={bannerForm.link}
                 onChange={(e) => setBannerForm((f) => ({ ...f, link: e.target.value }))}
                 className="h-9 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -717,8 +708,7 @@ export default function AdminHomepageManagerPage() {
                   disabled={busyId === "banner-create"}
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-black)] px-4 text-xs font-bold text-white hover:bg-[var(--sg-red)] disabled:opacity-50 cursor-pointer"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add Banner
-                </button>
+                  <Plus className="h-3.5 w-3.5" /> {tr("Add Banner")}</button>
               </div>
             </div>
           </form>
@@ -726,8 +716,7 @@ export default function AdminHomepageManagerPage() {
           <div className="space-y-2.5">
             {banners.length === 0 ? (
               <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-8 text-center text-sm text-[var(--sg-muted)]">
-                No top announcement banners configured yet.
-              </div>
+                {tr("No top announcement banners configured yet.")}</div>
             ) : (
               banners.map((b) => (
                 <div
@@ -756,14 +745,14 @@ export default function AdminHomepageManagerPage() {
                     <ToggleSwitch
                       checked={b.is_active}
                       disabled={busyId === `banner-toggle-${b.id}`}
-                      label={`Toggle banner ${b.id}`}
+                      label={tr("Toggle banner {id}", { id: b.id })}
                       onChange={() => toggleBanner(b)}
                     />
                     <button
                       type="button"
                       disabled={busyId === `banner-del-${b.id}`}
                       onClick={() => deleteBanner(b.id)}
-                      aria-label={`Delete banner ${b.id}`}
+                      aria-label={tr("Delete banner {id}", { id: b.id })}
                       className="flex h-8 w-8 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -783,12 +772,12 @@ export default function AdminHomepageManagerPage() {
             onSubmit={createTestimonial}
             className="rounded-2xl border border-[var(--sg-border)] bg-white p-4 shadow-2xs"
           >
-            <h2 className="text-sm font-black text-[var(--sg-black)]">Add Customer / Workshop Testimonial</h2>
+            <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Add Customer / Workshop Testimonial")}</h2>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <input
                 type="text"
                 required
-                placeholder="Author name (English) *"
+                placeholder={tr("Author name (English) *")}
                 value={testimonialForm.author_name_en}
                 onChange={(e) => setTestimonialForm((f) => ({ ...f, author_name_en: e.target.value }))}
                 className="h-9 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -803,7 +792,7 @@ export default function AdminHomepageManagerPage() {
               />
               <input
                 type="text"
-                placeholder="Company / Workshop (e.g. Al-Riyadh Auto Center)"
+                placeholder={tr("Company / Workshop (e.g. Al-Riyadh Auto Center)")}
                 value={testimonialForm.company_en}
                 onChange={(e) => setTestimonialForm((f) => ({ ...f, company_en: e.target.value }))}
                 className="h-9 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -811,7 +800,7 @@ export default function AdminHomepageManagerPage() {
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Role (e.g. Fleet Manager)"
+                  placeholder={tr("Role (e.g. Fleet Manager)")}
                   value={testimonialForm.role_en}
                   onChange={(e) => setTestimonialForm((f) => ({ ...f, role_en: e.target.value }))}
                   className="h-9 flex-1 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -823,15 +812,14 @@ export default function AdminHomepageManagerPage() {
                 >
                   {[5, 4, 3, 2, 1].map((r) => (
                     <option key={r} value={r}>
-                      {r} Stars
-                    </option>
+                      {r} {tr("Stars")}</option>
                   ))}
                 </select>
               </div>
               <textarea
                 required
                 rows={2}
-                placeholder="Testimonial quote (English) *"
+                placeholder={tr("Testimonial quote (English) *")}
                 value={testimonialForm.quote_en}
                 onChange={(e) => setTestimonialForm((f) => ({ ...f, quote_en: e.target.value }))}
                 className="rounded-xl border border-[var(--sg-border)] p-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -851,8 +839,7 @@ export default function AdminHomepageManagerPage() {
                 disabled={busyId === "testimonial-create"}
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-black)] px-4 text-xs font-bold text-white hover:bg-[var(--sg-red)] disabled:opacity-50 cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" /> Add Testimonial
-              </button>
+                <Plus className="h-3.5 w-3.5" /> {tr("Add Testimonial")}</button>
             </div>
           </form>
 
@@ -892,8 +879,7 @@ export default function AdminHomepageManagerPage() {
                     onClick={() => deleteTestimonial(t.id)}
                     className="inline-flex h-7 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-bold text-red-600 hover:bg-red-100 cursor-pointer"
                   >
-                    <Trash2 className="h-3 w-3" /> Delete
-                  </button>
+                    <Trash2 className="h-3 w-3" /> {tr("Delete")}</button>
                 </div>
               </div>
             ))}
@@ -908,12 +894,12 @@ export default function AdminHomepageManagerPage() {
             onSubmit={createPartner}
             className="rounded-2xl border border-[var(--sg-border)] bg-white p-4 shadow-2xs"
           >
-            <h2 className="text-sm font-black text-[var(--sg-black)]">Add Business Partner</h2>
+            <h2 className="text-sm font-black text-[var(--sg-black)]">{tr("Add Business Partner")}</h2>
             <div className="mt-3 grid gap-3 md:grid-cols-3">
               <input
                 type="text"
                 required
-                placeholder="Partner name (English) *"
+                placeholder={tr("Partner name (English) *")}
                 value={partnerForm.name_en}
                 onChange={(e) => setPartnerForm((f) => ({ ...f, name_en: e.target.value }))}
                 className="h-9 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -929,7 +915,7 @@ export default function AdminHomepageManagerPage() {
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Website URL (optional)"
+                  placeholder={tr("Website URL (optional)")}
                   value={partnerForm.url}
                   onChange={(e) => setPartnerForm((f) => ({ ...f, url: e.target.value }))}
                   className="h-9 flex-1 rounded-xl border border-[var(--sg-border)] px-3 text-xs outline-none focus:border-[var(--sg-black)]"
@@ -939,8 +925,7 @@ export default function AdminHomepageManagerPage() {
                   disabled={busyId === "partner-create"}
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-black)] px-4 text-xs font-bold text-white hover:bg-[var(--sg-red)] disabled:opacity-50 cursor-pointer"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add
-                </button>
+                  <Plus className="h-3.5 w-3.5" /> {tr("Add")}</button>
               </div>
             </div>
           </form>
@@ -973,7 +958,7 @@ export default function AdminHomepageManagerPage() {
                   type="button"
                   disabled={busyId === `partner-del-${p.id}`}
                   onClick={() => deletePartner(p.id)}
-                  aria-label={`Delete partner ${p.name_en}`}
+                  aria-label={tr("Delete partner {name_en}", { name_en: p.name_en })}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { ErrorState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function BlogDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -20,7 +21,7 @@ export default function BlogDetailPage() {
   });
 
   if (isLoading) return <div className="sg-container py-10 h-96 animate-pulse" />;
-  if (isError || !blog) return <div className="sg-container py-10"><ErrorState message="Article not found." /></div>;
+  if (isError || !blog) return <div className="sg-container py-10"><ErrorState message={tr("Article not found.")} /></div>;
 
   return (
     <article className="bg-[var(--sg-surface)] py-10">

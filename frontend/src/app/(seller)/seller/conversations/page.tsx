@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface SellerConv {
   id: number;
@@ -41,7 +42,7 @@ export default function SellerConversationsPage() {
     try {
       await apiClient.post(`/seller/conversations/${activeId}/messages`, { message: reply });
       setReply("");
-      notify.success("Reply sent.");
+      notify.success(tr("Reply sent."));
       qc.invalidateQueries({ queryKey: ["seller-conv-thread", activeId] });
       qc.invalidateQueries({ queryKey: ["seller-conversations"] });
     } catch (err) {
@@ -53,14 +54,13 @@ export default function SellerConversationsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-extrabold">Customer Conversations</h1>
+      <h1 className="text-xl font-extrabold">{tr("Customer Conversations")}</h1>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-2 rounded-2xl border border-[var(--sg-border)] bg-white p-4 lg:col-span-5">
           {conversations.length === 0 ? (
             <div className="py-10 text-center text-xs text-[var(--sg-muted)]">
               <MessageSquare className="mx-auto mb-2 h-8 w-8" />
-              No customer conversations yet.
-            </div>
+              {tr("No customer conversations yet.")}</div>
           ) : (
             conversations.map((c) => (
               <button
@@ -83,7 +83,7 @@ export default function SellerConversationsPage() {
 
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 lg:col-span-7">
           {!activeId ? (
-            <p className="py-16 text-center text-xs text-[var(--sg-muted)]">Select a conversation on the left to view messages and reply.</p>
+            <p className="py-16 text-center text-xs text-[var(--sg-muted)]">{tr("Select a conversation on the left to view messages and reply.")}</p>
           ) : (
             <div className="space-y-4">
               <h2 className="border-b border-[var(--sg-border)] pb-3 text-sm font-extrabold">{thread?.title}</h2>
@@ -99,7 +99,7 @@ export default function SellerConversationsPage() {
                 ))}
               </div>
               <form onSubmit={sendMessage} className="flex gap-2">
-                <Textarea rows={2} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply..." className="flex-1" />
+                <Textarea rows={2} value={reply} onChange={(e) => setReply(e.target.value)} placeholder={tr("Type your reply...")} className="flex-1" />
                 <Button type="submit"><Send className="h-4 w-4" /></Button>
               </form>
             </div>

@@ -40,6 +40,7 @@ import { HomepageSkeleton } from "@/components/skeletons";
 import { LazyRevealSection } from "@/components/ui/LazyRevealSection";
 import { AiContextualTrigger } from "@/components/ai/AiContextualTrigger";
 import type { ApiResponse, HomepageSectionEntry, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 const ALT_TEMPLATES = new Set(["classic", "metro", "minima", "megamart", "reclassic"]);
 
@@ -201,16 +202,12 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
       ? section.data.slides
       : [
           {
-            badge: isArabic ? "قطع غيار سيارات أصلية ومعتمدة في السعودية" : "GENUINE OEM & AFTERMARKET AUTO PARTS",
-            title: isArabic
-              ? "قطع غيار سيارات أصلية بتوصيل سريع لجميع مناطق المملكة"
-              : "Genuine Auto Parts Delivered Fast Across Saudi Arabia",
-            desc: isArabic
-              ? "ابحث عن قطع الغيار المعتمدة باسم القطعة أو رقم OEM أو نوع المركبة مع شحن سريع لجميع مدن المملكة."
-              : "Shop verified electronics, fashion, home & living, beauty, and lifestyle brands with fast delivery across Bangladesh and worldwide.",
-            cta1_label: isArabic ? "تصفح قطع الغيار" : "Shop Car Parts",
+            badge: tr("GENUINE OEM & AFTERMARKET AUTO PARTS"),
+            title: tr("Genuine Auto Parts Delivered Fast Across Saudi Arabia"),
+            desc: tr("Shop verified electronics, fashion, home & living, beauty, and lifestyle brands with fast delivery across Bangladesh and worldwide."),
+            cta1_label: tr("Shop Car Parts"),
             cta1_url: "/search",
-            cta2_label: isArabic ? "تصفح الأقسام" : "Browse Categories",
+            cta2_label: tr("Browse Categories"),
             cta2_url: "/categories",
             image: "http://localhost/ecommerceNext/public/uploads/all/ecomercenext/hero-1.jpg",
           },
@@ -290,11 +287,11 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
                 <div className="text-xl font-extrabold text-white sm:text-2xl">
                   {toArabicDigits(`${stats.makes_count}+`, isArabic)}
                 </div>
-                <div className="text-xs text-white/65">{isArabic ? "مصنّع سيارات" : "Vehicle Makes"}</div>
+                <div className="text-xs text-white/65">{tr("Vehicle Makes")}</div>
               </div>
               <div>
                 <div className="text-xl font-extrabold text-white sm:text-2xl">
-                  {isArabic ? "نفس اليوم" : "Same-Day"}
+                  {tr("Same-Day")}
                 </div>
                 <div className="text-xs text-white/65">{t("Same-Day Dispatch", "شحن فوري")}</div>
               </div>
@@ -308,9 +305,7 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
                 {t("Instant OEM / SKU Lookup", "بحث فوري برقم OEM أو SKU")}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-white/65">
-                {isArabic
-                  ? "أدخل رقم OEM أو SKU أو اسم القطعة للوصول الفوري إلى التوفر والأسعار."
-                  : "Enter an OEM reference, SKU, or part name to jump straight to live stock & SAR pricing."}
+                {tr("Enter an OEM reference, SKU, or part name to jump straight to live stock & SAR pricing.")}
               </p>
 
               <form
@@ -328,13 +323,13 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
                   type="text"
                   value={quickQuery}
                   onChange={(e) => setQuickQuery(e.target.value)}
-                  placeholder="e.g. 04465-33471 / 90915-YZZD4"
+                  placeholder={tr("e.g. 04465-33471 / 90915-YZZD4")}
                   dir="ltr"
                   className="h-11 flex-1 rounded-xl border border-white/15 bg-white/10 px-3.5 text-sm text-white placeholder:text-white/45 focus:border-[var(--sg-red)] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  aria-label="Lookup OEM"
+                  aria-label={tr("Lookup OEM")}
                   className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--sg-red)] text-white hover:bg-[var(--sg-red-dark)] cursor-pointer"
                 >
                   <Search className="h-4 w-4" />
@@ -343,10 +338,10 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
 
               <div className="mt-4 grid grid-cols-2 gap-2.5">
                 {[
-                  { href: "/category/service", icon: Wrench, label: isArabic ? "قطع الصيانة الدورية" : "Service Parts" },
+                  { href: "/category/service", icon: Wrench, label: tr("Service Parts") },
                   { href: "/categories", icon: Grid, label: t("All Categories", "جميع الأقسام") },
-                  { href: "/brands", icon: Award, label: isArabic ? "تسوق بالماركة" : "Shop by Brand" },
-                  { href: "/categories", icon: Car, label: isArabic ? "تصفح الأقسام" : "Shop Categories" },
+                  { href: "/brands", icon: Award, label: tr("Shop by Brand") },
+                  { href: "/categories", icon: Car, label: tr("Shop Categories") },
                 ].map((tile) => {
                   const Icon = tile.icon;
                   return (
@@ -373,7 +368,7 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
                 key={idx}
                 type="button"
                 onClick={() => setSlideIdx(idx)}
-                aria-label={`Slide ${idx + 1}`}
+                aria-label={tr("Slide {idx}", { idx: idx + 1 })}
                 className={`h-2 rounded-full transition-all cursor-pointer ${
                   idx === slideIdx ? "w-8 bg-[var(--sg-red)]" : "w-2 bg-white/30 hover:bg-white/60"
                 }`}
@@ -410,7 +405,7 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
     e.preventDefault();
     const cleaned = vinInput.trim().toUpperCase();
     if (cleaned.length !== 17) {
-      notify.error(isArabic ? "يرجى إدخال رقم هيكل VIN مكون من 17 خانة" : "Please enter a valid 17-character VIN.");
+      notify.error(tr("Please enter a valid 17-character VIN."));
       return;
     }
     setVinLoading(true);
@@ -425,13 +420,11 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
       if (decoded?.year) params.set("year", String(decoded.year));
       params.set("vin", cleaned);
       notify.success(
-        isArabic
-          ? `تم التعرف على المركبة (${decoded?.make_name || "VIN"})`
-          : `VIN decoded${decoded?.make_name ? ` (${decoded.make_name})` : ""}`
+        tr("VIN decoded{make_name}", { make_name: decoded?.make_name ? ` (${decoded.make_name})` : "" })
       );
       router.push(`/search?${params.toString()}`);
     } catch (err) {
-      notify.error(getApiErrorMessage(err, isArabic ? "تعذر فك رمز VIN" : "Could not decode VIN"));
+      notify.error(getApiErrorMessage(err, tr("Could not decode VIN")));
     } finally {
       setVinLoading(false);
     }
@@ -506,10 +499,10 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
             <div>
               <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-red)]">
                 <Car className="h-4 w-4" />
-                {isArabic ? "محدد توافق المركبة" : "VEHICLE FITMENT FINDER"}
+                {tr("VEHICLE FITMENT FINDER")}
               </div>
               <h2 className="mt-1 text-lg font-extrabold text-white sm:text-xl">
-                {section.title || (isArabic ? "ابحث بالمركبة أو برقم الهيكل VIN" : "Shop Parts Guaranteed to Fit Your Vehicle")}
+                {section.title || (tr("Shop Parts Guaranteed to Fit Your Vehicle"))}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -521,7 +514,7 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
                     finderMode === "vehicle" ? "bg-[var(--sg-red)] text-white" : "text-white/70 hover:text-white"
                   }`}
                 >
-                  {isArabic ? "حسب المركبة" : "By Vehicle"}
+                  {tr("By Vehicle")}
                 </button>
                 <button
                   type="button"
@@ -530,7 +523,7 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
                     finderMode === "vin" ? "bg-[var(--sg-red)] text-white" : "text-white/70 hover:text-white"
                   }`}
                 >
-                  {isArabic ? "برقم الهيكل VIN" : "By 17-Char VIN"}
+                  {tr("By 17-Char VIN")}
                 </button>
               </div>
               <Link
@@ -538,7 +531,7 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90 hover:bg-white/10"
               >
                 <Car className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                {isArabic ? "مرآب سياراتي" : "My Garage"}
+                {tr("My Garage")}
               </Link>
             </div>
           </div>
@@ -550,7 +543,7 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
                 maxLength={17}
                 value={vinInput}
                 onChange={(e) => setVinInput(e.target.value.toUpperCase())}
-                placeholder={isArabic ? "أدخل رقم الهيكل VIN (17 خانة) مثل JTDKARFU..." : "Enter 17-character VIN (e.g. JTDKARFU5J3051234)"}
+                placeholder={tr("Enter 17-character VIN (e.g. JTDKARFU5J3051234)")}
                 className="h-11 rounded-xl border border-white/15 bg-white px-4 font-mono text-sm font-bold text-slate-900 sm:col-span-3"
               />
               <button
@@ -560,8 +553,8 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
               >
                 <Search className="h-4 w-4" />
                 {vinLoading
-                  ? isArabic ? "جاري الفحص..." : "Decoding..."
-                  : isArabic ? "فك رمز VIN" : "Decode VIN"}
+                  ? tr("Decoding...")
+                  : tr("Decode VIN")}
               </button>
             </form>
           ) : (
@@ -643,9 +636,7 @@ function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionE
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
             <p className="text-xs text-white/75">
-              {isArabic
-                ? "هل تحتاج مساعدة في تحديد القطعة أو تفسير صوت أو كود عطل؟"
-                : "Not sure which part you need? Describe a symptom, enter an OEM code, or upload a part photo."}
+              {tr("Not sure which part you need? Describe a symptom, enter an OEM code, or upload a part photo.")}
             </p>
             <AiContextualTrigger
               labelEn="Ask AI Parts Assistant"
@@ -682,7 +673,7 @@ function CategoriesSection({ section, isArabic }: { section: HomepageSectionEntr
         <div className="mb-7 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (isArabic ? "تسوق حسب القسم" : "Shop by Category")}
+              {section.title || (tr("Shop by Category"))}
             </h2>
             {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
           </div>
@@ -742,7 +733,7 @@ function VehicleManufacturersSection({ section, isArabic }: { section: HomepageS
       <div className="sg-container">
         <div className="mb-7">
           <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {section.title || (isArabic ? "مصنّعو المركبات" : "Shop by Vehicle Manufacturer")}
+            {section.title || (tr("Shop by Vehicle Manufacturer"))}
           </h2>
           {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
         </div>
@@ -762,7 +753,7 @@ function VehicleManufacturersSection({ section, isArabic }: { section: HomepageS
               )}
               <span className="text-sm font-bold text-[var(--sg-ink)]">{m.name}</span>
               <span className="mt-0.5 text-[11px] text-[var(--sg-muted)]">
-                {toArabicDigits(m.parts_count || 0, isArabic)} {isArabic ? "قطعة متوافقة" : "compatible parts"}
+                {toArabicDigits(m.parts_count || 0, isArabic)} {tr("compatible parts")}
               </span>
             </Link>
           ))}
@@ -817,12 +808,12 @@ function WholesaleDealsSection({ section, isArabic }: { section: HomepageSection
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold text-white">
-              {section.title || (isArabic ? "عروض الجملة والخصومات" : "Wholesale & Flash Deals")}
+              {section.title || (tr("Wholesale & Flash Deals"))}
             </h2>
             {section.subtitle && <p className="mt-1 text-sm text-white/65">{section.subtitle}</p>}
           </div>
           <Link href="/flash-deals" className="text-xs font-extrabold text-[var(--sg-red)] hover:underline">
-            {isArabic ? "عرض جميع العروض" : "View All Deals"}
+            {tr("View All Deals")}
           </Link>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -846,12 +837,12 @@ function PartsManufacturersSection({ section, isArabic }: { section: HomepageSec
         <div className="mb-7 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (isArabic ? "أفضل مصنّعي قطع الغيار" : "Top Parts Manufacturers")}
+              {section.title || (tr("Top Parts Manufacturers"))}
             </h2>
             {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
           </div>
           <Link href="/brands" className="text-xs font-extrabold text-[var(--sg-red)] hover:underline">
-            {isArabic ? "جميع الماركات" : "All Brands"}
+            {tr("All Brands")}
           </Link>
         </div>
 
@@ -870,7 +861,7 @@ function PartsManufacturersSection({ section, isArabic }: { section: HomepageSec
               )}
               <span className="text-xs font-bold text-[var(--sg-ink)]">{b.name}</span>
               <span className="mt-0.5 text-[11px] text-[var(--sg-muted)]">
-                {toArabicDigits(b.products_count || 0, isArabic)} {isArabic ? "قطعة" : "parts"}
+                {toArabicDigits(b.products_count || 0, isArabic)} {tr("parts")}
               </span>
             </Link>
           ))}
@@ -890,10 +881,10 @@ function WhyEcomerceNextSection({ section, isArabic }: { section: HomepageSectio
         { title: "حماية المشتري والضمان", desc: "نظام نزاعات عادل ومطالبات ضمان رسمية لقطع الغيار." },
       ]
     : [
-        { title: "Multi-Seller Price Comparison", desc: "Compare verified seller offers side-by-side for the best price and stock." },
-        { title: "6-Digit Delivery OTP Protection", desc: "Every shipment is confirmed at handover with a one-time Delivery OTP." },
-        { title: "Anti-Counterfeit QR Verification", desc: "Scan serialized QR tokens or EAN-13 barcodes to guarantee genuine parts." },
-        { title: "Buyer Disputes & Warranty RMA", desc: "Protected orders with formal dispute mediation and spare-part warranty claims." },
+        { title: tr("Multi-Seller Price Comparison"), desc: tr("Compare verified seller offers side-by-side for the best price and stock.") },
+        { title: tr("6-Digit Delivery OTP Protection"), desc: tr("Every shipment is confirmed at handover with a one-time Delivery OTP.") },
+        { title: tr("Anti-Counterfeit QR Verification"), desc: tr("Scan serialized QR tokens or EAN-13 barcodes to guarantee genuine parts.") },
+        { title: tr("Buyer Disputes & Warranty RMA"), desc: tr("Protected orders with formal dispute mediation and spare-part warranty claims.") },
       ];
   const pillars = section.data?.pillars?.length > 0 ? section.data.pillars : defaultPillars;
   const icons = [ShieldCheck, Truck, QrCode, CheckCircle2];
@@ -904,7 +895,7 @@ function WhyEcomerceNextSection({ section, isArabic }: { section: HomepageSectio
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (isArabic ? "لماذا إيكوميرس نكست؟" : "Why ecomerceNext")}
+              {section.title || (tr("Why ecomerceNext"))}
             </h2>
             {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
           </div>
@@ -913,7 +904,7 @@ function WhyEcomerceNextSection({ section, isArabic }: { section: HomepageSectio
             className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sg-red)] hover:underline"
           >
             <ShieldCheck className="h-4 w-4" />
-            {isArabic ? "مركز حماية المشتري والضمان" : "Buyer Protection & Warranty Hub"}
+            {tr("Buyer Protection & Warranty Hub")}
           </Link>
         </div>
 
@@ -955,10 +946,10 @@ function FeaturedGaragesSection({ section, isArabic }: { section: HomepageSectio
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-red)]">
               <Wrench className="h-3.5 w-3.5" />
-              {isArabic ? "سوق مراكز الصيانة" : "VERIFIED GARAGE MARKETPLACE"}
+              {tr("VERIFIED GARAGE MARKETPLACE")}
             </div>
             <h2 className="mt-1 text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (isArabic ? "مراكز الصيانة والورش المعتمدة" : "Verified Automotive Garages & Services")}
+              {section.title || (tr("Verified Automotive Garages & Services"))}
             </h2>
             {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
           </div>
@@ -966,7 +957,7 @@ function FeaturedGaragesSection({ section, isArabic }: { section: HomepageSectio
             href="/garages"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--sg-border)] px-4 text-xs font-extrabold text-[var(--sg-black)] hover:border-[var(--sg-red)] hover:text-[var(--sg-red)]"
           >
-            {isArabic ? "تصفح جميع الورش" : "Browse All Garages"}
+            {tr("Browse All Garages")}
           </Link>
         </div>
 
@@ -974,19 +965,17 @@ function FeaturedGaragesSection({ section, isArabic }: { section: HomepageSectio
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">
-                {isArabic ? "احجز خدمة الصيانة والتركيب مباشرة" : "Book Certified Installation & Diagnostics"}
+                {tr("Book Certified Installation & Diagnostics")}
               </h3>
               <p className="mt-1 text-xs text-slate-600">
-                {isArabic
-                  ? "استكشف الورش المعتمدة القريبة منك واحجز موعد صيانة فوري."
-                  : "Explore certified workshops near you and book oil changes, brake replacements, and diagnostics."}
+                {tr("Explore certified workshops near you and book oil changes, brake replacements, and diagnostics.")}
               </p>
             </div>
             <Link
               href="/garages"
               className="inline-flex h-10 items-center rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white"
             >
-              {isArabic ? "استكشف الورش" : "Explore Garages"}
+              {tr("Explore Garages")}
             </Link>
           </div>
         ) : (
@@ -1003,7 +992,7 @@ function FeaturedGaragesSection({ section, isArabic }: { section: HomepageSectio
                   </span>
                   {g.is_verified && (
                     <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                      {isArabic ? "معتمد" : "Verified"}
+                      {tr("Verified")}
                     </span>
                   )}
                 </div>
@@ -1023,7 +1012,7 @@ function FeaturedGaragesSection({ section, isArabic }: { section: HomepageSectio
                   </span>
                 </div>
                 <div className="mt-3 text-[11px] font-bold text-slate-600">
-                  {g.services_count ?? 0} {isArabic ? "خدمة متاحة للحجز" : "bookable services"}
+                  {g.services_count ?? 0} {tr("bookable services")}
                 </div>
               </Link>
             ))}
@@ -1052,16 +1041,14 @@ function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSec
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
               <QrCode className="h-4 w-4" />
-              {isArabic ? "الحماية ضد التقليد" : "ANTI-COUNTERFEIT QR & BARCODE VERIFICATION"}
+              {tr("ANTI-COUNTERFEIT QR & BARCODE VERIFICATION")}
             </div>
             <h2 className="mt-1 text-xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (isArabic ? "تحقق من أصالة قطع الغيار فوراً" : "Verify Genuine Parts Instantly")}
+              {section.title || (tr("Verify Genuine Parts Instantly"))}
             </h2>
             <p className="mt-1 text-xs text-[var(--sg-muted)]">
               {section.subtitle ||
-                (isArabic
-                  ? "أدخل رمز التحقق QR أو باركود EAN-13 للتأكد من أصالة القطعة."
-                  : "Enter the ecomerceNext serialized QR token or EAN-13 barcode to verify authenticity before installation.")}
+                (tr("Enter the ecomerceNext serialized QR token or EAN-13 barcode to verify authenticity before installation."))}
             </p>
           </div>
           <form onSubmit={handleVerify} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
@@ -1069,7 +1056,7 @@ function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSec
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder={isArabic ? "أدخل رمز QR أو الباركود..." : "Enter QR token or EAN-13 barcode..."}
+              placeholder={tr("Enter QR token or EAN-13 barcode...")}
               className="h-11 flex-1 rounded-xl border border-slate-200 px-3.5 font-mono text-xs"
             />
             <button
@@ -1077,7 +1064,7 @@ function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSec
               className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 text-xs font-extrabold text-white hover:bg-slate-800 cursor-pointer"
             >
               <ShieldCheck className="h-4 w-4" />
-              {isArabic ? "تحقق الآن" : "Verify Part"}
+              {tr("Verify Part")}
             </button>
           </form>
         </div>
@@ -1094,13 +1081,11 @@ function B2BCtaSection({ section, isArabic }: { section: HomepageSectionEntry; i
         <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#111111] p-8 text-white md:flex-row md:items-center">
           <div className="max-w-xl">
             <h2 className="text-2xl font-extrabold">
-              {section.title || (isArabic ? "أسعار جملة خاصة للورش والشركات" : "Dedicated B2B Wholesale & Corporate Procurement")}
+              {section.title || (tr("Dedicated B2B Wholesale & Corporate Procurement"))}
             </h2>
             <p className="mt-2 text-sm text-white/70">
               {section.subtitle ||
-                (isArabic
-                  ? "احصل على خصومات متدرجة، طلب عروض أسعار متعدد الموردين، أوامر شراء الشركات، وحد ائتماني."
-                  : "Unlock tiered wholesale pricing, multi-supplier RFQs, quick OEM ordering, and corporate credit purchase orders.")}
+                (tr("Unlock tiered wholesale pricing, multi-supplier RFQs, quick OEM ordering, and corporate credit purchase orders."))}
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -1108,25 +1093,25 @@ function B2BCtaSection({ section, isArabic }: { section: HomepageSectionEntry; i
               href="/business/register"
               className="inline-flex h-11 items-center rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)]"
             >
-              {isArabic ? "افتح حساب أعمال" : "Open B2B Account"}
+              {tr("Open B2B Account")}
             </Link>
             <Link
               href="/rfq"
               className="inline-flex h-11 items-center rounded-xl border border-white/25 px-5 text-xs font-extrabold text-white hover:bg-white/10"
             >
-              {isArabic ? "طلب عرض سعر RFQ" : "Request Quote (RFQ)"}
+              {tr("Request Quote (RFQ)")}
             </Link>
             <Link
               href="/quick-order"
               className="inline-flex h-11 items-center rounded-xl border border-white/25 px-4 text-xs font-extrabold text-white hover:bg-white/10"
             >
-              {isArabic ? "طلب سريع OEM" : "Quick OEM Order"}
+              {tr("Quick OEM Order")}
             </Link>
             <Link
               href="/customer/procurement"
               className="inline-flex h-11 items-center rounded-xl border border-white/25 px-4 text-xs font-extrabold text-white hover:bg-white/10"
             >
-              {isArabic ? "أوامر الشراء والائتمان" : "Corporate POs & Credit"}
+              {tr("Corporate POs & Credit")}
             </Link>
           </div>
         </div>
@@ -1145,7 +1130,7 @@ function TestimonialsSection({ section, isArabic }: { section: HomepageSectionEn
       <div className="sg-container">
         <div className="mb-8">
           <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {section.title || (isArabic ? "آراء عملائنا في المملكة" : "Trusted by Workshops Across KSA")}
+            {section.title || (tr("Trusted by Workshops Across KSA"))}
           </h2>
           {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
         </div>
@@ -1232,10 +1217,10 @@ function NewsletterSection({ section, isArabic }: { section: HomepageSectionEntr
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sg-red)]">
               <Mail className="h-4 w-4" />
-              <span>{isArabic ? "النشرة البريدية للأعمال" : "B2B STOCK & PRICE ALERTS"}</span>
+              <span>{tr("B2B STOCK & PRICE ALERTS")}</span>
             </div>
             <h2 className="mt-1 text-xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (isArabic ? "اشترك للحصول على تحديثات المخزون والأسعار" : "Get Weekly Stock & Wholesale Price Updates")}
+              {section.title || (tr("Get Weekly Stock & Wholesale Price Updates"))}
             </h2>
             {section.subtitle && <p className="mt-0.5 text-xs text-[var(--sg-muted)]">{section.subtitle}</p>}
           </div>
@@ -1246,7 +1231,7 @@ function NewsletterSection({ section, isArabic }: { section: HomepageSectionEntr
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={isArabic ? "أدخل بريدك الإلكتروني للأعمال" : "Enter your business email address"}
+              placeholder={tr("Enter your business email address")}
               className="h-11 flex-1 rounded-xl border border-[var(--sg-border)] bg-white px-4 text-sm focus:border-[var(--sg-red)] focus:outline-none"
             />
             <button
@@ -1255,7 +1240,7 @@ function NewsletterSection({ section, isArabic }: { section: HomepageSectionEntr
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 text-sm font-bold text-white hover:bg-[var(--sg-red-dark)] disabled:opacity-60 cursor-pointer"
             >
               <Send className="h-4 w-4" />
-              <span>{submitting ? "..." : isArabic ? "اشتراك" : "Subscribe"}</span>
+              <span>{submitting ? "..." : tr("Subscribe")}</span>
             </button>
           </form>
         </div>

@@ -7,6 +7,7 @@ import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { AdminPageHeader, AdminQueryError, AdminStatusPill } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AdminReview {
   id: number;
@@ -39,8 +40,8 @@ export default function AdminReviewsPage() {
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load reviews"
-        message={getApiErrorMessage(error, "The review list did not load. Retry to fetch the current reviews.")}
+        title={tr("Could not load reviews")}
+        message={getApiErrorMessage(error, tr("The review list did not load. Retry to fetch the current reviews."))}
         onRetry={() => void refetch()}
       />
     );
@@ -49,28 +50,27 @@ export default function AdminReviewsPage() {
   return (
     <div className="space-y-5 pb-10">
       <AdminPageHeader
-        title="Product reviews"
-        subtitle="Publish or hide customer reviews before they appear on the storefront."
+        title={tr("Product reviews")}
+        subtitle={tr("Publish or hide customer reviews before they appear on the storefront.")}
         badge={reviews.length}
       />
       <div className="overflow-x-auto rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)]">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--admin-line)] text-xs text-[var(--admin-muted)]">
-              <th className="p-3.5 text-start">Product</th>
-              <th className="p-3.5 text-start">Customer</th>
-              <th className="p-3.5 text-start">Rating</th>
-              <th className="p-3.5 text-start">Comment</th>
-              <th className="p-3.5 text-start">Status</th>
-              <th className="p-3.5 text-end">Action</th>
+              <th className="p-3.5 text-start">{tr("Product")}</th>
+              <th className="p-3.5 text-start">{tr("Customer")}</th>
+              <th className="p-3.5 text-start">{tr("Rating")}</th>
+              <th className="p-3.5 text-start">{tr("Comment")}</th>
+              <th className="p-3.5 text-start">{tr("Status")}</th>
+              <th className="p-3.5 text-end">{tr("Action")}</th>
             </tr>
           </thead>
           <tbody>
             {reviews.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-xs text-[var(--admin-muted)]">
-                  No product reviews yet.
-                </td>
+                  {tr("No product reviews yet.")}</td>
               </tr>
             ) : (
               reviews.map((r) => (
@@ -81,7 +81,7 @@ export default function AdminReviewsPage() {
                   <td className="max-w-xs truncate p-3.5 text-xs text-[var(--admin-muted)]">{r.comment}</td>
                   <td className="p-3.5">
                     <AdminStatusPill tone={r.status ? "success" : "warning"}>
-                      {r.status ? "Published" : "Hidden"}
+                      {r.status ? tr("Published") : tr("Hidden")}
                     </AdminStatusPill>
                   </td>
                   <td className="p-3.5 text-end">
@@ -90,7 +90,7 @@ export default function AdminReviewsPage() {
                       onClick={() => void toggle(r.id)}
                       className="inline-flex h-8 items-center rounded-lg border border-[var(--admin-line)] px-3 text-xs font-semibold text-[var(--admin-ink)]"
                     >
-                      {r.status ? "Hide" : "Publish"}
+                      {r.status ? tr("Hide") : tr("Publish")}
                     </button>
                   </td>
                 </tr>

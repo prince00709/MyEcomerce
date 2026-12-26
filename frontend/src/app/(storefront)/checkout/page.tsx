@@ -12,6 +12,8 @@ import { useCartStore } from "@/stores/useCartStore";
 import { CheckoutSkeleton } from "@/components/skeletons";
 import { Button, EmptyState, Input, Select, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse, CartPayload } from "@/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface PaymentMethodOption {
   code: string;
@@ -76,7 +78,7 @@ interface CheckoutSummaryData {
 }
 
 function formatSar(amount: number) {
-  return `৳${Number(amount || 0).toLocaleString("en-US", {
+  return `৳${Number(amount || 0).toLocaleString(intlLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -295,10 +297,10 @@ export default function CheckoutPage() {
     return (
       <div className="sg-container py-12">
         <EmptyState
-          title={isArabic ? "لا توجد منتجات في السلة" : "Your cart is empty"}
+          title={tr("Your cart is empty")}
           action={
             <Link href="/search">
-              <Button>{isArabic ? "تصفح المنتجات" : "Browse Products"}</Button>
+              <Button>{tr("Browse Products")}</Button>
             </Link>
           }
         />
@@ -314,7 +316,7 @@ export default function CheckoutPage() {
     <div className="bg-[var(--sg-surface)] py-10">
       <div className="sg-container">
         <h1 className="mb-6 text-2xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "إتمام الطلب والدفع" : "Secure Checkout"}
+          {tr("Secure Checkout")}
         </h1>
 
         <form onSubmit={handlePlaceOrder} className="grid gap-6 lg:grid-cols-12">
@@ -324,7 +326,7 @@ export default function CheckoutPage() {
             <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
               <div className="flex items-center gap-2 text-base font-extrabold text-[var(--sg-black)]">
                 <MapPin className="h-5 w-5 text-[var(--sg-red)]" />
-                <span>{isArabic ? "عنوان التوصيل" : "Shipping Address"}</span>
+                <span>{tr("Shipping Address")}</span>
               </div>
 
               {summary.addresses.length > 0 && (
@@ -356,7 +358,7 @@ export default function CheckoutPage() {
                         : "border-[var(--sg-border)] text-[var(--sg-muted)]"
                     }`}
                   >
-                    + {isArabic ? "استخدام عنوان توصيل جديد" : "Use a Different Shipping Address"}
+                    + {tr("Use a Different Shipping Address")}
                   </button>
                 </div>
               )}
@@ -364,26 +366,26 @@ export default function CheckoutPage() {
               {selectedAddressId === null && (
                 <div className="grid gap-4 sm:grid-cols-2 pt-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold">{isArabic ? "الاسم الكامل *" : "Full Name *"}</label>
+                    <label className="mb-1 block text-xs font-bold">{tr("Full Name *")}</label>
                     <Input required value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold">{isArabic ? "رقم الجوال *" : "Phone *"}</label>
+                    <label className="mb-1 block text-xs font-bold">{tr("Phone *")}</label>
                     <Input
                       required
                       dir="ltr"
                       value={guest.phone}
                       onChange={(e) => setGuest({ ...guest, phone: e.target.value })}
-                      placeholder="+880 1XXX-XXXXXX"
+                      placeholder={tr("+880 1XXX-XXXXXX")}
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-bold">{isArabic ? "البريد الإلكتروني" : "Email"}</label>
+                    <label className="mb-1 block text-xs font-bold">{tr("Email")}</label>
                     <Input type="email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} />
                   </div>
                   {addrFields.country && (
                     <div>
-                      <label className="mb-1 block text-xs font-bold">{isArabic ? "الدولة *" : "Country *"}</label>
+                      <label className="mb-1 block text-xs font-bold">{tr("Country *")}</label>
                       <Select
                         required
                         value={countryId}
@@ -394,7 +396,7 @@ export default function CheckoutPage() {
                           setAreaId("");
                         }}
                       >
-                        <option value="">{isArabic ? "اختر الدولة" : "Select Country"}</option>
+                        <option value="">{tr("Select Country")}</option>
                         {countries.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -406,7 +408,7 @@ export default function CheckoutPage() {
                   {addrFields.state && (
                     <div>
                       <label className="mb-1 block text-xs font-bold">
-                        {isArabic ? "القسم / المنطقة *" : "Division / State *"}
+                        {tr("Division / State *")}
                       </label>
                       <Select
                         required
@@ -418,7 +420,7 @@ export default function CheckoutPage() {
                           setAreaId("");
                         }}
                       >
-                        <option value="">{isArabic ? "اختر القسم / المنطقة" : "Select Division / State"}</option>
+                        <option value="">{tr("Select Division / State")}</option>
                         {states.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.name}
@@ -430,7 +432,7 @@ export default function CheckoutPage() {
                   {(addrFields.city || addrFields.area) && (
                     <div>
                       <label className="mb-1 block text-xs font-bold">
-                        {isArabic ? "المدينة / المحافظة" : "City / District"}
+                        {tr("City / District")}
                         {addrFields.city ? " *" : ""}
                       </label>
                       <Select
@@ -442,7 +444,7 @@ export default function CheckoutPage() {
                           setAreaId("");
                         }}
                       >
-                        <option value="">{isArabic ? "اختر المدينة / المحافظة" : "Select City / District"}</option>
+                        <option value="">{tr("Select City / District")}</option>
                         {cities.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -455,21 +457,15 @@ export default function CheckoutPage() {
                   {addrFields.area && (
                     <div>
                       <label className="mb-1 block text-xs font-bold">
-                        {isArabic ? "الحي / المنطقة الفرعية" : "Area / Thana"}
+                        {tr("Area / Thana")}
                       </label>
                       <Select value={areaId} disabled={!cityId} onChange={(e) => setAreaId(e.target.value)}>
                         <option value="">
                           {!cityId
-                            ? isArabic
-                              ? "اختر المدينة أولاً"
-                              : "Select City First"
+                            ? tr("Select City First")
                             : areas.length === 0
-                              ? isArabic
-                                ? "لا توجد مناطق فرعية مسجلة"
-                                : "Standard City Delivery"
-                              : isArabic
-                                ? "اختر الحي / المنطقة"
-                                : "Select Area / Thana"}
+                              ? tr("Standard City Delivery")
+                              : tr("Select Area / Thana")}
                         </option>
                         {areas.map((a) => (
                           <option key={a.id} value={a.id}>
@@ -482,20 +478,18 @@ export default function CheckoutPage() {
                   )}
                   {addrFields.postal_code && (
                     <div>
-                      <label className="mb-1 block text-xs font-bold">{isArabic ? "الرمز البريدي" : "Postal Code"}</label>
+                      <label className="mb-1 block text-xs font-bold">{tr("Postal Code")}</label>
                       <Input value={guest.postal_code} onChange={(e) => setGuest({ ...guest, postal_code: e.target.value })} />
                     </div>
                   )}
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-bold">{isArabic ? "العنوان التفصيلي *" : "Street Address *"}</label>
+                    <label className="mb-1 block text-xs font-bold">{tr("Street Address *")}</label>
                     <Input
                       required
                       value={guest.address}
                       onChange={(e) => setGuest({ ...guest, address: e.target.value })}
                       placeholder={
-                        isArabic
-                          ? "رقم المنزل، الشارع، أقرب معلم..."
-                          : "House, Road, Block / Full delivery address..."
+                        tr("House, Road, Block / Full delivery address...")
                       }
                     />
                   </div>
@@ -509,7 +503,7 @@ export default function CheckoutPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-base font-extrabold text-[var(--sg-black)]">
                     <Truck className="h-5 w-5 text-[var(--sg-red)]" />
-                    <span>{isArabic ? "طريقة وشركة الشحن" : "KSA Shipping Provider & Delivery Zone"}</span>
+                    <span>{tr("KSA Shipping Provider & Delivery Zone")}</span>
                   </div>
                   {summary.shipping_type && (
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">
@@ -537,8 +531,7 @@ export default function CheckoutPage() {
                             <div className="text-xs font-extrabold text-[var(--sg-black)]">{p.name}</div>
                             {p.sandbox && (
                               <span className="mt-1 inline-flex rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">
-                                Sandbox
-                              </span>
+                                {tr("Sandbox")}</span>
                             )}
                           </div>
                           {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--sg-red)]" />}
@@ -551,7 +544,7 @@ export default function CheckoutPage() {
                 {zones.length > 0 && (
                   <div>
                     <label className="mb-1.5 block text-xs font-bold text-[var(--sg-ink)]">
-                      {isArabic ? "منطقة التوصيل" : "Delivery Zone (Bangladesh / International)"}
+                      {tr("Delivery Zone (Bangladesh / International)")}
                     </label>
                     <Select
                       value={selectedZoneId ? String(selectedZoneId) : ""}
@@ -572,7 +565,7 @@ export default function CheckoutPage() {
             <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
               <div className="flex items-center gap-2 text-base font-extrabold text-[var(--sg-black)]">
                 <CreditCard className="h-5 w-5 text-[var(--sg-red)]" />
-                <span>{isArabic ? "طريقة الدفع" : "Payment Method"}</span>
+                <span>{tr("Payment Method")}</span>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -606,8 +599,7 @@ export default function CheckoutPage() {
                           ))}
                           {method.sandbox && (
                             <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">
-                              Sandbox
-                            </span>
+                              {tr("Sandbox")}</span>
                           )}
                         </div>
                       </div>
@@ -622,23 +614,23 @@ export default function CheckoutPage() {
                 <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs space-y-2">
                   <div className="flex items-center gap-2 font-extrabold text-blue-900">
                     <Landmark className="h-4 w-4 text-blue-700" />
-                    <span>{isArabic ? "بيانات التحويل البنكي" : "Bank Transfer Details (BEFTN / SWIFT)"}</span>
+                    <span>{tr("Bank Transfer Details (BEFTN / SWIFT)")}</span>
                   </div>
                   <div className="grid gap-1 sm:grid-cols-2 text-blue-950">
                     <div>
-                      <span className="font-semibold text-blue-700">Bank:</span> {activePaymentMethod.bank_details.bank_name}
+                      <span className="font-semibold text-blue-700">{tr("Bank:")}</span> {activePaymentMethod.bank_details.bank_name}
                     </div>
                     <div>
-                      <span className="font-semibold text-blue-700">Beneficiary:</span>{" "}
+                      <span className="font-semibold text-blue-700">{tr("Beneficiary:")}</span>{" "}
                       {activePaymentMethod.bank_details.beneficiary}
                     </div>
                     <div className="sm:col-span-2 font-mono font-bold">
-                      <span className="font-sans font-semibold text-blue-700">IBAN:</span>{" "}
+                      <span className="font-sans font-semibold text-blue-700">{tr("IBAN:")}</span>{" "}
                       {activePaymentMethod.bank_details.iban}
                     </div>
                     {activePaymentMethod.bank_details.account_number && (
                       <div className="sm:col-span-2 font-mono">
-                        <span className="font-sans font-semibold text-blue-700">Account No:</span>{" "}
+                        <span className="font-sans font-semibold text-blue-700">{tr("Account No:")}</span>{" "}
                         {activePaymentMethod.bank_details.account_number}
                       </div>
                     )}
@@ -649,25 +641,25 @@ export default function CheckoutPage() {
               {(paymentOption === "bank_transfer" || paymentOption === "offline_payment") && (
                 <div>
                   <label className="mb-1 block text-xs font-bold">
-                    {isArabic ? "رقم مرجع التحويل (اختياري)" : "Bank Transfer / Transaction Reference (Optional)"}
+                    {tr("Bank Transfer / Transaction Reference (Optional)")}
                   </label>
                   <Input
                     value={offlineTrxId}
                     onChange={(e) => setOfflineTrxId(e.target.value)}
-                    placeholder="e.g. TXN-2026-88412"
+                    placeholder={tr("e.g. TXN-2026-88412")}
                   />
                 </div>
               )}
 
               <div>
                 <label className="mb-1 block text-xs font-bold">
-                  {isArabic ? "ملاحظات التوصيل أو رقم الهيكل (VIN)" : "Order Notes / Optional VIN"}
+                  {tr("Order Notes / Optional VIN")}
                 </label>
                 <Textarea
                   rows={2}
                   value={additionalInfo}
                   onChange={(e) => setAdditionalInfo(e.target.value)}
-                  placeholder={isArabic ? "ملاحظات إضافية للمندوب..." : "Optional delivery notes or VIN verification..."}
+                  placeholder={tr("Optional delivery notes or VIN verification...")}
                 />
               </div>
             </div>
@@ -677,7 +669,7 @@ export default function CheckoutPage() {
           <div className="lg:col-span-4">
             <div className="sticky top-24 rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
               <h2 className="text-base font-extrabold text-[var(--sg-black)]">
-                {isArabic ? `المنتجات (${summary.cart.count})` : `Items (${summary.cart.count})`}
+                {tr("Items ({count})", { count: summary.cart.count })}
               </h2>
               <div className="max-h-60 space-y-2.5 overflow-y-auto border-b border-[var(--sg-border)] pb-3">
                 {summary.cart.items.map((item) => (
@@ -692,25 +684,25 @@ export default function CheckoutPage() {
 
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-[var(--sg-muted)]">{isArabic ? "المجموع الفرعي" : "Subtotal"}</span>
+                  <span className="text-[var(--sg-muted)]">{tr("Subtotal")}</span>
                   <span className="font-bold">{summary.cart.summary.subtotal_formatted}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--sg-muted)]">{isArabic ? "الضريبة" : "Tax"}</span>
+                  <span className="text-[var(--sg-muted)]">{tr("Tax")}</span>
                   <span className="font-bold">{summary.cart.summary.tax_formatted}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--sg-muted)]">{isArabic ? "الشحن" : "Shipping"}</span>
+                  <span className="text-[var(--sg-muted)]">{tr("Shipping")}</span>
                   <span className="font-bold">{formatSar(computedShipping)}</span>
                 </div>
                 {summary.cart.summary.discount > 0 && (
                   <div className="flex justify-between text-emerald-700">
-                    <span>{isArabic ? "الخصم" : "Discount"}</span>
+                    <span>{tr("Discount")}</span>
                     <span className="font-bold">-{summary.cart.summary.discount_formatted}</span>
                   </div>
                 )}
                 <div className="flex justify-between border-t border-[var(--sg-border)] pt-3 text-base font-extrabold">
-                  <span>{isArabic ? "الإجمالي المستحق" : "Total Due"}</span>
+                  <span>{tr("Total Due")}</span>
                   <span className="text-[var(--sg-red)]">{formatSar(computedGrandTotal)}</span>
                 </div>
               </div>
@@ -718,12 +710,8 @@ export default function CheckoutPage() {
               <Button type="submit" disabled={placing} size="lg" className="w-full">
                 <ShieldCheck className="h-4 w-4" />
                 {placing
-                  ? isArabic
-                    ? "جارٍ تأكيد الطلب..."
-                    : "Placing Order..."
-                  : isArabic
-                    ? "تأكيد وإرسال الطلب"
-                    : "Place Order Now"}
+                  ? tr("Placing Order...")
+                  : tr("Place Order Now")}
               </Button>
             </div>
           </div>

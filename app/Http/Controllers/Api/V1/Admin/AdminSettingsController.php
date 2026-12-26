@@ -120,6 +120,14 @@ class AdminSettingsController extends Controller
             );
         }
 
+        if (array_key_exists('DEFAULT_LANGUAGE', $validated['settings'])) {
+            $defaultLanguage = \App\Services\Localization::normalize($validated['settings']['DEFAULT_LANGUAGE']);
+            if (!Language::where('code', $defaultLanguage)->where('status', 1)->exists()) {
+                return $this->errorResponse(translate('The default language must be an active language.'), 422);
+            }
+            $validated['settings']['DEFAULT_LANGUAGE'] = $defaultLanguage;
+        }
+
         $envUpdates = [];
         foreach ($validated['settings'] as $key => $val) {
             $value = is_bool($val) ? ($val ? '1' : '0') : (string) $val;
@@ -144,6 +152,7 @@ class AdminSettingsController extends Controller
             Artisan::call('config:clear');
         }
 
+        \App\Services\Localization::clearCache();
         Cache::forget('business_settings');
         Cache::forget('addons');
         Cache::forget('api_v1_bootstrap_languages');
@@ -361,10 +370,10 @@ class AdminSettingsController extends Controller
 
         try {
             \Illuminate\Support\Facades\Mail::raw(
-                'This is a test email from MarketHub Admin SMTP Configuration.',
+                \App\Services\BackendMessages::translate('This is a test email from MarketHub Admin SMTP Configuration.'),
                 function ($message) use ($validated) {
                     $message->to($validated['email'])
-                        ->subject('MarketHub SMTP Test Email');
+                        ->subject(\App\Services\BackendMessages::translate('MarketHub SMTP Test Email'));
                 }
             );
 
@@ -412,9 +421,22 @@ class AdminSettingsController extends Controller
             'rtl' => ['sometimes', 'boolean'],
         ]);
 
+        if (isset($validated['code'])) {
+            $validated['code'] = \App\Services\Localization::normalize($validated['code']);
+        }
+        if (in_array($language->code, \App\Services\Localization::CORE, true)) {
+            if ((isset($validated['code']) && $validated['code'] !== $language->code)
+                || (array_key_exists('rtl', $validated) && (bool) $validated['rtl'] !== ($language->code === 'sa'))) {
+                return $this->errorResponse(translate('Core system language codes and text directions cannot be changed.'), 422);
+            }
+        }
+        if (isset($validated['code']) && Language::where('code', $validated['code'])->where('id', '!=', $language->id)->exists()) {
+            return $this->errorResponse(translate('A language with this code already exists.'), 422);
+        }
+
         $language->fill($validated);
         $language->save();
-        Cache::forget('api_v1_bootstrap_languages');
+        \App\Services\Localization::clearCache();
 
         return $this->successResponse($language, translate('Language updated successfully.'));
     }
@@ -422,14 +444,14 @@ class AdminSettingsController extends Controller
     public function deleteLanguage(int $id)
     {
         $language = Language::findOrFail($id);
-        $defaultCode = get_setting('DEFAULT_LANGUAGE', 'en');
+        $defaultCode = \App\Services\Localization::defaultLanguage();
 
-        if ($language->code === $defaultCode || in_array($language->code, ['en', 'sa'], true)) {
+        if ($language->code === $defaultCode || in_array($language->code, \App\Services\Localization::CORE, true)) {
             return $this->errorResponse(translate('Default or core system languages cannot be deleted.'), 422);
         }
 
         $language->delete();
-        Cache::forget('api_v1_bootstrap_languages');
+        \App\Services\Localization::clearCache();
 
         return $this->successResponse(null, translate('Language deleted successfully.'));
     }

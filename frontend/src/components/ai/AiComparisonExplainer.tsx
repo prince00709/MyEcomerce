@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { useAiAssistantStore } from "@/stores/useAiAssistantStore";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AiComparisonExplainerProps {
   productIds: number[];
@@ -71,7 +72,7 @@ export function AiComparisonExplainer({
       );
       setResult(res.data.data);
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "AI comparison explanation failed"));
+      notify.error(getApiErrorMessage(err, tr("AI comparison explanation failed")));
     } finally {
       setLoading(false);
     }
@@ -86,12 +87,10 @@ export function AiComparisonExplainer({
           </div>
           <div>
             <div className="text-xs font-bold text-[#111111]">
-              {isArabic ? "تحليل الفروقات بالذكاء الاصطناعي" : "AI Smart Comparison Explainer"}
+              {tr("AI Smart Comparison Explainer")}
             </div>
             <div className="text-[11px] text-[#666D7A]">
-              {isArabic
-                ? "شرح موضوعي مبني فقط على بيانات سبير جيت الحقيقية (المواصفات، OEM، الضمان، التوافق، والأسعار الظاهرة)."
-                : "Objective differences grounded strictly in real ecomerceNext specs, OEM numbers, warranties, fitment, and visible SAR prices."}
+              {tr("Objective differences grounded strictly in real ecomerceNext specs, OEM numbers, warranties, fitment, and visible SAR prices.")}
             </div>
           </div>
         </div>
@@ -102,7 +101,7 @@ export function AiComparisonExplainer({
           className="inline-flex items-center gap-1.5 rounded-xl bg-[#E31824] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#B9121C] disabled:opacity-60 cursor-pointer"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-          <span>{isArabic ? "اشرح المقارنة بالذكاء" : "Explain Comparison with AI"}</span>
+          <span>{tr("Explain Comparison with AI")}</span>
         </button>
       </div>
 

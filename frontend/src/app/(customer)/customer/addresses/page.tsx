@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, Input, Select } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerAddressesPage() {
   const { isArabic } = useApp();
@@ -91,50 +92,50 @@ export default function CustomerAddressesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "عناوين التوصيل" : "Saved Shipping Addresses"}
+          {tr("Saved Shipping Addresses")}
         </h1>
         <Button size="sm" onClick={() => setShowAdd((v) => !v)}>
           <Plus className="h-4 w-4" />
-          {isArabic ? "إضافة عنوان" : "Add Address"}
+          {tr("Add Address")}
         </Button>
       </div>
 
       {showAdd && (
         <form onSubmit={handleSave} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "العنوان *" : "Street Address *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Street Address *")}</label>
             <Input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "الدولة *" : "Country *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Country *")}</label>
             <Select required value={form.country_id} onChange={(e) => setForm({ ...form, country_id: e.target.value, state_id: "", city_id: "" })}>
-              <option value="">Select</option>
+              <option value="">{tr("Select")}</option>
               {countries.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "المنطقة" : "Region / State"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Region / State")}</label>
             <Select value={form.state_id} disabled={!form.country_id} onChange={(e) => setForm({ ...form, state_id: e.target.value, city_id: "" })}>
-              <option value="">Select</option>
+              <option value="">{tr("Select")}</option>
               {states.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "المدينة" : "City"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("City")}</label>
             <Select value={form.city_id} disabled={!form.state_id} onChange={(e) => setForm({ ...form, city_id: e.target.value })}>
-              <option value="">Select</option>
+              <option value="">{tr("Select")}</option>
               {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{isArabic ? "رقم الجوال *" : "Phone *"}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Phone *")}</label>
             <Input required dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>
-              {isArabic ? "إلغاء" : "Cancel"}
+              {tr("Cancel")}
             </Button>
-            <Button type="submit">{isArabic ? "حفظ العنوان" : "Save Address"}</Button>
+            <Button type="submit">{tr("Save Address")}</Button>
           </div>
         </form>
       )}
@@ -149,7 +150,7 @@ export default function CustomerAddressesPage() {
               </div>
               {addr.set_default && (
                 <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                  {isArabic ? "افتراضي" : "Default"}
+                  {tr("Default")}
                 </span>
               )}
             </div>
@@ -165,12 +166,12 @@ export default function CustomerAddressesPage() {
                   variant="outline"
                   onClick={async () => {
                     await apiClient.post(`/customer/addresses/${addr.id}/default`);
-                    notify.success(isArabic ? "تم تعيين العنوان الافتراضي" : "Default address updated");
+                    notify.success(tr("Default address updated"));
                     qc.invalidateQueries({ queryKey: ["customer-addresses"] });
                   }}
                 >
                   <Check className="h-3.5 w-3.5" />
-                  {isArabic ? "تعيين كافتراضي" : "Set Default"}
+                  {tr("Set Default")}
                 </Button>
               )}
               <Button
@@ -178,7 +179,7 @@ export default function CustomerAddressesPage() {
                 variant="ghost"
                 onClick={async () => {
                   await apiClient.delete(`/customer/addresses/${addr.id}`);
-                  notify.info(isArabic ? "تم حذف العنوان" : "Address deleted");
+                  notify.info(tr("Address deleted"));
                   qc.invalidateQueries({ queryKey: ["customer-addresses"] });
                 }}
               >

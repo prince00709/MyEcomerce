@@ -9,6 +9,7 @@ import {
   type CartFlyMeta,
 } from "@/lib/cart-fly-animation";
 import type { ApiResponse, CartPayload } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface CartStoreState {
   cart: CartPayload | null;
@@ -79,7 +80,7 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
             }
           }, 1800);
         }
-        notify.success(res.data.message || "Added to cart");
+        notify.success(res.data.message || tr("Added to cart"));
 
         if (openAfter) {
           const elapsed =
@@ -97,7 +98,7 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       }
       return false;
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not add item to cart"));
+      notify.error(getApiErrorMessage(err, tr("Could not add item to cart")));
       return false;
     } finally {
       set({ isMutating: false });
@@ -112,12 +113,12 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       });
       if (res.data.success) {
         set({ cart: res.data.data });
-        notify.success(res.data.message || "Cart quantity updated");
+        notify.success(res.data.message || tr("Cart quantity updated"));
         return true;
       }
       return false;
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not update quantity"));
+      notify.error(getApiErrorMessage(err, tr("Could not update quantity")));
       return false;
     } finally {
       set({ isMutating: false });
@@ -138,12 +139,12 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       const res = await apiClient.delete<ApiResponse<CartPayload>>(`/cart/items/${cartItemId}`);
       if (res.data.success) {
         set({ cart: res.data.data });
-        notify.info(res.data.message || "Item removed from cart");
+        notify.info(res.data.message || tr("Item removed from cart"));
         return true;
       }
       return false;
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Could not remove item"));
+      notify.error(getApiErrorMessage(err, tr("Could not remove item")));
       return false;
     } finally {
       set({ isMutating: false });
@@ -161,7 +162,7 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       const res = await apiClient.delete<ApiResponse<CartPayload>>("/cart/clear");
       if (res.data.success) {
         set({ cart: res.data.data });
-        notify.info(res.data.message || "Cart cleared");
+        notify.info(res.data.message || tr("Cart cleared"));
         return true;
       }
       return false;
@@ -176,12 +177,12 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       const res = await apiClient.post<ApiResponse<CartPayload>>("/cart/coupon", { code });
       if (res.data.success) {
         set({ cart: res.data.data });
-        notify.success(res.data.message || "Coupon applied");
+        notify.success(res.data.message || tr("Coupon applied"));
         return true;
       }
       return false;
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Invalid coupon code"));
+      notify.error(getApiErrorMessage(err, tr("Invalid coupon code")));
       return false;
     } finally {
       set({ isMutating: false });
@@ -194,7 +195,7 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
       const res = await apiClient.delete<ApiResponse<CartPayload>>("/cart/coupon");
       if (res.data.success) {
         set({ cart: res.data.data });
-        notify.info("Coupon removed");
+        notify.info(tr("Coupon removed"));
         return true;
       }
       return false;

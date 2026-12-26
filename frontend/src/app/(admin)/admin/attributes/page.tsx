@@ -9,6 +9,7 @@ import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AttributesPayload {
   attributes: Array<{ id: number; name: string; values: Array<{ id: number; value: string }> }>;
@@ -32,7 +33,7 @@ export default function AdminAttributesPage() {
     try {
       await apiClient.post("/admin/attributes", { name: attrName });
       setAttrName("");
-      notify.success("Attribute created.");
+      notify.success(tr("Attribute created."));
       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -45,7 +46,7 @@ export default function AdminAttributesPage() {
     try {
       await apiClient.post(`/admin/attributes/${attrId}/values`, { value: val });
       setValDrafts((p) => ({ ...p, [attrId]: "" }));
-      notify.success("Attribute value added.");
+      notify.success(tr("Attribute value added."));
       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -57,7 +58,7 @@ export default function AdminAttributesPage() {
     try {
       await apiClient.post("/admin/colors", { name: colorName, code: colorCode });
       setColorName("");
-      notify.success("Color added.");
+      notify.success(tr("Color added."));
       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -68,8 +69,8 @@ export default function AdminAttributesPage() {
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load attributes"
-        message={getApiErrorMessage(error, "Attributes and colors did not load. Retry to fetch the current catalog options.")}
+        title={tr("Could not load attributes")}
+        message={getApiErrorMessage(error, tr("Attributes and colors did not load. Retry to fetch the current catalog options."))}
         onRetry={() => void refetch()}
       />
     );
@@ -78,16 +79,16 @@ export default function AdminAttributesPage() {
   return (
     <div className="space-y-6 pb-10">
       <AdminPageHeader
-        title="Attributes & colors"
-        subtitle="Manage product attributes, values, and color swatches used by the catalog."
+        title={tr("Attributes & colors")}
+        subtitle={tr("Manage product attributes, values, and color swatches used by the catalog.")}
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6">
-          <h2 className="text-sm font-extrabold text-[var(--admin-ink)]">Attributes ({data?.attributes?.length || 0})</h2>
+          <h2 className="text-sm font-extrabold text-[var(--admin-ink)]">{tr("Attributes (")}{data?.attributes?.length || 0})</h2>
           <form onSubmit={addAttribute} className="flex gap-2">
-            <Input required value={attrName} onChange={(e) => setAttrName(e.target.value)} placeholder="New attribute (e.g. Viscosity, Size, Voltage)" />
-            <Button type="submit" size="sm">Add</Button>
+            <Input required value={attrName} onChange={(e) => setAttrName(e.target.value)} placeholder={tr("New attribute (e.g. Viscosity, Size, Voltage)")} />
+            <Button type="submit" size="sm">{tr("Add")}</Button>
           </form>
           <div className="space-y-3">
             {(data?.attributes || []).map((a) => (
@@ -98,12 +99,12 @@ export default function AdminAttributesPage() {
                     type="button"
                     onClick={async () => {
                       await apiClient.delete(`/admin/attributes/${a.id}`);
-                      notify.success("Attribute deleted.");
+                      notify.success(tr("Attribute deleted."));
                       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
                     }}
                     className="admin-action admin-action-delete"
-                    title="Delete attribute"
-                    aria-label="Delete attribute"
+                    title={tr("Delete attribute")}
+                    aria-label={tr("Delete attribute")}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -119,10 +120,10 @@ export default function AdminAttributesPage() {
                   <Input
                     value={valDrafts[a.id] || ""}
                     onChange={(e) => setValDrafts((p) => ({ ...p, [a.id]: e.target.value }))}
-                    placeholder="Add value..."
+                    placeholder={tr("Add value...")}
                     className="h-8 text-xs"
                   />
-                  <Button type="button" size="sm" variant="outline" onClick={() => addValue(a.id)}>Add Value</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => addValue(a.id)}>{tr("Add Value")}</Button>
                 </div>
               </div>
             ))}
@@ -131,12 +132,12 @@ export default function AdminAttributesPage() {
 
         <div className="space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6">
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--admin-ink)]">
-            <Palette className="h-4 w-4" /> Colors ({data?.colors?.length || 0})
+            <Palette className="h-4 w-4" /> {tr("Colors (")}{data?.colors?.length || 0})
           </h2>
           <form onSubmit={addColor} className="flex gap-2">
-            <Input required value={colorName} onChange={(e) => setColorName(e.target.value)} placeholder="Color name" />
+            <Input required value={colorName} onChange={(e) => setColorName(e.target.value)} placeholder={tr("Color name")} />
             <input type="color" value={colorCode} onChange={(e) => setColorCode(e.target.value)} className="h-10 w-12 rounded-lg border border-[var(--admin-line)] p-1" />
-            <Button type="submit" size="sm">Add</Button>
+            <Button type="submit" size="sm">{tr("Add")}</Button>
           </form>
           <div className="grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
             {(data?.colors || []).map((c) => (
@@ -149,12 +150,12 @@ export default function AdminAttributesPage() {
                   type="button"
                   onClick={async () => {
                     await apiClient.delete(`/admin/colors/${c.id}`);
-                    notify.success("Color removed.");
+                    notify.success(tr("Color removed."));
                     qc.invalidateQueries({ queryKey: ["admin-attributes"] });
                   }}
                   className="admin-action admin-action-delete"
-                  title="Delete color"
-                  aria-label="Delete color"
+                  title={tr("Delete color")}
+                  aria-label={tr("Delete color")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

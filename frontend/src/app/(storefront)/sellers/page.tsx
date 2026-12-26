@@ -8,6 +8,7 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { CategorySkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellersPage() {
   const { isArabic } = useApp();
@@ -23,10 +24,10 @@ export default function SellersPage() {
     <div className="bg-[var(--sg-surface)] py-10">
       <div className="sg-container">
         <h1 className="mb-2 text-2xl font-extrabold text-[var(--sg-black)]">
-          {isArabic ? "الموزعون والمتاجر المعتمدة" : "Verified Auto Parts Sellers & Distributors"}
+          {tr("Verified Auto Parts Sellers & Distributors")}
         </h1>
         <p className="mb-7 text-sm text-[var(--sg-muted)]">
-          {isArabic ? "تصفح الموردين المعتمدين في المملكة العربية السعودية." : "Shop directly from verified KSA spare parts distributors."}
+          {tr("Shop directly from verified KSA spare parts distributors.")}
         </p>
 
         {isLoading ? (

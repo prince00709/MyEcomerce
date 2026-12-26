@@ -22,6 +22,8 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 interface WebsitePageRow {
   id: number;
@@ -134,10 +136,10 @@ export default function WebsitePagesAdminPage() {
     try {
       if (editing) {
         await apiClient.put(`/admin/website/pages/${editing.id}`, form);
-        notify.success(isArabic ? "تم تحديث الصفحة بنجاح" : "Page updated successfully.");
+        notify.success(tr("Page updated successfully."));
       } else {
         await apiClient.post("/admin/website/pages", form);
-        notify.success(isArabic ? "تم إنشاء الصفحة بنجاح" : "Page created successfully.");
+        notify.success(tr("Page created successfully."));
       }
       await queryClient.invalidateQueries({ queryKey: ["admin-website-pages"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
@@ -150,12 +152,12 @@ export default function WebsitePagesAdminPage() {
   };
 
   const handleDelete = async (page: WebsitePageRow) => {
-    if (!confirm(`Delete page "${page.title}"?`)) return;
+    if (!confirm(tr("Delete page \"{title}\"?", { title: page.title }))) return;
     try {
       await apiClient.delete(`/admin/website/pages/${page.id}`);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-pages"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(isArabic ? "تم حذف الصفحة" : "Page deleted.");
+      notify.success(tr("Page deleted."));
     } catch (err) {
       notify.error(getApiErrorMessage(err));
     }
@@ -166,13 +168,11 @@ export default function WebsitePagesAdminPage() {
   return (
     <div className="space-y-6 pb-16">
       <AdminPageHeader
-        title={isArabic ? "صفحات الموقع" : "Website Pages & CMS"}
+        title={tr("Website Pages & CMS")}
         subtitle={
-          isArabic
-            ? "إنشاء وتعديل صفحات السياسات والصفحات المخصصة للمتجر باللغتين مع إعدادات السيو."
-            : "Manage system policy pages and custom bilingual CMS pages with clean SEO controls."
+          tr("Manage system policy pages and custom bilingual CMS pages with clean SEO controls.")
         }
-        badge={`${allPages.length} Pages`}
+        badge={tr("{allPages} Pages", { allPages: allPages.length })}
         actions={
           <button
             type="button"
@@ -180,17 +180,18 @@ export default function WebsitePagesAdminPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#E31824] px-4 text-xs font-extrabold text-white shadow-xs hover:bg-[#B9121C] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            {isArabic ? "إضافة صفحة جديدة" : "Add New Page"}
+            {tr("Add New Page")}
           </button>
         }
       />
+      <ContentTranslationsPanel embedded section="pages" />
 
       <StatStrip
         items={[
-          { label: "Total Pages", value: allPages.length, hint: "Published routes" },
-          { label: "System Pages", value: systemCount, hint: "Policy & core pages" },
-          { label: "Custom CMS Pages", value: customCount, tone: "danger", hint: "Custom landing pages" },
-          { label: "Bilingual (AR)", value: `${bilingualCount}/${allPages.length}`, tone: "success", hint: "Arabic title present" },
+          { label: tr("Total Pages"), value: allPages.length, hint: tr("Published routes") },
+          { label: tr("System Pages"), value: systemCount, hint: tr("Policy & core pages") },
+          { label: tr("Custom CMS Pages"), value: customCount, tone: "danger", hint: tr("Custom landing pages") },
+          { label: tr("Bilingual (AR)"), value: `${bilingualCount}/${allPages.length}`, tone: "success", hint: tr("Arabic title present") },
         ]}
       />
 
@@ -200,7 +201,7 @@ export default function WebsitePagesAdminPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder={isArabic ? "بحث بالعنوان أو الرابط..." : "Search by title, Arabic name, or slug..."}
+            placeholder={tr("Search by title, Arabic name, or slug...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs font-medium text-slate-900 focus:border-[#E31824] focus:bg-white focus:outline-none"
@@ -211,9 +212,9 @@ export default function WebsitePagesAdminPage() {
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs">
             {(
               [
-                { id: "all", label: `All (${allPages.length})` },
-                { id: "system", label: `System (${systemCount})` },
-                { id: "custom", label: `Custom (${customCount})` },
+                { id: "all", label: tr("All ({allPages})", { allPages: allPages.length }) },
+                { id: "system", label: tr("System ({systemCount})", { systemCount: systemCount }) },
+                { id: "custom", label: tr("Custom ({customCount})", { customCount: customCount }) },
               ] as const
             ).map((f) => (
               <button
@@ -237,8 +238,7 @@ export default function WebsitePagesAdminPage() {
                 viewMode === "list" ? "bg-white text-[#E31824] shadow-2xs" : "text-slate-500"
               }`}
             >
-              <List className="h-3.5 w-3.5" /> List
-            </button>
+              <List className="h-3.5 w-3.5" /> {tr("List")}</button>
             <button
               type="button"
               onClick={() => setViewMode("card")}
@@ -246,8 +246,7 @@ export default function WebsitePagesAdminPage() {
                 viewMode === "card" ? "bg-white text-[#E31824] shadow-2xs" : "text-slate-500"
               }`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" /> Cards
-            </button>
+              <LayoutGrid className="h-3.5 w-3.5" /> {tr("Cards")}</button>
           </div>
         </div>
       </div>
@@ -255,8 +254,7 @@ export default function WebsitePagesAdminPage() {
       {/* Pages List / Cards */}
       {pages.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          No pages match your filter.
-        </div>
+          {tr("No pages match your filter.")}</div>
       ) : viewMode === "list" ? (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs divide-y divide-slate-100">
           {pages.map((page) => {
@@ -284,7 +282,7 @@ export default function WebsitePagesAdminPage() {
                           page.is_system ? "bg-slate-100 text-slate-600" : "bg-rose-50 text-[#E31824]"
                         }`}
                       >
-                        {page.is_system ? "System" : "Custom"}
+                        {page.is_system ? tr("System") : tr("Custom")}
                       </span>
                       {page.meta_title && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -310,22 +308,20 @@ export default function WebsitePagesAdminPage() {
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    Preview
-                  </Link>
+                    {tr("Preview")}</Link>
                   <button
                     type="button"
                     onClick={() => openEdit(page)}
                     className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-[#E31824] cursor-pointer"
                   >
                     <Pencil className="h-3 w-3" />
-                    Edit
-                  </button>
+                    {tr("Edit")}</button>
                   {!page.is_system && (
                     <button
                       type="button"
                       onClick={() => handleDelete(page)}
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
-                      title="Delete"
+                      title={tr("Delete")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -351,7 +347,7 @@ export default function WebsitePagesAdminPage() {
                         page.is_system ? "bg-slate-100 text-slate-600" : "bg-rose-50 text-[#E31824]"
                       }`}
                     >
-                      {page.is_system ? "System Page" : "Custom CMS"}
+                      {page.is_system ? tr("System Page") : tr("Custom CMS")}
                     </span>
                     <span className="font-mono text-[11px] text-slate-400">{href}</span>
                   </div>
@@ -372,16 +368,14 @@ export default function WebsitePagesAdminPage() {
                     target="_blank"
                     className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#E31824]"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" /> Open Page
-                  </Link>
+                    <ExternalLink className="h-3.5 w-3.5" /> {tr("Open Page")}</Link>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => openEdit(page)}
                       className="inline-flex h-7 items-center gap-1 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer"
                     >
-                      <Pencil className="h-3 w-3" /> Edit
-                    </button>
+                      <Pencil className="h-3 w-3" /> {tr("Edit")}</button>
                     {!page.is_system && (
                       <button
                         type="button"
@@ -413,9 +407,9 @@ export default function WebsitePagesAdminPage() {
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-6 py-4 backdrop-blur-xs">
               <div>
                 <h3 className="text-base font-black text-slate-950">
-                  {editing ? `Edit Page: ${editing.title}` : "Create New CMS Page"}
+                  {editing ? tr("Edit Page: {title}", { title: editing.title }) : tr("Create New CMS Page")}
                 </h3>
-                <p className="text-xs text-slate-500">Bilingual content & search engine metadata</p>
+                <p className="text-xs text-slate-500">{tr("Bilingual content & search engine metadata")}</p>
               </div>
               <button
                 type="button"
@@ -429,7 +423,7 @@ export default function WebsitePagesAdminPage() {
             <div className="space-y-4 p-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Title (English) *</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Title (English) *")}</label>
                   <input
                     required
                     type="text"
@@ -439,7 +433,7 @@ export default function WebsitePagesAdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Title (Arabic)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Title (Arabic)")}</label>
                   <input
                     type="text"
                     dir="rtl"
@@ -451,7 +445,7 @@ export default function WebsitePagesAdminPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">URL Slug</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">{tr("URL Slug")}</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -465,7 +459,7 @@ export default function WebsitePagesAdminPage() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Content (English)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Content (English)")}</label>
                   <textarea
                     rows={6}
                     value={form.content}
@@ -474,7 +468,7 @@ export default function WebsitePagesAdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Content (Arabic)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Content (Arabic)")}</label>
                   <textarea
                     rows={6}
                     dir="rtl"
@@ -487,7 +481,7 @@ export default function WebsitePagesAdminPage() {
 
               <div className="grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">SEO Meta Title</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr("SEO Meta Title")}</label>
                   <input
                     type="text"
                     value={form.meta_title}
@@ -496,7 +490,7 @@ export default function WebsitePagesAdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Keywords</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Keywords")}</label>
                   <input
                     type="text"
                     value={form.keywords}
@@ -505,7 +499,7 @@ export default function WebsitePagesAdminPage() {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-slate-700">SEO Meta Description</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr("SEO Meta Description")}</label>
                   <textarea
                     rows={2}
                     value={form.meta_description}
@@ -522,15 +516,14 @@ export default function WebsitePagesAdminPage() {
                 onClick={closeModal}
                 className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
-                Cancel
-              </button>
+                {tr("Cancel")}</button>
               <button
                 type="submit"
                 disabled={saving}
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#E31824] px-5 text-xs font-extrabold text-white hover:bg-[#B9121C] disabled:opacity-60 cursor-pointer"
               >
                 <Save className="h-3.5 w-3.5" />
-                {saving ? "Saving..." : editing ? "Update Page" : "Create Page"}
+                {saving ? tr("Saving...") : editing ? tr("Update Page") : tr("Create Page")}
               </button>
             </div>
           </form>

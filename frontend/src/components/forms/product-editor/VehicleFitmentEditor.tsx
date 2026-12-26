@@ -6,6 +6,7 @@ import { apiClient } from "@/lib/api-client";
 import { Button, Select } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
 import type { FitmentRow, VehicleMakeMeta } from "./types";
+import { tr } from "@/lib/i18n";
 
 interface ModelOption {
   id: number;
@@ -92,7 +93,7 @@ function FitmentRowItem({
     <div className="rounded-xl border border-[var(--sg-border)] bg-slate-50/50 p-3">
       <div className="grid gap-3 sm:grid-cols-12">
         <div className="sm:col-span-3">
-          <label className="mb-1 block text-xs font-semibold text-slate-600">Make</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-600">{tr("Make")}</label>
           <Select
             value={row.vehicle_make_id}
             onChange={(e) =>
@@ -106,7 +107,7 @@ function FitmentRowItem({
             }
             className="h-10 text-xs"
           >
-            <option value="">Select</option>
+            <option value="">{tr("Select")}</option>
             {makes.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -116,7 +117,7 @@ function FitmentRowItem({
         </div>
 
         <div className="sm:col-span-3">
-          <label className="mb-1 block text-xs font-semibold text-slate-600">Model</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-600">{tr("Model")}</label>
           <Select
             value={row.vehicle_model_id}
             disabled={!row.vehicle_make_id}
@@ -130,7 +131,7 @@ function FitmentRowItem({
             }
             className="h-10 text-xs disabled:opacity-60"
           >
-            <option value="">Select</option>
+            <option value="">{tr("Select")}</option>
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -140,14 +141,14 @@ function FitmentRowItem({
         </div>
 
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-semibold text-slate-600">Year Range</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-600">{tr("Year Range")}</label>
           <Select
             value={row.vehicle_year_id}
             disabled={!row.vehicle_model_id}
             onChange={(e) => onChange({ ...row, vehicle_year_id: e.target.value })}
             className="h-10 text-xs disabled:opacity-60"
           >
-            <option value="">Any</option>
+            <option value="">{tr("Any")}</option>
             {years.map((y) => (
               <option key={y.id} value={y.id}>
                 {y.label}
@@ -157,14 +158,14 @@ function FitmentRowItem({
         </div>
 
         <div className="sm:col-span-3">
-          <label className="mb-1 block text-xs font-semibold text-slate-600">Engine</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-600">{tr("Engine")}</label>
           <Select
             value={row.vehicle_engine_id}
             disabled={!row.vehicle_model_id}
             onChange={(e) => onChange({ ...row, vehicle_engine_id: e.target.value })}
             className="h-10 text-xs disabled:opacity-60"
           >
-            <option value="">Any</option>
+            <option value="">{tr("Any")}</option>
             {engines.map((eng) => (
               <option key={eng.id} value={eng.id}>
                 {eng.name}
@@ -179,7 +180,7 @@ function FitmentRowItem({
             disabled={!canRemove}
             onClick={onRemove}
             className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40 cursor-pointer"
-            title="Remove fitment"
+            title={tr("Remove fitment")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -234,8 +235,7 @@ export function VehicleFitmentEditor({
       ))}
 
       <Button type="button" variant="outline" size="sm" onClick={addRow}>
-        <Plus className="h-3.5 w-3.5" /> Add Fitment
-      </Button>
+        <Plus className="h-3.5 w-3.5" /> {tr("Add Fitment")}</Button>
     </div>
   );
 }

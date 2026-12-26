@@ -9,6 +9,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerReviewsPage() {
   const { isArabic } = useApp();
@@ -27,17 +28,17 @@ export default function CustomerReviewsPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-        {isArabic ? "تقييماتي للمنتجات" : "My Product Reviews"}
+        {tr("My Product Reviews")}
       </h1>
       {reviews.length === 0 ? (
-        <EmptyState title={isArabic ? "لا توجد تقييمات حتى الآن" : "You haven't reviewed any parts yet"} />
+        <EmptyState title={tr("You haven't reviewed any parts yet")} />
       ) : (
         <div className="space-y-3">
           {reviews.map((r) => (
             <div key={r.id} className="rounded-2xl border border-[var(--sg-border)] bg-white p-5">
               <div className="flex items-center justify-between">
                 <Link href={`/product/${r.product_slug || ""}`} className="font-bold hover:text-[var(--sg-red)]">
-                  {r.product_name || "Part"}
+                  {r.product_name || tr("Part")}
                 </Link>
                 <div className="flex gap-0.5 text-amber-400">
                   {Array.from({ length: r.rating }).map((_, i) => (

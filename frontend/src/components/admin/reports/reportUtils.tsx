@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { tr, intlLocale, currentLocale, formatLocaleNumber } from "@/lib/i18n";
 
 export interface PaginationMeta {
   current_page: number;
@@ -18,6 +19,9 @@ export interface FiltersMeta {
 
 export function formatCompact(value: number): string {
   const n = Number(value || 0);
+  if (currentLocale() !== "en") {
+    return formatLocaleNumber(n, { notation: "compact", maximumFractionDigits: 1 });
+  }
   if (Math.abs(n) < 1_000) return n % 1 === 0 ? String(n) : n.toFixed(1);
   if (Math.abs(n) < 1_000_000) return `${(n / 1_000).toFixed(1)}K`;
   if (Math.abs(n) < 1_000_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -25,7 +29,7 @@ export function formatCompact(value: number): string {
 }
 
 export function formatSar(value: number): string {
-  return `SAR ${Number(value || 0).toLocaleString("en-US", {
+  return `SAR ${Number(value || 0).toLocaleString(intlLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -94,7 +98,7 @@ export function ExportCsvButton({ onClick, disabled }: { onClick: () => void; di
       className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-extrabold text-[var(--sg-ink)] transition hover:border-[var(--sg-black)] disabled:opacity-50 cursor-pointer"
     >
       <Download className="h-3.5 w-3.5" />
-      <span>Export CSV</span>
+      <span>{tr("Export CSV")}</span>
     </button>
   );
 }
@@ -110,7 +114,7 @@ export function ReportPagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sg-border)] pt-3 text-xs text-[var(--sg-muted)]">
       <span className="tabular-nums">
-        Page <strong className="text-[var(--sg-black)]">{meta.current_page}</strong> of{" "}
+        {tr("Page")}{" "}<strong className="text-[var(--sg-black)]">{meta.current_page}</strong> of{" "}
         <strong className="text-[var(--sg-black)]">{meta.last_page}</strong> •{" "}
         <strong className="text-[var(--sg-black)]">{meta.total}</strong> records
       </span>
@@ -122,16 +126,14 @@ export function ReportPagination({
           className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--sg-border)] bg-white px-2.5 text-xs font-bold text-[var(--sg-ink)] hover:border-[var(--sg-black)] disabled:opacity-40 cursor-pointer"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
-          Prev
-        </button>
+          {tr("Prev")}</button>
         <button
           type="button"
           disabled={meta.current_page >= meta.last_page}
           onClick={() => onPageChange(meta.current_page + 1)}
           className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--sg-border)] bg-white px-2.5 text-xs font-bold text-[var(--sg-ink)] hover:border-[var(--sg-black)] disabled:opacity-40 cursor-pointer"
         >
-          Next
-          <ChevronRight className="h-3.5 w-3.5" />
+          {tr("Next")}<ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

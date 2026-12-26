@@ -14,6 +14,7 @@ import { notify } from "@/lib/toast";
 import { MediaLibraryModal } from "@/components/media/MediaLibraryModal";
 import type { ApiResponse } from "@/types";
 import type { UploadedFileItem } from "./types";
+import { tr } from "@/lib/i18n";
 
 interface MediaUploaderFieldProps {
   label?: string;
@@ -85,7 +86,7 @@ export function MediaUploaderField({
         setProgress(100);
         setUploadState("success");
         onChange(multiple ? [...files, ...uploaded] : [uploaded[0]]);
-        notify.success(`${uploaded.length} file(s) uploaded.`);
+        notify.success(tr("{uploaded} file(s) uploaded.", { uploaded: uploaded.length }));
         setTimeout(() => {
           setUploadState("idle");
           setProgress(0);
@@ -234,37 +235,36 @@ export function MediaUploaderField({
               {isUploading ? (
                 <>
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <span>Rolling {uploadingCount > 1 ? `${uploadingCount} files` : "file"} into storage...</span>
+                    <span>{tr("Rolling")}{" "}{uploadingCount > 1 ? tr("{uploadingCount} files", { uploadingCount: uploadingCount }) : "file"} {tr("into storage...")}</span>
                     <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-extrabold text-[var(--sg-red)] tabular-nums">
                       {progress}%
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500">Please wait while we optimize and save your upload.</p>
+                  <p className="text-[11px] text-slate-500">{tr("Please wait while we optimize and save your upload.")}</p>
                 </>
               ) : isSuccess ? (
                 <>
-                  <div className="text-xs font-bold text-emerald-700">Upload complete!</div>
-                  <p className="text-[11px] text-emerald-600/80">Your file is ready and attached to this product.</p>
+                  <div className="text-xs font-bold text-emerald-700">{tr("Upload complete!")}</div>
+                  <p className="text-[11px] text-emerald-600/80">{tr("Your file is ready and attached to this product.")}</p>
                 </>
               ) : isDragging ? (
                 <>
-                  <div className="text-xs font-bold text-[var(--sg-red)]">Drop {typeLabel} here to upload</div>
-                  <p className="text-[11px] text-red-500/80">Release to start uploading immediately.</p>
+                  <div className="text-xs font-bold text-[var(--sg-red)]">{tr("Drop")}{" "}{typeLabel} {tr("here to upload")}</div>
+                  <p className="text-[11px] text-red-500/80">{tr("Release to start uploading immediately.")}</p>
                 </>
               ) : (
                 <>
                   <div className="text-xs font-bold text-slate-800">
-                    Drag &amp; drop {typeLabel} here, or{" "}
+                    {tr("Drag & drop")}{" "}{typeLabel} {tr("here, or")}{" "}
                     <span className="text-[var(--sg-red)] underline decoration-red-300 underline-offset-2">
-                      choose from library
-                    </span>
+                      {tr("choose from library")}</span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     {files.length > 0
-                      ? `${files.length} file${files.length === 1 ? "" : "s"} attached`
+                      ? tr("{files} file{s} attached", { files: files.length, s: files.length === 1 ? "" : "s" })
                       : multiple
-                        ? `Supports multiple ${typeLabel}`
-                        : `Select a single ${acceptType} file`}
+                        ? tr("Supports multiple {typeLabel}", { typeLabel: typeLabel })
+                        : tr("Select a single {acceptType} file", { acceptType: acceptType })}
                   </p>
                 </>
               )}
@@ -279,8 +279,7 @@ export function MediaUploaderField({
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--sg-border)] bg-white px-3 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
             <FolderOpen className="h-3.5 w-3.5 text-slate-500" />
-            Browse Library
-          </button>
+            {tr("Browse Library")}</button>
         </div>
 
       </motion.div>
@@ -303,7 +302,7 @@ export function MediaUploaderField({
                   type="button"
                   onClick={() => removeFile(file.id)}
                   className="absolute right-1 top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white opacity-90 shadow-xs transition hover:scale-105 hover:bg-red-700 cursor-pointer"
-                  title="Remove"
+                  title={tr("Remove")}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -343,8 +342,8 @@ export function MediaUploaderField({
           extension: file.extension,
           type: file.type,
         }))}
-        title={`Select ${acceptType} from library`}
-        confirmLabel="Add Files"
+        title={tr("Select {acceptType} from library", { acceptType: acceptType })}
+        confirmLabel={tr("Add Files")}
         onClose={() => setLibraryOpen(false)}
         onConfirm={(picked) => {
           onChange(

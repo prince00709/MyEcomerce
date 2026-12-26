@@ -7,6 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import { Button, Input, Select } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
 import { flattenCategoryTree, type CategoryTreeNode, type FqBoughtProduct } from "./types";
+import { tr } from "@/lib/i18n";
 
 interface FrequentlyBoughtSelectorProps {
   scope: "admin" | "seller";
@@ -73,8 +74,7 @@ export function FrequentlyBoughtSelector({
             onChange={() => onChange({ frequently_bought_selection_type: "product" })}
             className="h-4 w-4 accent-[var(--sg-red)]"
           />
-          Select Product
-        </label>
+          {tr("Select Product")}</label>
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-800">
           <input
             type="radio"
@@ -83,8 +83,7 @@ export function FrequentlyBoughtSelector({
             onChange={() => onChange({ frequently_bought_selection_type: "category" })}
             className="h-4 w-4 accent-[var(--sg-red)]"
           />
-          Select Category
-        </label>
+          {tr("Select Category")}</label>
       </div>
 
       <div className="rounded-xl border border-[var(--sg-border)] bg-white p-4">
@@ -133,18 +132,17 @@ export function FrequentlyBoughtSelector({
               onClick={openModal}
               className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 py-3 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-slate-50 cursor-pointer"
             >
-              <Plus className="h-4 w-4" /> Add More
-            </button>
+              <Plus className="h-4 w-4" /> {tr("Add More")}</button>
           </div>
         ) : (
           <div className="grid gap-3 md:grid-cols-12 md:items-center">
-            <label className="text-xs font-semibold text-slate-700 md:col-span-2">Category</label>
+            <label className="text-xs font-semibold text-slate-700 md:col-span-2">{tr("Category")}</label>
             <div className="md:col-span-10">
               <Select
                 value={selectedCategoryId}
                 onChange={(e) => onChange({ fq_bought_product_category_id: e.target.value })}
               >
-                <option value="">Select a Category</option>
+                <option value="">{tr("Select a Category")}</option>
                 {flatCats.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
@@ -160,7 +158,7 @@ export function FrequentlyBoughtSelector({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="flex max-h-[82vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--sg-border)] px-5 py-3.5">
-              <h3 className="text-sm font-bold text-slate-900">Add Frequently Bought Products</h3>
+              <h3 className="text-sm font-bold text-slate-900">{tr("Add Frequently Bought Products")}</h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
@@ -176,7 +174,7 @@ export function FrequentlyBoughtSelector({
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by product name or OEM number..."
+                  placeholder={tr("Search by product name or OEM number...")}
                   className="h-9 pl-8 text-xs"
                 />
               </div>
@@ -185,10 +183,9 @@ export function FrequentlyBoughtSelector({
             <div className="flex-1 overflow-y-auto p-5">
               {isLoading ? (
                 <div className="flex items-center justify-center py-10 text-xs text-slate-500">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading products...
-                </div>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tr("Loading products...")}</div>
               ) : searchResults.length === 0 ? (
-                <p className="py-10 text-center text-xs text-slate-400">No products found.</p>
+                <p className="py-10 text-center text-xs text-slate-400">{tr("No products found.")}</p>
               ) : (
                 <div className="divide-y divide-[var(--sg-border)] rounded-xl border border-[var(--sg-border)]">
                   {searchResults.map((prod) => {
@@ -233,11 +230,9 @@ export function FrequentlyBoughtSelector({
               <span className="text-xs font-medium text-slate-500">{picked.length} selected</span>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setModalOpen(false)}>
-                  Cancel
-                </Button>
+                  {tr("Cancel")}</Button>
                 <Button type="button" size="sm" onClick={confirmModal}>
-                  Add Products
-                </Button>
+                  {tr("Add Products")}</Button>
               </div>
             </div>
           </div>

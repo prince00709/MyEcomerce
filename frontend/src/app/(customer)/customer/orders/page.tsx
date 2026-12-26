@@ -11,6 +11,7 @@ import { useCartStore } from "@/stores/useCartStore";
 import { OrderListSkeleton } from "@/components/skeletons";
 import { Button, EmptyState, PaginationBar } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerOrdersPage() {
   const { isArabic } = useApp();
@@ -64,11 +65,11 @@ export default function CustomerOrdersPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-        {isArabic ? "سجل طلباتي" : "Purchase History & Orders"}
+        {tr("Purchase History & Orders")}
       </h1>
 
       {orders.length === 0 ? (
-        <EmptyState title={isArabic ? "لا توجد طلبات حتى الآن" : "No orders found"} />
+        <EmptyState title={tr("No orders found")} />
       ) : (
         <div className="space-y-3">
           {orders.map((ord) => (
@@ -81,7 +82,7 @@ export default function CustomerOrdersPage() {
                   #{ord.code}
                 </Link>
                 <div className="mt-1 text-xs text-[var(--sg-muted)]">
-                  {ord.date} • {ord.items_count} {isArabic ? "منتجات" : "items"}
+                  {ord.date} • {ord.items_count} {tr("items")}
                 </div>
               </div>
 
@@ -98,15 +99,15 @@ export default function CustomerOrdersPage() {
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" onClick={() => handleReorder(ord.id)}>
                   <RefreshCw className="h-3.5 w-3.5" />
-                  {isArabic ? "إعادة الطلب" : "Reorder"}
+                  {tr("Reorder")}
                 </Button>
                 {ord.delivery_status === "pending" && (
                   <Button size="sm" variant="danger" onClick={() => handleCancel(ord.id)}>
-                    {isArabic ? "إلغاء" : "Cancel"}
+                    {tr("Cancel")}
                   </Button>
                 )}
                 <Link href={`/customer/orders/${ord.id}`}>
-                  <Button size="sm">{isArabic ? "التفاصيل" : "View"}</Button>
+                  <Button size="sm">{tr("View")}</Button>
                 </Link>
               </div>
             </div>

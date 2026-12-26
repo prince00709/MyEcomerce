@@ -8,6 +8,7 @@ import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function CustomerConversationsPage() {
   const { isArabic } = useApp();
@@ -24,10 +25,10 @@ export default function CustomerConversationsPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-        {isArabic ? "المحادثات مع البائعين" : "Seller Conversations"}
+        {tr("Seller Conversations")}
       </h1>
       {conversations.length === 0 ? (
-        <EmptyState icon={<MessageSquare className="h-10 w-10" />} title={isArabic ? "لا توجد محادثات حالياً" : "No conversations yet"} />
+        <EmptyState icon={<MessageSquare className="h-10 w-10" />} title={tr("No conversations yet")} />
       ) : (
         <div className="space-y-3">
           {conversations.map((c) => (

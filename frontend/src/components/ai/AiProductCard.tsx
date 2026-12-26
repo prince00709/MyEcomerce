@@ -17,6 +17,8 @@ import { AskForPriceModal, type AskForPriceTarget } from "@/components/product/A
 import { useAppStore } from "@/stores/useAppStore";
 import { useApp } from "@/providers/AppProviders";
 import type { AiGroundedProduct } from "@/types/ai";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 export function AiProductCard({ product, lang = "en" }: { product: AiGroundedProduct; lang?: string }) {
   const { isArabic } = useApp();
@@ -81,7 +83,7 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
               // eslint-disable-next-line @next/next/no-img-element
               <img src={product.image} alt={product.name} className="h-full w-full object-contain p-1" />
             ) : (
-              <span className="text-[10px] font-semibold text-[#9198A6]">NO IMG</span>
+              <span className="text-[10px] font-semibold text-[#9198A6]">{tr("NO IMG")}</span>
             )}
           </Link>
 
@@ -89,21 +91,21 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${fitBadgeClass}`}>
                 <FitIcon className="h-3 w-3" />
-                {isAr ? fit.label_ar : fit.label_en}
+                {localizePair(fit.label_en, fit.label_ar, (fit as unknown as Record<string, unknown> | null | undefined)?.["label_bd"])}
               </span>
               {product.stock_status === "in_stock" && (
                 <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                  {isAr ? "متوفر" : "In Stock"}
+                  {tr("In Stock")}
                 </span>
               )}
               {product.stock_status === "out_of_stock" && (
                 <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
-                  {isAr ? "غير متوفر حالياً" : "Out of Stock"}
+                  {tr("Out of Stock")}
                 </span>
               )}
               {product.offers_count > 1 && (
                 <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#3F444E]">
-                  {product.offers_count} {isAr ? "موردين" : "Sellers"}
+                  {product.offers_count} {tr("Sellers")}
                 </span>
               )}
             </div>
@@ -117,8 +119,8 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
 
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-[#666D7A]">
               {product.brand && <span>{product.brand}</span>}
-              {product.oem_number && <span className="font-mono">OEM: {product.oem_number}</span>}
-              <span className="font-mono">SKU: {product.sku}</span>
+              {product.oem_number && <span className="font-mono">{tr("OEM:")}{" "}{product.oem_number}</span>}
+              <span className="font-mono">{tr("SKU:")}{" "}{product.sku}</span>
               <span className="capitalize">{product.condition}</span>
             </div>
 
@@ -128,7 +130,7 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
                   <span className="text-sm font-extrabold text-[#111111]">{product.price_formatted}</span>
                 ) : (
                   <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                    {isAr ? "اطلب السعر من المورد" : "Price on Inquiry (Hidden)"}
+                    {tr("Price on Inquiry (Hidden)")}
                   </span>
                 )}
               </div>
@@ -150,7 +152,7 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
 
         {product.alternatives && product.alternatives.length > 0 && (
           <div className="mt-2 text-[11px] text-[#666D7A]">
-            <span className="font-semibold text-[#111111]">{isAr ? "بدائل متوافقة:" : "Alternatives:"} </span>
+            <span className="font-semibold text-[#111111]">{tr("Alternatives:")} </span>
             {product.alternatives.map((alt, idx) => (
               <React.Fragment key={alt.id}>
                 {idx > 0 && " • "}
@@ -169,7 +171,7 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
             className="inline-flex items-center gap-1 rounded-lg bg-[#111111] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#E31824]"
           >
             <ExternalLink className="h-3 w-3" />
-            {isAr ? "عرض المنتج" : "View Product"}
+            {tr("View Product")}
           </Link>
 
           <button
@@ -179,12 +181,8 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
           >
             <MessageSquare className="h-3 w-3" />
             {product.ask_for_price
-              ? isAr
-                ? "اطلب السعر"
-                : "Ask for Price"
-              : isAr
-              ? "محادثة المورد"
-              : "Chat with Seller"}
+              ? tr("Ask for Price")
+              : tr("Chat with Seller")}
           </button>
 
           <Link
@@ -192,7 +190,7 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
             className="inline-flex items-center gap-1 rounded-lg border border-[#E2E5EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#181A1F] hover:bg-[#F5F6F8]"
           >
             <FileText className="h-3 w-3" />
-            {isAr ? "طلب عرض سعر" : "Request Quote"}
+            {tr("Request Quote")}
           </Link>
 
           <button
@@ -205,7 +203,7 @@ export function AiProductCard({ product, lang = "en" }: { product: AiGroundedPro
             }`}
           >
             <GitCompare className="h-3 w-3" />
-            {inCompare ? (isAr ? "في المقارنة" : "Comparing") : isAr ? "قارن" : "Compare"}
+            {inCompare ? (tr("Comparing")) : tr("Compare")}
           </button>
         </div>
       </div>

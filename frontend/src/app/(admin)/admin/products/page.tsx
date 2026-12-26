@@ -31,6 +31,7 @@ import {
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface AdminProductRow {
   id: number;
@@ -114,7 +115,7 @@ function RowSwitch({
 type QuickTab = "all" | "published" | "draft" | "pending" | "low_stock";
 
 export default function AdminProductsPage() {
-  const { isArabic } = useApp();
+  const { isArabic, t } = useApp();
   const qc = useQueryClient();
   const searchParams = useSearchParams();
   const [viewMode, setViewMode] = useState<AdminViewMode>("list");
@@ -230,29 +231,29 @@ export default function AdminProductsPage() {
     mutationFn: async ({ id, patch }: { id: number; patch: Record<string, boolean> }) =>
       apiClient.patch(`/admin/products/${id}/flags`, patch),
     onSuccess: () => {
-      toast.success(isArabic ? "تم تحديث حالة المنتج" : "Product updated");
+      toast.success(tr("Product updated"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to update product")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update product"))),
   });
 
   const duplicateMutation = useMutation({
     mutationFn: async (id: number) => apiClient.post(`/admin/products/${id}/duplicate`),
     onSuccess: () => {
-      toast.success(isArabic ? "تم نسخ المنتج بنجاح" : "Product duplicated successfully");
+      toast.success(tr("Product duplicated successfully"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to duplicate product")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to duplicate product"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/products/${id}`),
     onSuccess: () => {
-      toast.success(isArabic ? "تم حذف المنتج" : "Product deleted");
+      toast.success(tr("Product deleted"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to delete product")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete product"))),
   });
 
   const bulkMutation = useMutation({
@@ -260,16 +261,14 @@ export default function AdminProductsPage() {
       apiClient.post("/admin/products/bulk-action", { action, ids }),
     onSuccess: (_, vars) => {
       toast.success(
-        isArabic
-          ? `تم تنفيذ الإجراء على ${vars.ids.length} منتج`
-          : `Bulk action applied to ${vars.ids.length} product(s)`
+        tr("Bulk action applied to {ids} product(s)", { ids: vars.ids.length })
       );
       setSelectedIds([]);
       setBulkAction("");
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Bulk action failed")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Bulk action failed"))),
   });
 
   const items = useMemo(() => data?.data || [], [data?.data]);
@@ -293,7 +292,7 @@ export default function AdminProductsPage() {
   const copyCode = (code: string) => {
     navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedCode(code);
-    toast.info(`Copied ${code}`, { autoClose: 1500 });
+    toast.info(tr("Copied {code}", { code: code }), { autoClose: 1500 });
     setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 1500);
   };
 
@@ -312,16 +311,14 @@ export default function AdminProductsPage() {
   const executeBulkAction = (action: string) => {
     if (!action) return;
     if (selectedIds.length === 0) {
-      toast.warning(isArabic ? "يرجى تحديد منتج واحد على الأقل" : "Please select at least one product first.");
+      toast.warning(tr("Please select at least one product first."));
       setBulkAction("");
       return;
     }
     if (
       action === "delete" &&
       !window.confirm(
-        isArabic
-          ? `هل أنت متأكد من حذف ${selectedIds.length} منتج؟`
-          : `Delete ${selectedIds.length} selected product(s)? This cannot be undone.`
+        tr("Delete {selectedIds} selected product(s)? This cannot be undone.", { selectedIds: selectedIds.length })
       )
     ) {
       setBulkAction("");
@@ -346,30 +343,30 @@ export default function AdminProductsPage() {
     () => [
       {
         key: "live",
-        title: isArabic ? "منشور ومعتمد" : "Live & Published",
+        title: tr("Live & Published"),
         accent: "border-t-emerald-500",
         items: items.filter((p) => p.published && p.approved && p.current_stock > 5),
       },
       {
         key: "pending",
-        title: isArabic ? "بانتظار الموافقة" : "Pending Approval",
+        title: tr("Pending Approval"),
         accent: "border-t-amber-500",
         items: items.filter((p) => !p.approved),
       },
       {
         key: "draft",
-        title: isArabic ? "مسودة / غير منشور" : "Draft / Unpublished",
+        title: tr("Draft / Unpublished"),
         accent: "border-t-slate-400",
         items: items.filter((p) => !p.published && p.approved),
       },
       {
         key: "low",
-        title: isArabic ? "مخزون منخفض / نافد" : "Low / Out of Stock",
+        title: tr("Low / Out of Stock"),
         accent: "border-t-[var(--sg-red)]",
         items: items.filter((p) => p.current_stock <= 5 && p.published && p.approved),
       },
     ],
-    [items, isArabic]
+    [items, isArabic, t]
   );
 
   const stockBadge = (qty: number) => {
@@ -379,7 +376,7 @@ export default function AdminProductsPage() {
   };
 
   const confirmDelete = (p: AdminProductRow) => {
-    if (window.confirm(isArabic ? `حذف المنتج "${p.name}"؟` : `Delete "${p.name}"?`)) {
+    if (window.confirm(tr("Delete \"{name}\"?", { name: p.name }))) {
       deleteMutation.mutate(p.id);
     }
   };
@@ -398,8 +395,8 @@ export default function AdminProductsPage() {
   if (isError) {
     return (
       <AdminQueryError
-        title={isArabic ? "تعذر تحميل المنتجات" : "Could not load products"}
-        message={getApiErrorMessage(error, isArabic ? "أعد المحاولة لتحميل المنتجات." : "The product list did not load. Retry to fetch the current catalog.")}
+        title={tr("Could not load products")}
+        message={getApiErrorMessage(error, tr("The product list did not load. Retry to fetch the current catalog."))}
         onRetry={() => void refetch()}
       />
     );
@@ -408,13 +405,11 @@ export default function AdminProductsPage() {
   return (
     <div className="space-y-5 pb-16">
       <AdminPageHeader
-        title={isArabic ? "جميع المنتجات" : "All products"}
+        title={tr("All products")}
         subtitle={
-          isArabic
-            ? "إدارة المنتجات والنسخ والإجراءات الجماعية بأربعة أوضاع عرض"
-            : "Manage catalog products with bulk actions, quick toggles, duplication, and multi-view modes"
+          tr("Manage catalog products with bulk actions, quick toggles, duplication, and multi-view modes")
         }
-        badge={`${stats.total} ${isArabic ? "قطعة" : "parts"}`}
+        badge={`${stats.total} ${tr("parts")}`}
         actions={
           <>
             <ViewModeSwitcher value={viewMode} onChange={setViewMode} />
@@ -423,7 +418,7 @@ export default function AdminProductsPage() {
               className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold shadow-xs transition hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
-              {isArabic ? "إضافة منتج جديد" : "Add New Product"}
+              {tr("Add New Product")}
             </Link>
           </>
         }
@@ -432,10 +427,10 @@ export default function AdminProductsPage() {
       <StatStrip
         animate
         items={[
-          { label: isArabic ? "إجمالي الكتالوج" : "Total Catalog", value: stats.total, hint: isArabic ? "جميع القطع المسجلة" : "All registered SKUs" },
-          { label: isArabic ? "منشور (الصفحة)" : "Published (Page)", value: stats.publishedCount, tone: "success", hint: isArabic ? "ظاهر في المتجر" : "Live on storefront" },
-          { label: isArabic ? "بانتظار الموافقة" : "Pending Approval", value: stats.pendingCount, tone: stats.pendingCount > 0 ? "warning" : "default", hint: isArabic ? "يتطلب مراجعة الإدارة" : "Requires admin review" },
-          { label: isArabic ? "مخزون منخفض" : "Low / Out Stock", value: stats.lowStockCount, tone: stats.lowStockCount > 0 ? "danger" : "default", hint: isArabic ? "5 قطع أو أقل" : "5 units or fewer" },
+          { label: tr("Total Catalog"), value: stats.total, hint: tr("All registered SKUs") },
+          { label: tr("Published (Page)"), value: stats.publishedCount, tone: "success", hint: tr("Live on storefront") },
+          { label: tr("Pending Approval"), value: stats.pendingCount, tone: stats.pendingCount > 0 ? "warning" : "default", hint: tr("Requires admin review") },
+          { label: tr("Low / Out Stock"), value: stats.lowStockCount, tone: stats.lowStockCount > 0 ? "danger" : "default", hint: tr("5 units or fewer") },
         ]}
       />
 
@@ -451,11 +446,11 @@ export default function AdminProductsPage() {
               setPage(1);
             }}
             options={[
-              { id: "all", label: isArabic ? "الكل" : "All Products" },
-              { id: "published", label: isArabic ? "منشور" : "Published" },
-              { id: "draft", label: isArabic ? "مسودة" : "Unpublished" },
-              { id: "pending", label: isArabic ? "بانتظار الموافقة" : "Pending Approval" },
-              { id: "low_stock", label: isArabic ? "مخزون منخفض" : "Low / Out Stock" },
+              { id: "all", label: tr("All Products") },
+              { id: "published", label: tr("Published") },
+              { id: "draft", label: tr("Unpublished") },
+              { id: "pending", label: tr("Pending Approval") },
+              { id: "low_stock", label: tr("Low / Out Stock") },
             ]}
           />
 
@@ -466,8 +461,7 @@ export default function AdminProductsPage() {
               className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-bold text-[var(--sg-red)] transition hover:bg-red-100 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset Filters
-            </button>
+              {tr("Reset Filters")}</button>
           )}
         </div>
 
@@ -485,15 +479,15 @@ export default function AdminProductsPage() {
               className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold text-slate-700 focus:border-[var(--sg-red)] focus:outline-none cursor-pointer"
             >
               <option value="">
-                {selectedIds.length > 0 ? `Bulk Action (${selectedIds.length})` : "Bulk Action"}
+                {selectedIds.length > 0 ? tr("Bulk Action ({selectedIds})", { selectedIds: selectedIds.length }) : tr("Bulk Action")}
               </option>
-              <option value="publish">Publish Selection</option>
-              <option value="unpublish">Unpublish Selection</option>
-              <option value="feature">Mark as Featured</option>
-              <option value="unfeature">Remove Featured</option>
-              <option value="todays_deal">Add to Today&apos;s Deal</option>
-              <option value="approve">Approve Selection</option>
-              <option value="delete">Delete Selection</option>
+              <option value="publish">{tr("Publish Selection")}</option>
+              <option value="unpublish">{tr("Unpublish Selection")}</option>
+              <option value="feature">{tr("Mark as Featured")}</option>
+              <option value="unfeature">{tr("Remove Featured")}</option>
+              <option value="todays_deal">{tr("Add to Today's Deal")}</option>
+              <option value="approve">{tr("Approve Selection")}</option>
+              <option value="delete">{tr("Delete Selection")}</option>
             </select>
 
             {/* Category Filter */}
@@ -505,7 +499,7 @@ export default function AdminProductsPage() {
               }}
               className="h-9 max-w-[180px] rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold text-slate-700 focus:border-[var(--sg-red)] focus:outline-none cursor-pointer"
             >
-              <option value="">{isArabic ? "كل الأقسام" : "All Categories"}</option>
+              <option value="">{tr("All Categories")}</option>
               {flatCategories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -522,10 +516,10 @@ export default function AdminProductsPage() {
               }}
               className="h-9 max-w-[160px] rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold text-slate-700 focus:border-[var(--sg-red)] focus:outline-none cursor-pointer"
             >
-              <option value="">{isArabic ? "جميع الموردين" : "All Sellers"}</option>
+              <option value="">{tr("All Sellers")}</option>
               {(sellersRes || []).map((s) => (
                 <option key={s.id} value={s.user_id || s.id}>
-                  {s.shop_name || s.name || `Seller #${s.id}`}
+                  {s.shop_name || s.name || tr("Seller #{id}", { id: s.id })}
                 </option>
               ))}
             </select>
@@ -539,7 +533,7 @@ export default function AdminProductsPage() {
               }}
               className="h-9 rounded-xl border border-[var(--sg-border)] bg-white px-3 text-xs font-bold text-slate-700 focus:border-[var(--sg-red)] focus:outline-none cursor-pointer"
             >
-              <option value="">{isArabic ? "ترتيب حسب" : "Sort by"}</option>
+              <option value="">{tr("Sort by")}</option>
               <option value="rating,desc">Rating (High &gt; Low)</option>
               <option value="rating,asc">Rating (Low &gt; High)</option>
               <option value="num_of_sale,desc">Num of Sale (High &gt; Low)</option>
@@ -569,7 +563,7 @@ export default function AdminProductsPage() {
                   setPage(1);
                 }
               }}
-              placeholder={isArabic ? "اكتب واضغط Enter..." : "Search name, SKU & Enter"}
+              placeholder={tr("Search name, SKU & Enter")}
               className="h-9 w-full rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-8 pe-7 text-xs font-medium text-[var(--sg-ink)] focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
             />
             {searchInput && (
@@ -601,7 +595,7 @@ export default function AdminProductsPage() {
         <div className="rounded-2xl border border-dashed border-[var(--sg-border)] bg-white py-16 text-center">
           <Package className="mx-auto h-10 w-10 text-[var(--sg-muted)] opacity-50" />
           <p className="mt-2 text-sm font-bold text-[var(--sg-black)]">
-            {isArabic ? "لا توجد منتجات مطابقة" : "No products match your filters"}
+            {tr("No products match your filters")}
           </p>
           {hasActiveFilters && (
             <button
@@ -609,8 +603,7 @@ export default function AdminProductsPage() {
               onClick={resetFilters}
               className="mt-3 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
             >
-              Clear all filters
-            </button>
+              {tr("Clear all filters")}</button>
           )}
         </div>
       ) : viewMode === "list" ? (
@@ -624,18 +617,18 @@ export default function AdminProductsPage() {
                     type="checkbox"
                     checked={allSelected}
                     onChange={toggleSelectAll}
-                    aria-label="Select all products"
+                    aria-label={tr("Select all products")}
                     className="h-4 w-4 rounded border-slate-300 accent-[var(--sg-red)] cursor-pointer"
                   />
                 </th>
-                <th className="px-3 py-3.5 text-start">{isArabic ? "الاسم" : "Name"}</th>
-                <th className="px-3 py-3.5 text-start">{isArabic ? "أضيف بواسطة" : "Added By"}</th>
-                <th className="px-3 py-3.5 text-start">{isArabic ? "معلومات" : "Info"}</th>
-                <th className="px-3 py-3.5 text-start">{isArabic ? "إجمالي المخزون" : "Total Stock"}</th>
-                <th className="px-3 py-3.5 text-center">{isArabic ? "صفقة اليوم" : "Todays Deal"}</th>
-                <th className="px-3 py-3.5 text-center">{isArabic ? "منشور" : "Published"}</th>
-                <th className="px-3 py-3.5 text-center">{isArabic ? "مميز" : "Featured"}</th>
-                <th className="px-4 py-3.5 text-end">{isArabic ? "خيارات" : "Options"}</th>
+                <th className="px-3 py-3.5 text-start">{tr("Name")}</th>
+                <th className="px-3 py-3.5 text-start">{tr("Added By")}</th>
+                <th className="px-3 py-3.5 text-start">{tr("Info")}</th>
+                <th className="px-3 py-3.5 text-start">{tr("Total Stock")}</th>
+                <th className="px-3 py-3.5 text-center">{tr("Todays Deal")}</th>
+                <th className="px-3 py-3.5 text-center">{tr("Published")}</th>
+                <th className="px-3 py-3.5 text-center">{tr("Featured")}</th>
+                <th className="px-4 py-3.5 text-end">{tr("Options")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
@@ -655,7 +648,7 @@ export default function AdminProductsPage() {
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleRow(p.id)}
-                        aria-label={`Select ${p.name}`}
+                        aria-label={tr("Select {name}", { name: p.name })}
                         className="h-4 w-4 rounded border-slate-300 accent-[var(--sg-red)] cursor-pointer"
                       />
                     </td>
@@ -686,7 +679,7 @@ export default function AdminProductsPage() {
                               <button
                                 type="button"
                                 onClick={() => copyCode(code)}
-                                title="Click to copy SKU"
+                                title={tr("Click to copy SKU")}
                                 className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 cursor-pointer"
                               >
                                 {copiedCode === code ? (
@@ -715,22 +708,20 @@ export default function AdminProductsPage() {
                       <div className="font-semibold text-slate-700">{p.seller_name}</div>
                       {!p.approved && (
                         <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
-                          Pending
-                        </span>
+                          {tr("Pending")}</span>
                       )}
                     </td>
                     <td className="px-3 py-3.5">
                       <div className="space-y-0.5 text-[11px] leading-relaxed text-slate-600">
                         <div>
-                          <span className="font-bold text-slate-800">Num of Sale:</span>{" "}
-                          <span className="tabular-nums">{p.num_of_sale}</span> Times
-                        </div>
+                          <span className="font-bold text-slate-800">{tr("Num of Sale:")}</span>{" "}
+                          <span className="tabular-nums">{p.num_of_sale}</span> {tr("Times")}</div>
                         <div>
-                          <span className="font-bold text-slate-800">Base Price:</span>{" "}
+                          <span className="font-bold text-slate-800">{tr("Base Price:")}</span>{" "}
                           <span className="font-semibold tabular-nums text-slate-900">{p.unit_price_formatted}</span>
                         </div>
                         <div className="flex items-center gap-1">
-                          <span className="font-bold text-slate-800">Rating:</span>
+                          <span className="font-bold text-slate-800">{tr("Rating:")}</span>
                           <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                           <span className="font-semibold tabular-nums text-slate-700">
                             {typeof p.rating === "number" ? p.rating.toFixed(1) : "0.0"}
@@ -749,12 +740,10 @@ export default function AdminProductsPage() {
                         </span>
                         {p.current_stock <= 0 ? (
                           <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
-                            Out
-                          </span>
+                            {tr("Out")}</span>
                         ) : isLow ? (
                           <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
-                            Low
-                          </span>
+                            {tr("Low")}</span>
                         ) : null}
                       </div>
                     </td>
@@ -763,7 +752,7 @@ export default function AdminProductsPage() {
                         checked={p.todays_deal}
                         disabled={flagMutation.isPending}
                         onChange={() => flagMutation.mutate({ id: p.id, patch: { todays_deal: !p.todays_deal } })}
-                        label="Toggle Today's Deal"
+                        label={tr("Toggle Today's Deal")}
                       />
                     </td>
                     <td className="px-3 py-3.5 text-center">
@@ -771,7 +760,7 @@ export default function AdminProductsPage() {
                         checked={p.published}
                         disabled={flagMutation.isPending}
                         onChange={() => flagMutation.mutate({ id: p.id, patch: { published: !p.published } })}
-                        label="Toggle Published"
+                        label={tr("Toggle Published")}
                       />
                     </td>
                     <td className="px-3 py-3.5 text-center">
@@ -779,21 +768,21 @@ export default function AdminProductsPage() {
                         checked={p.featured}
                         disabled={flagMutation.isPending}
                         onChange={() => flagMutation.mutate({ id: p.id, patch: { featured: !p.featured } })}
-                        label="Toggle Featured"
+                        label={tr("Toggle Featured")}
                       />
                     </td>
                     <td className="px-4 py-3.5 text-end">
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/admin/products/${p.id}`}
-                          title="View Product Details"
+                          title={tr("View Product Details")}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-600 hover:text-white"
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </Link>
                         <Link
                           href={`/admin/products/${p.id}/edit`}
-                          title="Edit Product"
+                          title={tr("Edit Product")}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-sky-50 text-sky-600 transition hover:bg-sky-600 hover:text-white"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -802,7 +791,7 @@ export default function AdminProductsPage() {
                           type="button"
                           disabled={duplicateMutation.isPending}
                           onClick={() => duplicateMutation.mutate(p.id)}
-                          title="Duplicate / Copy Product"
+                          title={tr("Duplicate / Copy Product")}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-50 text-amber-600 transition hover:bg-amber-500 hover:text-white disabled:opacity-50 cursor-pointer"
                         >
                           <Copy className="h-3.5 w-3.5" />
@@ -811,7 +800,7 @@ export default function AdminProductsPage() {
                           type="button"
                           disabled={deleteMutation.isPending}
                           onClick={() => confirmDelete(p)}
-                          title="Delete Product"
+                          title={tr("Delete Product")}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-red-50 text-red-600 transition hover:bg-red-600 hover:text-white disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -841,11 +830,11 @@ export default function AdminProductsPage() {
                 )}
                 <div className="absolute start-3 top-3 flex flex-wrap gap-1">
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${p.published ? "bg-emerald-600 text-white" : "bg-slate-700 text-white"}`}>
-                    {p.published ? "LIVE" : "DRAFT"}
+                    {p.published ? tr("LIVE") : tr("DRAFT")}
                   </span>
                   {p.part_type && (
                     <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-extrabold text-[var(--sg-black)] shadow-2xs">
-                      {p.part_type}
+                      {tr(p.part_type)}
                     </span>
                   )}
                 </div>
@@ -865,7 +854,7 @@ export default function AdminProductsPage() {
                 >
                   {p.name}
                 </Link>
-                <div className="mt-1 text-[11px] text-[var(--sg-muted)]">{p.category || "Uncategorized"}</div>
+                <div className="mt-1 text-[11px] text-[var(--sg-muted)]">{p.category || tr("Uncategorized")}</div>
 
                 <div className="mt-auto flex items-baseline justify-between pt-3">
                   <div className="text-base font-black tabular-nums text-[var(--sg-red)]">{p.unit_price_formatted}</div>
@@ -878,18 +867,18 @@ export default function AdminProductsPage() {
                     className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-xl bg-[#111111] text-[11px] font-extrabold text-white hover:opacity-90"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    {isArabic ? "عرض" : "View"}
+                    {tr("View")}
                   </Link>
                   <Link
                     href={`/admin/products/${p.id}/edit`}
-                    title="Edit"
+                    title={tr("Edit")}
                     className="inline-flex h-8 items-center justify-center rounded-xl border border-[var(--sg-border)] px-2.5 text-[11px] font-bold text-sky-600 hover:border-sky-600"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                   </Link>
                   <button
                     type="button"
-                    title="Copy Product"
+                    title={tr("Copy Product")}
                     onClick={() => duplicateMutation.mutate(p.id)}
                     className="inline-flex h-8 items-center justify-center rounded-xl border border-[var(--sg-border)] px-2.5 text-[11px] font-bold text-amber-600 hover:border-amber-500 cursor-pointer"
                   >
@@ -897,7 +886,7 @@ export default function AdminProductsPage() {
                   </button>
                   <button
                     type="button"
-                    title="Toggle Publish"
+                    title={tr("Toggle Publish")}
                     onClick={() => flagMutation.mutate({ id: p.id, patch: { published: !p.published } })}
                     className="inline-flex h-8 items-center justify-center rounded-xl border border-[var(--sg-border)] px-2.5 text-[11px] font-bold text-emerald-700 hover:border-emerald-600 cursor-pointer"
                   >
@@ -905,7 +894,7 @@ export default function AdminProductsPage() {
                   </button>
                   <button
                     type="button"
-                    title="Delete"
+                    title={tr("Delete")}
                     onClick={() => confirmDelete(p)}
                     className="inline-flex h-8 items-center justify-center rounded-xl border border-[var(--sg-border)] px-2.5 text-[11px] font-bold text-red-600 hover:border-red-600 cursor-pointer"
                   >
@@ -965,8 +954,7 @@ export default function AdminProductsPage() {
                             onClick={() => flagMutation.mutate({ id: p.id, patch: { approved: true, published: true } })}
                             className="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-extrabold text-white cursor-pointer"
                           >
-                            Approve &amp; Live
-                          </button>
+                            {tr("Approve & Live")}</button>
                         )}
                         {p.approved && !p.published && (
                           <button
@@ -974,8 +962,7 @@ export default function AdminProductsPage() {
                             onClick={() => flagMutation.mutate({ id: p.id, patch: { published: true } })}
                             className="rounded-lg bg-blue-600 px-2 py-1 text-[10px] font-extrabold text-white cursor-pointer"
                           >
-                            Publish
-                          </button>
+                            {tr("Publish")}</button>
                         )}
                         {p.published && (
                           <button
@@ -983,22 +970,20 @@ export default function AdminProductsPage() {
                             onClick={() => flagMutation.mutate({ id: p.id, patch: { published: false } })}
                             className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
                           >
-                            Unpublish
-                          </button>
+                            {tr("Unpublish")}</button>
                         )}
                       </div>
                       <Link
                         href={`/admin/products/${p.id}/edit`}
                         className="text-[10px] font-extrabold text-[var(--sg-red)] hover:underline"
                       >
-                        Edit →
-                      </Link>
+                        {tr("Edit →")}</Link>
                     </div>
                   </div>
                 ))}
                 {col.items.length === 0 && (
                   <div className="rounded-xl border border-dashed border-[var(--sg-border)] py-8 text-center text-[11px] text-[var(--sg-muted)]">
-                    {isArabic ? "لا توجد قطع" : "No items in stage"}
+                    {tr("No items in stage")}
                   </div>
                 )}
               </div>
@@ -1012,13 +997,13 @@ export default function AdminProductsPage() {
             <thead className="border-b border-[var(--sg-border)] bg-[var(--sg-surface)] text-[10px] font-extrabold uppercase text-[var(--sg-muted)]">
               <tr>
                 <th className="px-3 py-2 text-start">ID</th>
-                <th className="px-3 py-2 text-start">Product Name</th>
+                <th className="px-3 py-2 text-start">{tr("Product Name")}</th>
                 <th className="px-3 py-2 text-start">SKU</th>
-                <th className="px-3 py-2 text-start">Brand</th>
-                <th className="px-3 py-2 text-end">Price</th>
-                <th className="px-3 py-2 text-end">Stock</th>
-                <th className="px-3 py-2 text-center">Live</th>
-                <th className="px-3 py-2 text-end">Actions</th>
+                <th className="px-3 py-2 text-start">{tr("Brand")}</th>
+                <th className="px-3 py-2 text-end">{tr("Price")}</th>
+                <th className="px-3 py-2 text-end">{tr("Stock")}</th>
+                <th className="px-3 py-2 text-center">{tr("Live")}</th>
+                <th className="px-3 py-2 text-end">{tr("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--sg-border)]">
@@ -1039,18 +1024,15 @@ export default function AdminProductsPage() {
                   </td>
                   <td className="px-3 py-1.5 text-end">
                     <Link href={`/admin/products/${p.id}`} className="font-bold text-[var(--sg-ink)] hover:text-[var(--sg-red)] me-2">
-                      View
-                    </Link>
+                      {tr("View")}</Link>
                     <Link href={`/admin/products/${p.id}/edit`} className="font-bold text-blue-600 hover:underline me-2">
-                      Edit
-                    </Link>
+                      {tr("Edit")}</Link>
                     <button
                       type="button"
                       onClick={() => duplicateMutation.mutate(p.id)}
                       className="font-bold text-amber-600 hover:underline cursor-pointer"
                     >
-                      Copy
-                    </button>
+                      {tr("Copy")}</button>
                   </td>
                 </tr>
               ))}
@@ -1066,9 +1048,8 @@ export default function AdminProductsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--sg-border)] bg-white px-4 py-3 text-xs">
           <div className="flex items-center gap-3 text-[var(--sg-muted)]">
             <span className="tabular-nums">
-              Showing page <strong className="text-slate-800">{meta.current_page}</strong> of{" "}
-              <strong className="text-slate-800">{meta.last_page}</strong> ({meta.total} products)
-            </span>
+              {tr("Showing page")}{" "}<strong className="text-slate-800">{meta.current_page}</strong> of{" "}
+              <strong className="text-slate-800">{meta.last_page}</strong> ({meta.total} {tr("products)")}</span>
             <select
               value={perPage}
               onChange={(e) => {
@@ -1077,9 +1058,9 @@ export default function AdminProductsPage() {
               }}
               className="h-8 rounded-lg border border-[var(--sg-border)] bg-slate-50 px-2 text-xs font-bold text-slate-700 cursor-pointer"
             >
-              <option value={15}>15 / page</option>
-              <option value={24}>24 / page</option>
-              <option value={50}>50 / page</option>
+              <option value={15}>{tr("15 / page")}</option>
+              <option value={24}>{tr("24 / page")}</option>
+              <option value={50}>{tr("50 / page")}</option>
             </select>
           </div>
 
@@ -1091,8 +1072,7 @@ export default function AdminProductsPage() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="h-8 rounded-lg border border-[var(--sg-border)] px-3 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Prev
-              </button>
+                {tr("Prev")}</button>
               {pageNumbers.map((num) => (
                 <button
                   key={num}
@@ -1113,8 +1093,7 @@ export default function AdminProductsPage() {
                 onClick={() => setPage((p) => p + 1)}
                 className="h-8 rounded-lg border border-[var(--sg-border)] px-3 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Next
-              </button>
+                {tr("Next")}</button>
             </div>
           )}
         </div>
@@ -1133,37 +1112,33 @@ export default function AdminProductsPage() {
             onClick={() => executeBulkAction("publish")}
             className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
           >
-            Publish
-          </button>
+            {tr("Publish")}</button>
           <button
             type="button"
             disabled={bulkMutation.isPending}
             onClick={() => executeBulkAction("unpublish")}
             className="rounded-lg bg-white/10 px-3 py-1.5 font-bold hover:bg-white/20 disabled:opacity-50 cursor-pointer"
           >
-            Unpublish
-          </button>
+            {tr("Unpublish")}</button>
           <button
             type="button"
             disabled={bulkMutation.isPending}
             onClick={() => executeBulkAction("feature")}
             className="rounded-lg bg-white/10 px-3 py-1.5 font-bold hover:bg-white/20 disabled:opacity-50 cursor-pointer"
           >
-            Feature
-          </button>
+            {tr("Feature")}</button>
           <button
             type="button"
             disabled={bulkMutation.isPending}
             onClick={() => executeBulkAction("delete")}
             className="rounded-lg bg-red-600 px-3 py-1.5 font-bold hover:bg-red-500 disabled:opacity-50 cursor-pointer"
           >
-            Delete
-          </button>
+            {tr("Delete")}</button>
           <button
             type="button"
             onClick={() => setSelectedIds([])}
             className="ms-1 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white cursor-pointer"
-            title="Clear selection"
+            title={tr("Clear selection")}
           >
             <X className="h-3.5 w-3.5" />
           </button>

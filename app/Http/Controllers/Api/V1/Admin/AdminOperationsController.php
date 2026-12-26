@@ -804,10 +804,16 @@ class AdminOperationsController extends Controller
             'title_ar' => ['nullable', 'string', 'max:255'],
             'subtitle_en' => ['nullable', 'string', 'max:500'],
             'subtitle_ar' => ['nullable', 'string', 'max:500'],
+            'title_bd' => ['nullable', 'string', 'max:255'],
+            'subtitle_bd' => ['nullable', 'string', 'max:500'],
             'config' => ['nullable', 'array'],
         ]);
 
-        foreach (['is_enabled', 'sort_order', 'title_en', 'title_ar', 'subtitle_en', 'subtitle_ar', 'config'] as $f) {
+        if (isset($validated['config']) && is_array($validated['config'])) {
+            $validated['config'] = \App\Services\ContentTranslations::preserveJson($validated['config'], $section->config ?? []);
+        }
+
+        foreach (['is_enabled', 'sort_order', 'title_en', 'title_ar', 'title_bd', 'subtitle_en', 'subtitle_ar', 'subtitle_bd', 'config'] as $f) {
             if (array_key_exists($f, $validated)) {
                 $section->{$f} = $validated[$f];
             }
@@ -823,8 +829,10 @@ class AdminOperationsController extends Controller
         $validated = $request->validate([
             'content' => ['required', 'string', 'max:500'],
             'content_ar' => ['nullable', 'string', 'max:500'],
+            'content_bd' => ['nullable', 'string', 'max:500'],
             'badge_en' => ['nullable', 'string', 'max:60'],
             'badge_ar' => ['nullable', 'string', 'max:60'],
+            'badge_bd' => ['nullable', 'string', 'max:60'],
             'link' => ['nullable', 'string', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -843,13 +851,15 @@ class AdminOperationsController extends Controller
         $validated = $request->validate([
             'content' => ['sometimes', 'required', 'string', 'max:500'],
             'content_ar' => ['nullable', 'string', 'max:500'],
+            'content_bd' => ['nullable', 'string', 'max:500'],
             'badge_en' => ['nullable', 'string', 'max:60'],
             'badge_ar' => ['nullable', 'string', 'max:60'],
+            'badge_bd' => ['nullable', 'string', 'max:60'],
             'link' => ['nullable', 'string', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        foreach (['content', 'content_ar', 'badge_en', 'badge_ar', 'link', 'is_active'] as $f) {
+        foreach (['content', 'content_ar', 'content_bd', 'badge_en', 'badge_ar', 'badge_bd', 'link', 'is_active'] as $f) {
             if (array_key_exists($f, $validated)) {
                 $banner->{$f} = $validated[$f];
             }
@@ -878,6 +888,8 @@ class AdminOperationsController extends Controller
             'role_ar' => ['nullable', 'string', 'max:120'],
             'quote_en' => ['required', 'string', 'max:1000'],
             'quote_ar' => ['nullable', 'string', 'max:1000'],
+            'quote_bd' => ['nullable', 'string', 'max:1000'],
+            'role_bd' => ['nullable', 'string', 'max:120'],
             'rating' => ['nullable', 'integer', 'min:1', 'max:5'],
             'is_active' => ['nullable', 'boolean'],
         ]);

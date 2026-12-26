@@ -8,6 +8,8 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import { CustomerDashboardSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { formatLocaleDate, formatLocaleNumber, tr } from "@/lib/i18n";
+import { formatStatusLabel } from "@/lib/utils";
 
 interface CustomerDashboardData {
   stats: {
@@ -46,9 +48,9 @@ export default function CustomerDashboardPage() {
   if (isLoading || !data) return <CustomerDashboardSkeleton />;
 
   const cards = [
-    { label: isArabic ? "إجمالي الطلبات" : "Total Orders", value: data.stats?.orders_count ?? 0, icon: Package, href: "/customer/orders" },
-    { label: isArabic ? "المفضلة" : "Saved Parts", value: data.stats?.wishlist_count ?? 0, icon: Heart, href: "/customer/wishlist" },
-    { label: isArabic ? "طلبات التسعير" : "My RFQs", value: data.stats?.rfq_count ?? 0, icon: FileText, href: "/customer/rfqs" },
+    { label: tr("Total Orders"), value: data.stats?.orders_count ?? 0, icon: Package, href: "/customer/orders" },
+    { label: tr("Saved Parts"), value: data.stats?.wishlist_count ?? 0, icon: Heart, href: "/customer/wishlist" },
+    { label: tr("My RFQs"), value: data.stats?.rfq_count ?? 0, icon: FileText, href: "/customer/rfqs" },
   ];
 
   return (
@@ -60,13 +62,13 @@ export default function CustomerDashboardPage() {
             <div>
               <div className="text-sm font-extrabold">{data.b2b.company_name}</div>
               <div className="text-xs text-white/70">
-                {isArabic ? "حالة حساب الأعمال:" : "B2B Account Status:"}{" "}
-                <span className="font-bold uppercase text-emerald-400">{data.b2b.status}</span>
+                {tr("B2B Account Status:")}{" "}
+                <span className="font-bold uppercase text-emerald-400">{formatStatusLabel(data.b2b.status)}</span>
               </div>
             </div>
           </div>
           <Link href="/quick-order" className="rounded-lg bg-[var(--sg-red)] px-4 py-2 text-xs font-bold text-white">
-            {isArabic ? "الطلب السريع برقم SKU" : "Launch Quick Order"}
+            {tr("Launch Quick Order")}
           </Link>
         </div>
       )}
@@ -84,7 +86,7 @@ export default function CustomerDashboardPage() {
                 <span className="text-xs font-bold text-[var(--sg-muted)]">{c.label}</span>
                 <Icon className="h-5 w-5 text-[var(--sg-red)]" />
               </div>
-              <div className="mt-2 text-2xl font-extrabold text-[var(--sg-black)]">{c.value}</div>
+              <div className="mt-2 text-2xl font-extrabold text-[var(--sg-black)]">{formatLocaleNumber(Number(c.value))}</div>
             </Link>
           );
         })}
@@ -93,39 +95,39 @@ export default function CustomerDashboardPage() {
       <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-extrabold text-[var(--sg-black)]">
-            {isArabic ? "أحدث الطلبات" : "Recent Orders"}
+            {tr("Recent Orders")}
           </h3>
           <Link href="/customer/orders" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
-            {isArabic ? "عرض الكل" : "View All"}
+            {tr("View All")}
           </Link>
         </div>
 
         {data.recent_orders.length === 0 ? (
           <div className="py-8 text-center text-sm text-[var(--sg-muted)]">
             <ShoppingCart className="mx-auto mb-2 h-8 w-8 opacity-40" />
-            {isArabic ? "لم تقم بأي طلبات بعد." : "You haven't placed any orders yet."}
+            {tr("You haven't placed any orders yet.")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--sg-border)] text-start text-xs text-[var(--sg-muted)]">
-                  <th className="py-2.5 text-start">{isArabic ? "رقم الطلب" : "Code"}</th>
-                  <th className="py-2.5 text-start">{isArabic ? "التاريخ" : "Date"}</th>
-                  <th className="py-2.5 text-start">{isArabic ? "الإجمالي" : "Total"}</th>
-                  <th className="py-2.5 text-start">{isArabic ? "الحالة" : "Status"}</th>
-                  <th className="py-2.5 text-end">{isArabic ? "الإجراء" : "Action"}</th>
+                  <th className="py-2.5 text-start">{tr("Code")}</th>
+                  <th className="py-2.5 text-start">{tr("Date")}</th>
+                  <th className="py-2.5 text-start">{tr("Total")}</th>
+                  <th className="py-2.5 text-start">{tr("Status")}</th>
+                  <th className="py-2.5 text-end">{tr("Action")}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.recent_orders.map((ord) => (
                   <tr key={ord.id} className="border-b border-[var(--sg-border)]">
                     <td className="py-3 font-mono text-xs font-bold">{ord.code}</td>
-                    <td className="py-3 text-xs text-[var(--sg-muted)]">{ord.date}</td>
+                    <td className="py-3 text-xs text-[var(--sg-muted)]">{formatLocaleDate(ord.date)}</td>
                     <td className="py-3 font-bold">{ord.grand_total_formatted}</td>
                     <td className="py-3">
                       <span className="rounded-full bg-[var(--sg-surface)] px-2.5 py-0.5 text-[11px] font-bold uppercase">
-                        {ord.delivery_status}
+                        {formatStatusLabel(ord.delivery_status)}
                       </span>
                     </td>
                     <td className="py-3 text-end">
@@ -133,7 +135,7 @@ export default function CustomerDashboardPage() {
                         href={`/customer/orders/${ord.id}`}
                         className="text-xs font-bold text-[var(--sg-red)] hover:underline"
                       >
-                        {isArabic ? "التفاصيل" : "Details"}
+                        {tr("Details")}
                       </Link>
                     </td>
                   </tr>

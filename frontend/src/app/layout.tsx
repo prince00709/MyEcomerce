@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { cookies } from "next/headers";
-import { Cairo, Plus_Jakarta_Sans, Tajawal } from "next/font/google";
+import { Cairo, Hind_Siliguri, Plus_Jakarta_Sans, Tajawal } from "next/font/google";
+import { htmlLanguage, normalizeLocale } from "@/lib/i18n";
 import "./globals.css";
 import { AppProviders } from "@/providers/AppProviders";
 import ModalMotion from "@/components/ui/ModalMotion";
@@ -27,6 +28,13 @@ const tajawal = Tajawal({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "700", "800"],
   variable: "--font-tajawal",
+  display: "swap",
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bengali",
   display: "swap",
 });
 
@@ -104,14 +112,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     noStore: Boolean(localeCookie || currencyCookie || rawCookieHeader),
     revalidate: 60,
   });
-  const isRtl = initialBootstrap ? initialBootstrap.locale.rtl : localeCookie !== "en";
-  const htmlLang = isRtl ? "ar" : initialBootstrap?.locale?.code || localeCookie || "en";
+  const locale = normalizeLocale(initialBootstrap?.locale?.code || localeCookie || "en");
+  const isRtl =
+    locale === "sa" ||
+    (locale !== "en" && locale !== "bd" && Boolean(initialBootstrap?.locale?.rtl));
+  const htmlLang = htmlLanguage(locale);
 
   return (
     <html
       lang={htmlLang}
       dir={isRtl ? "rtl" : "ltr"}
-      className={`${jakarta.variable} ${cairo.variable} ${tajawal.variable}`}
+      className={`${jakarta.variable} ${cairo.variable} ${tajawal.variable} ${hindSiliguri.variable}`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

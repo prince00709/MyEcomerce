@@ -44,6 +44,8 @@ import type {
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 interface WholesaleTier {
   min_qty: string;
@@ -140,12 +142,12 @@ const INITIAL_STATE: WholesaleFormState = {
 };
 
 const QUICK_NAV = [
-  { id: "sec-info", label: "Product Info" },
-  { id: "sec-media", label: "Images & Video" },
-  { id: "sec-pricing", label: "Price & Tiers" },
-  { id: "sec-desc", label: "Description & PDF" },
-  { id: "sec-seo", label: "SEO Meta" },
-  { id: "sec-warranty", label: "Warranty & Upsell" },
+  { id: "sec-info", get label() { return tr("Product Info"); } },
+  { id: "sec-media", get label() { return tr("Images & Video"); } },
+  { id: "sec-pricing", get label() { return tr("Price & Tiers"); } },
+  { id: "sec-desc", get label() { return tr("Description & PDF"); } },
+  { id: "sec-seo", get label() { return tr("SEO Meta"); } },
+  { id: "sec-warranty", get label() { return tr("Warranty & Upsell"); } },
 ];
 
 function SectionCard({
@@ -266,7 +268,7 @@ export default function AdminWholesaleProductCreatePage() {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
         setDraftSavedAt(
-          new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          new Date().toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" })
         );
       } catch {
         // ignore
@@ -290,7 +292,7 @@ export default function AdminWholesaleProductCreatePage() {
     setErrors({});
     setConfirmClear(false);
     setDraftSavedAt(null);
-    toast.info("Temporary draft data cleared");
+    toast.info(tr("Temporary draft data cleared"));
   };
 
   // Compute tier validation & stats
@@ -335,14 +337,14 @@ export default function AdminWholesaleProductCreatePage() {
 
   const validateBeforeSave = (): boolean => {
     const nextErrors: Record<string, string> = {};
-    if (!form.name.trim()) nextErrors.name = "Product Name is required";
-    if (!form.category_id) nextErrors.category_id = "Select a Main Category";
+    if (!form.name.trim()) nextErrors.name = tr("Product Name is required");
+    if (!form.category_id) nextErrors.category_id = tr("Select a Main Category");
     if (form.unit_price === "" || Number(form.unit_price) < 0)
-      nextErrors.unit_price = "Enter a valid Unit Price (0 or higher)";
+      nextErrors.unit_price = tr("Enter a valid Unit Price (0 or higher)");
     if (form.current_stock === "" || Number(form.current_stock) < 0)
-      nextErrors.current_stock = "Enter available Stock Quantity";
+      nextErrors.current_stock = tr("Enter available Stock Quantity");
     if (Object.keys(tierIssues).length > 0)
-      nextErrors.wholesale_prices = "Fix highlighted wholesale price tier errors before saving";
+      nextErrors.wholesale_prices = tr("Fix highlighted wholesale price tier errors before saving");
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -434,18 +436,14 @@ export default function AdminWholesaleProductCreatePage() {
       localStorage.removeItem(DRAFT_KEY);
       toast.success(
         publish
-          ? isArabic
-            ? "تم حفظ ونشر منتج الجملة بنجاح"
-            : "Wholesale product saved & published"
-          : isArabic
-          ? "تم حفظ منتج الجملة كمسودة"
-          : "Wholesale product saved as draft"
+          ? tr("Wholesale product saved & published")
+          : tr("Wholesale product saved as draft")
       );
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       qc.invalidateQueries({ queryKey: ["admin-wholesale-products"] });
       router.push("/admin/wholesale-products/all");
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to save wholesale product")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to save wholesale product"))),
     onSettled: () => setPendingAction(null),
   });
 
@@ -491,7 +489,7 @@ export default function AdminWholesaleProductCreatePage() {
       }));
     }
     clearFieldError("wholesale_prices");
-    toast.success("Applied 3 standard B2B quantity tiers (-5%, -10%, -15%)");
+    toast.success(tr("Applied 3 standard B2B quantity tiers (-5%, -10%, -15%)"));
   };
 
   const updateTier = (idx: number, patch: Partial<WholesaleTier>) => {
@@ -545,7 +543,7 @@ export default function AdminWholesaleProductCreatePage() {
           <div className="flex items-center gap-3">
             <Link
               href="/admin/wholesale-products/all"
-              title="Back to Wholesale Products"
+              title={tr("Back to Wholesale Products")}
               className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -553,15 +551,13 @@ export default function AdminWholesaleProductCreatePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-extrabold text-slate-900">
-                  {isArabic ? "إضافة منتج جملة جديد" : "Add New Wholesale Product"}
+                  {tr("Add New Wholesale Product")}
                 </h1>
                 <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
-                  B2B Wholesale
-                </span>
+                  {tr("B2B Wholesale")}</span>
               </div>
               <p className="text-[11px] text-slate-500">
-                Configure tiered wholesale pricing, stock rules, shipping, and storefront visibility
-              </p>
+                {tr("Configure tiered wholesale pricing, stock rules, shipping, and storefront visibility")}</p>
             </div>
           </div>
 
@@ -573,25 +569,22 @@ export default function AdminWholesaleProductCreatePage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Clear Tempdata
-              </button>
+                {tr("Clear Tempdata")}</button>
             ) : (
               <div className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
-                <span>Reset form?</span>
+                <span>{tr("Reset form?")}</span>
                 <button
                   type="button"
                   onClick={clearTempdata}
                   className="rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700 cursor-pointer"
                 >
-                  Yes
-                </button>
+                  {tr("Yes")}</button>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
                   className="rounded-md px-1.5 py-0.5 text-amber-700 hover:bg-amber-100 cursor-pointer"
                 >
-                  No
-                </button>
+                  {tr("No")}</button>
               </div>
             )}
 
@@ -606,8 +599,7 @@ export default function AdminWholesaleProductCreatePage() {
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}
-              Save &amp; Unpublish
-            </button>
+              {tr("Save & Unpublish")}</button>
             <button
               type="button"
               disabled={saveMutation.isPending}
@@ -619,8 +611,7 @@ export default function AdminWholesaleProductCreatePage() {
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}
-              Save &amp; Publish
-            </button>
+              {tr("Save & Publish")}</button>
           </div>
         </div>
 
@@ -656,7 +647,7 @@ export default function AdminWholesaleProductCreatePage() {
             </span>
             {validTiers.length > 0 && (
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-bold text-indigo-700">
-                {validTiers.length} {validTiers.length === 1 ? "Tier" : "Tiers"}
+                {validTiers.length} {validTiers.length === 1 ? tr("Tier") : tr("Tiers")}
               </span>
             )}
           </div>
@@ -672,14 +663,14 @@ export default function AdminWholesaleProductCreatePage() {
             id="sec-info"
             icon={<Package className="h-4 w-4" />}
             accent="bg-rose-50 text-[var(--sg-red)]"
-            title="Product Information"
-            subtitle="Core catalog identity, brand, packaging unit, and search tags"
+            title={tr("Product Information")}
+            subtitle={tr("Core catalog identity, brand, packaging unit, and search tags")}
             error={Boolean(errors.name)}
           >
             <div className="grid grid-cols-1 gap-4 text-xs">
               <div>
                 <label className="mb-1.5 block font-bold text-slate-700">
-                  Product Name <span className="text-rose-500">*</span>
+                  {tr("Product Name")}{" "}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   ref={nameRef}
@@ -690,7 +681,7 @@ export default function AdminWholesaleProductCreatePage() {
                     clearFieldError("name");
                     setForm((f) => ({ ...f, name: e.target.value }));
                   }}
-                  placeholder="e.g. Toyota Hilux Genuine Front Brake Pads (Carton of 10)"
+                  placeholder={tr("e.g. Toyota Hilux Genuine Front Brake Pads (Carton of 10)")}
                   className={`h-10 w-full rounded-xl border px-3.5 text-xs font-medium text-slate-900 transition focus:outline-none ${
                     errors.name
                       ? "border-rose-400 bg-rose-50/40 focus:border-rose-500"
@@ -706,13 +697,13 @@ export default function AdminWholesaleProductCreatePage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1.5 block font-bold text-slate-700">Brand</label>
+                  <label className="mb-1.5 block font-bold text-slate-700">{tr("Brand")}</label>
                   <select
                     value={form.brand_id}
                     onChange={(e) => setForm((f) => ({ ...f, brand_id: e.target.value }))}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none focus:ring-2 focus:ring-rose-100"
                   >
-                    <option value="">Select Brand</option>
+                    <option value="">{tr("Select Brand")}</option>
                     {(meta?.brands || []).map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name}
@@ -723,13 +714,13 @@ export default function AdminWholesaleProductCreatePage() {
 
                 <div>
                   <label className="mb-1.5 block font-bold text-slate-700">
-                    Unit <span className="text-rose-500">*</span>
+                    {tr("Unit")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={form.unit}
                     onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
-                    placeholder="Unit (e.g. KG, Pc, Box)"
+                    placeholder={tr("Unit (e.g. KG, Pc, Box)")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-900 focus:border-[var(--sg-red)] focus:outline-none focus:ring-2 focus:ring-rose-100"
                   />
                   <div className="mt-1.5 flex flex-wrap gap-1">
@@ -752,7 +743,7 @@ export default function AdminWholesaleProductCreatePage() {
 
                 <div>
                   <label className="mb-1.5 block font-bold text-slate-700">
-                    Minimum Purchase Qty <span className="text-rose-500">*</span>
+                    {tr("Minimum Purchase Qty")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -762,20 +753,18 @@ export default function AdminWholesaleProductCreatePage() {
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-bold tabular-nums text-slate-900 focus:border-[var(--sg-red)] focus:outline-none focus:ring-2 focus:ring-rose-100"
                   />
                   <p className="mt-1 text-[10px] text-slate-400">
-                    Smallest order quantity allowed at checkout
-                  </p>
+                    {tr("Smallest order quantity allowed at checkout")}</p>
                 </div>
               </div>
 
               <div>
                 <label className="mb-1.5 flex items-center gap-1.5 font-bold text-slate-700">
                   <Tag className="h-3.5 w-3.5 text-slate-400" />
-                  Search Tags
-                </label>
+                  {tr("Search Tags")}</label>
                 <TagInput
                   tags={form.tags}
                   onChange={(tags) => setForm((f) => ({ ...f, tags }))}
-                  placeholder="Type a keyword and press Enter (e.g. OEM, brake pads, hilux)"
+                  placeholder={tr("Type a keyword and press Enter (e.g. OEM, brake pads, hilux)")}
                 />
               </div>
             </div>
@@ -786,31 +775,31 @@ export default function AdminWholesaleProductCreatePage() {
             id="sec-media"
             icon={<ImageIcon className="h-4 w-4" />}
             accent="bg-sky-50 text-sky-600"
-            title="Product Images & Video"
-            subtitle="High-resolution gallery photos, card thumbnail, and optional product demo video"
+            title={tr("Product Images & Video")}
+            subtitle={tr("High-resolution gallery photos, card thumbnail, and optional product demo video")}
           >
             <div className="space-y-5 text-xs">
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block font-bold text-slate-700">
-                    Gallery Images <span className="font-normal text-slate-400">(600×600)</span>
+                    {tr("Gallery Images")}{" "}<span className="font-normal text-slate-400">(600×600)</span>
                   </label>
                   <MediaUploaderField
                     acceptType="image"
                     multiple
                     files={form.photos}
-                    helperText="Visible on product details gallery."
+                    helperText={tr("Visible on product details gallery.")}
                     onChange={(photos) => setForm((f) => ({ ...f, photos }))}
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block font-bold text-slate-700">
-                    Thumbnail Image <span className="font-normal text-slate-400">(300×300)</span>
+                    {tr("Thumbnail Image")}{" "}<span className="font-normal text-slate-400">(300×300)</span>
                   </label>
                   <MediaUploaderField
                     acceptType="image"
                     files={form.thumbnail}
-                    helperText="Primary card image across catalog & search."
+                    helperText={tr("Primary card image across catalog & search.")}
                     onChange={(thumbnail) => setForm((f) => ({ ...f, thumbnail }))}
                   />
                 </div>
@@ -819,23 +808,22 @@ export default function AdminWholesaleProductCreatePage() {
               <div className="border-t border-slate-100 pt-4">
                 <div className="mb-2.5 flex items-center gap-1.5 font-extrabold text-slate-800">
                   <Video className="h-3.5 w-3.5 text-slate-400" />
-                  Product Video
-                </div>
+                  {tr("Product Video")}</div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block font-bold text-slate-700">Video Provider</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("Video Provider")}</label>
                     <select
                       value={form.video_provider}
                       onChange={(e) => setForm((f) => ({ ...f, video_provider: e.target.value }))}
                       className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
                     >
                       <option value="youtube">YouTube</option>
-                      <option value="dailymotion">Dailymotion</option>
-                      <option value="vimeo">Vimeo</option>
+                      <option value="dailymotion">{tr("Dailymotion")}</option>
+                      <option value="vimeo">{tr("Vimeo")}</option>
                     </select>
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block font-bold text-slate-700">Video Link</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("Video Link")}</label>
                     <input
                       type="url"
                       value={form.video_link}
@@ -854,14 +842,14 @@ export default function AdminWholesaleProductCreatePage() {
             id="sec-pricing"
             icon={<Layers className="h-4 w-4" />}
             accent="bg-emerald-50 text-emerald-700"
-            title="Product Price, Stock & Wholesale Tiers"
-            subtitle="Set base retail/unit price, warehouse stock, SKU, and B2B volume discount breaks"
+            title={tr("Product Price, Stock & Wholesale Tiers")}
+            subtitle={tr("Set base retail/unit price, warehouse stock, SKU, and B2B volume discount breaks")}
             error={Boolean(errors.unit_price || errors.current_stock || errors.wholesale_prices)}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
               <div>
                 <label className="mb-1.5 block font-bold text-slate-700">
-                  Unit Price <span className="text-rose-500">*</span>
+                  {tr("Unit Price")}{" "}<span className="text-rose-500">*</span>
                 </label>
                 <div className="flex items-center">
                   <span className="inline-flex h-10 items-center rounded-s-xl border border-e-0 border-slate-200 bg-slate-50 px-3 text-[11px] font-extrabold text-slate-500">
@@ -892,7 +880,7 @@ export default function AdminWholesaleProductCreatePage() {
 
               <div>
                 <label className="mb-1.5 block font-bold text-slate-700">
-                  Available Quantity <span className="text-rose-500">*</span>
+                  {tr("Available Quantity")}{" "}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   ref={stockRef}
@@ -924,7 +912,7 @@ export default function AdminWholesaleProductCreatePage() {
                     type="text"
                     value={form.sku}
                     onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
-                    placeholder="e.g. WHL-402918"
+                    placeholder={tr("e.g. WHL-402918")}
                     className="h-10 flex-1 rounded-xl border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                   <button
@@ -933,13 +921,12 @@ export default function AdminWholesaleProductCreatePage() {
                     className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                    Generate
-                  </button>
+                    {tr("Generate")}</button>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block font-bold text-slate-700">Set Point (Club Points)</label>
+                <label className="mb-1.5 block font-bold text-slate-700">{tr("Set Point (Club Points)")}</label>
                 <input
                   type="number"
                   min={0}
@@ -954,10 +941,9 @@ export default function AdminWholesaleProductCreatePage() {
             <div className="mt-5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 text-xs">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-extrabold text-slate-900">Wholesale Price Tiers</div>
+                  <div className="font-extrabold text-slate-900">{tr("Wholesale Price Tiers")}</div>
                   <div className="text-[11px] text-slate-500">
-                    Offer lower per-piece pricing as B2B buyers order larger quantities
-                  </div>
+                    {tr("Offer lower per-piece pricing as B2B buyers order larger quantities")}</div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -966,25 +952,23 @@ export default function AdminWholesaleProductCreatePage() {
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 cursor-pointer"
                   >
                     <Sparkles className="h-3 w-3" />
-                    Auto-fill 3 Tiers
-                  </button>
+                    {tr("Auto-fill 3 Tiers")}</button>
                   <button
                     type="button"
                     onClick={addTier}
                     className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-[11px] font-bold text-white transition hover:bg-slate-800 cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Tier
-                  </button>
+                    {tr("Add Tier")}</button>
                 </div>
               </div>
 
               {/* Column Headers */}
               <div className="mb-1.5 hidden grid-cols-12 gap-2 px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 sm:grid">
-                <span className="col-span-3">Min Qty</span>
-                <span className="col-span-3">Max Qty</span>
-                <span className="col-span-3">Price / Piece (SAR)</span>
-                <span className="col-span-2 text-center">Savings</span>
+                <span className="col-span-3">{tr("Min Qty")}</span>
+                <span className="col-span-3">{tr("Max Qty")}</span>
+                <span className="col-span-3">{tr("Price / Piece (SAR)")}</span>
+                <span className="col-span-2 text-center">{tr("Savings")}</span>
                 <span className="col-span-1 text-right"> </span>
               </div>
 
@@ -1003,7 +987,7 @@ export default function AdminWholesaleProductCreatePage() {
                         <input
                           type="number"
                           min={1}
-                          placeholder="Min QTY"
+                          placeholder={tr("Min QTY")}
                           value={tier.min_qty}
                           onChange={(e) => updateTier(idx, { min_qty: e.target.value })}
                           className={`col-span-4 sm:col-span-3 h-9 rounded-xl border bg-white px-3 text-xs font-semibold tabular-nums focus:outline-none ${
@@ -1015,7 +999,7 @@ export default function AdminWholesaleProductCreatePage() {
                         <input
                           type="number"
                           min={1}
-                          placeholder="Max QTY"
+                          placeholder={tr("Max QTY")}
                           value={tier.max_qty}
                           onChange={(e) => updateTier(idx, { max_qty: e.target.value })}
                           className={`col-span-4 sm:col-span-3 h-9 rounded-xl border bg-white px-3 text-xs font-semibold tabular-nums focus:outline-none ${
@@ -1028,7 +1012,7 @@ export default function AdminWholesaleProductCreatePage() {
                           type="number"
                           step="0.01"
                           min={0}
-                          placeholder="Price / pc"
+                          placeholder={tr("Price / pc")}
                           value={tier.price}
                           onChange={(e) => updateTier(idx, { price: e.target.value })}
                           className={`col-span-3 sm:col-span-3 h-9 rounded-xl border bg-white px-3 text-xs font-bold tabular-nums focus:outline-none ${
@@ -1059,7 +1043,7 @@ export default function AdminWholesaleProductCreatePage() {
                         <button
                           type="button"
                           onClick={() => removeTier(idx)}
-                          title="Remove tier"
+                          title={tr("Remove tier")}
                           className="col-span-1 flex h-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 transition hover:bg-rose-100 cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -1080,13 +1064,13 @@ export default function AdminWholesaleProductCreatePage() {
             id="sec-desc"
             icon={<FileText className="h-4 w-4" />}
             accent="bg-amber-50 text-amber-700"
-            title="Description & PDF Specification"
-            subtitle="Detailed part specs, carton packaging details, and downloadable datasheet"
+            title={tr("Description & PDF Specification")}
+            subtitle={tr("Detailed part specs, carton packaging details, and downloadable datasheet")}
           >
             <div className="space-y-4 text-xs">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="font-bold text-slate-700">Product Description</label>
+                  <label className="font-bold text-slate-700">{tr("Product Description")}</label>
                   <span className="text-[10px] font-medium text-slate-400">
                     {form.description.length} characters
                   </span>
@@ -1095,17 +1079,17 @@ export default function AdminWholesaleProductCreatePage() {
                   rows={5}
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  placeholder="Write detailed wholesale product specifications, OEM part numbers, carton dimensions, and vehicle compatibility..."
+                  placeholder={tr("Write detailed wholesale product specifications, OEM part numbers, carton dimensions, and vehicle compatibility...")}
                   className="w-full rounded-xl border border-slate-200 p-3.5 text-xs leading-relaxed text-slate-900 focus:border-[var(--sg-red)] focus:outline-none focus:ring-2 focus:ring-rose-100"
                 />
               </div>
 
               <div className="border-t border-slate-100 pt-4">
-                <label className="mb-1.5 block font-bold text-slate-700">PDF Specification</label>
+                <label className="mb-1.5 block font-bold text-slate-700">{tr("PDF Specification")}</label>
                 <MediaUploaderField
                   acceptType="document"
                   files={form.pdf}
-                  helperText="Attach technical datasheet, OEM fitment chart, or wholesale catalog PDF"
+                  helperText={tr("Attach technical datasheet, OEM fitment chart, or wholesale catalog PDF")}
                   onChange={(pdf) => setForm((f) => ({ ...f, pdf }))}
                 />
               </div>
@@ -1117,21 +1101,19 @@ export default function AdminWholesaleProductCreatePage() {
             id="sec-seo"
             icon={<Search className="h-4 w-4" />}
             accent="bg-violet-50 text-violet-700"
-            title="SEO Meta Tags"
-            subtitle="Control how this wholesale product appears on Google and social links"
+            title={tr("SEO Meta Tags")}
+            subtitle={tr("Control how this wholesale product appears on Google and social links")}
           >
             <div className="space-y-4 text-xs">
               {/* Live Google SERP Preview */}
               <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Search Result Preview
-                </div>
+                  {tr("Search Result Preview")}</div>
                 <div className="mt-1 truncate text-sm font-bold text-blue-700">
-                  {form.meta_title.trim() || form.name.trim() || "Your Wholesale Product Title"}
+                  {form.meta_title.trim() || form.name.trim() || tr("Your Wholesale Product Title")}
                 </div>
                 <div className="text-[11px] text-emerald-700">
-                  ecomercenext.com/product/
-                  {(form.name.trim() || "wholesale-product")
+                  {tr("ecomercenext.com/product/")}{(form.name.trim() || "wholesale-product")
                     .toLowerCase()
                     .replace(/[^a-z0-9]+/g, "-")
                     .replace(/(^-|-$)/g, "")}
@@ -1139,13 +1121,13 @@ export default function AdminWholesaleProductCreatePage() {
                 <p className="mt-1 line-clamp-2 text-[11px] text-slate-600">
                   {form.meta_description.trim() ||
                     form.description.trim() ||
-                    "Add a concise meta description to improve B2B search click-through rate."}
+                    tr("Add a concise meta description to improve B2B search click-through rate.")}
                 </p>
               </div>
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="font-bold text-slate-700">Meta Title</label>
+                  <label className="font-bold text-slate-700">{tr("Meta Title")}</label>
                   <span
                     className={`text-[10px] font-bold ${
                       form.meta_title.length > 60 ? "text-amber-600" : "text-slate-400"
@@ -1158,14 +1140,14 @@ export default function AdminWholesaleProductCreatePage() {
                   type="text"
                   value={form.meta_title}
                   onChange={(e) => setForm((f) => ({ ...f, meta_title: e.target.value }))}
-                  placeholder="Defaults to Product Name if left blank"
+                  placeholder={tr("Defaults to Product Name if left blank")}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs focus:border-[var(--sg-red)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="font-bold text-slate-700">Meta Description</label>
+                  <label className="font-bold text-slate-700">{tr("Meta Description")}</label>
                   <span
                     className={`text-[10px] font-bold ${
                       form.meta_description.length > 160 ? "text-amber-600" : "text-slate-400"
@@ -1178,13 +1160,13 @@ export default function AdminWholesaleProductCreatePage() {
                   rows={3}
                   value={form.meta_description}
                   onChange={(e) => setForm((f) => ({ ...f, meta_description: e.target.value }))}
-                  placeholder="Short summary for search engines (recommended 120–160 chars)"
+                  placeholder={tr("Short summary for search engines (recommended 120–160 chars)")}
                   className="w-full rounded-xl border border-slate-200 p-3 text-xs focus:border-[var(--sg-red)] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block font-bold text-slate-700">Meta Image</label>
+                <label className="mb-1.5 block font-bold text-slate-700">{tr("Meta Image")}</label>
                 <MediaUploaderField
                   acceptType="image"
                   files={form.meta_img}
@@ -1199,26 +1181,26 @@ export default function AdminWholesaleProductCreatePage() {
             <SectionCard
               icon={<ShieldCheck className="h-4 w-4" />}
               accent="bg-teal-50 text-teal-700"
-              title="Warranty"
-              subtitle="Optionally attach manufacturer warranty coverage & policy note"
+              title={tr("Warranty")}
+              subtitle={tr("Optionally attach manufacturer warranty coverage & policy note")}
             >
               <div className="space-y-3 text-xs">
                 <ToggleRow
-                  label="Include Warranty"
-                  hint="Enable to select warranty duration and note"
+                  label={tr("Include Warranty")}
+                  hint={tr("Enable to select warranty duration and note")}
                   checked={form.has_warranty}
                   onChange={(has_warranty) => setForm((f) => ({ ...f, has_warranty }))}
                 />
                 {form.has_warranty && (
                   <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">Warranty Period</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("Warranty Period")}</label>
                       <select
                         value={form.warranty_id}
                         onChange={(e) => setForm((f) => ({ ...f, warranty_id: e.target.value }))}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
                       >
-                        <option value="">Select Warranty</option>
+                        <option value="">{tr("Select Warranty")}</option>
                         {(meta?.warranties || []).map((w) => (
                           <option key={w.id} value={w.id}>
                             {w.text}
@@ -1227,7 +1209,7 @@ export default function AdminWholesaleProductCreatePage() {
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">Warranty Note</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("Warranty Note")}</label>
                       <select
                         value={form.warranty_note_id}
                         onChange={(e) =>
@@ -1235,7 +1217,7 @@ export default function AdminWholesaleProductCreatePage() {
                         }
                         className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
                       >
-                        <option value="">Select Note (Optional)</option>
+                        <option value="">{tr("Select Note (Optional)")}</option>
                         {(meta?.notes?.warranty || []).map((n) => (
                           <option key={n.id} value={n.id}>
                             {n.description}
@@ -1251,8 +1233,8 @@ export default function AdminWholesaleProductCreatePage() {
             <SectionCard
               icon={<ShoppingBag className="h-4 w-4" />}
               accent="bg-pink-50 text-pink-700"
-              title="Frequently Bought Together"
-              subtitle="Cross-sell complementary spare parts or an entire category on the product page"
+              title={tr("Frequently Bought Together")}
+              subtitle={tr("Cross-sell complementary spare parts or an entire category on the product page")}
             >
               <FrequentlyBoughtSelector
                 scope="admin"
@@ -1286,8 +1268,8 @@ export default function AdminWholesaleProductCreatePage() {
           <SectionCard
             icon={<Truck className="h-4 w-4" />}
             accent="bg-sky-50 text-sky-700"
-            title="Shipping Configuration"
-            subtitle="Choose Free or Flat Rate shipping"
+            title={tr("Shipping Configuration")}
+            subtitle={tr("Choose Free or Flat Rate shipping")}
           >
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
@@ -1300,8 +1282,7 @@ export default function AdminWholesaleProductCreatePage() {
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
-                  Free Shipping
-                </button>
+                  {tr("Free Shipping")}</button>
                 <button
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, shipping_type: "flat_rate" }))}
@@ -1311,13 +1292,12 @@ export default function AdminWholesaleProductCreatePage() {
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
-                  Flat Rate
-                </button>
+                  {tr("Flat Rate")}</button>
               </div>
 
               {form.shipping_type === "flat_rate" && (
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Shipping Cost</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Shipping Cost")}</label>
                   <div className="flex items-center">
                     <span className="inline-flex h-9 items-center rounded-s-xl border border-e-0 border-slate-200 bg-slate-50 px-2.5 text-[11px] font-extrabold text-slate-500">
                       SAR
@@ -1338,8 +1318,8 @@ export default function AdminWholesaleProductCreatePage() {
               )}
 
               <ToggleRow
-                label="Multiply Shipping by Qty"
-                hint="Charges shipping per unit ordered"
+                label={tr("Multiply Shipping by Qty")}
+                hint={tr("Charges shipping per unit ordered")}
                 checked={form.is_quantity_multiplied}
                 onChange={(is_quantity_multiplied) =>
                   setForm((f) => ({ ...f, is_quantity_multiplied }))
@@ -1352,20 +1332,19 @@ export default function AdminWholesaleProductCreatePage() {
           <SectionCard
             icon={<Eye className="h-4 w-4" />}
             accent="bg-slate-100 text-slate-700"
-            title="Stock Display & Alerts"
-            subtitle="Control storefront stock display and low-stock threshold"
+            title={tr("Stock Display & Alerts")}
+            subtitle={tr("Control storefront stock display and low-stock threshold")}
           >
             <div className="space-y-3.5 text-xs">
               <div>
                 <label className="mb-1.5 block font-bold text-slate-700">
-                  Stock Visibility State
-                </label>
+                  {tr("Stock Visibility State")}</label>
                 <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
                   {(
                     [
-                      { id: "quantity", label: "Quantity" },
-                      { id: "text", label: "Text Only" },
-                      { id: "hide", label: "Hide" },
+                      { id: "quantity", label: tr("Quantity") },
+                      { id: "text", label: tr("Text Only") },
+                      { id: "hide", label: tr("Hide") },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -1387,8 +1366,7 @@ export default function AdminWholesaleProductCreatePage() {
               <div>
                 <label className="mb-1 flex items-center gap-1.5 font-bold text-slate-700">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-                  Low Stock Warning Qty
-                </label>
+                  {tr("Low Stock Warning Qty")}</label>
                 <input
                   type="number"
                   min={0}
@@ -1404,25 +1382,25 @@ export default function AdminWholesaleProductCreatePage() {
           <SectionCard
             icon={<CheckCircle2 className="h-4 w-4" />}
             accent="bg-emerald-50 text-emerald-700"
-            title="Visibility & Payment"
-            subtitle="Storefront badges and Cash on Delivery"
+            title={tr("Visibility & Payment")}
+            subtitle={tr("Storefront badges and Cash on Delivery")}
           >
             <div className="space-y-0.5">
               <ToggleRow
-                label="Cash on Delivery"
-                hint="Allow COD payment for this item"
+                label={tr("Cash on Delivery")}
+                hint={tr("Allow COD payment for this item")}
                 checked={form.cash_on_delivery}
                 onChange={(cash_on_delivery) => setForm((f) => ({ ...f, cash_on_delivery }))}
               />
               <ToggleRow
-                label="Featured Product"
-                hint="Highlight in Featured section"
+                label={tr("Featured Product")}
+                hint={tr("Highlight in Featured section")}
                 checked={form.featured}
                 onChange={(featured) => setForm((f) => ({ ...f, featured }))}
               />
               <ToggleRow
-                label="Today's Deal"
-                hint="Promote on Today's Deals banner"
+                label={tr("Today's Deal")}
+                hint={tr("Promote on Today's Deals banner")}
                 checked={form.todays_deal}
                 onChange={(todays_deal) => setForm((f) => ({ ...f, todays_deal }))}
               />
@@ -1433,18 +1411,18 @@ export default function AdminWholesaleProductCreatePage() {
           <SectionCard
             icon={<Zap className="h-4 w-4" />}
             accent="bg-amber-50 text-amber-600"
-            title="Flash Deal"
-            subtitle="Optionally enroll in an active campaign"
+            title={tr("Flash Deal")}
+            subtitle={tr("Optionally enroll in an active campaign")}
           >
             <div className="space-y-3 text-xs">
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Add To Flash</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Add To Flash")}</label>
                 <select
                   value={form.flash_deal_id}
                   onChange={(e) => setForm((f) => ({ ...f, flash_deal_id: e.target.value }))}
                   className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs focus:border-[var(--sg-red)] focus:outline-none"
                 >
-                  <option value="">Choose Flash Title</option>
+                  <option value="">{tr("Choose Flash Title")}</option>
                   {(meta?.flash_deals || []).map((fd) => (
                     <option key={fd.id} value={fd.id}>
                       {fd.title}
@@ -1454,7 +1432,7 @@ export default function AdminWholesaleProductCreatePage() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Discount</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Discount")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -1465,7 +1443,7 @@ export default function AdminWholesaleProductCreatePage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Discount Type</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Discount Type")}</label>
                   <select
                     value={form.flash_discount_type}
                     onChange={(e) =>
@@ -1473,8 +1451,8 @@ export default function AdminWholesaleProductCreatePage() {
                     }
                     className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs focus:border-[var(--sg-red)] focus:outline-none"
                   >
-                    <option value="amount">Flat</option>
-                    <option value="percent">Percent</option>
+                    <option value="amount">{tr("Flat")}</option>
+                    <option value="percent">{tr("Percent")}</option>
                   </select>
                 </div>
               </div>
@@ -1485,8 +1463,8 @@ export default function AdminWholesaleProductCreatePage() {
           <SectionCard
             icon={<Clock className="h-4 w-4" />}
             accent="bg-slate-100 text-slate-700"
-            title="Estimate Shipping Time"
-            subtitle="Expected dispatch / delivery window"
+            title={tr("Estimate Shipping Time")}
+            subtitle={tr("Expected dispatch / delivery window")}
           >
             <div className="flex items-center text-xs">
               <input
@@ -1498,8 +1476,7 @@ export default function AdminWholesaleProductCreatePage() {
                 className="h-9 flex-1 rounded-s-xl border border-slate-200 px-3 text-xs font-semibold tabular-nums focus:border-[var(--sg-red)] focus:outline-none"
               />
               <span className="inline-flex h-9 items-center rounded-e-xl border border-s-0 border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-500">
-                Days
-              </span>
+                {tr("Days")}</span>
             </div>
           </SectionCard>
 
@@ -1508,8 +1485,8 @@ export default function AdminWholesaleProductCreatePage() {
             <SectionCard
               icon={<Percent className="h-4 w-4" />}
               accent="bg-rose-50 text-rose-600"
-              title="VAT & Tax"
-              subtitle="Applied automatically at checkout"
+              title={tr("VAT & Tax")}
+              subtitle={tr("Applied automatically at checkout")}
             >
               <div className="space-y-3 text-xs">
                 {(meta?.taxes || []).map((t) => (
@@ -1551,8 +1528,8 @@ export default function AdminWholesaleProductCreatePage() {
                         }
                         className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs focus:border-[var(--sg-red)] focus:outline-none"
                       >
-                        <option value="amount">Flat</option>
-                        <option value="percent">Percent (%)</option>
+                        <option value="amount">{tr("Flat")}</option>
+                        <option value="percent">{tr("Percent (%)")}</option>
                       </select>
                     </div>
                   </div>
@@ -1568,11 +1545,11 @@ export default function AdminWholesaleProductCreatePage() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-end gap-3 text-xs sm:justify-between">
           <div className="hidden flex-wrap items-center gap-3 text-slate-600 sm:flex">
             <span className="max-w-xs truncate font-bold text-slate-900">
-              {form.name.trim() || "Untitled Wholesale Product"}
+              {form.name.trim() || tr("Untitled Wholesale Product")}
             </span>
             <span className="text-slate-300">•</span>
             <span className="text-[11px] font-medium text-slate-500">
-              {draftSavedAt ? `Draft auto-saved at ${draftSavedAt}` : "Draft ready"}
+              {draftSavedAt ? tr("Draft auto-saved at {draftSavedAt}", { draftSavedAt: draftSavedAt }) : tr("Draft ready")}
             </span>
           </div>
 
@@ -1597,8 +1574,7 @@ export default function AdminWholesaleProductCreatePage() {
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}
-              Save &amp; Unpublish
-            </button>
+              {tr("Save & Unpublish")}</button>
             <button
               type="button"
               disabled={saveMutation.isPending}
@@ -1610,8 +1586,7 @@ export default function AdminWholesaleProductCreatePage() {
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}
-              Save &amp; Publish
-            </button>
+              {tr("Save & Publish")}</button>
           </div>
         </div>
       </div>

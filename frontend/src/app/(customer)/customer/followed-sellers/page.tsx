@@ -9,6 +9,7 @@ import { notify } from "@/lib/toast";
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface FollowedShop {
   id: number;
@@ -41,15 +42,15 @@ export default function CustomerFollowedSellersPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">Followed Sellers ({shops.length})</h1>
-        <Link href="/sellers"><Button size="sm" variant="outline">Browse All Sellers</Button></Link>
+        <h1 className="text-xl font-extrabold">{tr("Followed Sellers (")}{shops.length})</h1>
+        <Link href="/sellers"><Button size="sm" variant="outline">{tr("Browse All Sellers")}</Button></Link>
       </div>
 
       {shops.length === 0 ? (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-10 text-center">
           <Store className="mx-auto h-10 w-10 text-[var(--sg-muted)]" />
-          <p className="mt-3 text-sm font-bold">You are not following any sellers yet.</p>
-          <Link href="/sellers" className="mt-4 inline-block"><Button size="sm">Explore Verified Vendors</Button></Link>
+          <p className="mt-3 text-sm font-bold">{tr("You are not following any sellers yet.")}</p>
+          <Link href="/sellers" className="mt-4 inline-block"><Button size="sm">{tr("Explore Verified Vendors")}</Button></Link>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -68,11 +69,11 @@ export default function CustomerFollowedSellersPage() {
                   <Link href={`/shop/${s.slug}`} className="truncate font-extrabold text-sm hover:text-[var(--sg-red)] block">
                     {s.name}
                   </Link>
-                  <p className="truncate text-xs text-[var(--sg-muted)]">{s.address || "Saudi Arabia"}</p>
+                  <p className="truncate text-xs text-[var(--sg-muted)]">{s.address || tr("Saudi Arabia")}</p>
                 </div>
               </div>
               <div className="mt-4 flex gap-2">
-                <Link href={`/shop/${s.slug}`} className="flex-1"><Button size="sm" variant="outline" className="w-full">Visit Shop</Button></Link>
+                <Link href={`/shop/${s.slug}`} className="flex-1"><Button size="sm" variant="outline" className="w-full">{tr("Visit Shop")}</Button></Link>
                 <Button size="sm" variant="ghost" onClick={() => handleUnfollow(s.id)}>
                   <UserMinus className="h-4 w-4 text-red-600" />
                 </Button>

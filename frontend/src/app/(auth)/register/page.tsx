@@ -11,17 +11,18 @@ import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 const schema = z
   .object({
-    name: z.string().min(2, "Full name is required"),
-    email: z.string().email("Valid email address required"),
+    name: z.string().min(2, { error: () => tr("Full name is required") }),
+    email: z.string().email({ error: () => tr("Valid email address required") }),
     phone: z.string().optional(),
-    password: z.string().min(6, "Password must be at least 6 characters"),
-    password_confirmation: z.string().min(6, "Please confirm password"),
+    password: z.string().min(6, { error: () => tr("Password must be at least 6 characters") }),
+    password_confirmation: z.string().min(6, { error: () => tr("Please confirm password") }),
   })
   .refine((d) => d.password === d.password_confirmation, {
-    message: "Passwords do not match",
+    get message() { return tr("Passwords do not match"); },
     path: ["password_confirmation"],
   });
 
@@ -48,7 +49,7 @@ export default function RegisterPage() {
         router.push(res.data.data.redirect_to || "/customer/dashboard");
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, "Registration failed"));
+      notify.error(getApiErrorMessage(err, tr("Registration failed")));
     } finally {
       setSubmitting(false);
     }
@@ -60,15 +61,13 @@ export default function RegisterPage() {
         {t("Create Your Account", "إنشاء حساب جديد")}
       </h1>
       <p className="mt-1 mb-6 text-center text-xs text-[var(--sg-muted)]">
-        {isArabic
-          ? "احفظ مركباتك، تتبع طلباتك، واحصل على شحن سريع"
-          : "Save your vehicles, track orders, and enjoy fast KSA delivery"}
+        {tr("Save your vehicles, track orders, and enjoy fast KSA delivery")}
       </p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <label className="mb-1 block text-xs font-bold">{t("Full Name", "الاسم الكامل")}</label>
-          <Input {...register("name")} placeholder="Mohammed Al-Harbi" />
+          <Input {...register("name")} placeholder={tr("Mohammed Al-Harbi")} />
           {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
         </div>
         <div>
@@ -78,7 +77,7 @@ export default function RegisterPage() {
         </div>
         <div>
           <label className="mb-1 block text-xs font-bold">{t("Phone", "رقم الجوال")}</label>
-          <Input {...register("phone")} placeholder="+966 5X XXX XXXX" dir="ltr" />
+          <Input {...register("phone")} placeholder={tr("+966 5X XXX XXXX")} dir="ltr" />
         </div>
         <div>
           <label className="mb-1 block text-xs font-bold">{t("Password", "كلمة المرور")}</label>
@@ -99,14 +98,14 @@ export default function RegisterPage() {
 
       <div className="mt-6 border-t border-[var(--sg-border)] pt-4 text-center text-xs text-[var(--sg-muted)] space-y-1.5">
         <div>
-          {isArabic ? "لديك حساب بالفعل؟" : "Already registered?"}{" "}
+          {tr("Already registered?")}{" "}
           <Link href="/login" className="font-bold text-[var(--sg-red)] hover:underline">
             {t("Sign In", "تسجيل الدخول")}
           </Link>
         </div>
         <div>
           <Link href="/business/register" className="font-bold text-[var(--sg-black)] hover:underline">
-            {isArabic ? "سجّل كشركة أو ورشة (B2B)" : "Register a B2B Workshop / Wholesale Account"}
+            {tr("Register a B2B Workshop / Wholesale Account")}
           </Link>
         </div>
       </div>

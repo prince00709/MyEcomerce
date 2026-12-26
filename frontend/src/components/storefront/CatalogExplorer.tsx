@@ -31,6 +31,7 @@ import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProduc
 import { ProductGridSkeleton } from "@/components/skeletons";
 import { Button, EmptyState, Input, PaginationBar, Select } from "@/components/ui/primitives";
 import type { ApiResponse, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface CatalogExplorerProps {
   fixedCategorySlug?: string;
@@ -163,12 +164,12 @@ function ProductListCard({ product, isArabic }: { product: ProductCardItem; isAr
           )}
           {product.part_type && (
             <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-              {product.part_type}
+              {tr(product.part_type)}
             </span>
           )}
           {(product.oem_number || product.sku) && (
             <span className="rounded bg-[var(--sg-surface)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--sg-ink-2)]">
-              SKU: {product.sku || product.oem_number}
+              {tr("SKU:")}{" "}{product.sku || product.oem_number}
             </span>
           )}
         </div>
@@ -190,11 +191,11 @@ function ProductListCard({ product, isArabic }: { product: ProductCardItem; isAr
           {product.in_stock ? (
             <span className="inline-flex items-center gap-1 font-semibold text-emerald-600">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {isArabic ? "متوفر للشحن الفوري" : "In Stock — Ready to Ship"}
+              {tr("In Stock — Ready to Ship")}
             </span>
           ) : (
             <span className="font-semibold text-red-600">
-              {isArabic ? "نفد المخزون" : "Out of Stock"}
+              {tr("Out of Stock")}
             </span>
           )}
         </div>
@@ -212,7 +213,7 @@ function ProductListCard({ product, isArabic }: { product: ProductCardItem; isAr
             href={`/product/${product.slug}`}
             className="rounded-lg border border-[var(--sg-border)] px-3 py-2 text-xs font-bold text-[var(--sg-ink)] hover:border-[var(--sg-black)] transition"
           >
-            {isArabic ? "التفاصيل" : "Details"}
+            {tr("Details")}
           </Link>
           <Button
             type="button"
@@ -221,7 +222,7 @@ function ProductListCard({ product, isArabic }: { product: ProductCardItem; isAr
             onClick={handleAdd}
           >
             <ShoppingCart className="h-3.5 w-3.5" />
-            <span>{adding ? "..." : isArabic ? "أضف للسلة" : "Add"}</span>
+            <span>{adding ? "..." : tr("Add")}</span>
           </Button>
         </div>
       </div>
@@ -437,19 +438,15 @@ export function CatalogExplorer({
     meta?.active_category?.name ||
     meta?.active_brand?.name ||
     (keyword
-      ? isArabic
-        ? `نتائج البحث عن "${keyword}"`
-        : `Search Results for "${keyword}"`
-      : isArabic
-        ? "كتالوج قطع الغيار"
-        : "Auto Parts Catalog");
+      ? tr("Search Results for \"{keyword}\"", { keyword: keyword })
+      : tr("Auto Parts Catalog"));
 
   // Active filter chips for quick removal
   const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
   if (keyword) {
     activeChips.push({
       key: "keyword",
-      label: `${isArabic ? "بحث" : "Search"}: "${keyword}"`,
+      label: `${tr("Search")}: "${keyword}"`,
       onRemove: () => {
         setKeyword("");
         pushFiltersToUrl({ keyword: "" });
@@ -460,7 +457,7 @@ export function CatalogExplorer({
     const mk = makes.find((m) => String(m.id) === String(makeId))?.name || makeId;
     activeChips.push({
       key: "vehicle",
-      label: `${isArabic ? "المركبة" : "Vehicle"}: ${mk}${year ? ` ${year}` : ""}`,
+      label: `${tr("Vehicle")}: ${mk}${year ? ` ${year}` : ""}`,
       onRemove: () => {
         setMakeId("");
         setModelId("");
@@ -474,7 +471,7 @@ export function CatalogExplorer({
     const br = facetBrands.find((b) => b.slug === brandSlug)?.name || brandSlug;
     activeChips.push({
       key: "brand",
-      label: `${isArabic ? "الماركة" : "Brand"}: ${br}`,
+      label: `${tr("Brand")}: ${br}`,
       onRemove: () => {
         setBrandSlug("");
         pushFiltersToUrl({ brand: "" });
@@ -484,7 +481,7 @@ export function CatalogExplorer({
   if (partType) {
     activeChips.push({
       key: "part_type",
-      label: `${isArabic ? "النوع" : "Type"}: ${partType}`,
+      label: `${tr("Type")}: ${partType}`,
       onRemove: () => {
         setPartType("");
         pushFiltersToUrl({ part_type: "" });
@@ -494,7 +491,7 @@ export function CatalogExplorer({
   if (minPrice || maxPrice) {
     activeChips.push({
       key: "price",
-      label: `${isArabic ? "السعر" : "Price"}: ${minPrice || priceBounds.min} – ${maxPrice || priceBounds.max} ${bootstrap?.currency?.code || "BDT"}`,
+      label: `${tr("Price")}: ${minPrice || priceBounds.min} – ${maxPrice || priceBounds.max} ${bootstrap?.currency?.code || "BDT"}`,
       onRemove: () => {
         setMinPrice("");
         setMaxPrice("");
@@ -515,7 +512,7 @@ export function CatalogExplorer({
   if (inStock) {
     activeChips.push({
       key: "in_stock",
-      label: isArabic ? "متوفر فقط" : "In Stock Only",
+      label: tr("In Stock Only"),
       onRemove: () => {
         setInStock(false);
         pushFiltersToUrl({ in_stock: "" });
@@ -525,7 +522,7 @@ export function CatalogExplorer({
   if (discountOnly) {
     activeChips.push({
       key: "discount_only",
-      label: isArabic ? "عروض وخصومات" : "On Sale",
+      label: tr("On Sale"),
       onRemove: () => {
         setDiscountOnly(false);
         pushFiltersToUrl({ discount_only: "" });
@@ -542,16 +539,10 @@ export function CatalogExplorer({
       <SidebarAccordion
         title={
           subcategories.length > 0
-            ? isArabic
-              ? "الأقسام الفرعية"
-              : "Subcategories"
+            ? tr("Subcategories")
             : relatedCategories.length > 0
-              ? isArabic
-                ? "أقسام ذات صلة"
-                : "Related Categories"
-              : isArabic
-                ? "تصفح الأقسام"
-                : "Categories"
+              ? tr("Related Categories")
+              : tr("Categories")
         }
         defaultOpen={true}
       >
@@ -602,7 +593,7 @@ export function CatalogExplorer({
 
       {/* 3. Interactive Price Range (Slider + Inputs + Presets) */}
       <SidebarAccordion
-        title={`${isArabic ? "نطاق السعر" : "Price Range"} (${bootstrap?.currency?.code || "BDT"})`}
+        title={`${tr("Price Range")} (${bootstrap?.currency?.code || "BDT"})`}
         defaultOpen={true}
       >
         <div className="space-y-3">
@@ -611,9 +602,7 @@ export function CatalogExplorer({
               {priceBounds.min} {bootstrap?.currency?.code || "BDT"}
             </span>
             <span className="font-extrabold text-[var(--sg-red)]">
-              {isArabic
-                ? `حتى ${currentMaxSlider} ${bootstrap?.currency?.symbol || "৳"}`
-                : `Up to ${currentMaxSlider} ${bootstrap?.currency?.code || "BDT"}`}
+              {tr("Up to {currentMaxSlider} {BDT}", { currentMaxSlider: currentMaxSlider, BDT: bootstrap?.currency?.code || "BDT" })}
             </span>
           </div>
           <input
@@ -630,14 +619,14 @@ export function CatalogExplorer({
             <Input
               type="number"
               min={0}
-              placeholder={`${isArabic ? "من" : "Min"} (${priceBounds.min})`}
+              placeholder={`${tr("Min")} (${priceBounds.min})`}
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
             />
             <Input
               type="number"
               min={0}
-              placeholder={`${isArabic ? "إلى" : "Max"} (${sliderMax})`}
+              placeholder={`${tr("Max")} (${sliderMax})`}
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
             />
@@ -673,19 +662,19 @@ export function CatalogExplorer({
             className="w-full"
             onClick={() => pushFiltersToUrl({ min_price: minPrice, max_price: maxPrice })}
           >
-            {isArabic ? "تطبيق السعر" : "Apply Price"}
+            {tr("Apply Price")}
           </Button>
         </div>
       </SidebarAccordion>
 
       {/* 4. Brands with Search & Counts */}
       {!fixedBrandSlug && (
-        <SidebarAccordion title={isArabic ? "الماركات" : "Brands"} defaultOpen={true}>
+        <SidebarAccordion title={tr("Brands")} defaultOpen={true}>
           <div className="space-y-2">
             <Input
               value={brandSearch}
               onChange={(e) => setBrandSearch(e.target.value)}
-              placeholder={isArabic ? "ابحث عن ماركة..." : "Search brand..."}
+              placeholder={tr("Search brand...")}
               className="h-8 text-xs"
             />
             <div className="max-h-48 space-y-1 overflow-y-auto pe-1">
@@ -728,7 +717,7 @@ export function CatalogExplorer({
       )}
 
       {/* 5. Product Tier */}
-      <SidebarAccordion title={isArabic ? "فئة المنتج" : "Product Tier"} defaultOpen={true}>
+      <SidebarAccordion title={tr("Product Tier")} defaultOpen={true}>
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -742,14 +731,14 @@ export function CatalogExplorer({
                 : "border-[var(--sg-border)] bg-white text-[var(--sg-ink)] hover:border-[var(--sg-black)]"
             }`}
           >
-            {isArabic ? "الكل" : "All"}
+            {tr("All")}
           </button>
           {(facetPartTypes.length > 0
             ? facetPartTypes
             : [
-                { value: "Official", label: "Official Brand", count: 0 },
-                { value: "Premium", label: "Premium", count: 0 },
-                { value: "Best Value", label: "Best Value", count: 0 },
+                { value: "Official", label: tr("Official Brand"), count: 0 },
+                { value: "Premium", label: tr("Premium"), count: 0 },
+                { value: "Best Value", label: tr("Best Value"), count: 0 },
               ]
           ).map((pt) => {
             const active = partType.toLowerCase() === pt.value.toLowerCase();
@@ -776,7 +765,7 @@ export function CatalogExplorer({
       </SidebarAccordion>
 
       {/* 6. Minimum Rating */}
-      <SidebarAccordion title={isArabic ? "تقييم العملاء" : "Customer Rating"} defaultOpen={false}>
+      <SidebarAccordion title={tr("Customer Rating")} defaultOpen={false}>
         <div className="space-y-1.5">
           {["4", "3"].map((stars) => {
             const active = minRating === stars;
@@ -799,7 +788,7 @@ export function CatalogExplorer({
                   {Array.from({ length: Number(stars) }).map((_, i) => (
                     <Star key={i} className="h-3.5 w-3.5 fill-amber-400" />
                   ))}
-                  <span className="ms-1 text-[var(--sg-ink)]">{isArabic ? "فأعلى" : "& Up"}</span>
+                  <span className="ms-1 text-[var(--sg-ink)]">{tr("& Up")}</span>
                 </span>
               </button>
             );
@@ -808,7 +797,7 @@ export function CatalogExplorer({
       </SidebarAccordion>
 
       {/* 7. Availability & Deals */}
-      <SidebarAccordion title={isArabic ? "التوفر والعروض" : "Availability & Deals"} defaultOpen={true}>
+      <SidebarAccordion title={tr("Availability & Deals")} defaultOpen={true}>
         <div className="space-y-2.5">
           <label className="flex items-center gap-2 text-xs font-bold text-[var(--sg-ink)] cursor-pointer">
             <input
@@ -820,7 +809,7 @@ export function CatalogExplorer({
               }}
               className="h-4 w-4 accent-[var(--sg-red)]"
             />
-            {isArabic ? "المتوفر في المخزون فقط" : "In Stock Only"}
+            {tr("In Stock Only")}
           </label>
           <label className="flex items-center gap-2 text-xs font-bold text-[var(--sg-ink)] cursor-pointer">
             <input
@@ -834,7 +823,7 @@ export function CatalogExplorer({
             />
             <span className="inline-flex items-center gap-1">
               <Tag className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-              {isArabic ? "عروض وخصومات فقط" : "On Sale / Deals Only"}
+              {tr("On Sale / Deals Only")}
             </span>
           </label>
         </div>
@@ -842,7 +831,7 @@ export function CatalogExplorer({
 
       <Button type="button" variant="ghost" size="sm" className="w-full" onClick={resetAll}>
         <RotateCcw className="h-3.5 w-3.5" />
-        {isArabic ? "إعادة ضبط جميع الفلاتر" : "Reset All Filters"}
+        {tr("Reset All Filters")}
       </Button>
     </div>
   );
@@ -851,10 +840,10 @@ export function CatalogExplorer({
     <div className="bg-[var(--sg-surface)] py-6 sm:py-8">
       <div className="sg-container">
         {/* Breadcrumb Trail */}
-        <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--sg-muted)]">
+        <nav aria-label={tr("Breadcrumb")} className="mb-4 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--sg-muted)]">
           <Link href="/" className="inline-flex items-center gap-1 hover:text-[var(--sg-red)]">
             <Home className="h-3.5 w-3.5" />
-            <span>{isArabic ? "الرئيسية" : "Home"}</span>
+            <span>{tr("Home")}</span>
           </Link>
           {breadcrumbs.length > 0 ? (
             breadcrumbs.map((crumb, idx) => {
@@ -904,9 +893,7 @@ export function CatalogExplorer({
                 <h1 className="text-xl font-black text-[var(--sg-black)] sm:text-2xl">{heading}</h1>
                 <p className="mt-0.5 text-xs text-[var(--sg-muted)]">
                   {subtitle ||
-                    (isArabic
-                      ? `تم العثور على ${meta?.total ?? 0} قطعة غيار متوافقة`
-                      : `Showing ${meta?.total ?? 0} verified products`)}
+                    (tr("Showing {total} verified products", { total: meta?.total ?? 0 }))}
                 </p>
               </div>
             </div>
@@ -919,13 +906,13 @@ export function CatalogExplorer({
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && pushFiltersToUrl({ keyword })}
-                  placeholder={isArabic ? "بحث داخل القسم / SKU..." : "Filter by SKU / name..."}
+                  placeholder={tr("Filter by SKU / name...")}
                   className="h-9 w-full rounded-lg border border-[var(--sg-border)] bg-[var(--sg-surface)] ps-3 pe-8 text-xs focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => pushFiltersToUrl({ keyword })}
-                  aria-label="Filter within category"
+                  aria-label={tr("Filter within category")}
                   className="absolute end-2 top-1/2 -translate-y-1/2 text-[var(--sg-muted)] hover:text-[var(--sg-red)] cursor-pointer"
                 >
                   <Search className="h-3.5 w-3.5" />
@@ -940,7 +927,7 @@ export function CatalogExplorer({
                 onClick={() => setMobileFilterOpen(true)}
               >
                 <Filter className="h-4 w-4" />
-                {isArabic ? "الفلاتر" : "Filters"}
+                {tr("Filters")}
               </Button>
 
               <Select
@@ -951,18 +938,18 @@ export function CatalogExplorer({
                 }}
                 className="h-9 w-44 text-xs"
               >
-                <option value="newest">{isArabic ? "الأحدث أولاً" : "Newest First"}</option>
-                <option value="best-selling">{isArabic ? "الأكثر مبيعاً" : "Best Selling"}</option>
-                <option value="price-asc">{isArabic ? "السعر: من الأقل" : "Price: Low to High"}</option>
-                <option value="price-desc">{isArabic ? "السعر: من الأعلى" : "Price: High to Low"}</option>
-                <option value="top-rated">{isArabic ? "الأعلى تقييماً" : "Top Rated"}</option>
-                <option value="discount">{isArabic ? "أعلى خصم" : "Biggest Discount"}</option>
+                <option value="newest">{tr("Newest First")}</option>
+                <option value="best-selling">{tr("Best Selling")}</option>
+                <option value="price-asc">{tr("Price: Low to High")}</option>
+                <option value="price-desc">{tr("Price: High to Low")}</option>
+                <option value="top-rated">{tr("Top Rated")}</option>
+                <option value="discount">{tr("Biggest Discount")}</option>
               </Select>
 
               <div className="hidden items-center rounded-lg border border-[var(--sg-border)] p-0.5 sm:flex">
                 <button
                   type="button"
-                  aria-label="Grid view"
+                  aria-label={tr("Grid view")}
                   onClick={() => setViewMode("grid")}
                   className={`rounded-md p-1.5 cursor-pointer ${
                     viewMode === "grid" ? "bg-[var(--sg-black)] text-white" : "text-[var(--sg-muted)]"
@@ -972,7 +959,7 @@ export function CatalogExplorer({
                 </button>
                 <button
                   type="button"
-                  aria-label="List view"
+                  aria-label={tr("List view")}
                   onClick={() => setViewMode("list")}
                   className={`rounded-md p-1.5 cursor-pointer ${
                     viewMode === "list" ? "bg-[var(--sg-black)] text-white" : "text-[var(--sg-muted)]"
@@ -989,7 +976,7 @@ export function CatalogExplorer({
             <div className="mt-4 border-t border-[var(--sg-border)] pt-4">
               <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
                 <Layers className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                <span>{isArabic ? "تصفح الأقسام الفرعية" : "Shop Subcategories"}</span>
+                <span>{tr("Shop Subcategories")}</span>
               </div>
               <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
                 {subcategories.map((sub) => (
@@ -1011,7 +998,7 @@ export function CatalogExplorer({
                         {sub.name}
                       </div>
                       <div className="text-[10px] font-semibold text-[var(--sg-muted)]">
-                        {sub.products_count ?? 0} {isArabic ? "منتج" : "items"}
+                        {sub.products_count ?? 0} {tr("items")}
                       </div>
                     </div>
                   </Link>
@@ -1026,13 +1013,13 @@ export function CatalogExplorer({
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
                   <Sparkles className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                  <span>{isArabic ? "أقسام مشابهة وذات صلة" : "Related Categories"}</span>
+                  <span>{tr("Related Categories")}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => relatedScrollRef.current?.scrollBy({ left: -260, behavior: "smooth" })}
-                    aria-label="Scroll related categories left"
+                    aria-label={tr("Scroll related categories left")}
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
@@ -1040,7 +1027,7 @@ export function CatalogExplorer({
                   <button
                     type="button"
                     onClick={() => relatedScrollRef.current?.scrollBy({ left: 260, behavior: "smooth" })}
-                    aria-label="Scroll related categories right"
+                    aria-label={tr("Scroll related categories right")}
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] transition hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -1070,7 +1057,7 @@ export function CatalogExplorer({
                         {rel.name}
                       </div>
                       <div className="text-[10px] text-[var(--sg-muted)]">
-                        {rel.products_count ?? 0} {isArabic ? "منتج" : "items"}
+                        {rel.products_count ?? 0} {tr("items")}
                       </div>
                     </div>
                   </Link>
@@ -1084,7 +1071,7 @@ export function CatalogExplorer({
         {activeChips.length > 0 && (
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-[var(--sg-muted)]">
-              {isArabic ? "الفلاتر النشطة:" : "Active filters:"}
+              {tr("Active filters:")}
             </span>
             {activeChips.map((chip) => (
               <span
@@ -1095,7 +1082,7 @@ export function CatalogExplorer({
                 <button
                   type="button"
                   onClick={chip.onRemove}
-                  aria-label={`Remove ${chip.label}`}
+                  aria-label={tr("Remove {label}", { label: chip.label })}
                   className="rounded-full p-0.5 hover:bg-[var(--sg-red)] hover:text-white cursor-pointer"
                 >
                   <X className="h-3 w-3" />
@@ -1107,7 +1094,7 @@ export function CatalogExplorer({
               onClick={resetAll}
               className="text-xs font-extrabold text-[var(--sg-ink-2)] underline hover:text-[var(--sg-red)] cursor-pointer"
             >
-              {isArabic ? "مسح الكل" : "Clear all"}
+              {tr("Clear all")}
             </button>
           </div>
         )}
@@ -1119,7 +1106,7 @@ export function CatalogExplorer({
               <div className="mb-4 flex items-center justify-between border-b border-[var(--sg-border)] pb-3">
                 <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--sg-black)]">
                   <SlidersHorizontal className="h-4 w-4 text-[var(--sg-red)]" />
-                  <span>{isArabic ? "تصفية المنتجات" : "Filter Products"}</span>
+                  <span>{tr("Filter Products")}</span>
                 </div>
                 {activeChips.length > 0 && (
                   <button
@@ -1127,7 +1114,7 @@ export function CatalogExplorer({
                     onClick={resetAll}
                     className="text-[11px] font-bold text-[var(--sg-red)] hover:underline cursor-pointer"
                   >
-                    {isArabic ? "إعادة ضبط" : "Reset"}
+                    {tr("Reset")}
                   </button>
                 )}
               </div>
@@ -1141,13 +1128,11 @@ export function CatalogExplorer({
               <ProductGridSkeleton count={8} />
             ) : products.length === 0 ? (
               <EmptyState
-                title={isArabic ? "لا توجد منتجات مطابقة لبحثك" : "No matching products found"}
+                title={tr("No matching products found")}
                 description={
-                  isArabic
-                    ? "جرّب إزالة بعض الفلاتر أو استكشاف الأقسام ذات الصلة أعلاه."
-                    : "Try clearing one or more filters or browsing one of the related categories above."
+                  tr("Try clearing one or more filters or browsing one of the related categories above.")
                 }
-                action={<Button onClick={resetAll}>{isArabic ? "عرض جميع القطع" : "Clear Filters"}</Button>}
+                action={<Button onClick={resetAll}>{tr("Clear Filters")}</Button>}
               />
             ) : (
               <>
@@ -1188,7 +1173,7 @@ export function CatalogExplorer({
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileFilterOpen(false)} />
           <div className="absolute inset-y-0 start-0 w-80 max-w-[90vw] overflow-y-auto bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-[var(--sg-border)] pb-3">
-              <span className="font-extrabold">{isArabic ? "تصفية النتائج" : "Filters"}</span>
+              <span className="font-extrabold">{tr("Filters")}</span>
               <button type="button" onClick={() => setMobileFilterOpen(false)} className="cursor-pointer">
                 <X className="h-5 w-5" />
               </button>

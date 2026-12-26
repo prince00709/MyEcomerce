@@ -625,7 +625,7 @@ class AdminCatalogController extends Controller
             }
 
             ProductTranslation::updateOrCreate(
-                ['product_id' => $product->id, 'lang' => env('DEFAULT_LANGUAGE', 'sa')],
+                ['product_id' => $product->id, 'lang' => 'en'],
                 ['name' => $product->name, 'unit' => $product->unit, 'description' => $product->description]
             );
 
@@ -858,7 +858,7 @@ class AdminCatalogController extends Controller
         }
 
         CategoryTranslation::firstOrCreate(
-            ['lang' => env('DEFAULT_LANGUAGE', 'en'), 'category_id' => $cat->id],
+            ['lang' => 'en', 'category_id' => $cat->id],
             ['name' => $cat->name]
         );
         Cache::forget('featured_categories');
@@ -936,7 +936,7 @@ class AdminCatalogController extends Controller
 
         if (isset($validated['name'])) {
             $tr = CategoryTranslation::firstOrNew([
-                'lang' => env('DEFAULT_LANGUAGE', 'en'),
+                'lang' => 'en',
                 'category_id' => $cat->id,
             ]);
             $tr->name = $cat->name;

@@ -29,6 +29,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface B2BAccountRow {
   id: number;
@@ -237,30 +238,30 @@ export default function AdminB2BPage() {
         ...(customer_group_id !== undefined ? { customer_group_id } : {}),
       }),
     onSuccess: (res) => {
-      notify.success(res.data?.message || "B2B account updated");
+      notify.success(res.data?.message || tr("B2B account updated"));
       qc.invalidateQueries({ queryKey: ["admin-b2b-accounts"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to update B2B status")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update B2B status"))),
   });
 
   const toggleBanMutation = useMutation({
     mutationFn: async (id: number) => apiClient.post(`/admin/customers/${id}/toggle-ban`),
     onSuccess: (res) => {
-      notify.success(res.data?.message || "Account access updated");
+      notify.success(res.data?.message || tr("Account access updated"));
       qc.invalidateQueries({ queryKey: ["admin-b2b-accounts"] });
       setViewingAccount(null);
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to update access")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update access"))),
   });
 
   const saveAccountMutation = useMutation({
     mutationFn: async () => {
-      if (!accountForm.company_name.trim()) throw new Error("Company Name is required");
-      if (!accountForm.name.trim()) throw new Error("Contact Name is required");
-      if (!accountForm.email.trim()) throw new Error("Email is required");
+      if (!accountForm.company_name.trim()) throw new Error(tr("Company Name is required"));
+      if (!accountForm.name.trim()) throw new Error(tr("Contact Name is required"));
+      if (!accountForm.email.trim()) throw new Error(tr("Email is required"));
       if (!editingAccount && accountForm.password.length < 6) {
-        throw new Error("Password must be at least 6 characters");
+        throw new Error(tr("Password must be at least 6 characters"));
       }
 
       const payload: Record<string, unknown> = {
@@ -284,31 +285,31 @@ export default function AdminB2BPage() {
     },
     onSuccess: (res) => {
       notify.success(
-        res.data?.message || (editingAccount ? "B2B account updated" : "B2B account created")
+        res.data?.message || (editingAccount ? tr("B2B account updated") : tr("B2B account created"))
       );
       setAccountDrawerOpen(false);
       setEditingAccount(null);
       qc.invalidateQueries({ queryKey: ["admin-b2b-accounts"] });
       qc.invalidateQueries({ queryKey: ["admin-customers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to save B2B account")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save B2B account"))),
   });
 
   const deleteAccountMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/customers/${id}`),
     onSuccess: () => {
-      notify.success("B2B account deleted");
+      notify.success(tr("B2B account deleted"));
       setViewingAccount(null);
       qc.invalidateQueries({ queryKey: ["admin-b2b-accounts"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to delete account")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to delete account"))),
   });
 
   const createRfqMutation = useMutation({
     mutationFn: async () => {
-      if (!rfqForm.company_name.trim()) throw new Error("Company Name is required");
-      if (!rfqForm.contact_name.trim()) throw new Error("Contact Name is required");
-      if (!rfqForm.phone.trim()) throw new Error("Phone number is required");
+      if (!rfqForm.company_name.trim()) throw new Error(tr("Company Name is required"));
+      if (!rfqForm.contact_name.trim()) throw new Error(tr("Contact Name is required"));
+      if (!rfqForm.phone.trim()) throw new Error(tr("Phone number is required"));
 
       const validItems = rfqForm.items
         .filter((it) => it.part_name.trim())
@@ -331,13 +332,13 @@ export default function AdminB2BPage() {
       });
     },
     onSuccess: (res) => {
-      notify.success(res.data?.message || "RFQ created");
+      notify.success(res.data?.message || tr("RFQ created"));
       setRfqCreateOpen(false);
       setRfqForm(EMPTY_RFQ_FORM);
       qc.invalidateQueries({ queryKey: ["admin-rfqs"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to create RFQ")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to create RFQ"))),
   });
 
   const updateRfqMutation = useMutation({
@@ -350,22 +351,22 @@ export default function AdminB2BPage() {
       });
     },
     onSuccess: (res) => {
-      notify.success(res?.data?.message || "RFQ quotation saved");
+      notify.success(res?.data?.message || tr("RFQ quotation saved"));
       setActiveRfq(null);
       qc.invalidateQueries({ queryKey: ["admin-rfqs"] });
       qc.invalidateQueries({ queryKey: ["admin-nav-kpis"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to update RFQ")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update RFQ"))),
   });
 
   const deleteRfqMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/ecomercenext/rfqs/${id}`),
     onSuccess: (_, id) => {
-      notify.success("RFQ deleted");
+      notify.success(tr("RFQ deleted"));
       if (activeRfq?.id === id) setActiveRfq(null);
       qc.invalidateQueries({ queryKey: ["admin-rfqs"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, "Failed to delete RFQ")),
+    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to delete RFQ"))),
   });
 
   const openAddAccount = () => {
@@ -405,13 +406,13 @@ export default function AdminB2BPage() {
       <AdminPageHeader
         title={
           activeTab === "accounts"
-            ? "B2B Wholesale Accounts"
+            ? tr("B2B Wholesale Accounts")
             : activeTab === "rfqs"
-            ? "Requests for Quotation (RFQs)"
-            : "B2B Wholesale Accounts & RFQs"
+            ? tr("Requests for Quotation (RFQs)")
+            : tr("B2B Wholesale Accounts & RFQs")
         }
-        subtitle="Verify corporate workshop CR numbers, assign B2B pricing tiers, and issue wholesale quotations"
-        badge={`${pendingAccounts + openRfqs} action needed`}
+        subtitle={tr("Verify corporate workshop CR numbers, assign B2B pricing tiers, and issue wholesale quotations")}
+        badge={tr("{openRfqs} action needed", { openRfqs: pendingAccounts + openRfqs })}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {activeTab !== "rfqs" && (
@@ -421,8 +422,7 @@ export default function AdminB2BPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-extrabold text-white transition hover:bg-slate-800 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add B2B Account
-              </button>
+                {tr("Add B2B Account")}</button>
             )}
             {activeTab !== "accounts" && (
               <button
@@ -434,8 +434,7 @@ export default function AdminB2BPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-3.5 text-xs font-extrabold text-white transition hover:opacity-95 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                New RFQ
-              </button>
+                {tr("New RFQ")}</button>
             )}
           </div>
         }
@@ -446,18 +445,18 @@ export default function AdminB2BPage() {
 
       <StatStrip
         items={[
-          { label: "Approved B2B Accounts", value: approvedAccounts, tone: "success" },
+          { label: tr("Approved B2B Accounts"), value: approvedAccounts, tone: "success" },
           {
-            label: "Pending CR Approval",
+            label: tr("Pending CR Approval"),
             value: pendingAccounts,
             tone: pendingAccounts > 0 ? "warning" : "default",
           },
           {
-            label: "RFQs Awaiting Quote",
+            label: tr("RFQs Awaiting Quote"),
             value: openRfqs,
             tone: openRfqs > 0 ? "danger" : "default",
           },
-          { label: "Quoted / Approved RFQs", value: quotedRfqs, tone: "success" },
+          { label: tr("Quoted / Approved RFQs"), value: quotedRfqs, tone: "success" },
         ]}
       />
 
@@ -468,15 +467,15 @@ export default function AdminB2BPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
                 <Building2 className="h-4 w-4 text-indigo-600" />
-                B2B Wholesale Applications ({filteredAccounts.length})
+                {tr("B2B Wholesale Applications (")}{filteredAccounts.length})
               </h2>
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
-                  { id: "", label: "All" },
-                  { id: "pending", label: "Pending" },
-                  { id: "approved", label: "Approved" },
-                  { id: "rejected", label: "Rejected" },
-                  { id: "banned", label: "Blocked" },
+                  { id: "", label: tr("All") },
+                  { id: "pending", label: tr("Pending") },
+                  { id: "approved", label: tr("Approved") },
+                  { id: "rejected", label: tr("Rejected") },
+                  { id: "banned", label: tr("Blocked") },
                 ].map((pill) => (
                   <button
                     key={pill.id}
@@ -500,7 +499,7 @@ export default function AdminB2BPage() {
                 type="text"
                 value={accountSearch}
                 onChange={(e) => setAccountSearch(e.target.value)}
-                placeholder="Search company, contact name, email, phone, CR #, or VAT #..."
+                placeholder={tr("Search company, contact name, email, phone, CR #, or VAT #...")}
                 className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 ps-9 pe-3 text-xs focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
               />
             </div>
@@ -510,19 +509,16 @@ export default function AdminB2BPage() {
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center">
               <Building2 className="mx-auto h-9 w-9 text-slate-300" />
               <h3 className="mt-2.5 text-sm font-extrabold text-slate-900">
-                No B2B accounts found
-              </h3>
+                {tr("No B2B accounts found")}</h3>
               <p className="mt-1 text-xs text-slate-500">
-                Add a corporate workshop or adjust your status filter.
-              </p>
+                {tr("Add a corporate workshop or adjust your status filter.")}</p>
               <button
                 type="button"
                 onClick={openAddAccount}
                 className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white hover:bg-slate-800 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add B2B Account
-              </button>
+                {tr("Add B2B Account")}</button>
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
@@ -530,11 +526,11 @@ export default function AdminB2BPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-4 py-3.5">Company &amp; Contact</th>
-                      <th className="px-4 py-3.5">CR &amp; VAT</th>
-                      <th className="px-4 py-3.5">Pricing Group</th>
-                      <th className="px-4 py-3.5">Status</th>
-                      <th className="px-4 py-3.5 text-right">Actions</th>
+                      <th className="px-4 py-3.5">{tr("Company & Contact")}</th>
+                      <th className="px-4 py-3.5">{tr("CR & VAT")}</th>
+                      <th className="px-4 py-3.5">{tr("Pricing Group")}</th>
+                      <th className="px-4 py-3.5">{tr("Status")}</th>
+                      <th className="px-4 py-3.5 text-right">{tr("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -545,7 +541,7 @@ export default function AdminB2BPage() {
                       >
                         <td className="px-4 py-3.5">
                           <div className="font-extrabold text-slate-900">
-                            {acc.company_name || "Unnamed Company"}
+                            {acc.company_name || tr("Unnamed Company")}
                           </div>
                           <div className="mt-0.5 text-[11px] text-slate-600">{acc.name}</div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
@@ -555,9 +551,9 @@ export default function AdminB2BPage() {
                         </td>
 
                         <td className="px-4 py-3.5 font-mono text-[11px] text-slate-700">
-                          <div>CR: {acc.commercial_registration_no || "—"}</div>
+                          <div>{tr("CR:")}{" "}{acc.commercial_registration_no || "—"}</div>
                           <div className="text-[10px] text-slate-400">
-                            VAT: {acc.vat_number || "—"}
+                            {tr("VAT:")}{" "}{acc.vat_number || "—"}
                           </div>
                         </td>
 
@@ -574,7 +570,7 @@ export default function AdminB2BPage() {
                               }
                               className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 focus:outline-none"
                             >
-                              <option value="">Default Group</option>
+                              <option value="">{tr("Default Group")}</option>
                               {customerGroups.map((g) => (
                                 <option key={g.id} value={g.id}>
                                   {g.name}
@@ -583,7 +579,7 @@ export default function AdminB2BPage() {
                               ))}
                             </select>
                           ) : (
-                            <span className="text-slate-400">{acc.customer_group || "Standard"}</span>
+                            <span className="text-slate-400">{acc.customer_group || tr("Standard")}</span>
                           )}
                         </td>
 
@@ -598,8 +594,7 @@ export default function AdminB2BPage() {
                             </span>
                             {acc.banned && (
                               <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
-                                <Ban className="h-2.5 w-2.5" /> Blocked
-                              </span>
+                                <Ban className="h-2.5 w-2.5" /> {tr("Blocked")}</span>
                             )}
                           </div>
                         </td>
@@ -609,12 +604,11 @@ export default function AdminB2BPage() {
                             <button
                               type="button"
                               onClick={() => setViewingAccount(acc)}
-                              title="View B2B Details"
+                              title={tr("View B2B Details")}
                               className="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-50 px-2.5 text-[11px] font-bold text-sky-700 hover:bg-sky-100 cursor-pointer"
                             >
                               <Eye className="h-3.5 w-3.5" />
-                              Details
-                            </button>
+                              {tr("Details")}</button>
                             {acc.b2b_status !== "approved" && (
                               <button
                                 type="button"
@@ -628,8 +622,7 @@ export default function AdminB2BPage() {
                                 className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                Approve
-                              </button>
+                                {tr("Approve")}</button>
                             )}
                             {acc.b2b_status !== "rejected" && (
                               <button
@@ -644,13 +637,12 @@ export default function AdminB2BPage() {
                                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
                               >
                                 <XCircle className="h-3.5 w-3.5" />
-                                Reject
-                              </button>
+                                {tr("Reject")}</button>
                             )}
                             <button
                               type="button"
                               onClick={() => openEditAccount(acc)}
-                              title="Edit"
+                              title={tr("Edit")}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
@@ -674,16 +666,16 @@ export default function AdminB2BPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
                 <FileSpreadsheet className="h-4 w-4 text-[var(--sg-red)]" />
-                Requests for Quotation ({filteredRfqs.length})
+                {tr("Requests for Quotation (")}{filteredRfqs.length})
               </h2>
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
-                  { id: "", label: "All" },
-                  { id: "pending", label: "Pending" },
-                  { id: "reviewed", label: "Reviewed" },
-                  { id: "quoted", label: "Quoted" },
-                  { id: "approved", label: "Approved" },
-                  { id: "rejected", label: "Rejected" },
+                  { id: "", label: tr("All") },
+                  { id: "pending", label: tr("Pending") },
+                  { id: "reviewed", label: tr("Reviewed") },
+                  { id: "quoted", label: tr("Quoted") },
+                  { id: "approved", label: tr("Approved") },
+                  { id: "rejected", label: tr("Rejected") },
                 ].map((pill) => (
                   <button
                     key={pill.id}
@@ -707,7 +699,7 @@ export default function AdminB2BPage() {
                 type="text"
                 value={rfqSearch}
                 onChange={(e) => setRfqSearch(e.target.value)}
-                placeholder="Search RFQ code, company, contact name, phone, email, or city..."
+                placeholder={tr("Search RFQ code, company, contact name, phone, email, or city...")}
                 className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 ps-9 pe-3 text-xs focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
               />
             </div>
@@ -716,10 +708,9 @@ export default function AdminB2BPage() {
           {filteredRfqs.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center">
               <FileSpreadsheet className="mx-auto h-9 w-9 text-slate-300" />
-              <h3 className="mt-2.5 text-sm font-extrabold text-slate-900">No RFQs found</h3>
+              <h3 className="mt-2.5 text-sm font-extrabold text-slate-900">{tr("No RFQs found")}</h3>
               <p className="mt-1 text-xs text-slate-500">
-                Create a wholesale quote request or adjust your status filter.
-              </p>
+                {tr("Create a wholesale quote request or adjust your status filter.")}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -729,8 +720,7 @@ export default function AdminB2BPage() {
                 className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-4 text-xs font-extrabold text-white hover:opacity-95 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                New RFQ
-              </button>
+                {tr("New RFQ")}</button>
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
@@ -738,12 +728,12 @@ export default function AdminB2BPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-100 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-4 py-3.5">RFQ Code</th>
-                      <th className="px-4 py-3.5">Company &amp; Contact</th>
-                      <th className="px-4 py-3.5">Requested Parts</th>
-                      <th className="px-4 py-3.5">Quoted Total</th>
-                      <th className="px-4 py-3.5">Status</th>
-                      <th className="px-4 py-3.5 text-right">Actions</th>
+                      <th className="px-4 py-3.5">{tr("RFQ Code")}</th>
+                      <th className="px-4 py-3.5">{tr("Company & Contact")}</th>
+                      <th className="px-4 py-3.5">{tr("Requested Parts")}</th>
+                      <th className="px-4 py-3.5">{tr("Quoted Total")}</th>
+                      <th className="px-4 py-3.5">{tr("Status")}</th>
+                      <th className="px-4 py-3.5 text-right">{tr("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -771,7 +761,7 @@ export default function AdminB2BPage() {
 
                         <td className="px-4 py-3.5">
                           <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-700">
-                            {rfq.items_count} {rfq.items_count === 1 ? "line item" : "line items"}
+                            {rfq.items_count} {rfq.items_count === 1 ? tr("line item") : tr("line items")}
                           </span>
                           {rfq.items[0] && (
                             <div className="mt-1 max-w-[220px] truncate text-[11px] text-slate-500">
@@ -782,7 +772,7 @@ export default function AdminB2BPage() {
 
                         <td className="px-4 py-3.5 whitespace-nowrap font-extrabold tabular-nums text-slate-900">
                           {rfq.quoted_total_formatted || (
-                            <span className="font-normal text-slate-400">Not quoted</span>
+                            <span className="font-normal text-slate-400">{tr("Not quoted")}</span>
                           )}
                         </td>
 
@@ -804,13 +794,12 @@ export default function AdminB2BPage() {
                               className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
                             >
                               <Send className="h-3 w-3" />
-                              View &amp; Quote
-                            </button>
+                              {tr("View & Quote")}</button>
                             <button
                               type="button"
-                              title="Delete RFQ"
+                              title={tr("Delete RFQ")}
                               onClick={() => {
-                                if (confirm(`Delete RFQ ${rfq.reference_code}?`)) {
+                                if (confirm(tr("Delete RFQ {reference_code}?", { reference_code: rfq.reference_code }))) {
                                   deleteRfqMutation.mutate(rfq.id);
                                 }
                               }}
@@ -837,11 +826,10 @@ export default function AdminB2BPage() {
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900">
-                  {editingAccount ? "Edit B2B Account" : "Add New B2B Account"}
+                  {editingAccount ? tr("Edit B2B Account") : tr("Add New B2B Account")}
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  Corporate workshop / fleet wholesale buyer credentials
-                </p>
+                  {tr("Corporate workshop / fleet wholesale buyer credentials")}</p>
               </div>
               <button
                 type="button"
@@ -855,7 +843,7 @@ export default function AdminB2BPage() {
             <div className="flex-1 space-y-4 overflow-y-auto p-6 text-xs">
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
-                  Company Name <span className="text-rose-500">*</span>
+                  {tr("Company Name")}{" "}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -863,7 +851,7 @@ export default function AdminB2BPage() {
                   onChange={(e) =>
                     setAccountForm((f) => ({ ...f, company_name: e.target.value }))
                   }
-                  placeholder="e.g. Al-Rajhi Fleet Maintenance LLC"
+                  placeholder={tr("e.g. Al-Rajhi Fleet Maintenance LLC")}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                 />
               </div>
@@ -871,23 +859,23 @@ export default function AdminB2BPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Contact Name <span className="text-rose-500">*</span>
+                    {tr("Contact Name")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={accountForm.name}
                     onChange={(e) => setAccountForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="e.g. Khalid Al-Otaibi"
+                    placeholder={tr("e.g. Khalid Al-Otaibi")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Phone</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Phone")}</label>
                   <input
                     type="text"
                     value={accountForm.phone}
                     onChange={(e) => setAccountForm((f) => ({ ...f, phone: e.target.value }))}
-                    placeholder="+9665XXXXXXXX"
+                    placeholder={tr("+9665XXXXXXXX")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
@@ -896,7 +884,7 @@ export default function AdminB2BPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Email <span className="text-rose-500">*</span>
+                    {tr("Email")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="email"
@@ -908,13 +896,13 @@ export default function AdminB2BPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    {editingAccount ? "New Password (optional)" : "Password *"}
+                    {editingAccount ? tr("New Password (optional)") : tr("Password *")}
                   </label>
                   <input
                     type="password"
                     value={accountForm.password}
                     onChange={(e) => setAccountForm((f) => ({ ...f, password: e.target.value }))}
-                    placeholder="Min 6 characters"
+                    placeholder={tr("Min 6 characters")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
@@ -922,7 +910,7 @@ export default function AdminB2BPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">CR Number</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("CR Number")}</label>
                   <input
                     type="text"
                     value={accountForm.commercial_registration_no}
@@ -934,7 +922,7 @@ export default function AdminB2BPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">VAT Number</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("VAT Number")}</label>
                   <input
                     type="text"
                     value={accountForm.vat_number}
@@ -947,7 +935,7 @@ export default function AdminB2BPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">B2B Status</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("B2B Status")}</label>
                   <select
                     value={accountForm.b2b_status}
                     onChange={(e) =>
@@ -958,18 +946,18 @@ export default function AdminB2BPage() {
                     }
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   >
-                    <option value="pending">Pending Review</option>
-                    <option value="approved">Approved</option>
-                    <option value="rejected">Rejected</option>
+                    <option value="pending">{tr("Pending Review")}</option>
+                    <option value="approved">{tr("Approved")}</option>
+                    <option value="rejected">{tr("Rejected")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">City</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("City")}</label>
                   <input
                     type="text"
                     value={accountForm.city}
                     onChange={(e) => setAccountForm((f) => ({ ...f, city: e.target.value }))}
-                    placeholder="Riyadh / Jeddah / Dammam"
+                    placeholder={tr("Riyadh / Jeddah / Dammam")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
@@ -982,8 +970,7 @@ export default function AdminB2BPage() {
                 onClick={() => setAccountDrawerOpen(false)}
                 className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Cancel
-              </button>
+                {tr("Cancel")}</button>
               <button
                 type="button"
                 disabled={saveAccountMutation.isPending}
@@ -991,7 +978,7 @@ export default function AdminB2BPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
               >
                 {saveAccountMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {editingAccount ? "Save Changes" : "Create B2B Account"}
+                {editingAccount ? tr("Save Changes") : tr("Create B2B Account")}
               </button>
             </div>
           </div>
@@ -1003,7 +990,7 @@ export default function AdminB2BPage() {
         <div className="fixed inset-0 z-[60] flex justify-end bg-slate-900/40 backdrop-blur-[1px]">
           <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <h2 className="text-base font-extrabold text-slate-900">B2B Account Details</h2>
+              <h2 className="text-base font-extrabold text-slate-900">{tr("B2B Account Details")}</h2>
               <button
                 type="button"
                 onClick={() => setViewingAccount(null)}
@@ -1030,19 +1017,19 @@ export default function AdminB2BPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">CR Number</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("CR Number")}</div>
                   <div className="mt-1 font-mono font-extrabold text-slate-900">
                     {viewingAccount.commercial_registration_no || "—"}
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">VAT Number</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("VAT Number")}</div>
                   <div className="mt-1 font-mono font-extrabold text-slate-900">
                     {viewingAccount.vat_number || "—"}
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Orders</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Orders")}</div>
                   <div className="mt-1 text-base font-extrabold text-slate-900">
                     {viewingAccount.orders_count}
                   </div>
@@ -1059,8 +1046,7 @@ export default function AdminB2BPage() {
                   }}
                   className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
                 >
-                  <Edit3 className="h-3.5 w-3.5" /> Edit
-                </button>
+                  <Edit3 className="h-3.5 w-3.5" /> {tr("Edit")}</button>
                 <button
                   type="button"
                   onClick={() => toggleBanMutation.mutate(viewingAccount.id)}
@@ -1072,18 +1058,16 @@ export default function AdminB2BPage() {
                 >
                   {viewingAccount.banned ? (
                     <>
-                      <ShieldCheck className="h-3.5 w-3.5" /> Unblock
-                    </>
+                      <ShieldCheck className="h-3.5 w-3.5" /> {tr("Unblock")}</>
                   ) : (
                     <>
-                      <Ban className="h-3.5 w-3.5" /> Block
-                    </>
+                      <Ban className="h-3.5 w-3.5" /> {tr("Block")}</>
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirm(`Delete B2B account "${viewingAccount.company_name}"?`)) {
+                    if (confirm(tr("Delete B2B account \"{company_name}\"?", { company_name: viewingAccount.company_name }))) {
                       deleteAccountMutation.mutate(viewingAccount.id);
                     }
                   }}
@@ -1103,10 +1087,9 @@ export default function AdminB2BPage() {
           <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
-                <h2 className="text-base font-extrabold text-slate-900">Create New RFQ</h2>
+                <h2 className="text-base font-extrabold text-slate-900">{tr("Create New RFQ")}</h2>
                 <p className="text-[11px] text-slate-500">
-                  Log a B2B wholesale quotation request and its requested spare parts
-                </p>
+                  {tr("Log a B2B wholesale quotation request and its requested spare parts")}</p>
               </div>
               <button
                 type="button"
@@ -1121,25 +1104,25 @@ export default function AdminB2BPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Company Name <span className="text-rose-500">*</span>
+                    {tr("Company Name")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={rfqForm.company_name}
                     onChange={(e) => setRfqForm((f) => ({ ...f, company_name: e.target.value }))}
-                    placeholder="e.g. Gulf Fleet Services"
+                    placeholder={tr("e.g. Gulf Fleet Services")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Contact Name <span className="text-rose-500">*</span>
+                    {tr("Contact Name")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={rfqForm.contact_name}
                     onChange={(e) => setRfqForm((f) => ({ ...f, contact_name: e.target.value }))}
-                    placeholder="e.g. Fahad Al-Mutairi"
+                    placeholder={tr("e.g. Fahad Al-Mutairi")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
@@ -1148,18 +1131,18 @@ export default function AdminB2BPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Phone <span className="text-rose-500">*</span>
+                    {tr("Phone")}{" "}<span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={rfqForm.phone}
                     onChange={(e) => setRfqForm((f) => ({ ...f, phone: e.target.value }))}
-                    placeholder="+9665XXXXXXXX"
+                    placeholder={tr("+9665XXXXXXXX")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">Email</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("Email")}</label>
                   <input
                     type="email"
                     value={rfqForm.email}
@@ -1169,12 +1152,12 @@ export default function AdminB2BPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-700">City</label>
+                  <label className="mb-1 block font-bold text-slate-700">{tr("City")}</label>
                   <input
                     type="text"
                     value={rfqForm.city}
                     onChange={(e) => setRfqForm((f) => ({ ...f, city: e.target.value }))}
-                    placeholder="Riyadh"
+                    placeholder={tr("Riyadh")}
                     className="h-10 w-full rounded-xl border border-slate-200 px-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
@@ -1183,7 +1166,7 @@ export default function AdminB2BPage() {
               {/* Requested Parts Builder */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-slate-900">Requested Parts</span>
+                  <span className="font-extrabold text-slate-900">{tr("Requested Parts")}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -1197,15 +1180,14 @@ export default function AdminB2BPage() {
                     }
                     className="inline-flex h-7 items-center gap-1 rounded-lg bg-slate-900 px-2.5 text-[11px] font-bold text-white cursor-pointer"
                   >
-                    <Plus className="h-3 w-3" /> Add Part
-                  </button>
+                    <Plus className="h-3 w-3" /> {tr("Add Part")}</button>
                 </div>
 
                 {rfqForm.items.map((it, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2">
                     <input
                       type="text"
-                      placeholder="Part Name *"
+                      placeholder={tr("Part Name *")}
                       value={it.part_name}
                       onChange={(e) =>
                         setRfqForm((f) => ({
@@ -1219,7 +1201,7 @@ export default function AdminB2BPage() {
                     />
                     <input
                       type="text"
-                      placeholder="OEM #"
+                      placeholder={tr("OEM #")}
                       value={it.oem_number}
                       onChange={(e) =>
                         setRfqForm((f) => ({
@@ -1234,7 +1216,7 @@ export default function AdminB2BPage() {
                     <input
                       type="number"
                       min={1}
-                      placeholder="Qty"
+                      placeholder={tr("Qty")}
                       value={it.quantity}
                       onChange={(e) =>
                         setRfqForm((f) => ({
@@ -1250,7 +1232,7 @@ export default function AdminB2BPage() {
                       type="number"
                       min={0}
                       step="0.01"
-                      placeholder="Target"
+                      placeholder={tr("Target")}
                       value={it.target_price}
                       onChange={(e) =>
                         setRfqForm((f) => ({
@@ -1267,12 +1249,12 @@ export default function AdminB2BPage() {
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-slate-700">Buyer Notes</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Buyer Notes")}</label>
                 <textarea
                   rows={3}
                   value={rfqForm.notes}
                   onChange={(e) => setRfqForm((f) => ({ ...f, notes: e.target.value }))}
-                  placeholder="Delivery urgency, packaging requirements, vehicle VIN..."
+                  placeholder={tr("Delivery urgency, packaging requirements, vehicle VIN...")}
                   className="w-full rounded-xl border border-slate-200 p-3 focus:border-[var(--sg-red)] focus:outline-none"
                 />
               </div>
@@ -1284,8 +1266,7 @@ export default function AdminB2BPage() {
                 onClick={() => setRfqCreateOpen(false)}
                 className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Cancel
-              </button>
+                {tr("Cancel")}</button>
               <button
                 type="button"
                 disabled={createRfqMutation.isPending}
@@ -1293,8 +1274,7 @@ export default function AdminB2BPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white hover:opacity-95 disabled:opacity-50 cursor-pointer"
               >
                 {createRfqMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Create RFQ
-              </button>
+                {tr("Create RFQ")}</button>
             </div>
           </div>
         </div>
@@ -1335,23 +1315,23 @@ export default function AdminB2BPage() {
               {/* Contact & Metadata */}
               <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Phone</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Phone")}</div>
                   <div className="mt-0.5 font-semibold tabular-nums text-slate-800">
                     {activeRfq.phone || "—"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Email</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Email")}</div>
                   <div className="mt-0.5 font-semibold text-slate-800">
                     {activeRfq.email || "—"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-400">City</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("City")}</div>
                   <div className="mt-0.5 font-semibold text-slate-800">{activeRfq.city || "—"}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Submitted</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Submitted")}</div>
                   <div className="mt-0.5 font-semibold text-slate-800">
                     {activeRfq.created_at || "—"}
                   </div>
@@ -1361,8 +1341,7 @@ export default function AdminB2BPage() {
               {activeRfq.notes && (
                 <div className="rounded-xl border border-amber-100 bg-amber-50/50 p-3.5 text-slate-700">
                   <div className="text-[10px] font-extrabold uppercase text-amber-700">
-                    Buyer Notes
-                  </div>
+                    {tr("Buyer Notes")}</div>
                   <p className="mt-1 leading-relaxed">{activeRfq.notes}</p>
                 </div>
               )}
@@ -1370,21 +1349,20 @@ export default function AdminB2BPage() {
               {/* Requested Parts Table */}
               <div className="space-y-2">
                 <h3 className="font-extrabold text-slate-900">
-                  Requested Parts ({activeRfq.items.length})
+                  {tr("Requested Parts (")}{activeRfq.items.length})
                 </h3>
                 {activeRfq.items.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-slate-400">
-                    No individual line items attached.
-                  </p>
+                    {tr("No individual line items attached.")}</p>
                 ) : (
                   <div className="overflow-hidden rounded-xl border border-slate-200/80">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-[10px] font-extrabold uppercase text-slate-500">
                         <tr>
-                          <th className="px-3 py-2">Part Name</th>
-                          <th className="px-3 py-2">OEM / SKU</th>
-                          <th className="px-3 py-2 text-center">Qty</th>
-                          <th className="px-3 py-2 text-right">Target</th>
+                          <th className="px-3 py-2">{tr("Part Name")}</th>
+                          <th className="px-3 py-2">{tr("OEM / SKU")}</th>
+                          <th className="px-3 py-2 text-center">{tr("Qty")}</th>
+                          <th className="px-3 py-2 text-right">{tr("Target")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -1400,7 +1378,7 @@ export default function AdminB2BPage() {
                               {it.quantity}
                             </td>
                             <td className="px-3 py-2 text-right font-bold tabular-nums text-slate-700">
-                              {it.target_price ? `SAR ${it.target_price.toFixed(2)}` : "—"}
+                              {it.target_price ? tr("SAR {target_price}", { target_price: it.target_price.toFixed(2) }) : "—"}
                             </td>
                           </tr>
                         ))}
@@ -1412,26 +1390,25 @@ export default function AdminB2BPage() {
 
               {/* Admin Quote Form */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                <div className="font-extrabold text-slate-900">Issue Wholesale Quotation</div>
+                <div className="font-extrabold text-slate-900">{tr("Issue Wholesale Quotation")}</div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block font-bold text-slate-700">RFQ Status</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("RFQ Status")}</label>
                     <select
                       value={quoteStatus}
                       onChange={(e) => setQuoteStatus(e.target.value)}
                       className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-semibold focus:border-[var(--sg-red)] focus:outline-none"
                     >
-                      <option value="pending">Pending</option>
-                      <option value="reviewed">Reviewed</option>
-                      <option value="quoted">Quoted</option>
-                      <option value="approved">Approved</option>
-                      <option value="rejected">Rejected</option>
+                      <option value="pending">{tr("Pending")}</option>
+                      <option value="reviewed">{tr("Reviewed")}</option>
+                      <option value="quoted">{tr("Quoted")}</option>
+                      <option value="approved">{tr("Approved")}</option>
+                      <option value="rejected">{tr("Rejected")}</option>
                     </select>
                   </div>
                   <div>
                     <label className="mb-1 block font-bold text-slate-700">
-                      Quoted Total (SAR)
-                    </label>
+                      {tr("Quoted Total (SAR)")}</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1445,13 +1422,12 @@ export default function AdminB2BPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
-                    Admin Response / Delivery Terms
-                  </label>
+                    {tr("Admin Response / Delivery Terms")}</label>
                   <textarea
                     rows={3}
                     value={quoteResponse}
                     onChange={(e) => setQuoteResponse(e.target.value)}
-                    placeholder="Lead time, warranty terms, payment options, validity period..."
+                    placeholder={tr("Lead time, warranty terms, payment options, validity period...")}
                     className="w-full rounded-xl border border-slate-200 bg-white p-3 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                 </div>
@@ -1464,8 +1440,7 @@ export default function AdminB2BPage() {
                 onClick={() => setActiveRfq(null)}
                 className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Close
-              </button>
+                {tr("Close")}</button>
               <button
                 type="button"
                 disabled={updateRfqMutation.isPending}
@@ -1477,8 +1452,7 @@ export default function AdminB2BPage() {
                 ) : (
                   <Send className="h-3.5 w-3.5" />
                 )}
-                Save &amp; Send Quote
-              </button>
+                {tr("Save & Send Quote")}</button>
             </div>
           </div>
         </div>

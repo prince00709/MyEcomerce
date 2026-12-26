@@ -9,6 +9,7 @@ import {
   type ResolvedNavContext,
 } from "@/config/admin-nav-registry";
 import { hrefIsCurrent } from "@/config/admin-nav-matching";
+import { tr } from "@/lib/i18n";
 
 export { hrefIsCurrent };
 
@@ -96,7 +97,7 @@ export function AdminMoreSheet({
     const rows: Array<{ href: string; label: string; parent: string; badge?: number }> = [];
     registry.forEach((mod) => {
       if (mod.label.toLowerCase().includes(q)) {
-        rows.push({ href: mod.href, label: mod.label, parent: isArabic ? "الوحدة" : "Module", badge: mod.badge });
+        rows.push({ href: mod.href, label: mod.label, parent: tr("Module"), badge: mod.badge });
       }
       mod.mains.forEach((main) => {
         if (main.label.toLowerCase().includes(q) && main.label !== mod.label) {
@@ -127,7 +128,7 @@ export function AdminMoreSheet({
       <button
         type="button"
         className="admin-more-backdrop absolute inset-0"
-        aria-label={isArabic ? "إغلاق" : "Close menu"}
+        aria-label={tr("Close menu")}
         onClick={closeFromUi}
       />
       <div
@@ -138,7 +139,7 @@ export function AdminMoreSheet({
         }}
         role="dialog"
         aria-modal="true"
-        aria-label={isArabic ? "المزيد" : "More"}
+        aria-label={tr("More")}
       >
         <div
           className="admin-more-handle"
@@ -165,27 +166,23 @@ export function AdminMoreSheet({
                 type="button"
                 className="admin-more-icon-btn"
                 onClick={() => setSelectedModule(null)}
-                aria-label={isArabic ? "رجوع" : "Back"}
+                aria-label={tr("Back")}
               >
                 <BackIcon className="h-5 w-5" />
               </button>
             ) : null}
             <div className="min-w-0 flex-1 text-base font-semibold">
               {searching
-                ? isArabic
-                  ? "نتائج البحث"
-                  : "Search results"
+                ? tr("Search results")
                 : selectedModule
                   ? selectedModule.label
-                  : isArabic
-                    ? "الوحدات"
-                    : "Modules"}
+                  : tr("Modules")}
             </div>
             <button
               type="button"
               className="admin-more-icon-btn"
               onClick={closeFromUi}
-              aria-label={isArabic ? "إغلاق" : "Close"}
+              aria-label={tr("Close")}
             >
               <X className="h-5 w-5" />
             </button>
@@ -195,8 +192,8 @@ export function AdminMoreSheet({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={isArabic ? "ابحث في جميع الصفحات..." : "Search all admin pages..."}
-              aria-label={isArabic ? "ابحث في جميع الصفحات" : "Search all admin pages"}
+              placeholder={tr("Search all admin pages...")}
+              aria-label={tr("Search all admin pages")}
             />
           </label>
         </div>
@@ -204,7 +201,7 @@ export function AdminMoreSheet({
           {searching ? (
             <div className="admin-more-list">
               {results.length === 0 && (
-                <div className="admin-more-empty">{isArabic ? "لا توجد نتائج" : "No matching pages"}</div>
+                <div className="admin-more-empty">{tr("No matching pages")}</div>
               )}
               {results.map((row) => (
                 <Link
@@ -271,13 +268,13 @@ export function AdminMoreSheet({
                     <span className="admin-more-tile-icon">
                       <ExternalLink className="h-5 w-5" />
                     </span>
-                    <span className="admin-more-tile-label">{isArabic ? "المتجر" : "Storefront"}</span>
+                    <span className="admin-more-tile-label">{tr("Storefront")}</span>
                   </Link>
                   <button type="button" className="admin-more-tile" onClick={onSignOut}>
                     <span className="admin-more-tile-icon">
                       <LogOut className="h-5 w-5" />
                     </span>
-                    <span className="admin-more-tile-label">{isArabic ? "خروج" : "Sign out"}</span>
+                    <span className="admin-more-tile-label">{tr("Sign out")}</span>
                   </button>
                 </div>
               </div>

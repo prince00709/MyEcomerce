@@ -20,8 +20,8 @@ class AppLanguage
         if($request->hasHeader('App-Language')){
             $locale = $request->header('App-Language');
         }
-        elseif(env('DEFAULT_LANGUAGE') != null){
-            $locale = env('DEFAULT_LANGUAGE');
+        elseif(\default_language() != null){
+            $locale = \default_language();
         }
         else{
             $locale = 'en';
@@ -29,7 +29,7 @@ class AppLanguage
     
 
         // set laravel localization
-        App::setLocale($locale);
+        App::setLocale(\App\Services\Localization::normalize($locale) ?: \default_language());
 
         // continue request
         return $next($request);

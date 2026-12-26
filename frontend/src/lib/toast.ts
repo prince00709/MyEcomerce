@@ -1,6 +1,7 @@
 "use client";
 
 import { toast, type ToastOptions } from "react-toastify";
+import { tr } from "./i18n";
 
 const defaultOptions: ToastOptions = {
   autoClose: 3500,
@@ -12,19 +13,19 @@ const defaultOptions: ToastOptions = {
 
 export const notify = {
   success(message: string, id?: string) {
-    toast.success(message, { ...defaultOptions, toastId: id || `ok-${message}` });
+    toast.success(tr(message), { ...defaultOptions, toastId: id || `ok-${message}` });
   },
   error(message: string, id?: string) {
-    toast.error(message, { ...defaultOptions, autoClose: 5000, toastId: id || `err-${message}` });
+    toast.error(tr(message), { ...defaultOptions, autoClose: 5000, toastId: id || `err-${message}` });
   },
   warning(message: string, id?: string) {
-    toast.warning(message, { ...defaultOptions, toastId: id || `warn-${message}` });
+    toast.warning(tr(message), { ...defaultOptions, toastId: id || `warn-${message}` });
   },
   info(message: string, id?: string) {
-    toast.info(message, { ...defaultOptions, toastId: id || `info-${message}` });
+    toast.info(tr(message), { ...defaultOptions, toastId: id || `info-${message}` });
   },
   loading(message: string) {
-    return toast.loading(message);
+    return toast.loading(tr(message));
   },
   dismiss(id?: string | number) {
     toast.dismiss(id);

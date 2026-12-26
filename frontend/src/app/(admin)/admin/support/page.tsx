@@ -9,6 +9,7 @@ import { TableSkeleton } from "@/components/skeletons";
 import { Badge, Button, Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface SupportPayload {
   tickets: Array<{ id: number; code: string; user_name: string; subject: string; details: string; status: string; replies_count: number; created_at: string }>;
@@ -30,8 +31,8 @@ export default function AdminSupportPage() {
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load support"
-        message={getApiErrorMessage(error, "Support tickets did not load. Retry to fetch the current queue.")}
+        title={tr("Could not load support")}
+        message={getApiErrorMessage(error, tr("Support tickets did not load. Retry to fetch the current queue."))}
         onRetry={() => void refetch()}
       />
     );
@@ -40,24 +41,24 @@ export default function AdminSupportPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Support Tickets, Conversations & Product Q&A"
-        subtitle="Respond to customer tickets and product questions."
+        title={tr("Support Tickets, Conversations & Product Q&A")}
+        subtitle={tr("Respond to customer tickets and product questions.")}
         badge={(data?.tickets?.length || 0) + (data?.queries?.length || 0)}
       />
       <StatStrip
         animate
         items={[
-          { label: "Support Tickets", value: data?.tickets?.length || 0 },
-          { label: "Conversations", value: data?.conversations?.length || 0 },
-          { label: "Product Queries", value: data?.queries?.length || 0 },
+          { label: tr("Support Tickets"), value: data?.tickets?.length || 0 },
+          { label: tr("Conversations"), value: data?.conversations?.length || 0 },
+          { label: tr("Product Queries"), value: data?.queries?.length || 0 },
         ]}
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-          <h2 className="text-sm font-extrabold">Support Tickets ({data?.tickets?.length || 0})</h2>
+          <h2 className="text-sm font-extrabold">{tr("Support Tickets (")}{data?.tickets?.length || 0})</h2>
           {!data?.tickets?.length ? (
-            <p className="text-xs text-[var(--sg-muted)]">No support tickets.</p>
+            <p className="text-xs text-[var(--sg-muted)]">{tr("No support tickets.")}</p>
           ) : (
             data.tickets.map((t) => (
               <div key={t.id} className="rounded-xl border border-[var(--sg-border)] p-4 space-y-2">
@@ -70,7 +71,7 @@ export default function AdminSupportPage() {
                   <Input
                     value={ticketReplies[t.id] || ""}
                     onChange={(e) => setTicketReplies((p) => ({ ...p, [t.id]: e.target.value }))}
-                    placeholder="Reply to ticket..."
+                    placeholder={tr("Reply to ticket...")}
                     className="h-8 text-xs"
                   />
                   <Button
@@ -80,7 +81,7 @@ export default function AdminSupportPage() {
                       try {
                         await apiClient.post(`/admin/support/tickets/${t.id}/reply`, { reply: ticketReplies[t.id], status: "solved" });
                         setTicketReplies((p) => ({ ...p, [t.id]: "" }));
-                        notify.success("Ticket replied & marked solved.");
+                        notify.success(tr("Ticket replied & marked solved."));
                         qc.invalidateQueries({ queryKey: ["admin-support"] });
                       } catch (err) {
                         notify.error(getApiErrorMessage(err));
@@ -96,9 +97,9 @@ export default function AdminSupportPage() {
         </div>
 
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-          <h2 className="text-sm font-extrabold">Product Queries ({data?.queries?.length || 0})</h2>
+          <h2 className="text-sm font-extrabold">{tr("Product Queries (")}{data?.queries?.length || 0})</h2>
           {!data?.queries?.length ? (
-            <p className="text-xs text-[var(--sg-muted)]">No product questions yet.</p>
+            <p className="text-xs text-[var(--sg-muted)]">{tr("No product questions yet.")}</p>
           ) : (
             data.queries.map((q) => (
               <div key={q.id} className="rounded-xl border border-[var(--sg-border)] p-4 space-y-2 text-xs">
@@ -109,7 +110,7 @@ export default function AdminSupportPage() {
                   <Input
                     value={queryReplies[q.id] || ""}
                     onChange={(e) => setQueryReplies((p) => ({ ...p, [q.id]: e.target.value }))}
-                    placeholder="Answer question..."
+                    placeholder={tr("Answer question...")}
                     className="h-8 text-xs"
                   />
                   <Button
@@ -118,12 +119,11 @@ export default function AdminSupportPage() {
                       if (!queryReplies[q.id]?.trim()) return;
                       await apiClient.post(`/admin/support/queries/${q.id}/reply`, { reply: queryReplies[q.id] });
                       setQueryReplies((p) => ({ ...p, [q.id]: "" }));
-                      notify.success("Answer published.");
+                      notify.success(tr("Answer published."));
                       qc.invalidateQueries({ queryKey: ["admin-support"] });
                     }}
                   >
-                    Reply
-                  </Button>
+                    {tr("Reply")}</Button>
                 </div>
               </div>
             ))

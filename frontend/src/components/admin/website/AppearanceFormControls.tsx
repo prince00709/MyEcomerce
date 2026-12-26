@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { tr } from "@/lib/i18n";
 
 export const APPEARANCE_INPUT_CLASS =
   "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition focus:border-[#E31824] focus:outline-none focus:ring-4 focus:ring-[#E31824]/10";
@@ -18,13 +19,13 @@ export type WatermarkPosition =
   | "center";
 
 const POSITION_LABELS: Record<WatermarkPosition, string> = {
-  "top-left": "Top Left",
-  "top-center": "Top Center",
-  "top-right": "Top Right",
-  center: "Center",
-  "bottom-left": "Bottom Left",
-  "bottom-center": "Bottom Center",
-  "bottom-right": "Bottom Right",
+  get "top-left"() { return tr("Top Left"); },
+  get "top-center"() { return tr("Top Center"); },
+  get "top-right"() { return tr("Top Right"); },
+  get center() { return tr("Center"); },
+  get "bottom-left"() { return tr("Bottom Left"); },
+  get "bottom-center"() { return tr("Bottom Center"); },
+  get "bottom-right"() { return tr("Bottom Right"); },
 };
 
 export function formatWatermarkPosition(position: string): string {
@@ -324,15 +325,15 @@ export function AppearanceSlider({
 }
 
 const POSITION_CELLS: Array<{ id: WatermarkPosition | null; label: string }> = [
-  { id: "top-left", label: "Top Left" },
-  { id: "top-center", label: "Top Center" },
-  { id: "top-right", label: "Top Right" },
+  { id: "top-left", get label() { return tr("Top Left"); } },
+  { id: "top-center", get label() { return tr("Top Center"); } },
+  { id: "top-right", get label() { return tr("Top Right"); } },
   { id: null, label: "" },
-  { id: "center", label: "Center" },
+  { id: "center", get label() { return tr("Center"); } },
   { id: null, label: "" },
-  { id: "bottom-left", label: "Bottom Left" },
-  { id: "bottom-center", label: "Bottom Center" },
-  { id: "bottom-right", label: "Bottom Right" },
+  { id: "bottom-left", get label() { return tr("Bottom Left"); } },
+  { id: "bottom-center", get label() { return tr("Bottom Center"); } },
+  { id: "bottom-right", get label() { return tr("Bottom Right"); } },
 ];
 
 export function AppearancePositionGrid({
@@ -345,7 +346,7 @@ export function AppearancePositionGrid({
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">Watermark Position</span>
+        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">{tr("Watermark Position")}</span>
         <span className="rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-extrabold text-[#B9121C] ring-1 ring-red-100">
           {formatWatermarkPosition(value)}
         </span>
@@ -379,7 +380,7 @@ export function AppearancePositionGrid({
           );
         })}
       </div>
-      <p className="mt-2 text-center text-[11px] text-slate-500">Click the spot where the watermark should sit.</p>
+      <p className="mt-2 text-center text-[11px] text-slate-500">{tr("Click the spot where the watermark should sit.")}</p>
     </div>
   );
 }

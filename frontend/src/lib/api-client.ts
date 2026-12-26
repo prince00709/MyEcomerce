@@ -2,6 +2,7 @@
 
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { notify } from "./toast";
+import { normalizeLocale, tr } from "./i18n";
 import { invalidateUploadsIfNeeded } from "./upload-cache";
 import type { ApiResponse } from "@/types";
 
@@ -90,10 +91,22 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
   }
 
   if (typeof window !== "undefined") {
-    const lang = window.localStorage.getItem("sg_locale");
+    let lang: string | null = null;
+    try {
+      lang = window.localStorage.getItem("sg_locale");
+    } catch {
+      lang = null;
+    }
+    if (!lang) {
+      const cookie = document.cookie.split("; ").find((part) => part.startsWith("sg_locale="));
+      lang = cookie ? cookie.slice("sg_locale=".length) : null;
+    }
     const currency = window.localStorage.getItem("sg_currency");
-    if (lang) {
-      config.headers.set("X-App-Language", lang);
+    const explicit = config.headers.get("X-App-Language");
+    if (explicit) {
+      config.headers.set("X-App-Language", normalizeLocale(String(explicit)));
+    } else if (lang) {
+      config.headers.set("X-App-Language", normalizeLocale(lang));
     }
     if (currency) {
       config.headers.set("X-App-Currency", currency);
@@ -116,7 +129,7 @@ apiClient.interceptors.response.use(
 
     if (!error.response) {
       if (!silent) {
-        notify.error("Network error. Please verify your connection and try again.", "network-err");
+        notify.error(tr("Network error. Please verify your connection and try again."), "network-err");
       }
       return Promise.reject(error);
     }
@@ -146,7 +159,7 @@ apiClient.interceptors.response.use(
 
       if (isProtectedRoute && !isRedirecting401 && typeof window !== "undefined") {
         isRedirecting401 = true;
-        notify.warning("Your session has expired. Please sign in again.", "session-expired");
+        notify.warning(tr("Your session has expired. Please sign in again."), "session-expired");
         const portal = path.startsWith("/admin")
           ? "admin"
           : path.startsWith("/seller")
@@ -158,13 +171,13 @@ apiClient.interceptors.response.use(
         }, 3000);
       }
     } else if (status === 403 && !silent) {
-      notify.error(payload?.message || "You do not have permission for this action.", "err-403");
+      notify.error(payload?.message || tr("You do not have permission for this action."), "err-403");
     } else if (status === 422 && !silent) {
       notify.validationErrors(payload?.errors, payload?.message || "Validation error.");
     } else if (status === 429 && !silent) {
-      notify.warning("Too many requests. Please wait a moment and try again.", "err-429");
+      notify.warning(tr("Too many requests. Please wait a moment and try again."), "err-429");
     } else if (status && status >= 500 && !silent) {
-      notify.error(payload?.message || "Server error occurred. Please try again shortly.", "err-500");
+      notify.error(payload?.message || tr("Server error occurred. Please try again shortly."), "err-500");
     }
 
     return Promise.reject(error);
@@ -176,10 +189,10 @@ export function getApiErrorMessage(error: unknown, fallback = "Something went wr
     const errors = error.response?.data?.errors;
     if (errors) {
       const firstKey = Object.keys(errors)[0];
-      if (firstKey && errors[firstKey]?.[0]) return errors[firstKey][0];
+      if (firstKey && errors[firstKey]?.[0]) return tr(errors[firstKey][0]);
     }
-    return error.response?.data?.message || error.message || fallback;
+    return tr(error.response?.data?.message || error.message || fallback);
   }
-  if (error instanceof Error) return error.message;
-  return fallback;
+  if (error instanceof Error) return tr(error.message);
+  return tr(fallback);
 }

@@ -166,9 +166,12 @@ class BootstrapController extends Controller
                 ])->values();
         });
 
-        $translations = Cache::remember('api_v1_translations_' . $locale, 600, function () use ($locale) {
-            return Translation::where('lang', $locale)->pluck('lang_value', 'lang_key')->toArray();
-        });
+        $defaultLanguage = \App\Services\Localization::defaultLanguage();
+        $translations = \App\Services\Localization::legacy($locale);
+        $translationOverrides = [];
+        foreach (array_unique([$locale, $defaultLanguage, 'en']) as $translationLocale) {
+            $translationOverrides[$translationLocale] = (object) \App\Services\Localization::publicOverrides($translationLocale);
+        }
 
         $decodeJsonSetting = static function (string $key, array $default = []): array {
             $raw = get_setting($key, '');
@@ -252,6 +255,12 @@ class BootstrapController extends Controller
             'show_custom_links' => true,
         ], $decodeJsonSetting('header_mega_menu_config', []));
 
+        $fillTranslations = fn ($data) => \App\Services\ContentTranslations::fillJson((array) $data);
+        $websiteHomepageSettings = $fillTranslations($websiteHomepageSettings);
+        $websiteHeader = $fillTranslations($websiteHeader);
+        $websiteFooter = $fillTranslations($websiteFooter);
+        $websiteHeaderMenu = $fillTranslations($websiteHeaderMenu);
+
         return $this->successResponse([
             'website' => [
                 'homepage_select' => get_setting('homepage_select', 'ecomercenext_default'),
@@ -312,6 +321,18 @@ class BootstrapController extends Controller
                     'linkedin' => get_setting('linkedin_link'),
                 ],
             ],
+            'localized_site' => [
+                'motto' => \App\Services\ContentTranslations::setting('site_motto', $locale, 'Multi-Vendor Online Marketplace'),
+                'contact_address' => \App\Services\ContentTranslations::setting('contact_address', $locale, 'Riyadh, Kingdom of Saudi Arabia'),
+                'meta_title' => \App\Services\ContentTranslations::setting('meta_title', $locale, 'ecomerceNext | Multi-Vendor Online Marketplace'),
+                'meta_description' => \App\Services\ContentTranslations::setting('meta_description', $locale, ''),
+                'copyright_text' => \App\Services\ContentTranslations::setting('frontend_copyright_text', $locale, '© ecomerceNext. All rights reserved.'),
+                'cookies_agreement_text' => \App\Services\ContentTranslations::setting('cookies_agreement_text', $locale, ''),
+                'website_popup_title' => !empty($websiteAppearanceExtra['website_popup_title'])
+                    ? ($locale === 'en' ? $websiteAppearanceExtra['website_popup_title'] : $this->localizedPopupTitle((string) $websiteAppearanceExtra['website_popup_title'], $locale))
+                    : '',
+                'website_popup_content' => \App\Services\ContentTranslations::setting('website_popup_content', $locale, ''),
+            ],
             'locale' => $activeLanguage,
             'languages' => $languages,
             'currency' => $activeCurrency,
@@ -360,8 +381,20 @@ class BootstrapController extends Controller
                     'admin_name' => (string) Session::get('impersonator_admin_name', 'Admin'),
                 ]
                 : ['active' => false],
-            'translations' => $translations,
+            'translations' => (object) $translations,
+            'translation_overrides' => $translationOverrides,
+            'default_language' => $defaultLanguage,
         ], 'Bootstrap data retrieved successfully');
+    }
+
+    private function localizedPopupTitle(string $title, string $locale): string
+    {
+        $suffix = $locale === 'sa' ? 'ar' : $locale;
+        $stored = \Illuminate\Support\Facades\DB::table('business_settings')
+            ->where('type', 'website_popup_title_' . $suffix)->value('value');
+        return $stored !== null && $stored !== ''
+            ? (string) $stored
+            : \App\Services\ContentTranslations::localizedText($title, $locale);
     }
 
     public function setLocale(Request $request)
@@ -370,9 +403,9 @@ class BootstrapController extends Controller
             'locale' => ['required', 'string', 'max:10'],
         ]);
 
-        $language = Language::where('code', $validated['locale'])->where('status', 1)->first();
+        $language = Language::where('code', \App\Services\Localization::normalize($validated['locale']))->where('status', 1)->first();
         if (!$language) {
-            return $this->errorResponse('Unsupported language.', 422);
+            return $this->errorResponse(translate('Unsupported language.'), 422);
         }
 
         Session::put('locale', $language->code);

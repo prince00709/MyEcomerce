@@ -15,6 +15,10 @@ class Testimonial extends Model
         'role_ar',
         'quote_en',
         'quote_ar',
+        'author_name_bd',
+        'company_bd',
+        'role_bd',
+        'quote_bd',
         'rating',
         'avatar',
         'sort_order',
@@ -28,6 +32,10 @@ class Testimonial extends Model
 
     public function getLocalized(string $field): string
     {
+        if (app()->getLocale() === 'bd') {
+            $bangla = $this->{$field . '_bd'};
+            return (string) ($bangla ?: \App\Services\ContentTranslations::localizedText($this->{$field . '_en'}, 'bd'));
+        }
         $isAr = app()->getLocale() === 'sa' || str_starts_with(app()->getLocale(), 'ar');
         $primary = $field . ($isAr ? '_ar' : '_en');
         $fallback = $field . ($isAr ? '_en' : '_ar');

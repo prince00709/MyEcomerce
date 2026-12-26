@@ -8,6 +8,7 @@ import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerNotificationsPage() {
   const qc = useQueryClient();
@@ -33,18 +34,15 @@ export default function SellerNotificationsPage() {
     <div className="max-w-3xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-extrabold">
-          <Bell className="h-5 w-5 text-[var(--sg-red)]" /> Seller Notifications
-        </h1>
+          <Bell className="h-5 w-5 text-[var(--sg-red)]" /> {tr("Seller Notifications")}</h1>
         <Button size="sm" variant="outline" onClick={markAllRead}>
-          <CheckCheck className="h-4 w-4" /> Mark All Read
-        </Button>
+          <CheckCheck className="h-4 w-4" /> {tr("Mark All Read")}</Button>
       </div>
 
       <div className="space-y-3">
         {items.length === 0 ? (
           <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-10 text-center text-xs text-[var(--sg-muted)]">
-            You have no seller notifications.
-          </div>
+            {tr("You have no seller notifications.")}</div>
         ) : (
           items.map((n) => (
             <div key={n.id} className={`rounded-2xl border p-4 ${n.read_at ? "border-[var(--sg-border)] bg-white" : "border-[var(--sg-red)]/40 bg-red-50/30"}`}>

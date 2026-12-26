@@ -12,9 +12,10 @@ class Page extends Model
   use PreventDemoModeChanges;
 
   public function getTranslation($field = '', $lang = false){
-      $lang = $lang == false ? App::getLocale() : $lang;
-      $page_translation = $this->hasMany(PageTranslation::class)->where('lang', $lang)->first();
-      return $page_translation != null ? $page_translation->$field : $this->$field;
+      $lang = \App\Services\Localization::normalize((string) ($lang == false ? App::getLocale() : $lang));
+      $page_translation = $this->page_translations->first(fn ($tr) => \App\Services\Localization::normalize((string) $tr->lang) === $lang);
+      $value = $page_translation?->$field;
+      return ($value !== null && $value !== '') ? $value : $this->$field;
   }
 
   public function page_translations(){

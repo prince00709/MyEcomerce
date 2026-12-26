@@ -9,7 +9,7 @@ use Illuminate\Queue\SerializesModels;
 
 class AuctionBidMailManager extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, \App\Mail\Concerns\LocalizedMail;
 
     /**
      * Create a new message instance.
@@ -22,6 +22,7 @@ class AuctionBidMailManager extends Mailable
     public function __construct($array)
     {
         $this->array = $array;
+        $this->captureMailLocale();
     }
 
     /**
@@ -31,6 +32,7 @@ class AuctionBidMailManager extends Mailable
      */
     public function build()
     {
+        $this->localizeMailSubject();
         return $this->view('emails.auction_bid')
                     ->from($this->array['from'], env('MAIL_FROM_NAME'))
                     ->subject($this->array['subject'])

@@ -7,6 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import { TableSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function SellerPackagesPage() {
   const { data, isLoading } = useQuery({
@@ -21,17 +22,15 @@ export default function SellerPackagesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-extrabold">
-          <Crown className="h-5 w-5 text-[var(--sg-red)]" /> Seller Subscription Packages
-        </h1>
+          <Crown className="h-5 w-5 text-[var(--sg-red)]" /> {tr("Seller Subscription Packages")}</h1>
         <Badge tone={data?.addon_activated ? "success" : "warning"}>
-          {data?.addon_activated ? "Subscription Addon Active" : "Addon Inactive (Unlimited Standard Plan)"}
+          {data?.addon_activated ? tr("Subscription Addon Active") : tr("Addon Inactive (Unlimited Standard Plan)")}
         </Badge>
       </div>
 
       {!data?.packages?.length ? (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-10 text-center text-sm text-[var(--sg-muted)]">
-          No paid seller subscription packages are configured. Your seller account currently operates on the standard marketplace commission plan.
-        </div>
+          {tr("No paid seller subscription packages are configured. Your seller account currently operates on the standard marketplace commission plan.")}</div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.packages.map((pkg) => (
@@ -39,7 +38,7 @@ export default function SellerPackagesPage() {
               <div className="text-base font-black">{pkg.name}</div>
               <div className="mt-2 text-2xl font-black text-[var(--sg-red)]">{pkg.amount} SAR</div>
               <div className="mt-2 text-xs text-[var(--sg-muted)]">
-                Up to {pkg.product_upload_limit} products • {pkg.duration} days
+                {tr("Up to")}{" "}{pkg.product_upload_limit} {tr("products •")}{" "}{pkg.duration} days
               </div>
             </div>
           ))}

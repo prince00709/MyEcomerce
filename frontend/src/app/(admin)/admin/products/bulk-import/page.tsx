@@ -23,6 +23,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 interface BulkMeta {
   categories: Array<{ id: number; name: string; parent_id: number; level: number }>;
@@ -82,7 +83,7 @@ export default function AdminBulkImportPage() {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Download failed"));
+      toast.error(getApiErrorMessage(err, tr("Download failed")));
     }
   };
 
@@ -107,7 +108,7 @@ export default function AdminBulkImportPage() {
     onSuccess: (res) => {
       if (res.data) setResult(res.data);
       setUploadDone(true);
-      toast.success(res.message || "Bulk import completed");
+      toast.success(res.message || tr("Bulk import completed"));
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       setTimeout(() => {
@@ -118,7 +119,7 @@ export default function AdminBulkImportPage() {
     onError: (err) => {
       setUploadProgress(0);
       setUploadDone(false);
-      toast.error(getApiErrorMessage(err, "Bulk import failed"));
+      toast.error(getApiErrorMessage(err, tr("Bulk import failed")));
     },
   });
 
@@ -133,7 +134,7 @@ export default function AdminBulkImportPage() {
     const text = String(id);
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedId(`${lookupTab}-${id}`);
-    toast.info(`Copied ID ${id}`, { autoClose: 1200 });
+    toast.info(tr("Copied ID {id}", { id: id }), { autoClose: 1200 });
     setTimeout(() => setCopiedId(null), 1200);
   };
 
@@ -146,21 +147,18 @@ export default function AdminBulkImportPage() {
   return (
     <div className="space-y-5 pb-12">
       <AdminPageHeader
-        title={isArabic ? "استيراد المنتجات الجماعي" : "Product Bulk Import"}
+        title={tr("Product Bulk Import")}
         subtitle={
-          isArabic
-            ? "رفع عشرات أو مئات قطع الغيار دفعة واحدة باستخدام ملف CSV أو Excel"
-            : "Import spare parts in bulk using CSV or Excel spreadsheets with automatic stock, SKU, OEM, and category mapping"
+          tr("Import spare parts in bulk using CSV or Excel spreadsheets with automatic stock, SKU, OEM, and category mapping")
         }
-        badge={meta ? `${meta.total_products} existing parts` : undefined}
+        badge={meta ? tr("{total_products} existing parts", { total_products: meta.total_products }) : undefined}
         actions={
           <Link
             href="/admin/products/bulk-export"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <Download className="h-3.5 w-3.5" />
-            Go to Bulk Export
-          </Link>
+            {tr("Go to Bulk Export")}</Link>
         }
       />
 
@@ -172,11 +170,9 @@ export default function AdminBulkImportPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-700">
-                  Step 1
-                </span>
+                  {tr("Step 1")}</span>
                 <h2 className="mt-1.5 text-sm font-extrabold text-slate-900">
-                  Download &amp; Fill the Skeleton Template
-                </h2>
+                  {tr("Download & Fill the Skeleton Template")}</h2>
               </div>
               <button
                 type="button"
@@ -186,13 +182,12 @@ export default function AdminBulkImportPage() {
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white transition hover:bg-[var(--sg-red)] cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
-                Download CSV Template
-              </button>
+                {tr("Download CSV Template")}</button>
             </div>
             <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
-              <li>1. Download the skeleton CSV file which includes a pre-filled Toyota spare part example row.</li>
+              <li>{tr("1. Download the skeleton CSV file which includes a pre-filled Toyota spare part example row.")}</li>
               <li>
-                2. Required columns: <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">name</code>{" "}
+                {tr("2. Required columns:")}{" "}<code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">name</code>{" "}
                 and <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">unit_price</code>.
                 Optional: <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">category_id</code>,{" "}
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">brand_id</code>,{" "}
@@ -201,16 +196,15 @@ export default function AdminBulkImportPage() {
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">oem_number</code>,{" "}
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">part_type</code>.
               </li>
-              <li>3. Category and Brand values must be numerical IDs — download or search them on the right.</li>
+              <li>{tr("3. Category and Brand values must be numerical IDs — download or search them on the right.")}</li>
             </ul>
           </div>
 
           {/* Step 2: Upload Dropzone */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
             <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
-              Step 2
-            </span>
-            <h2 className="mt-1.5 text-sm font-extrabold text-slate-900">Upload Product File (.csv / .xlsx)</h2>
+              {tr("Step 2")}</span>
+            <h2 className="mt-1.5 text-sm font-extrabold text-slate-900">{tr("Upload Product File (.csv / .xlsx)")}</h2>
 
             <div
               onDragOver={(e) => {
@@ -269,7 +263,7 @@ export default function AdminBulkImportPage() {
                       className="mt-1 h-2 w-10 rounded-full bg-slate-900/30 blur-[2px]"
                     />
                     <p className="mt-3 text-xs font-extrabold text-orange-700">
-                      Uploading &amp; Importing Products… {uploadProgress}%
+                      {tr("Uploading & Importing Products…")}{" "}{uploadProgress}%
                     </p>
                     <div className="mt-2 h-2 w-56 overflow-hidden rounded-full bg-orange-100">
                       <motion.div
@@ -293,8 +287,7 @@ export default function AdminBulkImportPage() {
                       <Check className="h-6 w-6 stroke-[3]" />
                     </div>
                     <p className="mt-3 text-xs font-extrabold text-emerald-700">
-                      Swish! Import Complete
-                    </p>
+                      {tr("Swish! Import Complete")}</p>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -317,11 +310,11 @@ export default function AdminBulkImportPage() {
                     <div className="mt-1 h-1.5 w-8 rounded-full bg-slate-900/15 blur-[1.5px]" />
                     <p className="mt-3 text-xs font-bold text-slate-800">
                       {dragging
-                        ? "Drop your spreadsheet into the hoop!"
-                        : "Drag & drop your CSV or Excel file here, or "}
+                        ? tr("Drop your spreadsheet into the hoop!")
+                        : tr("Drag & drop your CSV or Excel file here, or ")}
                       {!dragging && <span className="text-[var(--sg-red)]">browse</span>}
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-400">Supports .csv, .xlsx, .xls up to 20 MB</p>
+                    <p className="mt-1 text-[11px] text-slate-400">{tr("Supports .csv, .xlsx, .xls up to 20 MB")}</p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -359,13 +352,11 @@ export default function AdminBulkImportPage() {
                 {uploadMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Importing Products...
-                  </>
+                    {tr("Importing Products...")}</>
                 ) : (
                   <>
                     <Upload className="h-4 w-4" />
-                    Start Bulk Import
-                  </>
+                    {tr("Start Bulk Import")}</>
                 )}
               </button>
             </div>
@@ -376,20 +367,17 @@ export default function AdminBulkImportPage() {
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-extrabold text-emerald-800">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    {result.imported} Imported
-                  </span>
+                    {result.imported} {tr("Imported")}</span>
                   {result.skipped > 0 && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-extrabold text-amber-800">
                       <AlertCircle className="h-3.5 w-3.5" />
-                      {result.skipped} Skipped
-                    </span>
+                      {result.skipped} {tr("Skipped")}</span>
                   )}
                   <Link
                     href="/admin/products"
                     className="ms-auto font-bold text-[var(--sg-red)] hover:underline"
                   >
-                    View in All Products →
-                  </Link>
+                    {tr("View in All Products →")}</Link>
                 </div>
                 {result.errors.length > 0 && (
                   <ul className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-[11px] text-rose-700">
@@ -406,10 +394,9 @@ export default function AdminBulkImportPage() {
         {/* Right: Reference Downloads + Live Searchable ID Lookup */}
         <div className="space-y-4 lg:col-span-5">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-            <h3 className="text-sm font-extrabold text-slate-900">Category &amp; Brand ID Reference</h3>
+            <h3 className="text-sm font-extrabold text-slate-900">{tr("Category & Brand ID Reference")}</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Download reference CSVs or click any ID below to copy it into your spreadsheet.
-            </p>
+              {tr("Download reference CSVs or click any ID below to copy it into your spreadsheet.")}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -422,8 +409,7 @@ export default function AdminBulkImportPage() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
                 <FolderTree className="h-3.5 w-3.5 text-sky-600" />
-                Download Categories CSV
-              </button>
+                {tr("Download Categories CSV")}</button>
               <button
                 type="button"
                 onClick={() =>
@@ -432,8 +418,7 @@ export default function AdminBulkImportPage() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
                 <Tag className="h-3.5 w-3.5 text-violet-600" />
-                Download Brands CSV
-              </button>
+                {tr("Download Brands CSV")}</button>
             </div>
 
             {/* Interactive Lookup */}
@@ -445,7 +430,7 @@ export default function AdminBulkImportPage() {
                   lookupTab === "categories" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"
                 }`}
               >
-                Categories ({meta?.categories.length ?? 0})
+                {tr("Categories (")}{meta?.categories.length ?? 0})
               </button>
               <button
                 type="button"
@@ -454,7 +439,7 @@ export default function AdminBulkImportPage() {
                   lookupTab === "brands" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"
                 }`}
               >
-                Brands ({meta?.brands.length ?? 0})
+                {tr("Brands (")}{meta?.brands.length ?? 0})
               </button>
             </div>
 
@@ -464,7 +449,7 @@ export default function AdminBulkImportPage() {
                 type="text"
                 value={lookupSearch}
                 onChange={(e) => setLookupSearch(e.target.value)}
-                placeholder={`Search ${lookupTab}...`}
+                placeholder={tr("Search {lookupTab}...", { lookupTab: lookupTab })}
                 className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 ps-8 pe-3 text-xs focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
               />
             </div>
@@ -488,13 +473,13 @@ export default function AdminBulkImportPage() {
                       ) : (
                         <Clipboard className="h-2.5 w-2.5 text-slate-400" />
                       )}
-                      ID: {item.id}
+                      {tr("ID:")}{" "}{item.id}
                     </button>
                   </div>
                 );
               })}
               {filteredLookup.length === 0 && (
-                <div className="py-8 text-center text-xs text-slate-400">No matches found</div>
+                <div className="py-8 text-center text-xs text-slate-400">{tr("No matches found")}</div>
               )}
             </div>
           </div>

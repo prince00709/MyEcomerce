@@ -30,6 +30,8 @@ import type { UploadedFileItem } from "@/components/forms/product-editor/types";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
+import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 interface AdminCategoryRow {
   id: number;
@@ -166,11 +168,11 @@ export default function AdminCategoriesPage() {
     mutationFn: async ({ id, featured }: { id: number; featured: boolean }) =>
       apiClient.put(`/admin/categories/${id}`, { featured }),
     onSuccess: () => {
-      toast.success(isArabic ? "تم تحديث القسم" : "Category updated");
+      toast.success(tr("Category updated"));
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       qc.invalidateQueries({ queryKey: ["admin-categories-all-parents"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to update category")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update category"))),
   });
 
   const saveMutation = useMutation({
@@ -198,12 +200,8 @@ export default function AdminCategoriesPage() {
     onSuccess: () => {
       toast.success(
         editing
-          ? isArabic
-            ? "تم تحديث القسم بنجاح"
-            : "Category updated successfully"
-          : isArabic
-          ? "تم إضافة القسم بنجاح"
-          : "Category created successfully"
+          ? tr("Category updated successfully")
+          : tr("Category created successfully")
       );
       setDrawerOpen(false);
       setEditing(null);
@@ -211,17 +209,17 @@ export default function AdminCategoriesPage() {
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       qc.invalidateQueries({ queryKey: ["admin-categories-all-parents"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to save category")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to save category"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/categories/${id}`),
     onSuccess: () => {
-      toast.success(isArabic ? "تم حذف القسم" : "Category deleted");
+      toast.success(tr("Category deleted"));
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       qc.invalidateQueries({ queryKey: ["admin-categories-all-parents"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, "Failed to delete category")),
+    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete category"))),
   });
 
   const openCreateDrawer = () => {
@@ -253,9 +251,7 @@ export default function AdminCategoriesPage() {
   const confirmDelete = (cat: AdminCategoryRow) => {
     if (
       window.confirm(
-        isArabic
-          ? `حذف القسم "${cat.name}"؟ سيتم نقل الأقسام الفرعية تلقائياً.`
-          : `Delete category "${cat.name}"? Any sub-categories will be moved up automatically.`
+        tr("Delete category \"{name}\"? Any sub-categories will be moved up automatically.", { name: cat.name })
       )
     ) {
       deleteMutation.mutate(cat.id);
@@ -297,8 +293,8 @@ export default function AdminCategoriesPage() {
   if (isError) {
     return (
       <AdminQueryError
-        title="Could not load categories"
-        message={getApiErrorMessage(error, "The category list did not load. Retry to fetch the current categories.")}
+        title={tr("Could not load categories")}
+        message={getApiErrorMessage(error, tr("The category list did not load. Retry to fetch the current categories."))}
         onRetry={() => void refetch()}
       />
     );
@@ -307,13 +303,11 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-5 pb-12">
       <AdminPageHeader
-        title={isArabic ? "جميع الأقسام" : "All Categories"}
+        title={tr("All Categories")}
         subtitle={
-          isArabic
-            ? "إدارة شجرة الأقسام الرئيسية والفرعية وصور البانرات والأيقونات وترتيب العرض"
-            : "Organize spare part hierarchies, display ordering, banners, icons, cover images, and featured departments"
+          tr("Organize spare part hierarchies, display ordering, banners, icons, cover images, and featured departments")
         }
-        badge={`${stats.total} ${isArabic ? "قسم" : "categories"}`}
+        badge={`${stats.total} ${tr("categories")}`}
         actions={
           <>
             <ViewModeSwitcher value={viewMode} onChange={setViewMode} modes={["list", "card", "kanban", "compact"]} />
@@ -322,7 +316,7 @@ export default function AdminCategoriesPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
             >
               <Percent className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-              {isArabic ? "خصومات الأقسام" : "Category Discounts"}
+              {tr("Category Discounts")}
             </Link>
             <button
               type="button"
@@ -330,34 +324,35 @@ export default function AdminCategoriesPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sg-red)] px-4 text-xs font-extrabold text-white shadow-xs transition hover:opacity-90 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              {isArabic ? "إضافة قسم جديد" : "Add New Category"}
+              {tr("Add New Category")}
             </button>
           </>
         }
       />
+      <ContentTranslationsPanel embedded section="categories" />
 
       <StatStrip
         items={[
           {
-            label: isArabic ? "إجمالي الأقسام" : "Total Categories",
+            label: tr("Total Categories"),
             value: stats.total,
-            hint: isArabic ? "جميع الأقسام المسجلة" : "All catalog departments",
+            hint: tr("All catalog departments"),
           },
           {
-            label: isArabic ? "الأقسام الرئيسية" : "Root Departments",
+            label: tr("Root Departments"),
             value: stats.rootCount,
-            hint: isArabic ? "المستوى 0" : "Top-level (Level 0)",
+            hint: tr("Top-level (Level 0)"),
           },
           {
-            label: isArabic ? "أقسام مميزة" : "Featured",
+            label: tr("Featured"),
             value: stats.featuredCount,
             tone: "success",
-            hint: isArabic ? "ظاهرة في الصفحة الرئيسية" : "Highlighted on storefront",
+            hint: tr("Highlighted on storefront"),
           },
           {
-            label: isArabic ? "المنتجات المرتبطة" : "Linked Products",
+            label: tr("Linked Products"),
             value: stats.totalLinked,
-            hint: isArabic ? "عبر جميع الأقسام" : "Across all categories",
+            hint: tr("Across all categories"),
           },
         ]}
       />
@@ -367,10 +362,10 @@ export default function AdminCategoriesPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: "all", label: isArabic ? "الكل" : "All Categories" },
-              { id: "root", label: isArabic ? "رئيسية فقط" : "Root Only" },
-              { id: "sub", label: isArabic ? "فرعية" : "Sub-Categories" },
-              { id: "featured", label: isArabic ? "مميزة" : "Featured" },
+              { id: "all", label: tr("All Categories") },
+              { id: "root", label: tr("Root Only") },
+              { id: "sub", label: tr("Sub-Categories") },
+              { id: "featured", label: tr("Featured") },
             ] as const
           ).map((tab) => (
             <button
@@ -402,8 +397,7 @@ export default function AdminCategoriesPage() {
               className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-[var(--sg-red)] hover:bg-red-100 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset
-            </button>
+              {tr("Reset")}</button>
           )}
         </div>
 
@@ -426,7 +420,7 @@ export default function AdminCategoriesPage() {
                 setPage(1);
               }
             }}
-            placeholder={isArabic ? "اكتب الاسم واضغط Enter..." : "Type name & Enter..."}
+            placeholder={tr("Type name & Enter...")}
             className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 ps-8 pe-8 text-xs font-medium text-slate-900 focus:border-[var(--sg-red)] focus:bg-white focus:outline-none"
           />
           {searchInput && (
@@ -456,7 +450,7 @@ export default function AdminCategoriesPage() {
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-center">
           <FolderTree className="mx-auto h-10 w-10 text-slate-300" />
           <p className="mt-2 text-sm font-bold text-slate-800">
-            {isArabic ? "لا توجد أقسام مطابقة" : "No categories match your filters"}
+            {tr("No categories match your filters")}
           </p>
           <button
             type="button"
@@ -464,8 +458,7 @@ export default function AdminCategoriesPage() {
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add New Category
-          </button>
+            {tr("Add New Category")}</button>
         </div>
       ) : viewMode === "list" ? (
         /* LIST VIEW (Default) */
@@ -475,17 +468,17 @@ export default function AdminCategoriesPage() {
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/90 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="w-12 px-4 py-3.5 text-center">#</th>
-                  <th className="min-w-[220px] px-3 py-3.5 text-start">{isArabic ? "الاسم" : "Name"}</th>
+                  <th className="min-w-[220px] px-3 py-3.5 text-start">{tr("Name")}</th>
                   <th className="min-w-[140px] px-3 py-3.5 text-start">
-                    {isArabic ? "القسم الرئيسي" : "Parent Category"}
+                    {tr("Parent Category")}
                   </th>
-                  <th className="px-3 py-3.5 text-center">{isArabic ? "الترتيب" : "Order Level"}</th>
-                  <th className="px-3 py-3.5 text-center">{isArabic ? "المستوى" : "Level"}</th>
-                  <th className="px-3 py-3.5 text-center">{isArabic ? "البانر" : "Banner"}</th>
-                  <th className="px-3 py-3.5 text-center">{isArabic ? "الأيقونة" : "Icon"}</th>
-                  <th className="px-3 py-3.5 text-center">{isArabic ? "الغلاف" : "Cover Image"}</th>
-                  <th className="px-3 py-3.5 text-center">{isArabic ? "مميز" : "Featured"}</th>
-                  <th className="w-[130px] px-4 py-3.5 text-end">{isArabic ? "خيارات" : "Options"}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Order Level")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Level")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Banner")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Icon")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Cover Image")}</th>
+                  <th className="px-3 py-3.5 text-center">{tr("Featured")}</th>
+                  <th className="w-[130px] px-4 py-3.5 text-end">{tr("Options")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -507,8 +500,7 @@ export default function AdminCategoriesPage() {
                             <span className="text-[13px] font-semibold text-slate-900">{c.name}</span>
                             {c.digital && (
                               <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
-                                Digital
-                              </span>
+                                {tr("Digital")}</span>
                             )}
                           </div>
                           <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
@@ -550,7 +542,7 @@ export default function AdminCategoriesPage() {
                         {c.banner ? (
                           <div className="mx-auto h-10 w-16 overflow-hidden rounded-lg bg-slate-50 ring-1 ring-slate-200/80 shadow-2xs">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={c.banner} alt={`${c.name} banner`} className="h-full w-full object-cover" />
+                            <img src={c.banner} alt={tr("{name} banner", { name: c.name })} className="h-full w-full object-cover" />
                           </div>
                         ) : (
                           <span className="text-slate-300">—</span>
@@ -562,7 +554,7 @@ export default function AdminCategoriesPage() {
                         {c.icon ? (
                           <div className="mx-auto flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-slate-200/80 shadow-2xs">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={c.icon} alt={`${c.name} icon`} className="h-full w-full object-contain p-0.5" />
+                            <img src={c.icon} alt={tr("{name} icon", { name: c.name })} className="h-full w-full object-contain p-0.5" />
                           </div>
                         ) : (
                           <span className="text-slate-300">—</span>
@@ -574,7 +566,7 @@ export default function AdminCategoriesPage() {
                         {c.cover_image ? (
                           <div className="mx-auto h-10 w-16 overflow-hidden rounded-lg bg-slate-50 ring-1 ring-slate-200/80 shadow-2xs">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={c.cover_image} alt={`${c.name} cover`} className="h-full w-full object-cover" />
+                            <img src={c.cover_image} alt={tr("{name} cover", { name: c.name })} className="h-full w-full object-cover" />
                           </div>
                         ) : (
                           <span className="text-slate-300">—</span>
@@ -587,7 +579,7 @@ export default function AdminCategoriesPage() {
                           type="button"
                           disabled={isMutatingThis}
                           onClick={() => toggleFeaturedMutation.mutate({ id: c.id, featured: !c.featured })}
-                          title={c.featured ? "Featured — click to unfeature" : "Click to mark as Featured"}
+                          title={c.featured ? tr("Featured — click to unfeature") : tr("Click to mark as Featured")}
                           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer disabled:opacity-50 ${
                             c.featured
                               ? "border-violet-200 bg-violet-50 text-violet-700 shadow-2xs hover:bg-violet-100"
@@ -599,7 +591,7 @@ export default function AdminCategoriesPage() {
                               c.featured ? "fill-violet-500 text-violet-500" : "text-slate-300"
                             }`}
                           />
-                          {c.featured ? (isArabic ? "مميز" : "Featured") : isArabic ? "عادي" : "Standard"}
+                          {c.featured ? (tr("Featured")) : tr("Standard")}
                         </button>
                       </td>
 
@@ -609,17 +601,17 @@ export default function AdminCategoriesPage() {
                           <button
                             type="button"
                             onClick={() => openEditDrawer(c)}
-                            title="Edit Category"
+                            title={tr("Edit Category")}
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
                           >
                             <Edit3 className="h-3 w-3" />
-                            <span>{isArabic ? "تعديل" : "Edit"}</span>
+                            <span>{tr("Edit")}</span>
                           </button>
                           <button
                             type="button"
                             disabled={deleteMutation.isPending}
                             onClick={() => confirmDelete(c)}
-                            title="Delete Category"
+                            title={tr("Delete Category")}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -653,8 +645,7 @@ export default function AdminCategoriesPage() {
                   {c.featured && (
                     <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
                       <Sparkles className="h-2.5 w-2.5 fill-white" />
-                      Featured
-                    </span>
+                      {tr("Featured")}</span>
                   )}
                   <span className="absolute end-2.5 top-2.5 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
                     #{c.order_level}
@@ -664,20 +655,19 @@ export default function AdminCategoriesPage() {
                   <div>
                     <div className="text-sm font-bold text-slate-900">{c.name}</div>
                     <div className="mt-0.5 text-[11px] text-slate-500">
-                      {c.parent_name ? `Under ${c.parent_name}` : "Root Department"} •{" "}
+                      {c.parent_name ? tr("Under {parent_name}", { parent_name: c.parent_name }) : tr("Root Department")} •{" "}
                       <span className="font-semibold tabular-nums text-slate-700">{c.products_count} parts</span>
                     </div>
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
-                    <span className="font-mono text-[10px] text-slate-400">Level {c.level}</span>
+                    <span className="font-mono text-[10px] text-slate-400">{tr("Level")}{" "}{c.level}</span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => openEditDrawer(c)}
                         className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
-                        Edit
-                      </button>
+                        {tr("Edit")}</button>
                       <button
                         type="button"
                         onClick={() => confirmDelete(c)}
@@ -698,25 +688,25 @@ export default function AdminCategoriesPage() {
           {[
             {
               key: "featured_root",
-              title: isArabic ? "أقسام رئيسية مميزة" : "Featured Root",
+              title: tr("Featured Root"),
               accent: "border-t-violet-500",
               list: items.filter((c) => c.parent_id === 0 && c.featured),
             },
             {
               key: "standard_root",
-              title: isArabic ? "أقسام رئيسية عادية" : "Standard Root",
+              title: tr("Standard Root"),
               accent: "border-t-slate-400",
               list: items.filter((c) => c.parent_id === 0 && !c.featured),
             },
             {
               key: "sub_categories",
-              title: isArabic ? "الأقسام الفرعية" : "Sub-Categories",
+              title: tr("Sub-Categories"),
               accent: "border-t-sky-500",
               list: items.filter((c) => c.parent_id > 0),
             },
             {
               key: "needs_media",
-              title: isArabic ? "بدون صور" : "Needs Imagery",
+              title: tr("Needs Imagery"),
               accent: "border-t-amber-500",
               list: items.filter((c) => !c.banner && !c.icon && !c.cover_image),
             },
@@ -749,7 +739,7 @@ export default function AdminCategoriesPage() {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-bold text-slate-900">{c.name}</div>
                         <div className="mt-0.5 text-[10.5px] text-slate-400">
-                          {c.parent_name ? `Under ${c.parent_name}` : "Root"} • {c.products_count} parts
+                          {c.parent_name ? tr("Under {parent_name}", { parent_name: c.parent_name }) : tr("Root")} • {c.products_count} parts
                         </div>
                       </div>
                       <span className="font-mono text-[10px] font-bold text-slate-400">#{c.order_level}</span>
@@ -764,22 +754,20 @@ export default function AdminCategoriesPage() {
                             : "bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-700"
                         }`}
                       >
-                        {c.featured ? "Featured" : "Set Featured"}
+                        {c.featured ? tr("Featured") : tr("Set Featured")}
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditDrawer(c)}
                         className="text-[11px] font-bold text-[var(--sg-red)] hover:underline cursor-pointer"
                       >
-                        Edit →
-                      </button>
+                        {tr("Edit →")}</button>
                     </div>
                   </div>
                 ))}
                 {col.list.length === 0 && (
                   <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-[11px] text-slate-400">
-                    No categories in this column
-                  </div>
+                    {tr("No categories in this column")}</div>
                 )}
               </div>
             </div>
@@ -792,13 +780,13 @@ export default function AdminCategoriesPage() {
             <thead className="border-b border-slate-200/80 bg-slate-50 text-[10px] font-extrabold uppercase text-slate-500">
               <tr>
                 <th className="px-3 py-2 text-start">ID</th>
-                <th className="px-3 py-2 text-start">Name</th>
-                <th className="px-3 py-2 text-start">Parent</th>
-                <th className="px-3 py-2 text-center">Order</th>
-                <th className="px-3 py-2 text-center">Level</th>
-                <th className="px-3 py-2 text-end">Products</th>
-                <th className="px-3 py-2 text-center">Featured</th>
-                <th className="px-3 py-2 text-end">Actions</th>
+                <th className="px-3 py-2 text-start">{tr("Name")}</th>
+                <th className="px-3 py-2 text-start">{tr("Parent")}</th>
+                <th className="px-3 py-2 text-center">{tr("Order")}</th>
+                <th className="px-3 py-2 text-center">{tr("Level")}</th>
+                <th className="px-3 py-2 text-end">{tr("Products")}</th>
+                <th className="px-3 py-2 text-center">{tr("Featured")}</th>
+                <th className="px-3 py-2 text-end">{tr("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -821,15 +809,13 @@ export default function AdminCategoriesPage() {
                       onClick={() => openEditDrawer(c)}
                       className="me-2 font-bold text-sky-600 hover:underline cursor-pointer"
                     >
-                      Edit
-                    </button>
+                      {tr("Edit")}</button>
                     <button
                       type="button"
                       onClick={() => confirmDelete(c)}
                       className="font-bold text-rose-600 hover:underline cursor-pointer"
                     >
-                      Delete
-                    </button>
+                      {tr("Delete")}</button>
                   </td>
                 </tr>
               ))}
@@ -843,9 +829,8 @@ export default function AdminCategoriesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-xs">
           <div className="flex items-center gap-3 text-slate-500">
             <span className="tabular-nums">
-              Showing page <strong className="text-slate-800">{meta.current_page}</strong> of{" "}
-              <strong className="text-slate-800">{meta.last_page}</strong> ({meta.total} categories)
-            </span>
+              {tr("Showing page")}{" "}<strong className="text-slate-800">{meta.current_page}</strong> of{" "}
+              <strong className="text-slate-800">{meta.last_page}</strong> ({meta.total} {tr("categories)")}</span>
             <select
               value={perPage}
               onChange={(e) => {
@@ -854,9 +839,9 @@ export default function AdminCategoriesPage() {
               }}
               className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-700 cursor-pointer"
             >
-              <option value={15}>15 / page</option>
-              <option value={20}>20 / page</option>
-              <option value={50}>50 / page</option>
+              <option value={15}>{tr("15 / page")}</option>
+              <option value={20}>{tr("20 / page")}</option>
+              <option value={50}>{tr("50 / page")}</option>
             </select>
           </div>
           {meta.last_page > 1 && (
@@ -867,8 +852,7 @@ export default function AdminCategoriesPage() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="h-8 rounded-lg border border-slate-200 px-3 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Prev
-              </button>
+                {tr("Prev")}</button>
               {pageNumbers.map((num) => (
                 <button
                   key={num}
@@ -889,8 +873,7 @@ export default function AdminCategoriesPage() {
                 onClick={() => setPage((p) => p + 1)}
                 className="h-8 rounded-lg border border-slate-200 px-3 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Next
-              </button>
+                {tr("Next")}</button>
             </div>
           )}
         </div>
@@ -904,16 +887,11 @@ export default function AdminCategoriesPage() {
               <div>
                 <h2 className="text-base font-extrabold text-slate-900">
                   {editing
-                    ? isArabic
-                      ? "تعديل القسم"
-                      : `Edit Category: ${editing.name}`
-                    : isArabic
-                    ? "إضافة قسم جديد"
-                    : "Add New Category"}
+                    ? tr("Edit Category: {name}", { name: editing.name })
+                    : tr("Add New Category")}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Configure hierarchy, storefront imagery, SEO metadata, and filtering attributes.
-                </p>
+                  {tr("Configure hierarchy, storefront imagery, SEO metadata, and filtering attributes.")}</p>
               </div>
               <button
                 type="button"
@@ -928,7 +906,7 @@ export default function AdminCategoriesPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!form.name.trim()) {
-                  toast.warning("Category name is required");
+                  toast.warning(tr("Category name is required"));
                   return;
                 }
                 saveMutation.mutate();
@@ -940,27 +918,27 @@ export default function AdminCategoriesPage() {
                 <div className="space-y-3.5">
                   <div>
                     <label className="mb-1 block font-bold text-slate-700">
-                      Category Name <span className="text-rose-500">*</span>
+                      {tr("Category Name")}{" "}<span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={form.name}
                       onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                      placeholder="e.g. Braking, Engine Parts, Suspension"
+                      placeholder={tr("e.g. Braking, Engine Parts, Suspension")}
                       className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-900 focus:border-[var(--sg-red)] focus:outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">Parent Category</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("Parent Category")}</label>
                       <select
                         value={form.parent_id}
                         onChange={(e) => setForm((f) => ({ ...f, parent_id: e.target.value }))}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
                       >
-                        <option value="0">No Parent (Root Category)</option>
+                        <option value="0">{tr("No Parent (Root Category)")}</option>
                         {allParents
                           .filter((p) => !editing || p.id !== editing.id)
                           .map((p) => (
@@ -974,7 +952,7 @@ export default function AdminCategoriesPage() {
 
                     <div>
                       <label className="mb-1 block font-bold text-slate-700">
-                        Order Level <span className="font-normal text-slate-400">(Higher = first)</span>
+                        {tr("Order Level")}{" "}<span className="font-normal text-slate-400">{tr("(Higher = first)")}</span>
                       </label>
                       <input
                         type="number"
@@ -987,19 +965,19 @@ export default function AdminCategoriesPage() {
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">Type</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("Type")}</label>
                       <select
                         value={form.digital ? "1" : "0"}
                         onChange={(e) => setForm((f) => ({ ...f, digital: e.target.value === "1" }))}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
                       >
-                        <option value="0">Physical</option>
-                        <option value="1">Digital</option>
+                        <option value="0">{tr("Physical")}</option>
+                        <option value="1">{tr("Digital")}</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">Commission Rate (%)</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("Commission Rate (%)")}</label>
                       <input
                         type="number"
                         step="0.01"
@@ -1014,8 +992,8 @@ export default function AdminCategoriesPage() {
 
                   <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
                     <div>
-                      <div className="font-bold text-slate-800">Featured Category</div>
-                      <div className="text-[11px] text-slate-500">Show prominently on storefront homepage & menus</div>
+                      <div className="font-bold text-slate-800">{tr("Featured Category")}</div>
+                      <div className="text-[11px] text-slate-500">{tr("Show prominently on storefront homepage & menus")}</div>
                     </div>
                     <input
                       type="checkbox"
@@ -1029,32 +1007,31 @@ export default function AdminCategoriesPage() {
                 {/* Visual Assets */}
                 <div className="space-y-4 border-t border-slate-100 pt-4">
                   <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                    Storefront Imagery
-                  </h3>
+                    {tr("Storefront Imagery")}</h3>
                   <div>
-                    <label className="mb-1.5 block font-bold text-slate-700">Banner (200×200 or wide)</label>
+                    <label className="mb-1.5 block font-bold text-slate-700">{tr("Banner (200×200 or wide)")}</label>
                     <MediaUploaderField
                       acceptType="image"
                       files={form.banner}
-                      helperText="Recommended landscape banner for category headers"
+                      helperText={tr("Recommended landscape banner for category headers")}
                       onChange={(files) => setForm((f) => ({ ...f, banner: files }))}
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block font-bold text-slate-700">Icon (32×32 / square)</label>
+                    <label className="mb-1.5 block font-bold text-slate-700">{tr("Icon (32×32 / square)")}</label>
                     <MediaUploaderField
                       acceptType="image"
                       files={form.icon}
-                      helperText="Small icon used in navigation menus and quick filters"
+                      helperText={tr("Small icon used in navigation menus and quick filters")}
                       onChange={(files) => setForm((f) => ({ ...f, icon: files }))}
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block font-bold text-slate-700">Cover Image</label>
+                    <label className="mb-1.5 block font-bold text-slate-700">{tr("Cover Image")}</label>
                     <MediaUploaderField
                       acceptType="image"
                       files={form.cover_image}
-                      helperText="Cover image displayed on category cards"
+                      helperText={tr("Cover image displayed on category cards")}
                       onChange={(files) => setForm((f) => ({ ...f, cover_image: files }))}
                     />
                   </div>
@@ -1064,8 +1041,7 @@ export default function AdminCategoriesPage() {
                 {attributes.length > 0 && (
                   <div className="space-y-2 border-t border-slate-100 pt-4">
                     <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                      Filtering Attributes
-                    </h3>
+                      {tr("Filtering Attributes")}</h3>
                     <div className="flex flex-wrap gap-1.5">
                       {attributes.map((attr) => {
                         const active = form.filtering_attributes.includes(attr.id);
@@ -1097,10 +1073,10 @@ export default function AdminCategoriesPage() {
 
                 {/* SEO */}
                 <div className="space-y-3 border-t border-slate-100 pt-4">
-                  <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">SEO Metadata</h3>
+                  <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">{tr("SEO Metadata")}</h3>
                   {editing && (
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700">Slug</label>
+                      <label className="mb-1 block font-bold text-slate-700">{tr("Slug")}</label>
                       <input
                         type="text"
                         value={form.slug}
@@ -1110,22 +1086,22 @@ export default function AdminCategoriesPage() {
                     </div>
                   )}
                   <div>
-                    <label className="mb-1 block font-bold text-slate-700">Meta Title</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("Meta Title")}</label>
                     <input
                       type="text"
                       value={form.meta_title}
                       onChange={(e) => setForm((f) => ({ ...f, meta_title: e.target.value }))}
-                      placeholder="SEO title for search engines"
+                      placeholder={tr("SEO title for search engines")}
                       className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block font-bold text-slate-700">Meta Description</label>
+                    <label className="mb-1 block font-bold text-slate-700">{tr("Meta Description")}</label>
                     <textarea
                       rows={3}
                       value={form.meta_description}
                       onChange={(e) => setForm((f) => ({ ...f, meta_description: e.target.value }))}
-                      placeholder="Brief SEO description..."
+                      placeholder={tr("Brief SEO description...")}
                       className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-[var(--sg-red)] focus:outline-none"
                     />
                   </div>
@@ -1138,15 +1114,14 @@ export default function AdminCategoriesPage() {
                   onClick={() => setDrawerOpen(false)}
                   className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
-                  Cancel
-                </button>
+                  {tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={saveMutation.isPending}
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  {editing ? "Save Changes" : "Create Category"}
+                  {editing ? tr("Save Changes") : tr("Create Category")}
                 </button>
               </div>
             </form>

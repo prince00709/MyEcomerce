@@ -18,6 +18,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse, FallbackContactInfo } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export interface AskForPriceTarget {
   product_id: number;
@@ -60,9 +61,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
     if (!user) {
       const returnPath = `/product/${target.product_slug}`;
       notify.info(
-        isArabic
-          ? "يرجى تسجيل الدخول لبدء المحادثة مع المورد."
-          : "Please sign in to chat directly with the seller."
+        tr("Please sign in to chat directly with the seller.")
       );
       onClose();
       router.push(`/login?redirect=${encodeURIComponent(returnPath)}`);
@@ -83,12 +82,8 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
       const inquiryId = res.data.data?.inquiry?.id;
       notify.success(
         res.data.data?.reused
-          ? isArabic
-            ? "تم فتح محادثتك النشطة مع المورد."
-            : "Opened your active conversation with this seller."
-          : isArabic
-            ? "تم إرسال الاستفسار بنجاح."
-            : "Inquiry started! Redirecting to your conversation."
+          ? tr("Opened your active conversation with this seller.")
+          : tr("Inquiry started! Redirecting to your conversation.")
       );
       setNote("");
       onClose();
@@ -122,18 +117,14 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
 
       if (!url) {
         notify.error(
-          isArabic
-            ? "رابط واتساب غير متاح لهذا المنتج حالياً."
-            : "WhatsApp inquiry link is unavailable for this listing."
+          tr("WhatsApp inquiry link is unavailable for this listing.")
         );
         return;
       }
 
       window.open(url, "_blank", "noopener,noreferrer");
       notify.info(
-        isArabic
-          ? "تم فتح واتساب برسالة جاهزة — يرجى مراجعتها وإرسالها من تطبيق واتساب."
-          : "WhatsApp opened with a prefilled inquiry message. Please send it directly from WhatsApp."
+        tr("WhatsApp opened with a prefilled inquiry message. Please send it directly from WhatsApp.")
       );
     } finally {
       setOpeningWa(false);
@@ -148,7 +139,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label={isArabic ? "استفسر عن السعر" : "Ask for Price"}
+          aria-label={tr("Ask for Price")}
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -158,18 +149,16 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
             <div className="flex items-center justify-between border-b border-[var(--sg-border)] bg-[var(--sg-surface)]/70 px-5 py-4">
               <div>
                 <h2 className="text-base font-black text-[var(--sg-black)]">
-                  {isArabic ? "اطلب السعر وتوفر المخزون" : "Ask for Price & Availability"}
+                  {tr("Ask for Price & Availability")}
                 </h2>
                 <p className="text-xs text-[var(--sg-muted)]">
-                  {isArabic
-                    ? "تواصل مباشرة مع المورد للحصول على عرض سعر فوري."
-                    : "Contact the seller directly for a live B2B quotation and stock confirmation."}
+                  {tr("Contact the seller directly for a live B2B quotation and stock confirmation.")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={tr("Close")}
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--sg-border)] bg-white text-[var(--sg-ink)] hover:border-[var(--sg-black)] cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -200,12 +189,12 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                     )}
                     {target.sku && (
                       <span className="rounded bg-slate-100 px-2 py-0.5 font-mono font-semibold text-slate-700">
-                        SKU: {target.sku}
+                        {tr("SKU:")}{" "}{target.sku}
                       </span>
                     )}
                     {target.oem_number && (
                       <span className="rounded bg-slate-100 px-2 py-0.5 font-mono font-semibold text-slate-700">
-                        OEM: {target.oem_number}
+                        {tr("OEM:")}{" "}{target.oem_number}
                       </span>
                     )}
                     {target.variant && (
@@ -226,18 +215,14 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                   {canWebsiteChat && (
                     <div className="space-y-2">
                       <label className="block text-xs font-bold text-[var(--sg-ink)]">
-                        {isArabic
-                          ? "رسالة اختيارية للمورد (الكمية المطلوبة أو رقم الهيكل)"
-                          : "Optional note for the seller (quantity needed, VIN, or delivery city)"}
+                        {tr("Optional note for the seller (quantity needed, VIN, or delivery city)")}
                       </label>
                       <textarea
                         rows={2}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         placeholder={
-                          isArabic
-                            ? "مثال: أحتاج 5 قطع للتوصيل إلى الرياض..."
-                            : "e.g. Need 5 units delivered to Riyadh — please share best wholesale price."
+                          tr("e.g. Need 5 units delivered to Riyadh — please share best wholesale price.")
                         }
                         className="w-full rounded-xl border border-[var(--sg-border)] bg-white px-3 py-2 text-xs text-[var(--sg-ink)] focus:border-[var(--sg-black)] focus:outline-none"
                       />
@@ -250,12 +235,8 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                         <MessageSquare className="h-4 w-4" />
                         <span>
                           {startingChat
-                            ? isArabic
-                              ? "جاري فتح المحادثة..."
-                              : "Opening Seller Chat..."
-                            : isArabic
-                              ? "محادثة المورد عبر الموقع"
-                              : "Chat with Seller"}
+                            ? tr("Opening Seller Chat...")
+                            : tr("Chat with Seller")}
                         </span>
                       </button>
                     </div>
@@ -271,14 +252,12 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                       >
                         <MessageCircle className="h-4 w-4" />
                         <span>
-                          {isArabic ? "استفسر عبر واتساب" : "Ask Through WhatsApp"}
+                          {tr("Ask Through WhatsApp")}
                         </span>
                         <ExternalLink className="h-3.5 w-3.5 opacity-80" />
                       </button>
                       <p className="text-center text-[11px] text-[var(--sg-muted)]">
-                        {isArabic
-                          ? "يفتح تطبيق واتساب برسالة جاهزة تحتوي تفاصيل القطعة لإرسالها مباشرة."
-                          : "Opens WhatsApp Web or App with a prefilled inquiry message for you to send."}
+                        {tr("Opens WhatsApp Web or App with a prefilled inquiry message for you to send.")}
                       </p>
                     </div>
                   )}
@@ -289,13 +268,11 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                     <div className="text-xs text-amber-900">
                       <div className="font-extrabold">
-                        {isArabic
-                          ? "قنوات التواصل المباشر غير مفعلة لهذا المنتج"
-                          : "Direct seller inquiry channels are currently unavailable"}
+                        {tr("Direct seller inquiry channels are currently unavailable")}
                       </div>
                       <p className="mt-1 leading-relaxed text-amber-800">
                         {target.fallback_contact?.message ||
-                          "Please contact the ecomerceNext wholesale desk for pricing and availability."}
+                          tr("Please contact the ecomerceNext wholesale desk for pricing and availability.")}
                       </p>
                     </div>
                   </div>
@@ -328,9 +305,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
               <div className="flex items-center gap-2 border-t border-[var(--sg-border)] pt-3 text-[11px] font-medium text-[var(--sg-muted)]">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                 <span>
-                  {isArabic
-                    ? "قطع غيار أصلية مع فواتير ضريبية إلكترونية معتمدة في المملكة."
-                    : "Verified ecomerceNext sellers — genuine OEM/OES inventory with ZATCA e-invoices."}
+                  {tr("Verified ecomerceNext sellers — genuine OEM/OES inventory with ZATCA e-invoices.")}
                 </span>
               </div>
             </div>

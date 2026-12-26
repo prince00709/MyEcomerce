@@ -12,11 +12,12 @@ import { filterAdminNavByModules, isAdminPathAllowed } from "@/config/module-nav
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
+import { tr } from "@/lib/i18n";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isArabic, bootstrap } = useApp();
+  const { isArabic, bootstrap, t } = useApp();
   const modules = bootstrap?.modules;
 
   const { data: overview, refetch } = useQuery({
@@ -49,16 +50,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const registry = useMemo(
     () => filterAdminNavByModules(buildAdminNavRegistry(isArabic, k), modules),
-    [isArabic, k, modules],
+    [isArabic, k, modules, t],
   );
 
   const handleClearCache = async () => {
     try {
       await apiClient.post("/admin/system/clear-cache");
-      toast.success(isArabic ? "تم مسح الكاش" : "Cache cleared");
+      toast.success(tr("Cache cleared"));
       refetch();
     } catch {
-      toast.error("Failed to clear cache");
+      toast.error(tr("Failed to clear cache"));
     }
   };
 
@@ -66,14 +67,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const key = pathname;
     return (
       <div className="p-8 text-center">
-        <h1 className="text-xl font-extrabold">{isArabic ? "هذه الوحدة معطلة" : "This module is inactive"}</h1>
+        <h1 className="text-xl font-extrabold">{tr("This module is inactive")}</h1>
         <p className="mt-2 text-sm text-[var(--sg-muted)]">
-          {isArabic
-            ? "تم إيقاف هذه الوحدة من مركز الإضافات."
-            : "This module has been turned OFF in the Addons & Extended Modules Hub."}
+          {tr("This module has been turned OFF in the Addons & Extended Modules Hub.")}
         </p>
         <Link href="/admin/addons" className="mt-4 inline-block text-sm font-bold text-[var(--sg-red)]">
-          {isArabic ? "فتح مركز الوحدات" : "Open Modules Hub"}
+          {tr("Open Modules Hub")}
         </Link>
       </div>
     );
@@ -87,7 +86,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <button
             type="button"
             onClick={handleClearCache}
-            title={isArabic ? "مسح الكاش" : "Clear Cache"}
+            title={tr("Clear Cache")}
             className="admin-btn hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] sm:inline-flex"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -97,11 +96,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="admin-btn admin-accent-btn hidden h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold sm:inline-flex"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>{isArabic ? "إضافة جديد" : "Add New"}</span>
+            <span>{tr("Add New")}</span>
           </Link>
           <Link
             href="/admin/orders"
-            title={isArabic ? "التنبيهات المعلقة" : "Pending Alerts"}
+            title={tr("Pending Alerts")}
             className="admin-btn relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)]"
           >
             <Bell className="h-4 w-4" />

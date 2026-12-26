@@ -55,6 +55,8 @@ import {
   toDemoProductCards,
 } from "@/lib/homepage-demo-data";
 import type { ApiResponse, BootstrapData, CategoryItem, HomepageSectionEntry, ProductCardItem } from "@/types";
+import { tr } from "@/lib/i18n";
+import { localizePair } from "@/lib/i18n";
 
 interface MotionHomepageProps {
   sections: HomepageSectionEntry[];
@@ -125,16 +127,12 @@ export function EcomerceNextMotionHomepage({
       ? (heroSection?.data?.slides as Array<Record<string, string>>)
       : [
           {
-            badge: isArabic ? "قطع غيار أصلية ومعتمدة في السعودية" : "GENUINE OEM & AFTERMARKET AUTO PARTS",
-            title: isArabic
-              ? "قطع غيار أصلية بتوصيل سريع لجميع مناطق المملكة"
-              : "Genuine Auto Parts Delivered Fast Across Saudi Arabia",
-            desc: isArabic
-              ? "ابحث عن قطع الغيار المعتمدة برقم OEM أو نوع المركبة مع مطابقة مضمونة وشحن فوري وأسعار جملة للورش."
-              : "Find verified spare parts by part name, OEM number, SKU, or exact vehicle fitment with instant Kingdom-wide express dispatch.",
-            cta1_label: isArabic ? "تسوق قطع الغيار" : "Shop Car Parts",
+            badge: tr("GENUINE OEM & AFTERMARKET AUTO PARTS"),
+            title: tr("Genuine Auto Parts Delivered Fast Across Saudi Arabia"),
+            desc: tr("Find verified spare parts by part name, OEM number, SKU, or exact vehicle fitment with instant Kingdom-wide express dispatch."),
+            cta1_label: tr("Shop Car Parts"),
             cta1_url: "/search",
-            cta2_label: isArabic ? "تصفح الأقسام" : "Browse Categories",
+            cta2_label: tr("Browse Categories"),
             cta2_url: "/categories",
             image: "http://localhost/ecommerceNext/public/uploads/all/ecomercenext/hero-1.jpg",
           },
@@ -271,7 +269,7 @@ export function EcomerceNextMotionHomepage({
     e.preventDefault();
     const cleaned = vinInput.trim().toUpperCase();
     if (cleaned.length !== 17) {
-      notify.error(isArabic ? "يرجى إدخال رقم هيكل VIN مكون من 17 خانة" : "Please enter a valid 17-character VIN.");
+      notify.error(tr("Please enter a valid 17-character VIN."));
       return;
     }
     setVinLoading(true);
@@ -286,13 +284,11 @@ export function EcomerceNextMotionHomepage({
       if (decoded?.year) params.set("year", String(decoded.year));
       params.set("vin", cleaned);
       notify.success(
-        isArabic
-          ? `تم التعرف على المركبة (${decoded?.make_name || "VIN"})`
-          : `VIN decoded${decoded?.make_name ? ` (${decoded.make_name})` : ""}`
+        tr("VIN decoded{make_name}", { make_name: decoded?.make_name ? ` (${decoded.make_name})` : "" })
       );
       router.push(`/search?${params.toString()}`);
     } catch (err) {
-      notify.error(getApiErrorMessage(err, isArabic ? "تعذر فك رمز VIN" : "Could not decode VIN"));
+      notify.error(getApiErrorMessage(err, tr("Could not decode VIN")));
     } finally {
       setVinLoading(false);
     }
@@ -334,11 +330,11 @@ export function EcomerceNextMotionHomepage({
   };
 
   const tabs: Array<{ id: ShowcaseTab; label: string }> = [
-    { id: "featured", label: isArabic ? "القطع المميزة" : "Featured Parts" },
-    { id: "ask_for_price", label: isArabic ? "اطلب السعر (عروض الموردين)" : "Ask for Price" },
-    { id: "best_selling", label: isArabic ? "الأكثر مبيعاً" : "Best Selling" },
-    { id: "new_arrivals", label: isArabic ? "وصل حديثاً" : "New Arrivals" },
-    { id: "wholesale", label: isArabic ? "عروض الجملة" : "Wholesale Deals" },
+    { id: "featured", label: tr("Featured Parts") },
+    { id: "ask_for_price", label: tr("Ask for Price") },
+    { id: "best_selling", label: tr("Best Selling") },
+    { id: "new_arrivals", label: tr("New Arrivals") },
+    { id: "wholesale", label: tr("Wholesale Deals") },
   ];
 
   // 6. Parts Manufacturers / OEM Brands
@@ -360,10 +356,10 @@ export function EcomerceNextMotionHomepage({
         { title: "حماية المشتري والضمان", desc: "نظام نزاعات عادل ومطالبات ضمان رسمية لقطع الغيار." },
       ]
     : [
-        { title: "Multi-Seller Price Comparison", desc: "Compare verified seller offers side-by-side for the best price and stock." },
-        { title: "6-Digit Delivery OTP Protection", desc: "Every shipment is confirmed at handover with a one-time Delivery OTP." },
-        { title: "Anti-Counterfeit QR Verification", desc: "Scan serialized QR tokens or EAN-13 barcodes to guarantee genuine parts." },
-        { title: "Buyer Disputes & Warranty RMA", desc: "Protected orders with formal dispute mediation and spare-part warranty claims." },
+        { title: tr("Multi-Seller Price Comparison"), desc: tr("Compare verified seller offers side-by-side for the best price and stock.") },
+        { title: tr("6-Digit Delivery OTP Protection"), desc: tr("Every shipment is confirmed at handover with a one-time Delivery OTP.") },
+        { title: tr("Anti-Counterfeit QR Verification"), desc: tr("Scan serialized QR tokens or EAN-13 barcodes to guarantee genuine parts.") },
+        { title: tr("Buyer Disputes & Warranty RMA"), desc: tr("Protected orders with formal dispute mediation and spare-part warranty claims.") },
       ];
   const pillars: Array<{ title: string; desc: string }> =
     whySection?.data?.pillars?.length > 0
@@ -425,7 +421,7 @@ export function EcomerceNextMotionHomepage({
     setNewsletterLoading(true);
     try {
       const res = await apiClient.post<ApiResponse>("/newsletter/subscribe", { email: newsletterEmail });
-      notify.success(res.data.message || (isArabic ? "تم الاشتراك بنجاح" : "Subscribed successfully!"));
+      notify.success(res.data.message || (tr("Subscribed successfully!")));
       setNewsletterEmail("");
     } catch (err) {
       notify.error(getApiErrorMessage(err));
@@ -449,16 +445,14 @@ export function EcomerceNextMotionHomepage({
               <div className="flex items-center gap-2 text-slate-900">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--sg-red)]" />
                 <span className="font-extrabold">
-                  {isArabic
-                    ? "معاينة حية: إيكوميرس نكست للسيارات — موشن برو"
-                    : "Live Template Preview: ecomerceNext MOTION PRO"}
+                  {tr("Live Template Preview: ecomerceNext MOTION PRO")}
                 </span>
               </div>
               <Link
                 href="/admin/website/select-homepage"
                 className="rounded-lg bg-[var(--sg-red)] px-3 py-1 text-[11px] font-bold text-white hover:bg-[var(--sg-red-dark)]"
               >
-                {isArabic ? "العودة لاختيار القالب" : "Back to Select Homepage"}
+                {tr("Back to Select Homepage")}
               </Link>
             </div>
           </div>
@@ -547,12 +541,12 @@ export function EcomerceNextMotionHomepage({
             <div className="sg-container relative z-20 mb-4 flex items-center justify-end gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-slate-950/65 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white backdrop-blur-md">
                 <span className="h-2 w-2 rounded-full bg-[var(--sg-red)] animate-pulse" />
-                {isArabic ? "خلفية فيديو متحركة" : "LIVE BACKGROUND VIDEO"}
+                {tr("LIVE BACKGROUND VIDEO")}
               </span>
               <button
                 type="button"
                 onClick={toggleHeroPlayback}
-                aria-label={isPlayingMotion ? "Pause background video" : "Play background video"}
+                aria-label={isPlayingMotion ? tr("Pause background video") : tr("Play background video")}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-white/90 text-slate-900 shadow-sm backdrop-blur-md transition-colors hover:bg-[var(--sg-red)] hover:text-white cursor-pointer"
               >
                 {isPlayingMotion ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -632,7 +626,7 @@ export function EcomerceNextMotionHomepage({
                     {toArabicDigits(`${heroStats.parts_count || 97}+`, isArabic)}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-600">
-                    {isArabic ? "قطعة أصلية متوفرة" : "Verified OEM Parts"}
+                    {tr("Verified OEM Parts")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/80 bg-white/85 px-4 py-3 shadow-sm backdrop-blur-md">
@@ -640,15 +634,15 @@ export function EcomerceNextMotionHomepage({
                     {toArabicDigits(`${heroStats.makes_count || 10}+`, isArabic)}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-600">
-                    {isArabic ? "مصنّع سيارات" : "Vehicle Makes"}
+                    {tr("Vehicle Makes")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-rose-200/90 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-md">
                   <p className="text-xl sm:text-2xl font-black text-[var(--sg-red)]">
-                    {isArabic ? "نفس اليوم" : "Same-Day"}
+                    {tr("Same-Day")}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-600">
-                    {isArabic ? "شحن فوري بالسعودية" : "KSA Express Dispatch"}
+                    {tr("KSA Express Dispatch")}
                   </p>
                 </div>
               </motion.div>
@@ -660,7 +654,7 @@ export function EcomerceNextMotionHomepage({
                       key={idx}
                       type="button"
                       onClick={() => setSlideIdx(idx)}
-                      aria-label={`Hero Slide ${idx + 1}`}
+                      aria-label={tr("Hero Slide {idx}", { idx: idx + 1 })}
                       className={`h-2 rounded-full transition-all cursor-pointer ${
                         idx === slideIdx ? "w-8 bg-[var(--sg-red)]" : "w-2 bg-slate-400/80 hover:bg-slate-600"
                       }`}
@@ -685,16 +679,14 @@ export function EcomerceNextMotionHomepage({
                         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-[var(--sg-red)]">
                           <Zap className="h-4 w-4" />
                         </span>
-                        {isArabic ? "بحث فوري برقم OEM أو SKU" : "Instant OEM / SKU Lookup"}
+                        {tr("Instant OEM / SKU Lookup")}
                       </CardTitle>
                       <ShadcnBadge variant="success" className="text-[10px]">
-                        {isArabic ? "مخزون مباشر" : "Live Stock"}
+                        {tr("Live Stock")}
                       </ShadcnBadge>
                     </div>
                     <CardDescription>
-                      {isArabic
-                        ? "أدخل رقم القطعة الأصلي أو اسم القطعة للوصول الفوري للتوفر وأسعار الريال السعودي."
-                        : "Enter an OEM part number, SKU, or part name for live stock & SAR pricing."}
+                      {tr("Enter an OEM part number, SKU, or part name for live stock & SAR pricing.")}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3.5">
@@ -705,22 +697,22 @@ export function EcomerceNextMotionHomepage({
                           type="text"
                           value={oemQuery}
                           onChange={(e) => setOemQuery(e.target.value)}
-                          placeholder="e.g. 04465-33471 / 90915-YZZD4"
+                          placeholder={tr("e.g. 04465-33471 / 90915-YZZD4")}
                           dir="ltr"
                           className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--sg-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--sg-red)]/15"
                         />
                       </div>
                       <ShadcnButton type="submit" size="md">
-                        {isArabic ? "بحث" : "Find"}
+                        {tr("Find")}
                       </ShadcnButton>
                     </form>
 
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       {[
-                        { href: "/category/service", icon: Wrench, label: isArabic ? "قطع الصيانة الدورية" : "Service Parts" },
-                        { href: "/categories", icon: Grid, label: isArabic ? "جميع الأقسام" : "All Categories" },
-                        { href: "/quick-order", icon: Zap, label: isArabic ? "طلب سريع OEM" : "Quick Bulk Order" },
-                        { href: "/rfq", icon: Building2, label: isArabic ? "طلب تسعيرة B2B" : "Submit Fleet RFQ" },
+                        { href: "/category/service", icon: Wrench, label: tr("Service Parts") },
+                        { href: "/categories", icon: Grid, label: tr("All Categories") },
+                        { href: "/quick-order", icon: Zap, label: tr("Quick Bulk Order") },
+                        { href: "/rfq", icon: Building2, label: tr("Submit Fleet RFQ") },
                       ].map((tile) => {
                         const Icon = tile.icon;
                         return (
@@ -739,11 +731,11 @@ export function EcomerceNextMotionHomepage({
                     <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-500">
                       <span className="inline-flex items-center gap-1.5 text-emerald-700">
                         <ShieldCheck className="h-3.5 w-3.5" />
-                        {isArabic ? "ضمان الأصالة 100%" : "100% Genuine Verified"}
+                        {tr("100% Genuine Verified")}
                       </span>
                       <span>
                         {toArabicDigits(`${heroStats.brands_count || 12}+`, isArabic)}{" "}
-                        {isArabic ? "ماركة أصلية" : "OEM Brands"}
+                        {tr("OEM Brands")}
                       </span>
                     </div>
                   </CardContent>
@@ -782,13 +774,11 @@ export function EcomerceNextMotionHomepage({
                     </div>
                     <div>
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-red)]">
-                        {isArabic ? "محدد توافق المركبة المباشر" : "LIVE VEHICLE FITMENT FINDER"}
+                        {tr("LIVE VEHICLE FITMENT FINDER")}
                       </span>
                       <h2 className="text-lg font-black text-slate-950 sm:text-xl">
                         {vehicleSection?.title ||
-                          (isArabic
-                            ? "ابحث بالمركبة أو برقم الهيكل VIN"
-                            : "Shop Parts Guaranteed to Fit Your Vehicle")}
+                          (tr("Shop Parts Guaranteed to Fit Your Vehicle"))}
                       </h2>
                     </div>
                   </div>
@@ -815,12 +805,8 @@ export function EcomerceNextMotionHomepage({
                             )}
                             <span className="relative z-10">
                               {mode === "vehicle"
-                                ? isArabic
-                                  ? "حسب المركبة"
-                                  : "By Vehicle"
-                                : isArabic
-                                ? "برقم الهيكل VIN"
-                                : "By 17-Char VIN"}
+                                ? tr("By Vehicle")
+                                : tr("By 17-Char VIN")}
                             </span>
                           </button>
                         );
@@ -832,7 +818,7 @@ export function EcomerceNextMotionHomepage({
                       className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition-colors hover:border-[var(--sg-red)] hover:text-[var(--sg-red)]"
                     >
                       <Car className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                      {isArabic ? "مرآب سياراتي" : "My Garage"}
+                      {tr("My Garage")}
                     </Link>
                   </div>
                 </div>
@@ -845,28 +831,22 @@ export function EcomerceNextMotionHomepage({
                       value={vinInput}
                       onChange={(e) => setVinInput(e.target.value.toUpperCase())}
                       placeholder={
-                        isArabic
-                          ? "أدخل رقم الهيكل VIN (17 خانة) مثل JTDKARFU..."
-                          : "Enter 17-character VIN (e.g. JTDKARFU5J3051234)"
+                        tr("Enter 17-character VIN (e.g. JTDKARFU5J3051234)")
                       }
                       className="h-11 rounded-xl border border-slate-200 bg-white px-4 font-mono text-sm font-bold text-slate-900 focus:border-[var(--sg-red)] focus:outline-none sm:col-span-3"
                     />
                     <ShadcnButton type="submit" disabled={vinLoading} size="md">
                       <Search className="h-4 w-4" />
                       {vinLoading
-                        ? isArabic
-                          ? "جاري الفحص..."
-                          : "Decoding..."
-                        : isArabic
-                        ? "فك رمز VIN"
-                        : "Decode VIN"}
+                        ? tr("Decoding...")
+                        : tr("Decode VIN")}
                     </ShadcnButton>
                   </form>
                 ) : (
                   <form onSubmit={handleVehicleSubmit} className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
                     <div>
                       <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                        {isArabic ? "الشركة المصنعة" : "Make"}
+                        {tr("Make")}
                       </label>
                       <SearchableSelect
                         variant="light"
@@ -878,15 +858,15 @@ export function EcomerceNextMotionHomepage({
                           setEngineId("");
                         }}
                         options={vehicleMakes.map((m) => ({ value: String(m.id), label: m.name }))}
-                        placeholder={isArabic ? "اختر المصنّع" : "Select Make"}
-                        searchPlaceholder={isArabic ? "ابحث عن المصنّع..." : "Search make..."}
-                        emptyText={isArabic ? "لا توجد نتائج" : "No makes found"}
+                        placeholder={tr("Select Make")}
+                        searchPlaceholder={tr("Search make...")}
+                        emptyText={tr("No makes found")}
                       />
                     </div>
 
                     <div>
                       <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                        {isArabic ? "الموديل" : "Model"}
+                        {tr("Model")}
                       </label>
                       <SearchableSelect
                         variant="light"
@@ -898,15 +878,15 @@ export function EcomerceNextMotionHomepage({
                           setEngineId("");
                         }}
                         options={models.map((m) => ({ value: String(m.id), label: m.name }))}
-                        placeholder={isArabic ? "اختر الموديل" : "Select Model"}
-                        searchPlaceholder={isArabic ? "ابحث عن الموديل..." : "Search model..."}
-                        emptyText={isArabic ? "لا توجد موديلات" : "No models found"}
+                        placeholder={tr("Select Model")}
+                        searchPlaceholder={tr("Search model...")}
+                        emptyText={tr("No models found")}
                       />
                     </div>
 
                     <div>
                       <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                        {isArabic ? "سنة الصنع" : "Year"}
+                        {tr("Year")}
                       </label>
                       <SearchableSelect
                         variant="light"
@@ -914,15 +894,15 @@ export function EcomerceNextMotionHomepage({
                         disabled={!modelId}
                         onChange={(val) => setYear(val)}
                         options={years.map((y) => ({ value: String(y), label: String(y) }))}
-                        placeholder={isArabic ? "اختر السنة" : "Select Year"}
-                        searchPlaceholder={isArabic ? "ابحث عن السنة..." : "Search year..."}
-                        emptyText={isArabic ? "لا توجد سنوات" : "No years found"}
+                        placeholder={tr("Select Year")}
+                        searchPlaceholder={tr("Search year...")}
+                        emptyText={tr("No years found")}
                       />
                     </div>
 
                     <div>
                       <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                        {isArabic ? "المحرك" : "Engine"}
+                        {tr("Engine")}
                       </label>
                       <SearchableSelect
                         variant="light"
@@ -930,16 +910,16 @@ export function EcomerceNextMotionHomepage({
                         disabled={!modelId}
                         onChange={(val) => setEngineId(val)}
                         options={engines.map((eng) => ({ value: String(eng.id), label: eng.name }))}
-                        placeholder={isArabic ? "جميع المحركات" : "Any Engine"}
-                        searchPlaceholder={isArabic ? "ابحث عن المحرك..." : "Search engine..."}
-                        emptyText={isArabic ? "لا توجد محركات" : "No engines found"}
+                        placeholder={tr("Any Engine")}
+                        searchPlaceholder={tr("Search engine...")}
+                        emptyText={tr("No engines found")}
                       />
                     </div>
 
                     <div className="flex items-end">
                       <ShadcnButton type="submit" size="md" className="w-full">
                         <Search className="h-4 w-4" />
-                        <span>{isArabic ? "ابحث عن القطع" : "Find Compatible Parts"}</span>
+                        <span>{tr("Find Compatible Parts")}</span>
                       </ShadcnButton>
                     </div>
                   </form>
@@ -969,10 +949,10 @@ export function EcomerceNextMotionHomepage({
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <ShadcnBadge variant="default" className="mb-2">
-                    {isArabic ? "كتالوج قطع الغيار" : "SPARE PARTS CATALOG"}
+                    {tr("SPARE PARTS CATALOG")}
                   </ShadcnBadge>
                   <h2 className="text-2xl font-black text-slate-950 sm:text-3xl">
-                    {categoriesSection?.title || (isArabic ? "تسوق حسب القسم" : "Shop by Category")}
+                    {categoriesSection?.title || (tr("Shop by Category"))}
                   </h2>
                   {categoriesSection?.subtitle && (
                     <p className="mt-1 text-sm text-slate-500">{categoriesSection.subtitle}</p>
@@ -982,7 +962,7 @@ export function EcomerceNextMotionHomepage({
                   href="/categories"
                   className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--sg-red)] hover:underline"
                 >
-                  <span>{isArabic ? "عرض جميع الأقسام" : "View All Categories"}</span>
+                  <span>{tr("View All Categories")}</span>
                   <DirChevron className="h-4 w-4" />
                 </Link>
               </div>
@@ -1020,7 +1000,7 @@ export function EcomerceNextMotionHomepage({
                           />
                           <span className="absolute top-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-800 shadow-2xs backdrop-blur-xs">
                             {toArabicDigits(Math.max(1, cat.products_count || 1), isArabic)}{" "}
-                            {isArabic ? "قطعة" : "Parts"}
+                            {tr("Parts")}
                           </span>
                         </div>
 
@@ -1030,7 +1010,7 @@ export function EcomerceNextMotionHomepage({
                               {cat.name}
                             </h3>
                             <p className="mt-0.5 text-[11px] font-medium text-slate-500">
-                              {isArabic ? "قطع أصلية وبديلة معتمدة" : "Genuine OEM & OES"}
+                              {tr("Genuine OEM & OES")}
                             </p>
                           </div>
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-colors group-hover:bg-[var(--sg-red)] group-hover:text-white">
@@ -1054,11 +1034,11 @@ export function EcomerceNextMotionHomepage({
                 <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <ShadcnBadge variant="secondary" className="mb-2">
-                      {isArabic ? "توافق حسب المصنّع" : "VEHICLE COMPATIBILITY"}
+                      {tr("VEHICLE COMPATIBILITY")}
                     </ShadcnBadge>
                     <h2 className="text-2xl font-black text-slate-950">
                       {vehicleMakersSection?.title ||
-                        (isArabic ? "تسوق حسب مصنّع المركبة" : "Shop by Vehicle Manufacturer")}
+                        (tr("Shop by Vehicle Manufacturer"))}
                     </h2>
                     {vehicleMakersSection?.subtitle && (
                       <p className="mt-1 text-sm text-slate-500">{vehicleMakersSection.subtitle}</p>
@@ -1091,7 +1071,7 @@ export function EcomerceNextMotionHomepage({
                         <span className="text-sm font-extrabold text-slate-900">{m.name}</span>
                         <span className="mt-0.5 text-[11px] font-medium text-slate-500">
                           {toArabicDigits(m.parts_count || 0, isArabic)}{" "}
-                          {isArabic ? "قطعة متوافقة" : "compatible parts"}
+                          {tr("compatible parts")}
                         </span>
                       </Link>
                     </motion.div>
@@ -1125,10 +1105,10 @@ export function EcomerceNextMotionHomepage({
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <ShadcnBadge variant="default" className="mb-2">
-                    {isArabic ? "مختارات إيكوميرس نكست المباشرة" : "CURATED LIVE INVENTORY"}
+                    {tr("CURATED LIVE INVENTORY")}
                   </ShadcnBadge>
                   <h2 className="text-2xl font-black text-slate-950 sm:text-3xl">
-                    {isArabic ? "أفضل قطع الغيار المتوفرة الآن" : "Explore Top Auto Parts"}
+                    {tr("Explore Top Auto Parts")}
                   </h2>
                 </div>
 
@@ -1190,21 +1170,20 @@ export function EcomerceNextMotionHomepage({
                 >
                   <div>
                     <ShadcnBadge variant="default" className="bg-white/90">
-                      {isArabic ? "عروض الصيانة الموسمية" : "SEASONAL FLASH OFFERS"}
+                      {tr("SEASONAL FLASH OFFERS")}
                     </ShadcnBadge>
                     <h3 className="mt-3 text-2xl font-black text-slate-950">
-                      {isArabic ? "خصم حتى 25% على الفرامل والزيوت" : "Up to 25% Off Brakes & Engine Oils"}
+                      {tr("Up to 25% Off Brakes & Engine Oils")}
                     </h3>
                     <p className="mt-2 text-xs font-medium text-slate-700">
-                      Brembo • Mobil 1 • Denso • KYB • Bosch
-                    </p>
+                      {tr("Brembo • Mobil 1 • Denso • KYB • Bosch")}</p>
                   </div>
                   <div className="mt-5">
                     <Link
                       href="/flash-deals"
                       className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white shadow-sm hover:bg-[var(--sg-red-dark)]"
                     >
-                      {isArabic ? "تسوق العروض الآن" : "Shop Flash Deals"}
+                      {tr("Shop Flash Deals")}
                       <DirArrow className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -1220,19 +1199,15 @@ export function EcomerceNextMotionHomepage({
                 >
                   <div>
                     <ShadcnBadge variant="secondary" className="border-indigo-200 bg-white/90 text-indigo-700">
-                      {isArabic ? "بوابة الأعمال والمشتريات B2B" : "B2B WHOLESALE & PROCUREMENT"}
+                      {tr("B2B WHOLESALE & PROCUREMENT")}
                     </ShadcnBadge>
                     <h3 className="mt-3 text-2xl font-black text-slate-950">
                       {b2bSection?.title ||
-                        (isArabic
-                          ? "أسعار جملة خاصة للورش والشركات"
-                          : "Dedicated B2B Wholesale & Corporate Procurement")}
+                        (tr("Dedicated B2B Wholesale & Corporate Procurement"))}
                     </h3>
                     <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-600">
                       {b2bSection?.subtitle ||
-                        (isArabic
-                          ? "احصل على خصومات متدرجة، طلب عروض أسعار متعدد الموردين، أوامر شراء الشركات، وفواتير ضريبية فورية."
-                          : "Unlock tiered wholesale pricing, multi-supplier RFQs, quick OEM ordering, and corporate credit purchase orders.")}
+                        (tr("Unlock tiered wholesale pricing, multi-supplier RFQs, quick OEM ordering, and corporate credit purchase orders."))}
                     </p>
                   </div>
                   <div className="mt-5 flex flex-wrap gap-2.5">
@@ -1240,25 +1215,25 @@ export function EcomerceNextMotionHomepage({
                       href="/business/register"
                       className="inline-flex h-10 items-center rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white hover:bg-slate-800"
                     >
-                      {isArabic ? "افتح حساب أعمال" : "Open B2B Account"}
+                      {tr("Open B2B Account")}
                     </Link>
                     <Link
                       href="/rfq"
                       className="inline-flex h-10 items-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-900 hover:border-[var(--sg-red)] hover:text-[var(--sg-red)]"
                     >
-                      {isArabic ? "طلب عرض سعر RFQ" : "Request Quote (RFQ)"}
+                      {tr("Request Quote (RFQ)")}
                     </Link>
                     <Link
                       href="/quick-order"
                       className="inline-flex h-10 items-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-900 hover:border-[var(--sg-red)] hover:text-[var(--sg-red)]"
                     >
-                      {isArabic ? "طلب سريع OEM" : "Quick OEM Order"}
+                      {tr("Quick OEM Order")}
                     </Link>
                     <Link
                       href="/customer/procurement"
                       className="inline-flex h-10 items-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-900 hover:border-[var(--sg-red)] hover:text-[var(--sg-red)]"
                     >
-                      {isArabic ? "أوامر الشراء والائتمان" : "Corporate POs & Credit"}
+                      {tr("Corporate POs & Credit")}
                     </Link>
                   </div>
                 </div>
@@ -1279,10 +1254,10 @@ export function EcomerceNextMotionHomepage({
               <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <ShadcnBadge variant="success" className="mb-2">
-                    {isArabic ? "حماية وضمان إيكوميرس نكست" : "ecomerceNext TRUST GUARANTEE"}
+                    {tr("ecomerceNext TRUST GUARANTEE")}
                   </ShadcnBadge>
                   <h2 className="text-2xl font-black text-slate-950">
-                    {whySection?.title || (isArabic ? "لماذا إيكوميرس نكست؟" : "Why ecomerceNext")}
+                    {whySection?.title || (tr("Why ecomerceNext"))}
                   </h2>
                   {whySection?.subtitle && (
                     <p className="mt-1 text-sm text-slate-500">{whySection.subtitle}</p>
@@ -1293,7 +1268,7 @@ export function EcomerceNextMotionHomepage({
                   className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sg-red)] hover:underline"
                 >
                   <ShieldCheck className="h-4 w-4" />
-                  {isArabic ? "مركز حماية المشتري والضمان" : "Buyer Protection & Warranty Hub"}
+                  {tr("Buyer Protection & Warranty Hub")}
                 </Link>
               </div>
 
@@ -1335,14 +1310,14 @@ export function EcomerceNextMotionHomepage({
             <div className="sg-container mb-5 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--sg-red)]">
-                  {isArabic ? "الشركات المصنعة الأصلية المعتمدة" : "CERTIFIED OEM & OES MANUFACTURERS"}
+                  {tr("CERTIFIED OEM & OES MANUFACTURERS")}
                 </p>
                 <h2 className="text-lg font-black text-slate-950">
-                  {brandsSection?.title || (isArabic ? "أفضل مصنّعي قطع الغيار" : "Top Parts Manufacturers")}
+                  {brandsSection?.title || (tr("Top Parts Manufacturers"))}
                 </h2>
               </div>
               <Link href="/brands" className="text-xs font-extrabold text-[var(--sg-red)] hover:underline">
-                {isArabic ? "جميع الماركات" : "All Brands →"}
+                {tr("All Brands →")}
               </Link>
             </div>
 
@@ -1398,17 +1373,15 @@ export function EcomerceNextMotionHomepage({
                 <div className="max-w-xl">
                   <ShadcnBadge variant="success" className="mb-2">
                     <QrCode className="h-3.5 w-3.5" />
-                    {isArabic ? "الحماية ضد التقليد" : "ANTI-COUNTERFEIT QR & BARCODE VERIFICATION"}
+                    {tr("ANTI-COUNTERFEIT QR & BARCODE VERIFICATION")}
                   </ShadcnBadge>
                   <h2 className="text-xl font-black text-slate-950">
                     {verifySection?.title ||
-                      (isArabic ? "تحقق من أصالة قطع الغيار فوراً" : "Verify Genuine Parts Instantly")}
+                      (tr("Verify Genuine Parts Instantly"))}
                   </h2>
                   <p className="mt-1 text-xs text-slate-600">
                     {verifySection?.subtitle ||
-                      (isArabic
-                        ? "أدخل رمز التحقق QR أو باركود EAN-13 للتأكد من أصالة القطعة قبل التركيب."
-                        : "Enter the ecomerceNext serialized QR token or EAN-13 barcode to verify authenticity before installation.")}
+                      (tr("Enter the ecomerceNext serialized QR token or EAN-13 barcode to verify authenticity before installation."))}
                   </p>
                 </div>
                 <form onSubmit={handleVerifySubmit} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
@@ -1416,12 +1389,12 @@ export function EcomerceNextMotionHomepage({
                     type="text"
                     value={verifyCode}
                     onChange={(e) => setVerifyCode(e.target.value)}
-                    placeholder={isArabic ? "أدخل رمز QR أو الباركود..." : "Enter QR token or EAN-13 barcode..."}
+                    placeholder={tr("Enter QR token or EAN-13 barcode...")}
                     className="h-11 flex-1 rounded-xl border border-emerald-200 bg-white px-3.5 font-mono text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
                   />
                   <ShadcnButton type="submit" variant="dark" size="md">
                     <ShieldCheck className="h-4 w-4" />
-                    {isArabic ? "تحقق الآن" : "Verify Part"}
+                    {tr("Verify Part")}
                   </ShadcnButton>
                 </form>
               </div>
@@ -1444,15 +1417,15 @@ export function EcomerceNextMotionHomepage({
                   <div>
                     <ShadcnBadge variant="default" className="mb-2">
                       <Wrench className="h-3.5 w-3.5" />
-                      {isArabic ? "سوق مراكز الصيانة" : "VERIFIED GARAGE MARKETPLACE"}
+                      {tr("VERIFIED GARAGE MARKETPLACE")}
                     </ShadcnBadge>
                     <h2 className="text-2xl font-black text-slate-950">
                       {garagesSection?.title ||
-                        (isArabic ? "الورش ومراكز الصيانة المعتمدة" : "Verified Automotive Garages & Services")}
+                        (tr("Verified Automotive Garages & Services"))}
                     </h2>
                   </div>
                   <Link href="/garages" className="text-xs font-extrabold text-[var(--sg-red)] hover:underline">
-                    {isArabic ? "تصفح جميع الورش" : "Explore All Garages →"}
+                    {tr("Explore All Garages →")}
                   </Link>
                 </div>
 
@@ -1478,7 +1451,7 @@ export function EcomerceNextMotionHomepage({
                               <div className="flex items-center gap-2">
                                 {g.is_verified && (
                                   <ShadcnBadge variant="success" className="text-[10px]">
-                                    {isArabic ? "معتمد" : "Verified"}
+                                    {tr("Verified")}
                                   </ShadcnBadge>
                                 )}
                                 <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600">
@@ -1493,10 +1466,10 @@ export function EcomerceNextMotionHomepage({
                             <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
                               <span className="inline-flex items-center gap-1">
                                 <MapPin className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                                {g.city || (isArabic ? "السعودية" : "Saudi Arabia")}
+                                {g.city || (tr("Saudi Arabia"))}
                               </span>
                               <span className="font-bold text-slate-700">
-                                {g.services_count ?? 0} {isArabic ? "خدمة" : "services"}
+                                {g.services_count ?? 0} {tr("services")}
                               </span>
                             </div>
                           </Link>
@@ -1515,7 +1488,7 @@ export function EcomerceNextMotionHomepage({
                             <div className="flex items-center justify-between text-xs">
                               <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
                                 <MapPin className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                                {isArabic ? g.city_ar : g.city}
+                                {localizePair(g.city, g.city_ar, (g as unknown as Record<string, unknown> | null | undefined)?.["city_bd"])}
                               </span>
                               <span className="inline-flex items-center gap-1 font-bold text-amber-600">
                                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
@@ -1523,10 +1496,10 @@ export function EcomerceNextMotionHomepage({
                               </span>
                             </div>
                             <h3 className="mt-2.5 text-sm font-extrabold text-slate-900">
-                              {isArabic ? g.name_ar : g.name}
+                              {localizePair(g.name, g.name_ar, (g as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
                             </h3>
                             <p className="mt-1 text-xs text-slate-500">
-                              {isArabic ? g.specialty_ar : g.specialty}
+                              {localizePair(g.specialty, g.specialty_ar, (g as unknown as Record<string, unknown> | null | undefined)?.["specialty_bd"])}
                             </p>
                           </Card>
                         </motion.div>
@@ -1543,7 +1516,7 @@ export function EcomerceNextMotionHomepage({
                   <div>
                     <h2 className="text-2xl font-black text-slate-950">
                       {testimonialsSection?.title ||
-                        (isArabic ? "ثقة الورش وشركات الأساطيل في المملكة" : "Trusted by Workshops & Fleet Operators")}
+                        (tr("Trusted by Workshops & Fleet Operators"))}
                     </h2>
                     {testimonialsSection?.subtitle && (
                       <p className="text-xs text-slate-500">{testimonialsSection.subtitle}</p>
@@ -1562,9 +1535,9 @@ export function EcomerceNextMotionHomepage({
                       }))
                     : DEMO_TESTIMONIALS.map((t) => ({
                         id: t.id,
-                        quote: isArabic ? t.quote_ar : t.quote,
-                        author: isArabic ? t.author_ar : t.author,
-                        role: isArabic ? t.role_ar : t.role,
+                        quote: localizePair(t.quote, t.quote_ar, (t as unknown as Record<string, unknown> | null | undefined)?.["quote_bd"]),
+                        author: localizePair(t.author, t.author_ar, (t as unknown as Record<string, unknown> | null | undefined)?.["author_bd"]),
+                        role: localizePair(t.role, t.role_ar, (t as unknown as Record<string, unknown> | null | undefined)?.["role_bd"]),
                         rating: t.rating,
                       }))
                   ).map((item, idx) => (
@@ -1598,7 +1571,7 @@ export function EcomerceNextMotionHomepage({
               {partners.length > 0 && (
                 <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-6">
                   <p className="mb-4 text-center text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
-                    {partnersSection?.title || (isArabic ? "شركاء النجاح" : "TRUSTED LOGISTICS & FLEET PARTNERS")}
+                    {partnersSection?.title || (tr("TRUSTED LOGISTICS & FLEET PARTNERS"))}
                   </p>
                   <div className="grid grid-cols-2 items-center gap-4 sm:grid-cols-3 md:grid-cols-6">
                     {partners.map((p) => (
@@ -1622,19 +1595,15 @@ export function EcomerceNextMotionHomepage({
                   </div>
                   <div>
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-red)]">
-                      {isArabic ? "النشرة البريدية للأعمال" : "B2B STOCK & WHOLESALE ALERTS"}
+                      {tr("B2B STOCK & WHOLESALE ALERTS")}
                     </span>
                     <h3 className="mt-0.5 text-xl font-black text-slate-950">
                       {newsletterSection?.title ||
-                        (isArabic
-                          ? "اشترك للحصول على تحديثات المخزون والأسعار"
-                          : "Get Weekly Stock & Wholesale Price Updates")}
+                        (tr("Get Weekly Stock & Wholesale Price Updates"))}
                     </h3>
                     <p className="mt-1 text-xs text-slate-600">
                       {newsletterSection?.subtitle ||
-                        (isArabic
-                          ? "تنبيهات أسبوعية حصرية للورش وأساطيل السيارات في المملكة."
-                          : "Weekly OEM arrivals, trade discounts, and stock alerts delivered across Saudi Arabia.")}
+                        (tr("Weekly OEM arrivals, trade discounts, and stock alerts delivered across Saudi Arabia."))}
                     </p>
                   </div>
                 </div>
@@ -1649,13 +1618,13 @@ export function EcomerceNextMotionHomepage({
                     value={newsletterEmail}
                     onChange={(e) => setNewsletterEmail(e.target.value)}
                     placeholder={
-                      isArabic ? "أدخل بريدك الإلكتروني للأعمال" : "Enter your business email address"
+                      tr("Enter your business email address")
                     }
                     className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:border-[var(--sg-red)] focus:outline-none"
                   />
                   <ShadcnButton type="submit" disabled={newsletterLoading} size="md">
                     <Send className="h-4 w-4" />
-                    <span>{newsletterLoading ? "..." : isArabic ? "اشتراك" : "Subscribe"}</span>
+                    <span>{newsletterLoading ? "..." : tr("Subscribe")}</span>
                   </ShadcnButton>
                 </form>
               </div>
