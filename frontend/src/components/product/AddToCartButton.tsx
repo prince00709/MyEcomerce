@@ -67,6 +67,22 @@ const STEPPER_BTN_RADIUS: Record<AddToCartButtonRadius, string> = {
   sharp: "rounded-[4px]",
 };
 
+function hexLuminance(hex: string): number {
+  const cleaned = hex.replace("#", "").trim();
+  if (cleaned.length !== 6) return 0;
+  const r = parseInt(cleaned.slice(0, 2), 16) || 0;
+  const g = parseInt(cleaned.slice(2, 4), 16) || 0;
+  const b = parseInt(cleaned.slice(4, 6), 16) || 0;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+function outlineLabelColor(text: string, accent: string, darkSurface: boolean): string {
+  if (darkSurface) return hexLuminance(text) >= 0.45 ? text : "#FFFFFF";
+  if (hexLuminance(text) <= 0.62) return text;
+  if (hexLuminance(accent) <= 0.62) return accent;
+  return "#17171C";
+}
+
 function shiftHex(hex: string, factor = 0.72): string {
   const cleaned = hex.replace("#", "").trim();
   if (cleaned.length !== 6) return "#8C1E11";
@@ -217,7 +233,7 @@ export function AddToCartButton({
     case "minimal-outline":
       buttonStyle = {
         borderColor: accent,
-        color: textColorOverride ? textColor : isDarkSurface ? "#FFFFFF" : accent,
+        color: outlineLabelColor(textColor, accent, isDarkSurface),
         backgroundColor: isDarkSurface ? `${accent}18` : `${accent}0A`,
       };
       extraClass = "border-[1.75px] hover:opacity-90 active:scale-[0.985]";

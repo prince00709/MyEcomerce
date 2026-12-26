@@ -65,7 +65,7 @@ export function AppearanceSectionCard({
     <section
       className={`admin-card admin-follow overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_14px_44px_-28px_rgba(15,23,42,0.4)] ${className}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white px-5 py-4 sm:px-6">
+      <div className="admin-section-head flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/90 via-white to-white px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-start gap-3">
           {icon && (
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E31824] to-[#ff5a36] text-white shadow-[0_8px_18px_-6px_rgba(227,24,36,0.65)]">

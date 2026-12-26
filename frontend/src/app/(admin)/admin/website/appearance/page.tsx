@@ -18,6 +18,7 @@ import {
   Search,
   Share2,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Stamp,
   Trash2,
@@ -42,7 +43,7 @@ import {
   type WatermarkPosition,
 } from "@/components/admin/website/AppearanceFormControls";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import {
@@ -142,6 +143,15 @@ const THEME_PRESETS = [
   { name: "Emerald OEM", base_color: "#059669", base_hov_color: "#047857", secondary_base_color: "#064E3B", secondary_base_hov_color: "#065F46" },
   { name: "Amber Torque", base_color: "#D97706", base_hov_color: "#B45309", secondary_base_color: "#1C1917", secondary_base_hov_color: "#292524" },
 ];
+
+function previewInk(hex: string): string {
+  const clean = hex.replace("#", "").trim();
+  if (clean.length !== 6) return "#FFFFFF";
+  const r = parseInt(clean.slice(0, 2), 16) || 0;
+  const g = parseInt(clean.slice(2, 4), 16) || 0;
+  const b = parseInt(clean.slice(4, 6), 16) || 0;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.62 ? "#17171C" : "#FFFFFF";
+}
 
 type TabKey = "theme" | "watermark" | "seo" | "engagement" | "custom_code";
 
@@ -247,15 +257,28 @@ export default function AppearanceSettingsPage() {
       if (!url) throw new Error("Upload did not return a URL");
       setForm((prev) => ({ ...prev, [key]: url }));
       setImagePreviews((prev) => ({ ...prev, [key]: url }));
-      notify.success(isArabic ? "تم رفع الصورة — اضغط حفظ للتطبيق" : "Image uploaded — click Save to apply.");
+      await notifySuccess(
+        isArabic ? "تم رفع الصورة" : "Image uploaded",
+        isArabic ? "اضغط حفظ لتطبيقها على المتجر." : "Click Save to apply it on the storefront."
+      );
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setUploadingKey(null);
     }
   };
 
   const handleSave = async () => {
+    const ok = await confirmAction({
+      title: isArabic ? "حفظ إعدادات المظهر؟" : "Save appearance settings?",
+      text: isArabic
+        ? "سيتم تطبيق الهوية والشعارات والألوان والعلامة المائية والسيو والأكواد على الموقع."
+        : "Identity, logos, theme, watermark, SEO, cookies, and scripts will be applied to the storefront.",
+      confirmButtonText: isArabic ? "حفظ" : "Save settings",
+      cancelButtonText: isArabic ? "إلغاء" : "Cancel",
+      icon: "question",
+    });
+    if (!ok) return;
     setSaving(true);
     try {
       await apiClient.put("/admin/website/appearance", { settings: form });
@@ -263,12 +286,54 @@ export default function AppearanceSettingsPage() {
       await queryClient.invalidateQueries({ queryKey: ["admin-website-appearance"] });
       await refreshBootstrap();
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(isArabic ? "تم حفظ إعدادات المظهر بنجاح" : "Appearance settings saved successfully.");
+      await notifySuccess(
+        isArabic ? "تم حفظ إعدادات المظهر" : "Appearance saved",
+        isArabic ? "التغييرات ظاهرة الآن في المتجر." : "The storefront is using these settings now."
+      );
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleReset = async () => {
+    const ok = await confirmAction({
+      title: isArabic ? "تجاهل التغييرات؟" : "Discard unsaved changes?",
+      text: isArabic
+        ? "ستعود كل تبويبات المظهر إلى آخر نسخة محفوظة."
+        : "Every appearance tab will return to the last saved version.",
+      confirmButtonText: isArabic ? "تجاهل" : "Discard",
+      cancelButtonText: isArabic ? "الإبقاء" : "Keep editing",
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
+    setForm(savedSnapshot);
+    await notifySuccess(
+      isArabic ? "تمت استعادة الإعدادات" : "Changes discarded",
+      isArabic ? "عادت الحقول إلى آخر حفظ." : "Fields match the last saved settings."
+    );
+  };
+
+  const handleRemoveImage = async (key: ImageFieldKey, label: string) => {
+    const ok = await confirmAction({
+      title: isArabic ? `إزالة ${label}؟` : `Remove ${label}?`,
+      text: isArabic
+        ? "ستُمسح الصورة من النموذج. احفظ لتطبيق الإزالة."
+        : "The image will be cleared from this form. Save to apply the removal.",
+      confirmButtonText: isArabic ? "إزالة" : "Remove",
+      cancelButtonText: isArabic ? "إلغاء" : "Cancel",
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
+    setForm((prev) => ({ ...prev, [key]: "" }));
+    setImagePreviews((prev) => ({ ...prev, [key]: "" }));
+    await notifySuccess(
+      isArabic ? "تمت إزالة الصورة" : "Image removed",
+      isArabic ? "احفظ لتطبيق الإزالة على الموقع." : "Save to apply the removal on the storefront."
+    );
   };
 
   if (isLoading) return <TableSkeleton rows={6} />;
@@ -293,9 +358,9 @@ export default function AppearanceSettingsPage() {
         ? val
         : imagePreviews[key] || "";
     return (
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 transition hover:border-slate-300 hover:bg-slate-50">
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-extrabold text-slate-900">{label}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">{hint}</p>
           </div>
@@ -318,12 +383,10 @@ export default function AppearanceSettingsPage() {
             {val && (
               <button
                 type="button"
-                onClick={() => {
-                  setForm({ ...form, [key]: "" });
-                  setImagePreviews((prev) => ({ ...prev, [key]: "" }));
-                }}
+                onClick={() => void handleRemoveImage(key, label)}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 cursor-pointer"
                 title="Remove"
+                aria-label={`Remove ${label}`}
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -333,7 +396,7 @@ export default function AppearanceSettingsPage() {
 
         <div
           className={`flex h-24 w-full items-center justify-center overflow-hidden rounded-xl border px-3 ${
-            darkSurface ? "border-slate-800 bg-[#111111]" : "border-slate-200 bg-white"
+            darkSurface ? "admin-logo-preview-dark" : "admin-logo-preview-light"
           }`}
         >
           {previewSrc ? (
@@ -347,7 +410,7 @@ export default function AppearanceSettingsPage() {
               }}
             />
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+            <span className="admin-logo-preview-empty inline-flex items-center gap-1.5 text-[11px] font-semibold">
               <ImageIcon className="h-4 w-4" />
               {val ? "Image preview unavailable" : "No custom image"}
             </span>
@@ -359,7 +422,7 @@ export default function AppearanceSettingsPage() {
           placeholder="https://... or /uploads/..."
           value={val}
           onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs transition focus:border-[#E31824] focus:outline-none focus:ring-4 focus:ring-[#E31824]/10"
+          className={APPEARANCE_INPUT_CLASS}
         />
       </div>
     );
@@ -418,31 +481,37 @@ export default function AppearanceSettingsPage() {
       {/* TAB 1: IDENTITY, LOGOS & THEME */}
       {activeTab === "theme" && (
         <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-7">
+          <div className="grid items-start gap-6 xl:grid-cols-12">
+            <AppearanceSectionCard
+              className="xl:col-span-7"
+              icon={<Palette className="h-4 w-4" />}
+              title="Brand identity"
+              description="Name, motto, upload format, and the storefront color system."
+              bodyClassName="space-y-5"
+            >
               <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">Website Name</label>
+                <AppearanceField label="Website Name">
                   <input
                     type="text"
                     value={form.website_name}
                     onChange={(e) => setForm({ ...form, website_name: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                    className={APPEARANCE_INPUT_CLASS}
                   />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">Site Motto</label>
+                </AppearanceField>
+                <AppearanceField label="Site Motto">
                   <input
                     type="text"
                     value={form.site_motto}
                     onChange={(e) => setForm({ ...form, site_motto: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                    className={APPEARANCE_INPUT_CLASS}
                   />
-                </div>
+                </AppearanceField>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">Uploaded Image Format</label>
+              <AppearanceField
+                label="Uploaded Image Format"
+                hint="New product images are converted to this format when they are saved."
+              >
                 <select
                   value={form.uploaded_image_format}
                   onChange={(e) =>
@@ -451,41 +520,52 @@ export default function AppearanceSettingsPage() {
                       uploaded_image_format: e.target.value as AppearanceForm["uploaded_image_format"],
                     })
                   }
-                  className="w-full max-w-xs rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium focus:border-[#E31824] focus:outline-none"
+                  className={APPEARANCE_INPUT_CLASS}
                 >
                   <option value="default">Default (Keep Original)</option>
                   <option value="webp">WebP (Recommended for Speed)</option>
                   <option value="png">PNG</option>
                   <option value="jpg">JPEG</option>
                 </select>
-              </div>
+              </AppearanceField>
 
               <div>
-                <p className="mb-2 text-xs font-bold text-slate-700">Quick Theme Presets</p>
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {THEME_PRESETS.map((preset) => (
-                    <button
-                      key={preset.name}
-                      type="button"
-                      onClick={() =>
-                        setForm((prev) => ({
-                          ...prev,
-                          base_color: preset.base_color,
-                          base_hov_color: preset.base_hov_color,
-                          secondary_base_color: preset.secondary_base_color,
-                          secondary_base_hov_color: preset.secondary_base_hov_color,
-                        }))
-                      }
-                      className="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-left hover:border-slate-900 hover:bg-white cursor-pointer"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-4 w-4 rounded-full" style={{ backgroundColor: preset.base_color }} />
-                        <span className="h-4 w-4 rounded-full" style={{ backgroundColor: preset.base_hov_color }} />
-                        <span className="h-4 w-4 rounded-full" style={{ backgroundColor: preset.secondary_base_color }} />
-                      </div>
-                      <span className="text-[11px] font-extrabold text-slate-900">{preset.name}</span>
-                    </button>
-                  ))}
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">Quick Theme Presets</p>
+                <p className="mb-2 text-[11px] leading-relaxed text-slate-500">
+                  A preset fills Primary, Hover, and Secondary colors and the live preview on this tab. Save stores them as website brand colors.
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {THEME_PRESETS.map((preset) => {
+                    const selected =
+                      form.base_color.toLowerCase() === preset.base_color.toLowerCase() &&
+                      form.secondary_base_color.toLowerCase() === preset.secondary_base_color.toLowerCase();
+                    return (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            base_color: preset.base_color,
+                            base_hov_color: preset.base_hov_color,
+                            secondary_base_color: preset.secondary_base_color,
+                            secondary_base_hov_color: preset.secondary_base_hov_color,
+                          }))
+                        }
+                        className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-left cursor-pointer ${
+                          selected
+                            ? "border-slate-950 bg-slate-50"
+                            : "border-slate-200 bg-slate-50/60 hover:border-slate-400"
+                        }`}
+                      >
+                        <span className="flex items-center gap-1">
+                          <span className="h-5 w-5 rounded-full ring-1 ring-black/10" style={{ backgroundColor: preset.base_color }} />
+                          <span className="h-5 w-5 rounded-full ring-1 ring-black/10" style={{ backgroundColor: preset.secondary_base_color }} />
+                        </span>
+                        <span className="text-xs font-extrabold text-slate-900">{preset.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -496,58 +576,60 @@ export default function AppearanceSettingsPage() {
                   { key: "secondary_base_color" as const, label: "Secondary Base Color" },
                   { key: "secondary_base_hov_color" as const, label: "Secondary Hover Color" },
                 ].map((c) => (
-                  <div key={c.key} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-                    <label className="mb-1.5 block text-xs font-bold text-slate-700">{c.label}</label>
+                  <AppearanceField key={c.key} label={c.label}>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
                         value={form[c.key]}
                         onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
-                        className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                        className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
+                        aria-label={c.label}
                       />
                       <input
                         type="text"
                         dir="ltr"
                         value={form[c.key]}
                         onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold uppercase"
+                        className={`${APPEARANCE_INPUT_CLASS} font-mono text-xs font-bold uppercase`}
                       />
                     </div>
-                  </div>
+                  </AppearanceField>
                 ))}
               </div>
-            </div>
+            </AppearanceSectionCard>
 
-            {/* Live Storefront Theme Preview */}
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4" style={{ color: form.base_color }} />
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
-                  Live Storefront Theme Preview
-                </h3>
-              </div>
-
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                <div style={{ backgroundColor: form.secondary_base_color }} className="px-4 py-3.5 text-white">
+            <AppearanceSectionCard
+              className="xl:col-span-5"
+              icon={<Sparkles className="h-4 w-4" />}
+              title="Live storefront preview"
+              description="Colors and the add-to-cart button update here before you save."
+            >
+              <div className="admin-logo-preview-light overflow-hidden rounded-2xl border">
+                <div
+                  className="px-4 py-3.5"
+                  style={{ backgroundColor: form.secondary_base_color, color: previewInk(form.secondary_base_color) }}
+                >
                   <p className="text-sm font-black">{form.website_name || "ecomerceNext"}</p>
-                  <p className="text-[11px] text-white/75">{form.site_motto || "Genuine Auto Parts"}</p>
+                  <p className="text-[11px] opacity-75">{form.site_motto || "Genuine Auto Parts"}</p>
                 </div>
-                <div className="space-y-3 p-4">
+                <div className="admin-logo-preview-light space-y-3 p-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span style={{ backgroundColor: form.base_color }} className="rounded-lg px-3 py-1.5 text-xs font-extrabold text-white">
-                      Primary CTA
-                    </span>
-                    <span style={{ backgroundColor: form.base_hov_color }} className="rounded-lg px-3 py-1.5 text-xs font-extrabold text-white">
-                      Hover
-                    </span>
-                    <span style={{ backgroundColor: form.secondary_base_color }} className="rounded-lg px-3 py-1.5 text-xs font-extrabold text-white">
-                      Secondary
-                    </span>
-                    <span style={{ backgroundColor: form.secondary_base_hov_color }} className="rounded-lg px-3 py-1.5 text-xs font-extrabold text-white">
-                      Sec. Hover
-                    </span>
+                    {[
+                      { label: "Primary CTA", color: form.base_color },
+                      { label: "Hover", color: form.base_hov_color },
+                      { label: "Secondary", color: form.secondary_base_color },
+                      { label: "Sec. Hover", color: form.secondary_base_hov_color },
+                    ].map((chip) => (
+                      <span
+                        key={chip.label}
+                        style={{ backgroundColor: chip.color, color: previewInk(chip.color) }}
+                        className="rounded-lg px-3 py-1.5 text-xs font-extrabold"
+                      >
+                        {chip.label}
+                      </span>
+                    ))}
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+                  <div className="admin-logo-preview-light space-y-2.5 rounded-xl border p-3.5">
                     <div>
                       <span style={{ color: form.base_color }} className="text-[10px] font-extrabold uppercase tracking-wider">
                         MARKETHUB FEATURED
@@ -573,86 +655,91 @@ export default function AppearanceSettingsPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </AppearanceSectionCard>
           </div>
 
-          {/* Dynamic Add to Cart Button Designer */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-black text-slate-950">
-                  Add to Cart Button Style (Dynamic Across Storefront)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Choose a button preset, accent color, text color, and corner radius — click Save to apply live across every product card.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-4">
+          <AppearanceSectionCard
+            icon={<ShoppingBag className="h-4 w-4" />}
+            title="Add to Cart Button Style"
+            description="Preset, colors, radius, and size apply across every product card after Save."
+            bodyClassName="space-y-5"
+          >
+            <div className="grid gap-4 md:grid-cols-2">
+              <AppearanceField label="Button Color">
                 <div className="flex items-center gap-2">
-                  <label className="text-[11px] font-bold text-slate-600">Button Color</label>
                   <input
                     type="color"
                     value={form.add_to_cart_color}
                     onChange={(e) => setForm({ ...form, add_to_cart_color: e.target.value })}
-                    className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                    className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
+                    aria-label="Button color"
                   />
                   <input
                     type="text"
                     dir="ltr"
                     value={form.add_to_cart_color}
                     onChange={(e) => setForm({ ...form, add_to_cart_color: e.target.value })}
-                    className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold uppercase"
+                    className={`${APPEARANCE_INPUT_CLASS} font-mono text-xs font-bold uppercase`}
                   />
                 </div>
+              </AppearanceField>
+              <AppearanceField label="Text Color">
                 <div className="flex items-center gap-2">
-                  <label className="text-[11px] font-bold text-slate-600">Text Color</label>
                   <input
                     type="color"
                     value={form.add_to_cart_text_color}
                     onChange={(e) => setForm({ ...form, add_to_cart_text_color: e.target.value })}
-                    className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                    className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
+                    aria-label="Text color"
                   />
                   <input
                     type="text"
                     dir="ltr"
                     value={form.add_to_cart_text_color}
                     onChange={(e) => setForm({ ...form, add_to_cart_text_color: e.target.value })}
-                    className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold uppercase"
+                    className={`${APPEARANCE_INPUT_CLASS} font-mono text-xs font-bold uppercase`}
                   />
                 </div>
-              </div>
+              </AppearanceField>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {(
                 [
-                  { id: "3d-raised", label: "3D Tactile Push", desc: "Bevel highlight + 3D press" },
-                  { id: "glass-pill", label: "Apple Liquid Glass", desc: "Frosted sheen + specular rim" },
-                  { id: "neon-gradient", label: "Aurora Gradient", desc: "Rich dual-tone glow CTA" },
-                  { id: "minimal-outline", label: "Editorial Crisp", desc: "Clean architectural border" },
-                  { id: "dark-luxury", label: "Obsidian Pro", desc: "Metallic dark + accent rim" },
+                  { id: "3d-raised", label: "3D Tactile Push", desc: "Bevel highlight and a pressed edge" },
+                  { id: "glass-pill", label: "Apple Liquid Glass", desc: "Frosted sheen with a light rim" },
+                  { id: "neon-gradient", label: "Aurora Gradient", desc: "Dual-tone fill with a soft glow" },
+                  { id: "minimal-outline", label: "Editorial Crisp", desc: "Open fill and a clear border" },
+                  { id: "dark-luxury", label: "Obsidian Pro", desc: "Dark metal with an accent rim" },
                 ] as const
               ).map((preset) => {
                 const active = form.add_to_cart_style === preset.id;
                 return (
                   <div
                     key={preset.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={active}
                     onClick={() => setForm({ ...form, add_to_cart_style: preset.id })}
-                    className={`cursor-pointer rounded-xl border p-3.5 transition ${
-                      active
-                        ? "border-slate-950 bg-slate-50 ring-2 ring-slate-950/10"
-                        : "border-slate-200 bg-white hover:border-slate-400"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setForm({ ...form, add_to_cart_style: preset.id });
+                      }
+                    }}
+                    className={`rounded-2xl border p-4 text-left cursor-pointer ${
+                      active ? "border-slate-950 bg-slate-50" : "border-slate-200 bg-white hover:border-slate-400"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="text-xs font-extrabold text-slate-900">{preset.label}</span>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-slate-900">{preset.label}</span>
                       {active && (
                         <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
                           Active
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 mb-3">{preset.desc}</p>
+                    <p className="mb-3 text-[11px] leading-relaxed text-slate-500">{preset.desc}</p>
                     <div className="pointer-events-none">
                       <AddToCartButton
                         quantity={0}
@@ -662,7 +749,7 @@ export default function AppearanceSettingsPage() {
                         colorOverride={form.add_to_cart_color}
                         textColorOverride={form.add_to_cart_text_color}
                         radiusOverride={form.add_to_cart_radius}
-                      sizeOverride={form.add_to_cart_size}
+                        sizeOverride={form.add_to_cart_size}
                         onAdd={() => {}}
                         onIncrement={() => {}}
                         onDecrement={() => {}}
@@ -673,70 +760,76 @@ export default function AppearanceSettingsPage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-slate-600 mr-1">Corner Radius:</span>
-                {(
-                  [
-                    { id: "rounded", label: "Rounded (14px)" },
-                    { id: "pill", label: "Full Pill" },
-                    { id: "sharp", label: "Sharp (6px)" },
-                  ] as const
-                ).map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setForm({ ...form, add_to_cart_radius: r.id })}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      form.add_to_cart_radius === r.id
-                        ? "border-slate-950 bg-slate-950 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
-                    }`}
-                  >
-                    {r.label}
-                  </button>
-                ))}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">Corner Radius</p>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: "rounded", label: "Rounded" },
+                      { id: "pill", label: "Full Pill" },
+                      { id: "sharp", label: "Sharp" },
+                    ] as const
+                  ).map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setForm({ ...form, add_to_cart_radius: r.id })}
+                      className={`admin-choice-btn rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
+                        form.add_to_cart_radius === r.id
+                          ? "is-active"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-slate-600 mr-1">Button Size:</span>
-                {(
-                  [
-                    { id: "sm", label: "Compact (36px)" },
-                    { id: "md", label: "Standard (44px)" },
-                    { id: "lg", label: "Large (52px)" },
-                  ] as const
-                ).map((szOpt) => (
-                  <button
-                    key={szOpt.id}
-                    type="button"
-                    onClick={() => setForm({ ...form, add_to_cart_size: szOpt.id })}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      form.add_to_cart_size === szOpt.id
-                        ? "border-slate-950 bg-slate-950 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
-                    }`}
-                  >
-                    {szOpt.label}
-                  </button>
-                ))}
+              <div>
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">Button Size</p>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: "sm", label: "Compact" },
+                      { id: "md", label: "Standard" },
+                      { id: "lg", label: "Large" },
+                    ] as const
+                  ).map((szOpt) => (
+                    <button
+                      key={szOpt.id}
+                      type="button"
+                      onClick={() => setForm({ ...form, add_to_cart_size: szOpt.id })}
+                      className={`admin-choice-btn rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
+                        form.add_to_cart_size === szOpt.id
+                          ? "is-active"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+                      }`}
+                    >
+                      {szOpt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </AppearanceSectionCard>
 
-          {/* System Branding Assets & Flash Deal Banners */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-sm font-black text-slate-950">System Logos, Favicon & Flash Deal Banners</h3>
+          <AppearanceSectionCard
+            icon={<ImageIcon className="h-4 w-4" />}
+            title="System logos, favicon, and banners"
+            description="Collapsed admin rail shows the site favicon. Expanded rail shows the system logo that matches the sidebar color."
+            bodyClassName="space-y-4"
+          >
             <div className="grid gap-4 md:grid-cols-3">
-              {renderUploadCard("site_icon", "Site Favicon", "32×32 PNG/ICO browser tab icon")}
-              {renderUploadCard("system_logo_white", "System Logo (White)", "Used on dark admin/footer surfaces", true)}
-              {renderUploadCard("system_logo_black", "System Logo (Black)", "Used on light surfaces & invoices")}
+              {renderUploadCard("site_icon", "Site Favicon", "32×32 PNG or ICO for the browser tab")}
+              {renderUploadCard("system_logo_white", "System Logo (White)", "Dark admin rail, dark footer, and night surfaces", true)}
+              {renderUploadCard("system_logo_black", "System Logo (Black)", "Light surfaces, invoices, and light sidebars")}
             </div>
-            <div className="grid gap-4 md:grid-cols-2 pt-2">
-              {renderUploadCard("flash_deal_banner", "Flash Deal Banner (Large)", "Desktop banner for Flash Deals page")}
-              {renderUploadCard("flash_deal_banner_small", "Flash Deal Banner (Small)", "Mobile banner for Flash Deals page")}
+            <div className="grid gap-4 md:grid-cols-2">
+              {renderUploadCard("flash_deal_banner", "Flash Deal Banner (Large)", "Desktop banner for the Flash Deals page")}
+              {renderUploadCard("flash_deal_banner_small", "Flash Deal Banner (Small)", "Mobile banner for the Flash Deals page")}
             </div>
-          </div>
+          </AppearanceSectionCard>
         </div>
       )}
 
@@ -1313,7 +1406,7 @@ export default function AppearanceSettingsPage() {
           {isDirty && (
             <button
               type="button"
-              onClick={() => setForm(savedSnapshot)}
+              onClick={() => void handleReset()}
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />

@@ -2,7 +2,7 @@ export type AdminStyle = "light" | "solid" | "glass" | "night";
 export type AdminMode = "light" | "night";
 export type AdminSurface = "solid" | "glass";
 
-export const ACCENT_PRESETS = ["#D9F24B", "#7DD3FC", "#86EFAC", "#FBBF24", "#FB923C", "#C4B5FD"] as const;
+export const ACCENT_PRESETS = ["#D9F24B", "#7DD3FC", "#86EFAC", "#FBBF24", "#FB923C", "#C4B5FD", "#FFFFFF"] as const;
 export const ACCENT_NAMES: Record<string, string> = {
   "#D9F24B": "Lime",
   "#7DD3FC": "Sky",
@@ -10,6 +10,7 @@ export const ACCENT_NAMES: Record<string, string> = {
   "#FBBF24": "Amber",
   "#FB923C": "Orange",
   "#C4B5FD": "Lilac",
+  "#FFFFFF": "White",
 };
 
 export const SIDEBAR_PRESETS = ["#17171C", "#1F2937", "#3F2A1D", "#1E3A34", "#312E81", "#4C1D24"] as const;
@@ -156,6 +157,8 @@ export const ADMIN_PREPAINT_SCRIPT = `
     d.style.setProperty('--admin-dark-rgb', sc.join(', '));
     d.style.setProperty('--admin-dark-ink', ink(side));
     d.style.setProperty('--admin-glass-alpha', String(alpha));
+    if (mode !== 'night' && (0.2126*ec[0]+0.7152*ec[1]+0.0722*ec[2]) > 230) d.setAttribute('data-admin-accent-light', 'true');
+    else d.removeAttribute('data-admin-accent-light');
   } catch (e) {}
 })();
 `;

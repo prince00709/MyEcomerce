@@ -55,6 +55,7 @@ import {
   applyGlassAlphaVar,
   applySidebarVars,
   applySurfaceVars,
+  contrastInk,
   type AdminMode,
   type AdminStyle,
 } from "@/config/admin-theme";
@@ -565,22 +566,27 @@ export function AdminDashboardShell({
     });
   };
 
+  const railUsesDarkInk = contrastInk(sidebarColor) === "#17171C";
+  const systemLogoSrc = railUsesDarkInk
+    ? bootstrap?.site?.logo || "/images/ecomercenext-logo.png"
+    : bootstrap?.site?.logo_white || "/images/ecomercenext-logo-white.png";
+  const faviconSrc = bootstrap?.site?.favicon || bootstrap?.site?.logo || "/images/ecomercenext-logo.png";
+
   const RailBody = (
     <>
-      <div className="flex items-center justify-center px-3 pt-3 pb-1">
+      <div className={`flex items-center justify-center pt-3 pb-1 ${expanded ? "px-3" : "px-2"}`}>
         <Link
           href="/admin/dashboard"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-2xl bg-[var(--admin-accent)] text-sm font-black text-[var(--admin-accent-ink)] shadow-sm"
+          className="admin-rail-brand cursor-pointer"
+          aria-label={bootstrap?.site?.name || "ecomerceNext"}
+          title={bootstrap?.site?.name || "ecomerceNext"}
         >
-          {bootstrap?.site?.favicon || bootstrap?.site?.logo ? (
-            <img
-              src={bootstrap.site.favicon || bootstrap.site.logo}
-              alt={bootstrap.site.name || "ecomerceNext"}
-              className="h-8 w-8 rounded-lg object-contain"
-            />
-          ) : (
-            "eN"
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={expanded ? systemLogoSrc : faviconSrc}
+            alt={bootstrap?.site?.name || "ecomerceNext"}
+            className={expanded ? "admin-rail-brand-logo" : "admin-rail-brand-favicon"}
+          />
         </Link>
       </div>
 

@@ -299,23 +299,49 @@ html[dir="rtl"] .admin-portal {
   color: var(--admin-accent-ink);
 }
 
-/* Keep white / ultra-light accent buttons, badges, and active pills clearly visible on light cards */
+/* Keep white / ultra-light accent fills visible on light cards without abandoning the chosen accent. */
 .admin-portal[data-admin-accent-light="true"] .admin-accent-btn,
 .admin-portal[data-admin-accent-light="true"] .admin-accent-badge,
+.admin-portal[data-admin-accent-light="true"] .admin-subpill.is-active,
+.admin-portal[data-admin-accent-light="true"] .admin-subpill-more.is-active,
+.admin-portal[data-admin-accent-light="true"] .admin-theme-check,
 .admin-portal[data-admin-accent-light="true"] main [class*="bg-[var(--admin-accent)]"],
+.admin-portal[data-admin-accent-light="true"] header [class*="bg-[var(--admin-accent)]"],
+.admin-portal[data-admin-accent-light="true"] aside [class*="bg-[var(--admin-accent)]"],
 .admin-portal[data-admin-accent-light="true"] [role="dialog"] [class*="bg-[var(--admin-accent)]"],
-.admin-portal[data-admin-accent-light="true"] header .admin-accent-btn {
-  background: #f1f3f5 !important;
-  color: #17171c !important;
-  border: 1.5px solid rgba(23, 23, 28, 0.28) !important;
-  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.14);
+.admin-portal[data-admin-accent-light="true"] main button[type="submit"]:not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-amber"]):not([class*="bg-transparent"]),
+.admin-portal[data-admin-accent-light="true"] .fixed.inset-0 button[type="submit"]:not([class*="bg-rose"]):not([class*="bg-red"]) {
+  border: 1.5px solid rgba(23, 23, 28, 0.42) !important;
+  box-shadow: 0 1px 0 rgba(23, 23, 28, 0.06), 0 6px 14px -8px rgba(15, 23, 42, 0.35);
 }
 
 .admin-portal[data-admin-accent-light="true"] .admin-accent-btn:hover,
 .admin-portal[data-admin-accent-light="true"] main [class*="bg-[var(--admin-accent)]"]:hover,
 .admin-portal[data-admin-accent-light="true"] [role="dialog"] [class*="bg-[var(--admin-accent)]"]:hover {
-  background: #e5e8ec !important;
-  border-color: rgba(23, 23, 28, 0.48) !important;
+  border-color: rgba(23, 23, 28, 0.62) !important;
+}
+
+.admin-portal[data-admin-accent-light="true"] main [class*="text-[var(--admin-accent)]"],
+.admin-portal[data-admin-accent-light="true"] header [class*="text-[var(--admin-accent)]"] {
+  color: var(--admin-accent-strong) !important;
+}
+
+.admin-portal[data-admin-accent-light="true"] .admin-theme-swatch {
+  box-shadow: inset 0 0 0 1px rgba(23, 23, 28, 0.28);
+}
+
+.admin-portal[data-admin-accent-light="true"] .admin-floating-indicator {
+  box-shadow: inset 0 0 0 1.5px rgba(23, 23, 28, 0.28);
+}
+
+.admin-choice-btn.is-active {
+  background: var(--admin-accent) !important;
+  color: var(--admin-accent-ink) !important;
+  border-color: color-mix(in srgb, var(--admin-accent) 70%, #17171c) !important;
+}
+
+.admin-portal[data-admin-accent-light="true"] .admin-choice-btn.is-active {
+  border-color: rgba(23, 23, 28, 0.42) !important;
 }
 
 .admin-arrow {
@@ -615,11 +641,15 @@ html[dir="rtl"] .admin-portal {
 }
 
 .admin-portal[data-admin-mode="night"] .admin-card,
-.admin-portal[data-admin-mode="night"] .bg-white,
+.admin-portal[data-admin-mode="night"] .bg-white {
+  background: var(--admin-card);
+  color: #f2f3f5;
+}
+
 .admin-portal[data-admin-mode="night"] input,
 .admin-portal[data-admin-mode="night"] select,
 .admin-portal[data-admin-mode="night"] textarea {
-  background: var(--admin-card);
+  background-color: var(--admin-card);
   color: #f2f3f5;
 }
 
@@ -1008,6 +1038,7 @@ html[dir="rtl"] .admin-more-track.is-sub {
 .admin-portal[data-admin-mode="night"] .text-\[var\(--sg-ink\)\],
 .admin-portal[data-admin-mode="night"] .hover\:text-\[var\(--sg-black\)\]:hover,
 .admin-portal[data-admin-mode="night"] .hover\:text-\[var\(--sg-ink\)\]:hover,
+.admin-portal[data-admin-mode="night"] .text-slate-950,
 .admin-portal[data-admin-mode="night"] .text-slate-900,
 .admin-portal[data-admin-mode="night"] .text-slate-800,
 .admin-portal[data-admin-mode="night"] .text-slate-700,
@@ -2481,4 +2512,105 @@ html[data-admin-style="glass"] .admin-portal {
   background: #78350f !important;
   color: #fffbeb !important;
   border-color: #fbbf24;
+}
+
+/* Theme washes must not tile the select chevron or flatten logo preview wells. */
+.admin-portal select:not([multiple]),
+.admin-portal[data-admin-mode="night"] select:not([multiple]),
+.admin-portal[data-admin-mode="night"] select.bg-white:not([multiple]) {
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 15px 15px !important;
+}
+
+[dir="rtl"] .admin-portal select:not([multiple]),
+[dir="rtl"] .admin-portal[data-admin-mode="night"] select:not([multiple]) {
+  background-position: left 14px center !important;
+}
+
+.admin-portal .admin-logo-preview-light,
+.admin-portal[data-admin-mode="night"] .admin-logo-preview-light,
+.admin-portal[data-admin-style="glass"] .admin-logo-preview-light {
+  background: #ffffff !important;
+  color: #17171c !important;
+  border-color: rgba(23, 23, 28, 0.12) !important;
+}
+
+.admin-portal .admin-logo-preview-dark,
+.admin-portal[data-admin-mode="night"] .admin-logo-preview-dark,
+.admin-portal[data-admin-style="glass"] .admin-logo-preview-dark {
+  background: #111318 !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.admin-portal .admin-logo-preview-light .admin-logo-preview-empty {
+  color: #64748b !important;
+}
+
+.admin-portal[data-admin-mode="night"] .admin-logo-preview-light,
+.admin-portal[data-admin-mode="night"] .admin-logo-preview-light .text-slate-900,
+.admin-portal[data-admin-mode="night"] .admin-logo-preview-light .text-slate-700,
+.admin-portal[data-admin-mode="night"] .admin-logo-preview-light .text-slate-600 {
+  color: #17171c !important;
+}
+
+.admin-portal .admin-logo-preview-dark .admin-logo-preview-empty {
+  color: #94a3b8 !important;
+}
+
+.admin-portal[data-admin-mode="night"] .admin-section-head,
+.admin-portal[data-admin-style="night"] .admin-section-head {
+  background: #191c25 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.admin-rail-brand {
+  display: flex;
+  height: 40px;
+  width: 40px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: transparent;
+  padding: 0;
+  transition: width 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-rail-glass.is-rail-expanded .admin-rail-brand {
+  width: 100%;
+}
+
+.admin-rail-brand-favicon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.admin-rail-brand-logo {
+  height: 28px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
+  animation: admin-rail-logo-reveal 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes admin-rail-logo-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-rail-brand,
+  .admin-rail-brand-logo {
+    transition: none;
+    animation: none;
+  }
 }
