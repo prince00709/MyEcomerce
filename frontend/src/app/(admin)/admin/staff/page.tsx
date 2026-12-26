@@ -74,6 +74,8 @@ const DEFAULT_PERMISSIONS = [
 ];
 
 const AVATAR_TONES = ["#2d2c6b", "#b45309", "#15803d", "#6d28d9", "#be123c", "#0f766e"];
+const EMPTY_STAFF: StaffRow[] = [];
+const EMPTY_ROLES: RoleRow[] = [];
 
 function toneFor(name: string) {
   const sum = Array.from(name).reduce((n, ch) => n + ch.charCodeAt(0), 0);
@@ -118,8 +120,8 @@ function AdminStaffInner() {
     queryFn: async () => (await apiClient.get<ApiResponse<StaffPayload>>("/admin/staff")).data.data,
   });
 
-  const staff = data?.staff || [];
-  const roles = data?.roles || [];
+  const staff = data?.staff || EMPTY_STAFF;
+  const roles = data?.roles || EMPTY_ROLES;
   const assignableRoles = useMemo(() => roles.filter((r) => !isSuperAdminRole(r)), [roles]);
 
   const allPermissions = useMemo(() => {
@@ -172,7 +174,7 @@ function AdminStaffInner() {
 
   useEffect(() => {
     if (roles.length === 0) {
-      setSelectedRoleId(null);
+      if (selectedRoleId !== null) setSelectedRoleId(null);
       return;
     }
     if (!selectedRoleId || !roles.some((r) => r.id === selectedRoleId)) {
