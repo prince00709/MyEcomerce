@@ -22,7 +22,9 @@ export default function SellerUploadsPage() {
 
   const { data: files = [], isLoading } = useQuery({
     queryKey: ["seller-uploads"],
-    queryFn: async () => (await apiClient.get<ApiResponse<UploadFile[]>>("/uploads")).data.data || [],
+    queryFn: async () => (await apiClient.get<ApiResponse<UploadFile[]>>("/uploads?all=1&type=image")).data.data || [],
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

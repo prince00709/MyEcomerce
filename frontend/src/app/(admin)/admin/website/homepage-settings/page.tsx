@@ -20,7 +20,6 @@ import {
   LayoutGrid,
   LayoutTemplate,
   List,
-  Loader2,
   Megaphone,
   Plus,
   RotateCcw,
@@ -31,10 +30,10 @@ import {
   Tag,
   Ticket,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
+import { ImagePickButton } from "@/components/media/ImagePickButton";
 import {
   HomepageTemplatePreview,
   HomepageTemplateThumbnail,
@@ -285,27 +284,6 @@ export default function HomepageSettingsPage() {
   const [form, setForm] = useState<HomepageSettingsForm>(DEFAULT_FORM);
   const [savedSnapshot, setSavedSnapshot] = useState<HomepageSettingsForm>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
-  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
-
-  const uploadMediaFile = async (key: string, file: File, onUploaded: (url: string) => void) => {
-    setUploadingKey(key);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await apiClient.post<ApiResponse<{ url: string }>>("/uploads", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const url = res.data?.data?.url;
-      if (!url) throw new Error("Upload did not return a file URL.");
-      onUploaded(url);
-      notify.success(isArabic ? "تم رفع الصورة" : "Image uploaded.");
-    } catch (err) {
-      notify.error(getApiErrorMessage(err));
-    } finally {
-      setUploadingKey(null);
-    }
-  };
-
   const [activeTab, setActiveTab] = useState<TabKey>("modules");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [searchQuery, setSearchQuery] = useState("");
@@ -1078,28 +1056,11 @@ export default function HomepageSettingsPage() {
                     placeholder="/uploads/all/ecomercenext/hero-1.jpg"
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
                   />
-                  <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800">
-                    {uploadingKey === "motion_hero_image_url" ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="h-3.5 w-3.5" />
-                    )}
-                    {isArabic ? "رفع" : "Upload"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          uploadMediaFile("motion_hero_image_url", file, (url) =>
-                            setForm((p) => ({ ...p, motion_hero_image_url: url }))
-                          );
-                        }
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
+                  <ImagePickButton
+                    label={isArabic ? "رفع" : "Upload"}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                    onSelect={(file) => setForm((p) => ({ ...p, motion_hero_image_url: file.url }))}
+                  />
                 </div>
               </div>
             </div>
@@ -1270,7 +1231,6 @@ export default function HomepageSettingsPage() {
             ) : (
               <div className="space-y-4">
                 {form.home_slides.map((slide, idx) => {
-                  const uploadId = `slide-${idx}`;
                   return (
                     <div
                       key={idx}
@@ -1301,32 +1261,17 @@ export default function HomepageSettingsPage() {
                             placeholder="/uploads/hero-slide-1.jpg"
                             className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#E31824] focus:outline-none"
                           />
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800">
-                            {uploadingKey === uploadId ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Upload className="h-3.5 w-3.5" />
-                            )}
-                            {isArabic ? "رفع" : "Upload"}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  uploadMediaFile(uploadId, file, (url) => {
-                                    setForm((prev) => {
-                                      const next = [...prev.home_slides];
-                                      next[idx] = { ...next[idx], image: url };
-                                      return { ...prev, home_slides: next };
-                                    });
-                                  });
-                                }
-                                e.target.value = "";
-                              }}
-                            />
-                          </label>
+                          <ImagePickButton
+                            label={isArabic ? "رفع" : "Upload"}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                            onSelect={(file) => {
+                              setForm((prev) => {
+                                const next = [...prev.home_slides];
+                                next[idx] = { ...next[idx], image: file.url };
+                                return { ...prev, home_slides: next };
+                              });
+                            }}
+                          />
                           <button
                             type="button"
                             onClick={() =>
@@ -1410,23 +1355,11 @@ export default function HomepageSettingsPage() {
                           placeholder="/uploads/todays-deal.jpg"
                           className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"
                         />
-                        <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">
-                          {uploadingKey === item.key ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Upload className="h-3 w-3" />
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) uploadMediaFile(item.key, file, (url) => setForm((p) => ({ ...p, [item.key]: url })));
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
+                        <ImagePickButton
+                          label={isArabic ? "رفع" : "Upload"}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
+                          onSelect={(file) => setForm((p) => ({ ...p, [item.key]: file.url }))}
+                        />
                       </div>
                     </div>
                   );
@@ -1611,24 +1544,11 @@ export default function HomepageSettingsPage() {
                           onChange={(e) => setForm({ ...form, [b.imageKey]: e.target.value })}
                           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
                         />
-                        <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800">
-                          {uploadingKey === b.imageKey ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Upload className="h-3.5 w-3.5" />
-                          )}
-                          {isArabic ? "رفع" : "Upload"}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) uploadMediaFile(b.imageKey, file, (url) => setForm((p) => ({ ...p, [b.imageKey]: url })));
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
+                        <ImagePickButton
+                          label={isArabic ? "رفع" : "Upload"}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                          onSelect={(file) => setForm((p) => ({ ...p, [b.imageKey]: file.url }))}
+                        />
                       </div>
                     </div>
                     <div>
@@ -1698,7 +1618,6 @@ export default function HomepageSettingsPage() {
                 ) : (
                   <div className="grid gap-4 md:grid-cols-3">
                     {items.map((item, idx) => {
-                      const upId = `${lvl.key}-${idx}`;
                       return (
                         <div key={idx} className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
                           <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -1732,27 +1651,17 @@ export default function HomepageSettingsPage() {
                               placeholder="/uploads/level-banner.jpg"
                               className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"
                             />
-                            <label className="inline-flex shrink-0 cursor-pointer items-center rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">
-                              {uploadingKey === upId ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    uploadMediaFile(upId, file, (url) => {
-                                      setForm((prev) => {
-                                        const next = [...prev[lvl.key]];
-                                        next[idx] = { ...next[idx], image: url };
-                                        return { ...prev, [lvl.key]: next };
-                                      });
-                                    });
-                                  }
-                                  e.target.value = "";
-                                }}
-                              />
-                            </label>
+                            <ImagePickButton
+                              label={isArabic ? "رفع" : "Upload"}
+                              className="inline-flex shrink-0 items-center rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
+                              onSelect={(file) => {
+                                setForm((prev) => {
+                                  const next = [...prev[lvl.key]];
+                                  next[idx] = { ...next[idx], image: file.url };
+                                  return { ...prev, [lvl.key]: next };
+                                });
+                              }}
+                            />
                           </div>
                           <input
                             type="text"

@@ -1088,6 +1088,13 @@ body {
 .sg-origin-exit-clone {
   position: fixed !important;
   inset: 0 !important;
+  animation: none !important;
+}
+
+.sg-origin-exit-clone,
+.sg-origin-exit-clone * {
+  animation: none !important;
+  transition: none !important;
 }
 
 .swal2-popup.sg-swal-origin-show,

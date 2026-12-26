@@ -2,6 +2,7 @@
 
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { notify } from "./toast";
+import { invalidateUploadsIfNeeded } from "./upload-cache";
 import type { ApiResponse } from "@/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
@@ -103,7 +104,10 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    invalidateUploadsIfNeeded(response.config);
+    return response;
+  },
   async (error: AxiosError<ApiResponse>) => {
     const status = error.response?.status;
     const payload = error.response?.data;

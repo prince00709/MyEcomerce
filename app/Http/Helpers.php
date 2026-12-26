@@ -1356,7 +1356,15 @@ if (!function_exists('uploaded_asset')) {
         }
 
         if (($asset = Upload::find($id)) != null) {
-            $url = $asset->external_link == null ? my_asset($asset->file_name) : $asset->external_link;
+            $external = trim((string) ($asset->external_link ?? ''));
+            $fileName = trim((string) ($asset->file_name ?? ''));
+            if ($external !== '') {
+                $url = $external;
+            } elseif (str_starts_with($fileName, 'http://') || str_starts_with($fileName, 'https://')) {
+                $url = $fileName;
+            } else {
+                $url = my_asset($fileName);
+            }
         } else {
             $url = static_asset('assets/img/placeholder.jpg');
         }
@@ -1414,11 +1422,18 @@ if (!function_exists('my_asset')) {
      */
     function my_asset($path, $secure = null)
     {
+        $path = trim((string) $path);
+        if ($path === '') {
+            return $path;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '//')) {
+            return $path;
+        }
         if (config('filesystems.default') != 'local') {
             return Storage::disk(config('filesystems.default'))->url($path);
         }
 
-        return app('url')->asset('public/' . $path, $secure);
+        return app('url')->asset('public/' . ltrim($path, '/'), $secure);
     }
 }
 

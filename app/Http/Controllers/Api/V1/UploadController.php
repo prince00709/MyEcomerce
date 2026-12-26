@@ -29,8 +29,7 @@ class UploadController extends Controller
             $query->where('type', $request->type);
         }
 
-        $uploads = $query->latest()->paginate(min(48, max(12, (int) $request->input('per_page', 24))));
-        $items = $uploads->getCollection()->map(fn ($u) => [
+        $mapUpload = fn ($u) => [
             'id' => $u->id,
             'file_original_name' => $u->file_original_name,
             'file_name' => $u->file_name,
@@ -39,7 +38,15 @@ class UploadController extends Controller
             'type' => $u->type,
             'file_size' => (int) $u->file_size,
             'created_at' => optional($u->created_at)->toIso8601String(),
-        ])->values();
+        ];
+
+        if ($request->boolean('all')) {
+            $items = $query->latest()->get()->map($mapUpload)->values();
+            return $this->successResponse($items, 'Uploads retrieved successfully');
+        }
+
+        $uploads = $query->latest()->paginate(min(48, max(12, (int) $request->input('per_page', 24))));
+        $items = $uploads->getCollection()->map($mapUpload)->values();
 
         return $this->paginatedResponse($uploads, $items, 'Uploads retrieved successfully');
     }

@@ -6,16 +6,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ExternalLink,
   LayoutTemplate,
-  Loader2,
   Megaphone,
   Navigation,
   Palette,
   RotateCcw,
   Save,
   Trash2,
-  Upload,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { ImagePickButton } from "@/components/media/ImagePickButton";
 import { WebsiteToggleRow } from "@/components/admin/website/WebsiteSetupPrimitives";
 import { StorefrontHeader } from "@/components/layout/StorefrontHeader";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -116,7 +115,6 @@ export default function HeaderSettingsPage() {
   const [form, setForm] = useState<HeaderSettingsForm>(DEFAULT_FORM);
   const [savedSnapshot, setSavedSnapshot] = useState<HeaderSettingsForm>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("colors");
   const [previewDir, setPreviewDir] = useState<"ltr" | "rtl">("ltr");
 
@@ -171,26 +169,6 @@ export default function HeaderSettingsPage() {
     () => JSON.stringify(form) !== JSON.stringify(savedSnapshot),
     [form, savedSnapshot]
   );
-
-  const handleLogoUpload = async (file: File | null) => {
-    if (!file) return;
-    setUploadingLogo(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await apiClient.post<ApiResponse<{ id: number; url: string }>>("/uploads", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const url = res.data?.data?.url;
-      if (!url) throw new Error("Upload did not return a URL");
-      setForm((prev) => ({ ...prev, header_logo: url }));
-      notify.success(isArabic ? "تم رفع الشعار — اضغط حفظ للتطبيق" : "Header logo uploaded — click Save to apply.");
-    } catch (err) {
-      notify.error(getApiErrorMessage(err));
-    } finally {
-      setUploadingLogo(false);
-    }
-  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -468,21 +446,11 @@ export default function HeaderSettingsPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-700">Header Logo</span>
                 <div className="flex items-center gap-1.5">
-                  <label className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer">
-                    {uploadingLogo ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-                    <span>{uploadingLogo ? "Uploading..." : form.header_logo ? "Change Logo" : "Upload Logo"}</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      disabled={uploadingLogo}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0] || null;
-                        e.target.value = "";
-                        void handleLogoUpload(f);
-                      }}
-                      className="sr-only"
-                    />
-                  </label>
+                  <ImagePickButton
+                    label={form.header_logo ? "Change Logo" : "Upload Logo"}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer"
+                    onSelect={(file) => setForm((prev) => ({ ...prev, header_logo: file.url }))}
+                  />
                   {form.header_logo && (
                     <button
                       type="button"

@@ -26,13 +26,13 @@ import {
   Store,
   Trash2,
   Truck,
-  Upload,
   Warehouse,
   X,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { AdminShippingLocationsTab, type LocationSummaryPayload } from "@/components/admin/AdminShippingLocationsTab";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { ImagePickButton } from "@/components/media/ImagePickButton";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input } from "@/components/ui/primitives";
@@ -548,7 +548,6 @@ function AdminShippingContent() {
     billing_type: "weight_based",
     ranges: [{ delimiter1: 0, delimiter2: 1, prices: {} }],
   });
-  const [uploadingCarrierLogo, setUploadingCarrierLogo] = useState(false);
   const [savingCarrier, setSavingCarrier] = useState(false);
 
   // Mouse wheel → horizontal scroll for the wide weight/zone pricing matrix
@@ -904,27 +903,6 @@ function AdminShippingContent() {
       ranges: existingRanges,
     });
     setCarrierModalOpen(true);
-  };
-
-  const handleUploadCarrierLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingCarrierLogo(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await apiClient.post<ApiResponse<{ id: number; url: string }>>("/uploads", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const uploaded = res.data.data;
-      setCarrierForm((p) => ({ ...p, logo: uploaded.id, logo_url: uploaded.url }));
-      await notifySuccess("Carrier logo uploaded.");
-    } catch (err) {
-      await notifyError(getApiErrorMessage(err));
-    } finally {
-      setUploadingCarrierLogo(false);
-      e.target.value = "";
-    }
   };
 
   const addRangeRow = () => {
@@ -2525,7 +2503,7 @@ function AdminShippingContent() {
 
       {/* MODAL 2: ADD / EDIT CARRIER WITH LOGO & SCROLLABLE WEIGHT/ZONE MATRIX */}
       {carrierModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" data-sg-modal-exit="fade">
           <div
             role="dialog"
             aria-modal="true"
@@ -2569,17 +2547,11 @@ function AdminShippingContent() {
                   <div className="min-w-0 space-y-1.5">
                     <div className="text-xs font-bold text-[var(--admin-ink)]">Carrier Logo</div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <label className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-50 px-2.5 text-[11px] font-bold text-violet-700 hover:bg-violet-100 cursor-pointer">
-                        <Upload className="h-3 w-3" />
-                        <span>{uploadingCarrierLogo ? "Uploading..." : "Upload"}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleUploadCarrierLogo}
-                          disabled={uploadingCarrierLogo}
-                          className="hidden"
-                        />
-                      </label>
+                      <ImagePickButton
+                        label="Upload"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-50 px-2.5 text-[11px] font-bold text-violet-700 hover:bg-violet-100 cursor-pointer"
+                        onSelect={(file) => setCarrierForm((p) => ({ ...p, logo: file.id, logo_url: file.url }))}
+                      />
                       {carrierForm.logo_url && (
                         <button
                           type="button"

@@ -9,15 +9,14 @@ import {
   ExternalLink,
   Eye,
   Image as ImageIcon,
-  Loader2,
   RotateCcw,
   Save,
   ShieldCheck,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { ImagePickButton } from "@/components/media/ImagePickButton";
 import {
   AuthLayoutPreview,
   AuthLayoutThumbnail,
@@ -64,38 +63,6 @@ export default function AuthLayoutSettingsPage() {
   const [previewDir, setPreviewDir] = useState<AuthPreviewDirection>("ltr");
   const [viewingOption, setViewingOption] = useState<AuthLayoutOption | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-  const [uploadingKey, setUploadingKey] = useState<keyof AuthImagesMap | null>(null);
-
-  const handleImageUpload = async (key: keyof AuthImagesMap, file: File | null) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      notify.error(isArabic ? "يرجى اختيار ملف صورة صالح" : "Please select a valid image file.");
-      return;
-    }
-    setUploadingKey(key);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await apiClient.post<ApiResponse<{ id: number; url: string }>>("/uploads", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const uploadedUrl = res.data?.data?.url;
-      if (!uploadedUrl) throw new Error("Upload did not return a file URL");
-
-      setImages((prev) => ({ ...prev, [key]: uploadedUrl }));
-      setBrokenImages((prev) => {
-        const copy = { ...prev };
-        delete copy[uploadedUrl];
-        return copy;
-      });
-      notify.success(isArabic ? "تم رفع الصورة بنجاح — اضغط حفظ للتطبيق" : "Image uploaded — click Save to apply.");
-    } catch (err) {
-      notify.error(getApiErrorMessage(err));
-    } finally {
-      setUploadingKey(null);
-    }
-  };
-
   const { data, isLoading } = useQuery({
     queryKey: ["admin-website-auth-layout"],
     queryFn: async () =>
@@ -426,38 +393,26 @@ export default function AuthLayoutSettingsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="text-xs font-extrabold text-slate-900">{field.label}</label>
                     <div className="flex items-center gap-1.5">
-                      <label className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] transition cursor-pointer">
-                        {uploadingKey === field.key ? (
-                          <>
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                            <span>{isArabic ? "جاري الرفع..." : "Uploading..."}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Upload className="h-3 w-3" />
-                            <span>
-                              {url
-                                ? isArabic
-                                  ? "تغيير الصورة"
-                                  : "Change Image"
-                                : isArabic
-                                  ? "رفع صورة"
-                                  : "Upload Image"}
-                            </span>
-                          </>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                          disabled={uploadingKey === field.key}
-                          onChange={(e) => {
-                            const f = e.target.files?.[0] || null;
-                            e.target.value = "";
-                            void handleImageUpload(field.key, f);
-                          }}
-                          className="sr-only"
-                        />
-                      </label>
+                      <ImagePickButton
+                        label={
+                          url
+                            ? isArabic
+                              ? "تغيير الصورة"
+                              : "Change Image"
+                            : isArabic
+                              ? "رفع صورة"
+                              : "Upload Image"
+                        }
+                        className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] transition cursor-pointer"
+                        onSelect={(file) => {
+                          setImages((prev) => ({ ...prev, [field.key]: file.url }));
+                          setBrokenImages((prev) => {
+                            const copy = { ...prev };
+                            delete copy[file.url];
+                            return copy;
+                          });
+                        }}
+                      />
 
                       {url && (
                         <button

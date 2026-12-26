@@ -1,23 +1,17 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Check,
   CheckCircle2,
   FileText,
   Film,
   FolderOpen,
-  Image as ImageIcon,
-  Loader2,
-  Search,
-  Upload,
   X,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
-import { Button, Input } from "@/components/ui/primitives";
+import { MediaLibraryModal } from "@/components/media/MediaLibraryModal";
 import type { ApiResponse } from "@/types";
 import type { UploadedFileItem } from "./types";
 
@@ -53,34 +47,13 @@ export function MediaUploaderField({
   helperText,
   onChange,
 }: MediaUploaderFieldProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploadState, setUploadState] = useState<"idle" | "dragging" | "uploading" | "success">("idle");
   const [progress, setProgress] = useState(0);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<UploadedFileItem[]>([]);
-
-  const acceptAttr =
-    acceptType === "image"
-      ? "image/*"
-      : acceptType === "video"
-        ? "video/mp4,video/webm,video/quicktime"
-        : ".pdf,application/pdf";
 
   const typeLabel =
     acceptType === "image" ? "images" : acceptType === "video" ? "videos" : "PDF documents";
-
-  const { data: libraryFiles = [], isLoading: loadingLibrary, refetch } = useQuery({
-    queryKey: ["media-library", acceptType, search],
-    enabled: libraryOpen,
-    queryFn: async () => {
-      const res = await apiClient.get<ApiResponse<UploadedFileItem[]>>("/uploads", {
-        params: { type: acceptType, search: search || undefined, per_page: 36 },
-      });
-      return res.data.data || [];
-    },
-  });
 
   const uploadFiles = async (selected: File[]) => {
     if (selected.length === 0) return;
@@ -113,7 +86,6 @@ export function MediaUploaderField({
         setUploadState("success");
         onChange(multiple ? [...files, ...uploaded] : [uploaded[0]]);
         notify.success(`${uploaded.length} file(s) uploaded.`);
-        if (libraryOpen) refetch();
         setTimeout(() => {
           setUploadState("idle");
           setProgress(0);
@@ -127,12 +99,7 @@ export function MediaUploaderField({
       setProgress(0);
     } finally {
       setUploadingCount(0);
-      if (inputRef.current) inputRef.current.value = "";
     }
-  };
-
-  const handleDirectUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    await uploadFiles(Array.from(e.target.files || []));
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -146,22 +113,7 @@ export function MediaUploaderField({
   };
 
   const openLibrary = () => {
-    setPicked(files);
     setLibraryOpen(true);
-  };
-
-  const togglePick = (item: UploadedFileItem) => {
-    if (!multiple) {
-      setPicked([item]);
-      return;
-    }
-    const exists = picked.some((p) => p.id === item.id);
-    setPicked(exists ? picked.filter((p) => p.id !== item.id) : [...picked, item]);
-  };
-
-  const confirmLibrary = () => {
-    onChange(picked);
-    setLibraryOpen(false);
   };
 
   const removeFile = (id: number) => {
@@ -221,7 +173,7 @@ export function MediaUploaderField({
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           {/* Left: Animated Wheel / Status + Prompt */}
           <div
-            onClick={() => !isUploading && inputRef.current?.click()}
+            onClick={() => !isUploading && openLibrary()}
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5"
           >
             <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
@@ -304,7 +256,7 @@ export function MediaUploaderField({
                   <div className="text-xs font-bold text-slate-800">
                     Drag &amp; drop {typeLabel} here, or{" "}
                     <span className="text-[var(--sg-red)] underline decoration-red-300 underline-offset-2">
-                      click to upload
+                      choose from library
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">
@@ -331,14 +283,6 @@ export function MediaUploaderField({
           </button>
         </div>
 
-        <input
-          ref={inputRef}
-          type="file"
-          accept={acceptAttr}
-          multiple={multiple}
-          onChange={handleDirectUpload}
-          className="hidden"
-        />
       </motion.div>
 
       {/* Animated File Previews */}
@@ -388,111 +332,33 @@ export function MediaUploaderField({
 
       {helperText && <p className="text-[11px] leading-relaxed text-slate-500">{helperText}</p>}
 
-      {/* Media Library Modal */}
-      {libraryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[var(--sg-border)] px-5 py-3.5">
-              <h3 className="text-sm font-bold text-slate-900">Select {acceptType} from Library</h3>
-              <button
-                type="button"
-                onClick={() => setLibraryOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--sg-border)] px-5 py-3">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search uploaded files..."
-                  className="h-9 pl-8 text-xs"
-                />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => inputRef.current?.click()}
-                disabled={isUploading}
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Upload New
-              </Button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5">
-              {loadingLibrary ? (
-                <div className="flex items-center justify-center py-12 text-xs text-slate-500">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading files...
-                </div>
-              ) : libraryFiles.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-xs text-slate-400">
-                  <ImageIcon className="mb-2 h-8 w-8 opacity-40" />
-                  No {acceptType} files found. Click &ldquo;Upload New&rdquo; to add one.
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
-                  {libraryFiles.map((item) => {
-                    const isSelected = picked.some((p) => p.id === item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => togglePick(item)}
-                        className={`relative flex flex-col overflow-hidden rounded-xl border text-left transition cursor-pointer ${
-                          isSelected
-                            ? "border-[var(--sg-red)] ring-2 ring-[var(--sg-red)]/20"
-                            : "border-[var(--sg-border)] hover:border-slate-400"
-                        }`}
-                      >
-                        {isSelected && (
-                          <span className="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--sg-red)] text-white">
-                            <Check className="h-3 w-3" />
-                          </span>
-                        )}
-                        <div className="flex h-20 items-center justify-center bg-slate-50 p-1.5">
-                          {acceptType === "image" ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={item.url}
-                              alt={item.file_original_name}
-                              className="max-h-full max-w-full object-contain"
-                            />
-                          ) : acceptType === "video" ? (
-                            <Film className="h-6 w-6 text-slate-400" />
-                          ) : (
-                            <FileText className="h-6 w-6 text-red-500" />
-                          )}
-                        </div>
-                        <div className="truncate border-t border-[var(--sg-border)] bg-white px-2 py-1 text-[10px] font-medium text-slate-600">
-                          {item.file_original_name}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between border-t border-[var(--sg-border)] px-5 py-3">
-              <span className="text-xs font-medium text-slate-500">{picked.length} selected</span>
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setLibraryOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="button" size="sm" onClick={confirmLibrary}>
-                  Add Files
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <MediaLibraryModal
+        open={libraryOpen}
+        multiple={multiple}
+        acceptType={acceptType}
+        selected={files.map((file) => ({
+          id: file.id,
+          url: file.url,
+          name: file.file_original_name,
+          extension: file.extension,
+          type: file.type,
+        }))}
+        title={`Select ${acceptType} from library`}
+        confirmLabel="Add Files"
+        onClose={() => setLibraryOpen(false)}
+        onConfirm={(picked) => {
+          onChange(
+            picked.map((file) => ({
+              id: file.id,
+              url: file.url,
+              file_original_name: file.name,
+              extension: file.extension,
+              type: file.type,
+            }))
+          );
+          setLibraryOpen(false);
+        }}
+      />
     </div>
   );
 }

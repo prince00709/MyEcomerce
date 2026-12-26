@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tan
 import { ToastContainer } from "react-toastify";
 import { SkeletonTheme } from "react-loading-skeleton";
 import { apiClient } from "@/lib/api-client";
+import { bindUploadQueryClient } from "@/lib/upload-cache";
 import { notify } from "@/lib/toast";
 import { useCartStore } from "@/stores/useCartStore";
 import { useAppStore } from "@/stores/useAppStore";
@@ -305,18 +306,19 @@ export function AppProviders({
   initialBootstrap: BootstrapData | null;
   children: React.ReactNode;
 }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 45_000,
-            retry: 1,
-            refetchOnWindowFocus: false,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          staleTime: 45_000,
+          retry: 1,
+          refetchOnWindowFocus: false,
         },
-      })
-  );
+      },
+    });
+    bindUploadQueryClient(client);
+    return client;
+  });
 
   return (
     <QueryClientProvider client={queryClient}>

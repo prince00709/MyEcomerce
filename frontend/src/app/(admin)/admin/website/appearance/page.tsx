@@ -10,7 +10,6 @@ import {
   Eye,
   Globe,
   Image as ImageIcon,
-  Loader2,
   Megaphone,
   Palette,
   RotateCcw,
@@ -23,9 +22,9 @@ import {
   Stamp,
   Trash2,
   Type,
-  Upload,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { ImagePickButton } from "@/components/media/ImagePickButton";
 import { WebsiteToggleRow } from "@/components/admin/website/WebsiteSetupPrimitives";
 import {
   APPEARANCE_INPUT_CLASS,
@@ -181,7 +180,6 @@ export default function AppearanceSettingsPage() {
   const [form, setForm] = useState<AppearanceForm>(DEFAULT_FORM);
   const [savedSnapshot, setSavedSnapshot] = useState<AppearanceForm>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
-  const [uploadingKey, setUploadingKey] = useState<ImageFieldKey | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("theme");
   const [previewCartQty, setPreviewCartQty] = useState(0);
   const [imagePreviews, setImagePreviews] = useState<Partial<Record<ImageFieldKey, string>>>({});
@@ -243,30 +241,6 @@ export default function AppearanceSettingsPage() {
     () => JSON.stringify(form) !== JSON.stringify(savedSnapshot),
     [form, savedSnapshot]
   );
-
-  const handleImageUpload = async (key: ImageFieldKey, file: File | null) => {
-    if (!file) return;
-    setUploadingKey(key);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await apiClient.post<ApiResponse<{ id: number; url: string }>>("/uploads", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const url = res.data?.data?.url;
-      if (!url) throw new Error("Upload did not return a URL");
-      setForm((prev) => ({ ...prev, [key]: url }));
-      setImagePreviews((prev) => ({ ...prev, [key]: url }));
-      await notifySuccess(
-        isArabic ? "تم رفع الصورة" : "Image uploaded",
-        isArabic ? "اضغط حفظ لتطبيقها على المتجر." : "Click Save to apply it on the storefront."
-      );
-    } catch (err) {
-      await notifyError(getApiErrorMessage(err));
-    } finally {
-      setUploadingKey(null);
-    }
-  };
 
   const handleSave = async () => {
     const ok = await confirmAction({
@@ -365,21 +339,14 @@ export default function AppearanceSettingsPage() {
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">{hint}</p>
           </div>
           <div className="flex items-center gap-1.5">
-            <label className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-[11px] font-extrabold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E31824] cursor-pointer">
-              {uploadingKey === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-              <span>{uploadingKey === key ? "Uploading..." : val ? "Change" : "Upload"}</span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                disabled={uploadingKey === key}
-                onChange={(e) => {
-                  const f = e.target.files?.[0] || null;
-                  e.target.value = "";
-                  void handleImageUpload(key, f);
-                }}
-                className="sr-only"
-              />
-            </label>
+            <ImagePickButton
+              label={val ? "Change" : "Upload"}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-[11px] font-extrabold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E31824] cursor-pointer"
+              onSelect={(file) => {
+                setForm((prev) => ({ ...prev, [key]: file.url }));
+                setImagePreviews((prev) => ({ ...prev, [key]: file.url }));
+              }}
+            />
             {val && (
               <button
                 type="button"

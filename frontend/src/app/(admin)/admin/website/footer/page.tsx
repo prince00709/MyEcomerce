@@ -12,7 +12,6 @@ import {
   Eye,
   LayoutTemplate,
   Link2,
-  Loader2,
   Mail,
   MapPin,
   Palette,
@@ -23,10 +22,10 @@ import {
   Share2,
   ShieldCheck,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { ImagePickButton } from "@/components/media/ImagePickButton";
 import { WebsiteToggleRow } from "@/components/admin/website/WebsiteSetupPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
@@ -351,7 +350,6 @@ export default function FooterSettingsPage() {
   const [form, setForm] = useState<FooterSettingsForm>(DEFAULT_FORM);
   const [savedSnapshot, setSavedSnapshot] = useState<FooterSettingsForm>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("templates");
   const [previewDir, setPreviewDir] = useState<"ltr" | "rtl">("ltr");
   const [viewingTemplate, setViewingTemplate] = useState<FooterTemplateOption | null>(null);
@@ -416,26 +414,6 @@ export default function FooterSettingsPage() {
     () => JSON.stringify(form) !== JSON.stringify(savedSnapshot),
     [form, savedSnapshot]
   );
-
-  const handleLogoUpload = async (file: File | null) => {
-    if (!file) return;
-    setUploadingLogo(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await apiClient.post<ApiResponse<{ id: number; url: string }>>("/uploads", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const url = res.data?.data?.url;
-      if (!url) throw new Error("Upload did not return a URL");
-      setForm((prev) => ({ ...prev, footer_logo: url }));
-      notify.success(isArabic ? "تم رفع شعار التذييل — اضغط حفظ" : "Footer logo uploaded — click Save to apply.");
-    } catch (err) {
-      notify.error(getApiErrorMessage(err));
-    } finally {
-      setUploadingLogo(false);
-    }
-  };
 
   const addLink = () => {
     setForm((prev) => ({
@@ -793,21 +771,11 @@ export default function FooterSettingsPage() {
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-bold text-slate-700">Footer Logo</label>
                 <div className="flex items-center gap-1.5">
-                  <label className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer">
-                    {uploadingLogo ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-                    <span>{uploadingLogo ? "Uploading..." : form.footer_logo ? "Change Logo" : "Upload Logo"}</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      disabled={uploadingLogo}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0] || null;
-                        e.target.value = "";
-                        void handleLogoUpload(f);
-                      }}
-                      className="sr-only"
-                    />
-                  </label>
+                  <ImagePickButton
+                    label={form.footer_logo ? "Change Logo" : "Upload Logo"}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer"
+                    onSelect={(file) => setForm((prev) => ({ ...prev, footer_logo: file.url }))}
+                  />
                   {form.footer_logo && (
                     <button
                       type="button"

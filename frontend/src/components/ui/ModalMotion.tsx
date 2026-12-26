@@ -126,6 +126,21 @@ function measureFrom(panel: DOMRect, origin: HTMLElement | null, variant: ModalV
   };
 }
 
+function copyScrollPositions(source: HTMLElement, clone: HTMLElement) {
+  clone.scrollTop = source.scrollTop;
+  clone.scrollLeft = source.scrollLeft;
+  const sourceNodes = Array.from(source.querySelectorAll<HTMLElement>("*"));
+  const cloneNodes = Array.from(clone.querySelectorAll<HTMLElement>("*"));
+  sourceNodes.forEach((node, index) => {
+    const copy = cloneNodes[index];
+    if (!copy) return;
+    if (node.scrollTop || node.scrollLeft) {
+      copy.scrollTop = node.scrollTop;
+      copy.scrollLeft = node.scrollLeft;
+    }
+  });
+}
+
 function copyFieldValues(source: HTMLElement, clone: HTMLElement) {
   const sourceFields = Array.from(source.querySelectorAll("input, textarea, select"));
   const cloneFields = Array.from(clone.querySelectorAll("input, textarea, select"));
@@ -208,11 +223,38 @@ function startOverlay(overlay: HTMLElement) {
   });
 }
 
+function liftOverlayBackdrop(clone: HTMLElement) {
+  const cs = window.getComputedStyle(clone);
+  const background = cs.backgroundColor;
+  const blur = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
+  const hasBackground = Boolean(background && background !== "rgba(0, 0, 0, 0)" && background !== "transparent");
+  const hasBlur = Boolean(blur && blur !== "none");
+  if (!hasBackground && !hasBlur) return null;
+
+  const layer = document.createElement("div");
+  layer.setAttribute("data-modal-backdrop", "");
+  layer.style.position = "absolute";
+  layer.style.inset = "0";
+  layer.style.zIndex = "0";
+  layer.style.pointerEvents = "none";
+  layer.style.backgroundColor = background;
+  if (hasBlur) {
+    layer.style.backdropFilter = blur;
+    layer.style.setProperty("-webkit-backdrop-filter", blur);
+  }
+  clone.style.backgroundColor = "transparent";
+  clone.style.backdropFilter = "none";
+  clone.style.setProperty("-webkit-backdrop-filter", "none");
+  clone.insertBefore(layer, clone.firstChild);
+  return layer;
+}
+
 function playExit(overlay: HTMLElement) {
   const sourcePanel = findPanel(overlay);
   detachLiquidStretch(sourcePanel);
   const clone = overlay.cloneNode(true) as HTMLElement;
   copyFieldValues(overlay, clone);
+  copyScrollPositions(overlay, clone);
   clone.querySelectorAll(".sg-liquid-runtime-svg").forEach((node) => node.remove());
   clone.classList.remove("sg-liquid-live");
   clone.querySelectorAll(".sg-liquid-live").forEach((node) => node.classList.remove("sg-liquid-live"));
@@ -223,6 +265,8 @@ function playExit(overlay: HTMLElement) {
   clone.setAttribute("inert", "");
   clone.style.setProperty("pointer-events", "none", "important");
   clone.style.setProperty("z-index", "2147482000", "important");
+  clone.style.animation = "none";
+  clone.style.opacity = "1";
 
   const savedHost = hosts.get(overlay);
   const host = savedHost?.isConnected ? savedHost : document.body;
@@ -232,15 +276,44 @@ function playExit(overlay: HTMLElement) {
     clone.remove();
     return;
   }
-  panel.classList.remove("sg-liquid-live");
+  panel.classList.remove("sg-liquid-live", "is-stretching");
   panel.removeAttribute("data-sg-liquid");
   applyPaint(panel, paints.get(overlay));
+  panel.style.transform = "none";
   panel.style.transformOrigin = "center center";
+  panel.style.animation = "none";
+  panel.style.transition = "none";
+  clone.style.transition = "none";
+  if (window.getComputedStyle(panel).position === "static") panel.style.position = "relative";
+  panel.style.zIndex = "1";
+
+  const backdrops = Array.from(clone.children).filter(
+    (child): child is HTMLElement => child instanceof HTMLElement && child !== panel && isBackdrop(child)
+  );
+  const lifted = liftOverlayBackdrop(clone);
+  if (lifted) backdrops.push(lifted);
+
   const variant = detectVariant(clone, panel);
-  const from = prefersReducedMotion()
-    ? { x: 0, y: 0, scale: 1, opacity: 0 }
+  const reduced = prefersReducedMotion();
+  const fadeClose = clone.dataset.sgModalExit === "fade";
+  const from = reduced || fadeClose
+    ? { x: 0, y: 0, scale: fadeClose && !reduced ? 0.985 : 1, opacity: 0 }
     : measureFrom(panel.getBoundingClientRect(), origins.get(overlay) || null, variant);
-  playPanel(panel, from, variant, false).then(() => clone.remove());
+  const closeEase = reduced
+    ? { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const }
+    : fadeClose
+      ? { duration: 0.24, ease: [0.4, 0, 0.2, 1] as const }
+      : null;
+  const backdropEase = reduced
+    ? { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const }
+    : { duration: fadeClose ? 0.22 : 0.28, ease: [0.4, 0, 0.2, 1] as const };
+  const panelClose = fadeClose || reduced
+    ? animate(panel, reduced ? { opacity: 0 } : { opacity: 0, scale: 0.985 }, closeEase ?? { duration: 0.16 })
+    : playPanel(panel, from, variant, false);
+  void Promise.all([
+    Promise.resolve(panelClose),
+    ...backdrops.map((backdrop) => Promise.resolve(animate(backdrop, { opacity: 0 }, backdropEase))),
+  ]).then(() => clone.remove());
 }
 
 function trackOrigin(event: PointerEvent) {

@@ -2054,20 +2054,32 @@ class AdminExtendedController extends Controller
 
     public function uploads(Request $request)
     {
-        $query = Upload::latest();
+        $query = Upload::query()->latest();
         if ($request->filled('search')) {
             $query->where('file_original_name', 'like', '%' . $request->search . '%');
         }
-        $uploads = $query->paginate(36);
-        $items = $uploads->getCollection()->map(fn ($u) => [
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        $mapUpload = fn ($u) => [
             'id' => $u->id,
             'name' => $u->file_original_name,
+            'file_original_name' => $u->file_original_name,
             'extension' => $u->extension,
             'type' => $u->type,
             'size' => (int) $u->file_size,
-            'url' => my_asset($u->file_name),
+            'file_size' => (int) $u->file_size,
+            'url' => uploaded_asset($u->id),
             'created_at' => optional($u->created_at)->format('Y-m-d'),
-        ])->values();
+        ];
+
+        if ($request->boolean('all')) {
+            return $this->successResponse($query->get()->map($mapUpload)->values(), 'Uploads retrieved successfully');
+        }
+
+        $uploads = $query->paginate(min(100, max(12, (int) $request->input('per_page', 36))));
+        $items = $uploads->getCollection()->map($mapUpload)->values();
 
         return $this->paginatedResponse($uploads, $items);
     }

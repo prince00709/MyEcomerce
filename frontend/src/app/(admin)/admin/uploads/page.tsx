@@ -34,18 +34,16 @@ export default function AdminUploadsPage() {
   const { data: files = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-uploads", search],
     queryFn: async () =>
-      (await apiClient.get<ApiResponse<AdminUpload[]>>(`/admin/uploads?search=${encodeURIComponent(search)}`)).data.data || [],
+      (
+        await apiClient.get<ApiResponse<AdminUpload[]>>(
+          `/admin/uploads?all=1&type=image&search=${encodeURIComponent(search)}`
+        )
+      ).data.data || [],
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
-  const validFiles = useMemo(
-    () =>
-      files.filter((f) => {
-        if (!f.url || !f.url.trim()) return false;
-        if (brokenIds[f.id]) return false;
-        return true;
-      }),
-    [files, brokenIds]
-  );
+  const visibleFiles = useMemo(() => files.filter((f) => Boolean(f.url && f.url.trim())), [files]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -106,8 +104,8 @@ export default function AdminUploadsPage() {
     <div className="space-y-5 pb-10">
       <AdminPageHeader
         title="Global Media Library"
-        subtitle="Browse, search, upload, and manage verified storefront media files."
-        badge={validFiles.length}
+        subtitle="Every uploaded image stays in this library for reuse across the admin."
+        badge={visibleFiles.length}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative block w-56">
@@ -137,30 +135,37 @@ export default function AdminUploadsPage() {
         />
       ) : isLoading ? (
         <ProductGridSkeleton count={8} />
-      ) : validFiles.length === 0 ? (
+      ) : visibleFiles.length === 0 ? (
         <div className="admin-card admin-follow rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] px-6 py-14 text-center">
           <ImageIcon className="mx-auto h-7 w-7 text-[var(--admin-muted)]" />
-          <h3 className="mt-3 text-base font-bold text-[var(--admin-ink)]">No valid media files found</h3>
+          <h3 className="mt-3 text-base font-bold text-[var(--admin-ink)]">No uploaded images found</h3>
           <p className="mt-1 text-xs text-[var(--admin-muted)]">
-            Broken or missing images are hidden automatically. Upload a new image to get started.
+            Every uploaded image appears here. Upload a new image to get started.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {validFiles.map((f) => (
+          {visibleFiles.map((f) => (
             <div
               key={f.id}
               className="admin-card admin-follow group flex flex-col overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-2.5 shadow-[var(--admin-shadow)]"
             >
               <div className="aspect-square overflow-hidden rounded-xl bg-[var(--admin-bg)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={f.url}
-                  alt={f.name}
-                  loading="lazy"
-                  onError={() => setBrokenIds((prev) => (prev[f.id] ? prev : { ...prev, [f.id]: true }))}
-                  className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105"
-                />
+                {brokenIds[f.id] ? (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-2 text-center text-[10px] font-semibold text-[var(--admin-muted)]">
+                    <ImageIcon className="h-5 w-5" />
+                    Preview unavailable
+                  </div>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={f.url}
+                    alt={f.name}
+                    loading="lazy"
+                    onError={() => setBrokenIds((prev) => (prev[f.id] ? prev : { ...prev, [f.id]: true }))}
+                    className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                  />
+                )}
               </div>
               <div className="mt-2.5 flex items-center justify-between gap-1.5">
                 <div className="min-w-0">
@@ -209,9 +214,9 @@ export default function AdminUploadsPage() {
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
-            <div className="text-xs font-bold text-[var(--admin-ink)]">Broken Image Filtering</div>
+            <div className="text-xs font-bold text-[var(--admin-ink)]">Complete Library</div>
             <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
-              Missing or broken media files are hidden automatically so only valid, loadable images appear in the grid.
+              Every uploaded image stays visible here, including files whose preview cannot load.
             </p>
           </div>
           <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
