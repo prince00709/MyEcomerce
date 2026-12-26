@@ -136,6 +136,10 @@ class AdminSettingsController extends Controller
         if (!empty($envUpdates) && env('DEMO_MODE') != 'On') {
             foreach ($envUpdates as $key => $value) {
                 $this->writeEnvSetting($key, $value);
+                if ($key === 'CACHE_DRIVER') {
+                    // Laravel 11+ reads CACHE_STORE; keep both keys in sync.
+                    $this->writeEnvSetting('CACHE_STORE', $value);
+                }
             }
             Artisan::call('config:clear');
         }

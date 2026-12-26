@@ -168,3 +168,26 @@ Start with Phase 0 and Phase 1 only. Do not change the framework version until C
 - `composer audit` reports advisories in 5 packages (to resolve in later phases): `enshrined/svg-sanitize`, `laravel/framework`, `laravel/serializable-closure`, `nesbot/carbon`, `predis/predis`.
 
 Next: Phase 2 (Laravel 10 to 12) when approved.
+
+### 2026-12-26: Phase 2 complete (Laravel 12)
+
+- Upgraded to Laravel Framework 12.78.0 with Sanctum 4.5.0, Spatie Permission 6.25.0, Spatie Sitemap 8.0.0, Debugbar 4.4.5, PHPUnit 11.5.58, `enshrined/svg-sanitize` 1.1.1, `psr/log` 3.x and `predis/predis` 3.8.2.
+- `unicodeveloper/laravel-paystack` 1.2.0 blocks Laravel 12 (max illuminate/support 11). Added a local compatibility copy at `packages/laravel-paystack` (version 1.2.1) via a Composer `path` repository (`symlink: false`), widened its Laravel/PHP constraints, and declared the `$url` property to avoid PHP 8.3 dynamic property deprecation. Package API and facade stay unchanged.
+- `maatwebsite/excel` 3.1.70 already supports Laravel 12/13, so the constraint stayed `^3.1`. `intervention/image` 2.7.2 is kept for Phase 4.
+- Spatie Permission v6 middleware classes moved to `Spatie\Permission\Middleware\*`; updated the `role`, `permission`, and `role_or_permission` aliases in `app/Http/Kernel.php`.
+- Config compatibility:
+  - Cache reads `CACHE_STORE` first and falls back to `CACHE_DRIVER`; admin settings still save `CACHE_DRIVER` and now also sync `CACHE_STORE`.
+  - Mail reads `MAIL_MAILER` with `MAIL_DRIVER` fallback (adds `mail.default` while keeping `mail.driver`).
+  - Filesystem reads `FILESYSTEM_DRIVER` with `FILESYSTEM_DISK` fallback.
+- Migrated `phpunit.xml` to the PHPUnit 11 schema and added `CACHE_STORE` / `MAIL_MAILER` test env keys.
+- Kept the legacy `app/Http/Kernel.php`, `app/Console/Kernel.php`, and `app/Providers/RouteServiceProvider.php` registration because Laravel 12 still boots and runs with them (verified by tests and HTTP smoke checks). Moving to the new `bootstrap/app.php` structure is deferred until needed in Phase 3/4 to avoid unnecessary middleware risk.
+- `composer audit`: no security vulnerability advisories. Remaining 6 abandoned packages (not security advisories): `doctrine/annotations`, `doctrine/common`, `niklasravnsborg/laravel-pdf`, `paypal/paypal-checkout-sdk`, `paypal/paypalhttp`, `simplesoftwareio/simple-qrcode`.
+- Checks:
+  - `php artisan about`: Laravel 12.78.0 on PHP 8.3.38.
+  - `composer check-platform-reqs`: passes.
+  - `php artisan test`: 10 passed, 1 failed (same pre-existing `test_authenticated_customer_extended_endpoints_return_ok`).
+  - HTTP 200: backend, bootstrap API, storefront, `/admin/settings?tab=system`, `/admin/dashboard`, homepage, product search, categories, cart, checkout summary.
+  - `php artisan route:list` still fails on the pre-existing missing `App\Http\Controllers\MyFatoorahController` route class.
+- Backup of the pre-upgrade lock: `C:\xampp8.2\backups\ecommerceNext_20261226\composer.lock.before-phase2`.
+
+Next: Phase 3 (Laravel 12 to 13) after user approval.

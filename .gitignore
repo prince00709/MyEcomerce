@@ -52,3 +52,6 @@ public/all
 
 SpareParts.zip
 vibes_db.sql
+
+# PHPUnit 11 cache directory
+/.phpunit.cache/

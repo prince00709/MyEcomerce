@@ -1,0 +1,40 @@
+{
+    "name": "unicodeveloper/laravel-paystack",
+    "description": "A Laravel Package for Paystack (local compatibility copy for Laravel 12)",
+    "keywords": ["php", "laravel", "payments", "paystack"],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "unicodeveloper",
+            "email": "prosperotemuyiwa@gmail.com"
+        },
+        {
+            "name": "iamfunsho",
+            "email": "info@devfunsho.com"
+        }
+    ],
+    "version": "1.2.1",
+    "require": {
+        "php": "^7.2|^8.0",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+        "guzzlehttp/guzzle": "^7.0"
+    },
+    "autoload": {
+        "files": [
+            "src/Support/helpers.php"
+        ],
+        "psr-4": {
+            "Unicodeveloper\\Paystack\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Unicodeveloper\\Paystack\\PaystackServiceProvider"
+            ],
+            "aliases": {
+                "Paystack": "Unicodeveloper\\Paystack\\Facades\\Paystack"
+            }
+        }
+    }
+}
