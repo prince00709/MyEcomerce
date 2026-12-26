@@ -1,0 +1,121 @@
+.menu {
+  position: fixed;
+  z-index: 200;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--language-menu-border, #e2e8f0);
+  border-radius: 16px;
+  background: var(--language-menu-bg, #ffffff);
+  color: var(--language-menu-ink, #1e293b);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: start;
+  --language-menu-shift: -6px;
+  transform-origin: top center;
+  will-change: opacity, transform;
+}
+
+.menu[data-placement="top"] {
+  --language-menu-shift: 6px;
+  transform-origin: bottom center;
+}
+
+.menu[data-ready="false"] {
+  visibility: hidden;
+}
+
+.menu[data-ready="true"][data-closing="false"] {
+  animation: language-menu-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.menu[data-closing="true"] {
+  pointer-events: none;
+  animation: language-menu-out 120ms ease-in forwards;
+}
+
+@keyframes language-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--language-menu-shift)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes language-menu-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--language-menu-shift)) scale(0.97);
+  }
+}
+
+.option {
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 120ms ease;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--language-menu-hover, #f1f5f9);
+}
+
+.option:active {
+  background: var(--language-menu-hover, #f1f5f9);
+}
+
+.option[aria-selected="true"] {
+  background: var(--language-menu-selected, #fff1f2);
+  color: var(--language-menu-selected-ink, #b9121c);
+}
+
+.option:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-ready="true"][data-closing="false"],
+  .menu[data-closing="true"] {
+    animation: none;
+  }
+
+  .menu[data-closing="true"] {
+    opacity: 0;
+  }
+
+  .option {
+    transition: none;
+  }
+}
