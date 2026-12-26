@@ -10,6 +10,7 @@ import {
   Eye,
   Globe,
   Image as ImageIcon,
+  Info,
   Megaphone,
   Palette,
   RotateCcw,
@@ -153,6 +154,173 @@ function previewInk(hex: string): string {
 }
 
 type TabKey = "theme" | "watermark" | "seo" | "engagement" | "custom_code";
+
+const APPEARANCE_TAB_GUIDES: Record<
+  TabKey,
+  {
+    title: string;
+    titleAr: string;
+    subtitle: string;
+    subtitleAr: string;
+    items: Array<{ title: string; titleAr: string; text: string; textAr: string }>;
+  }
+> = {
+  theme: {
+    title: "Why this tab exists",
+    titleAr: "لماذا هذه التبويبة",
+    subtitle: "This tab sets the storefront name, logos, favicon, and the colors shoppers see.",
+    subtitleAr: "هذه التبويبة تضبط اسم المتجر والشعارات وأيقونة المتصفح والألوان التي يراها المتسوق.",
+    items: [
+      {
+        title: "Why use it",
+        titleAr: "لماذا تستخدمها",
+        text: "Shoppers recognize the store from the name, header logo, footer logo, browser icon, and theme colors saved here.",
+        textAr: "يتعرف المتسوق على المتجر من الاسم وشعار الرأس وشعار التذييل وأيقونة المتصفح وألوان الثيم المحفوظة هنا.",
+      },
+      {
+        title: "When to use it",
+        titleAr: "متى تستخدمها",
+        text: "Use it when launching the store, rebranding, or when the header, footer, or browser icon looks wrong.",
+        textAr: "استخدمها عند إطلاق المتجر أو إعادة الهوية، أو عندما يظهر الرأس أو التذييل أو أيقونة المتصفح بشكل خاطئ.",
+      },
+      {
+        title: "What changes",
+        titleAr: "ما الذي يتغير",
+        text: "Saved identity and colors apply on the storefront. Admin panel colors stay in the header theme panel.",
+        textAr: "الهوية والألوان المحفوظة تظهر في المتجر. ألوان لوحة الإدارة تبقى في لوحة الثيم أعلى الصفحة.",
+      },
+    ],
+  },
+  watermark: {
+    title: "Why this tab exists",
+    titleAr: "لماذا هذه التبويبة",
+    subtitle: "This tab stamps your brand on new product photos so catalog images stay identifiable.",
+    subtitleAr: "هذه التبويبة تضع علامتك التجارية على صور المنتجات الجديدة حتى تبقى صور الكتالوج معروفة.",
+    items: [
+      {
+        title: "Why use it",
+        titleAr: "لماذا تستخدمها",
+        text: "A watermark helps protect product photos when they are copied or shared outside the store.",
+        textAr: "العلامة المائية تساعد على حماية صور المنتجات عند نسخها أو مشاركتها خارج المتجر.",
+      },
+      {
+        title: "When to use it",
+        titleAr: "متى تستخدمها",
+        text: "Turn it on when catalog images need protection. Leave it off if product photos should stay unmarked.",
+        textAr: "شغّلها عندما تحتاج صور الكتالوج إلى حماية. اتركها مطفأة إذا كان يجب أن تبقى صور المنتجات بلا علامة.",
+      },
+      {
+        title: "What stays unchanged",
+        titleAr: "ما الذي لا يتغير",
+        text: "Turning the watermark off leaves later uploads unmarked. GIF and SVG files stay unchanged either way.",
+        textAr: "إيقاف العلامة المائية يترك الرفعات اللاحقة بلا علامة. ملفات GIF و SVG تبقى كما هي في الحالتين.",
+      },
+    ],
+  },
+  seo: {
+    title: "Why this tab exists",
+    titleAr: "لماذا هذه التبويبة",
+    subtitle: "This tab stores the fallback title, description, and share image used when a page has none of its own.",
+    subtitleAr: "هذه التبويبة تحفظ العنوان والوصف وصورة المشاركة الاحتياطية عندما لا تملك الصفحة قيمها الخاصة.",
+    items: [
+      {
+        title: "Why use it",
+        titleAr: "لماذا تستخدمها",
+        text: "Search results and shared links need a clear title, description, and image even for pages that were saved without SEO fields.",
+        textAr: "نتائج البحث والروابط المشاركة تحتاج عنواناً ووصفاً وصورة واضحة حتى للصفحات التي حُفظت بلا حقول سيو.",
+      },
+      {
+        title: "When to use it",
+        titleAr: "متى تستخدمها",
+        text: "Set these defaults before launch, and update them when search snippets or shared previews look generic.",
+        textAr: "اضبط هذه القيم الافتراضية قبل الإطلاق، وحدّثها عندما تبدو نتائج البحث أو معاينات المشاركة عامة.",
+      },
+      {
+        title: "What it does not replace",
+        titleAr: "ما الذي لا تستبدله",
+        text: "A page that already has its own SEO title and description keeps those values. These fields fill the gaps.",
+        textAr: "الصفحة التي تملك عنوان سيو ووصفاً خاصين بها تحتفظ بهما. هذه الحقول تملأ الفراغات فقط.",
+      },
+    ],
+  },
+  engagement: {
+    title: "Why this tab exists",
+    titleAr: "لماذا هذه التبويبة",
+    subtitle: "This tab controls shopper cookie consent and the welcome popup on the storefront.",
+    subtitleAr: "هذه التبويبة تتحكم في موافقة ملفات تعريف الارتباط والنافذة الترحيبية للمتسوق في المتجر.",
+    items: [
+      {
+        title: "Why use it",
+        titleAr: "لماذا تستخدمها",
+        text: "The cookie banner asks shoppers for consent, and the popup can show a first-visit message or offer.",
+        textAr: "شريط الكوكيز يطلب موافقة المتسوق، والنافذة المنبثقة يمكن أن تعرض رسالة أو عرضاً في الزيارة الأولى.",
+      },
+      {
+        title: "When to use it",
+        titleAr: "متى تستخدمها",
+        text: "Use the banner when tracking needs consent, and use the popup when a first visit needs a message.",
+        textAr: "استخدم الشريط عندما يحتاج التتبع إلى موافقة، واستخدم النافذة عندما تحتاج الزيارة الأولى إلى رسالة.",
+      },
+      {
+        title: "Where it appears",
+        titleAr: "أين تظهر",
+        text: "Both appear for shoppers on the storefront only. They never show inside this admin panel.",
+        textAr: "كلاهما يظهر للمتسوق في المتجر فقط. لا يظهران داخل لوحة الإدارة هذه.",
+      },
+    ],
+  },
+  custom_code: {
+    title: "Why this tab exists",
+    titleAr: "لماذا هذه التبويبة",
+    subtitle: "This tab adds small storefront CSS and tracking snippets without a code deploy.",
+    subtitleAr: "هذه التبويبة تضيف CSS صغيراً وسكربتات تتبع للمتجر دون نشر كود.",
+    items: [
+      {
+        title: "Why use it",
+        titleAr: "لماذا تستخدمها",
+        text: "Use custom CSS for small visual tweaks, and header or footer scripts for analytics, pixels, or tag managers.",
+        textAr: "استخدم CSS المخصص لتعديلات بصرية صغيرة، وسكربتات الرأس أو التذييل للتحليلات أو البكسلات أو مديري الوسوم.",
+      },
+      {
+        title: "When to use it",
+        titleAr: "متى تستخدمها",
+        text: "Use it when a storefront change is too small for a release, or when a tracking tool must load on every shop page.",
+        textAr: "استخدمها عندما يكون تعديل المتجر أصغر من أن يحتاج إصداراً، أو عندما يجب أن يعمل أداة تتبع في كل صفحات المتجر.",
+      },
+      {
+        title: "Safe use",
+        titleAr: "الاستخدام الآمن",
+        text: "Paste only code you trust. When the cookie banner is on, scripts wait for analytics or marketing consent.",
+        textAr: "الصق كوداً تثق به فقط. عند تشغيل شريط الكوكيز تنتظر السكربتات موافقة التحليلات أو التسويق.",
+      },
+    ],
+  },
+};
+
+function AppearanceTabGuide({ tab, isArabic }: { tab: TabKey; isArabic: boolean }) {
+  const guide = APPEARANCE_TAB_GUIDES[tab];
+  return (
+    <section className="admin-card admin-follow rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 shadow-[var(--admin-shadow)]">
+      <div className="flex items-center gap-2.5">
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]">
+          <Info className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="text-sm font-black text-[var(--admin-ink)]">{isArabic ? guide.titleAr : guide.title}</h3>
+          <p className="text-xs text-[var(--admin-muted)]">{isArabic ? guide.subtitleAr : guide.subtitle}</p>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {guide.items.map((item) => (
+          <div key={item.title} className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/50 p-3.5">
+            <div className="text-xs font-bold text-[var(--admin-ink)]">{isArabic ? item.titleAr : item.title}</div>
+            <p className="mt-1 text-[11px] leading-relaxed text-[var(--admin-muted)]">{isArabic ? item.textAr : item.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 type ImageFieldKey =
   | "site_icon"
@@ -444,6 +612,8 @@ export default function AppearanceSettingsPage() {
           );
         })}
       </div>
+
+      <AppearanceTabGuide tab={activeTab} isArabic={isArabic} />
 
       {/* TAB 1: IDENTITY, LOGOS & THEME */}
       {activeTab === "theme" && (

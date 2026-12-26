@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
@@ -58,16 +58,25 @@ function roundedRectPath(
 export function LiquidSidebar({
   width,
   expanded,
+  bulgeLeft = false,
   children,
 }: {
   width: number;
   expanded: boolean;
+  bulgeLeft?: boolean;
   children: React.ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
+  const drawRef = useRef<() => void>(() => {});
   const [enabled, setEnabled] = useState(false);
-  const [isRtl, setIsRtl] = useState(false);
+  const isRtl = bulgeLeft;
+  const enabledRef = useRef(false);
+  const bulgeRef = useRef(isRtl);
+  enabledRef.current = enabled;
+  bulgeRef.current = isRtl;
+  const widthRef = useRef(width);
+  widthRef.current = width;
   const state = useRef({
     stretch: 0,
     stretchVel: 0,
@@ -79,39 +88,32 @@ export function LiquidSidebar({
     width,
   });
 
+  drawRef.current = () => {
+    const s = state.current;
+    const path = pathRef.current;
+    if (!path) return;
+    path.setAttribute(
+      "d",
+      roundedRectPath(s.width, s.height, 28, enabledRef.current ? s.stretch : 0, s.focusY, bulgeRef.current)
+    );
+    const svg = path.ownerSVGElement;
+    if (svg) svg.setAttribute("width", String(s.width + MAX_STRETCH + 8));
+  };
+
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     const noHover = window.matchMedia("(hover: none)").matches;
     setEnabled(!reduce && !coarse && !noHover);
-
-    const syncDir = () => setIsRtl(document.documentElement.dir === "rtl");
-    syncDir();
-    const mo = new MutationObserver(syncDir);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["dir"] });
-    return () => mo.disconnect();
   }, []);
 
   useEffect(() => {
     let frame = 0;
     let last = performance.now();
 
-    const draw = () => {
-      const s = state.current;
-      const path = pathRef.current;
-      if (!path) return;
-      path.setAttribute("d", roundedRectPath(s.width, s.height, 28, enabled ? s.stretch : 0, s.focusY, isRtl));
-      const svg = path.ownerSVGElement;
-      if (svg) svg.setAttribute("width", String(s.width + MAX_STRETCH + 8));
-    };
-
     if (!enabled) {
-      const follow = () => {
-        draw();
-        frame = requestAnimationFrame(follow);
-      };
-      frame = requestAnimationFrame(follow);
-      return () => cancelAnimationFrame(frame);
+      drawRef.current();
+      return;
     }
 
     const tick = (now: number) => {
@@ -131,25 +133,30 @@ export function LiquidSidebar({
       s.focusVel *= Math.exp(-16 * dt);
       s.focusY += s.focusVel * dt;
 
-      draw();
+      drawRef.current();
       frame = requestAnimationFrame(tick);
     };
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [enabled, width, isRtl]);
+  }, [enabled, isRtl]);
 
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const sync = () => {
-      const rect = el.getBoundingClientRect();
-      state.current.height = rect.height;
-      state.current.width = rect.width;
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const sync = (widthPx: number, heightPx: number) => {
+      state.current.width = widthPx > 1 ? widthPx : widthRef.current;
+      state.current.height = heightPx > 1 ? heightPx : state.current.height;
+      drawRef.current();
     };
-    sync();
-    const observer = new ResizeObserver(sync);
-    observer.observe(el);
+    const rect = wrap.getBoundingClientRect();
+    sync(rect.width, rect.height);
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      sync(entry.contentRect.width, entry.contentRect.height);
+    });
+    observer.observe(wrap);
     return () => observer.disconnect();
   }, []);
 
@@ -191,16 +198,10 @@ export function LiquidSidebar({
       <svg
         className="pointer-events-none absolute inset-y-0 overflow-visible"
         style={isRtl ? { right: 0, left: -MAX_STRETCH } : { left: 0 }}
-        width={width + MAX_STRETCH + 8}
         height="100%"
         aria-hidden
       >
-        <path
-          ref={pathRef}
-          className="admin-rail-fill"
-          d={roundedRectPath(width, 640, 28, 0, 160, isRtl)}
-          fill="var(--admin-dark)"
-        />
+        <path ref={pathRef} className="admin-rail-fill" fill="var(--admin-dark)" />
       </svg>
       <div className="admin-rail-inner relative z-10 flex h-full flex-col overflow-x-hidden rounded-[28px]">{children}</div>
     </div>

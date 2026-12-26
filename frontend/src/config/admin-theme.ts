@@ -159,6 +159,7 @@ export const ADMIN_PREPAINT_SCRIPT = `
     d.style.setProperty('--admin-glass-alpha', String(alpha));
     if (mode !== 'night' && (0.2126*ec[0]+0.7152*ec[1]+0.0722*ec[2]) > 230) d.setAttribute('data-admin-accent-light', 'true');
     else d.removeAttribute('data-admin-accent-light');
+    d.setAttribute('data-admin-motion', localStorage.getItem('admin-motion') === '0' ? 'off' : 'on');
   } catch (e) {}
 })();
 `;

@@ -11,8 +11,10 @@ import {
   Bot,
   Box,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Coins,
   ExternalLink,
   FileText,
@@ -99,11 +101,13 @@ function AdminRailItem({
   mod,
   index,
   expanded,
+  horizontal,
   active,
   hovered,
   reduceMotion,
   setItemRef,
   onEnter,
+  onMove,
   onLeave,
   onFocus,
   onNavigate,
@@ -111,20 +115,26 @@ function AdminRailItem({
   mod: AdminNavModule;
   index: number;
   expanded: boolean;
+  horizontal?: boolean;
   active: boolean;
   hovered: boolean;
   reduceMotion: boolean | null;
   setItemRef: (id: string, node: HTMLElement | null) => void;
   onEnter: (mod: AdminNavModule, target: HTMLElement) => void;
+  onMove?: (mod: AdminNavModule, target: HTMLElement) => void;
   onLeave: () => void;
   onFocus: (mod: AdminNavModule, target: HTMLElement) => void;
   onNavigate: () => void;
 }) {
-  const className = `admin-nav-item admin-menu-hit relative flex w-full cursor-pointer items-center gap-2 rounded-full py-0.5 text-start ${
-    expanded ? "justify-start px-1.5" : "justify-center px-0"
+  const className = `admin-nav-item admin-menu-hit relative flex cursor-pointer items-center text-start ${
+    horizontal
+      ? expanded
+        ? "h-16 min-w-[64px] flex-col justify-center gap-0.5 rounded-2xl px-1.5"
+        : "h-10 w-10 justify-center rounded-full px-0"
+      : `w-full gap-2 rounded-full py-0.5 ${expanded ? "justify-start px-1.5" : "justify-center px-0"}`
   } ${
     active
-      ? expanded
+      ? expanded || horizontal
         ? "is-active bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
         : "is-active text-[var(--admin-accent-ink)]"
       : "text-white/80"
@@ -161,13 +171,14 @@ function AdminRailItem({
         onClick={onNavigate}
         ref={(node) => setItemRef(mod.id, node)}
         onMouseEnter={(e) => onEnter(mod, e.currentTarget)}
+        onMouseMove={(e) => onMove?.(mod, e.currentTarget)}
         onMouseLeave={onLeave}
         onFocus={(e) => onFocus(mod, e.currentTarget)}
       >
         <span
           data-nav-icon
           className={`admin-nav-glyph relative z-10 flex shrink-0 items-center justify-center ${
-            expanded ? "h-9 w-9" : "h-11 w-11 [&_svg]:h-[19px] [&_svg]:w-[19px]"
+            horizontal ? "h-8 w-8 [&_svg]:h-[18px] [&_svg]:w-[18px]" : expanded ? "h-9 w-9" : "h-11 w-11 [&_svg]:h-[19px] [&_svg]:w-[19px]"
           } ${
             active ? "text-[var(--admin-accent-ink)]" : "text-white/80"
           }`}
@@ -180,11 +191,11 @@ function AdminRailItem({
           )}
         </span>
         {expanded && (
-          <span className="admin-rail-label relative z-10 truncate text-xs font-semibold">
+          <span className={`admin-rail-label relative z-10 truncate font-semibold ${horizontal ? "max-w-[92px] whitespace-nowrap text-center text-[11px] leading-none" : "text-xs"}`}>
             {mod.label}
           </span>
         )}
-        {expanded && badgeCount > 0 && (
+        {expanded && badgeCount > 0 && !horizontal && (
           <span className="relative z-10 ms-auto rounded-full bg-[var(--admin-warn)] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
             {badgeLabel}
           </span>
@@ -245,6 +256,11 @@ export function AdminDashboardShell({
     return () => window.clearTimeout(id);
   }, [searchOpen]);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [sidebarSidePref, setSidebarSidePref] = useState<"auto" | "left" | "right" | "top" | "bottom">("auto");
+  const [animationsOn, setAnimationsOn] = useState(true);
+  const [shellContentIn, setShellContentIn] = useState(true);
+  const [prefsReady, setPrefsReady] = useState(false);
+  const shellEntrancePlayed = useRef(false);
   const [glassAlpha, setGlassAlpha] = useState(0.62);
   const [accent, setAccent] = useState("#D9F24B");
   const [sidebarColor, setSidebarColor] = useState("#17171C");
@@ -261,6 +277,17 @@ export function AdminDashboardShell({
 
   const themeRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLDivElement>(null);
+  const railAnimatingRef = useRef(false);
+  const asideRef = useRef<HTMLElement>(null);
+  const shellContentRef = useRef<HTMLDivElement>(null);
+  const previousRailRef = useRef<{ edge: "left" | "right" | "top" | "bottom"; width: number } | null>(null);
+  const verticalMotionRef = useRef<{
+    cleanup: (preserveTransition?: boolean) => void;
+    getContent: () => { left: number; width: number };
+  } | null>(null);
+  const railOverlayGuardRef = useRef(0);
+  const blockedRailHoverRef = useRef<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const flyoutRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -287,6 +314,22 @@ export function AdminDashboardShell({
     clearOverlays();
     window.addEventListener("resize", clearOverlays);
     return () => window.removeEventListener("resize", clearOverlays);
+  }, []);
+
+  const railEdge: "left" | "right" | "top" | "bottom" =
+    sidebarSidePref === "auto" ? (isArabic ? "right" : "left") : sidebarSidePref;
+  const railHorizontal = railEdge === "top" || railEdge === "bottom";
+  const railOnRight = railEdge === "right";
+  const reverseRail = !railHorizontal && railOnRight !== isArabic;
+  const motionAllowed = animationsOn && reduceMotion !== true;
+
+  useLayoutEffect(() => {
+    const storedSide = window.localStorage.getItem("admin-sidebar-side");
+    if (storedSide === "left" || storedSide === "right" || storedSide === "top" || storedSide === "bottom" || storedSide === "auto") {
+      setSidebarSidePref(storedSide);
+    }
+    setAnimationsOn(window.localStorage.getItem("admin-motion") !== "0");
+    setPrefsReady(true);
   }, []);
 
   // Hydrate persisted theme state and keep CSS vars synced
@@ -418,11 +461,11 @@ export function AdminDashboardShell({
   const activeRailId = activeContext.module.id;
 
   useLayoutEffect(() => {
-    const measure = () => {
+    const measure = (commit = true) => {
       const node = activeRailId ? itemRefs.current[activeRailId] : null;
       const rail = railRef.current;
       if (!node || !rail) {
-        setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        if (commit) setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
         return;
       }
       const icon = (node.querySelector("[data-nav-icon]") as HTMLElement | null) || node;
@@ -434,6 +477,14 @@ export function AdminDashboardShell({
         size: iconRect.width,
         visible: true,
       };
+      const blob = indicatorRef.current;
+      if (blob) {
+        blob.style.top = `${next.top}px`;
+        blob.style.left = `${next.left}px`;
+        blob.style.width = `${next.size}px`;
+        blob.style.height = `${next.size}px`;
+      }
+      if (!commit || railAnimatingRef.current) return;
       setIndicator((prev) =>
         prev.top === next.top &&
         prev.left === next.left &&
@@ -443,24 +494,33 @@ export function AdminDashboardShell({
           : next
       );
     };
-    measure();
+    const onScroll = () => measure(true);
+    const onResize = () => measure(!railAnimatingRef.current);
+    measure(true);
     const rail = railRef.current;
     const node = activeRailId ? itemRefs.current[activeRailId] : null;
-    rail?.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
-    const observer = new ResizeObserver(measure);
+    rail?.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    const observer = new ResizeObserver(onResize);
     if (rail) observer.observe(rail);
     if (node) observer.observe(node);
     let frame = 0;
     const started = performance.now();
+    railAnimatingRef.current = true;
     const follow = (now: number) => {
-      measure();
-      if (now - started < 680) frame = window.requestAnimationFrame(follow);
+      measure(false);
+      if (now - started < 680) {
+        frame = window.requestAnimationFrame(follow);
+        return;
+      }
+      railAnimatingRef.current = false;
+      measure(true);
     };
     frame = window.requestAnimationFrame(follow);
     return () => {
-      rail?.removeEventListener("scroll", measure);
-      window.removeEventListener("resize", measure);
+      railAnimatingRef.current = false;
+      rail?.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
       observer.disconnect();
       window.cancelAnimationFrame(frame);
     };
@@ -468,14 +528,36 @@ export function AdminDashboardShell({
 
   useLayoutEffect(() => {
     if (!flyout || !flyoutRef.current) return;
-    const rect = flyoutRef.current.getBoundingClientRect();
-    let top = flyout.top;
-    let left = flyout.left;
-    if (rect.bottom > window.innerHeight - 12) top = Math.max(12, window.innerHeight - rect.height - 12);
-    if (rect.right > window.innerWidth - 12) left = Math.max(12, window.innerWidth - rect.width - 12);
-    if (rect.left < 12) left = 12;
-    if (top !== flyout.top || left !== flyout.left) setFlyout({ ...flyout, top, left });
-  }, [flyout]);
+    const place = () => {
+      if (!flyoutRef.current) return;
+      const node = flyoutRef.current;
+      const rect = node.getBoundingClientRect();
+      const height = node.offsetHeight;
+      const width = node.offsetWidth;
+      const railBox = document.querySelector(".admin-rail-stretch")?.getBoundingClientRect();
+      const toggleBox = document.querySelector(".admin-rail-toggle")?.getBoundingClientRect();
+      let top = flyout.top;
+      let left = flyout.left;
+      if (railEdge === "bottom" && railBox) top = Math.min(railBox.top, toggleBox?.top ?? railBox.top) - height - 10;
+      if (railEdge === "top" && railBox) top = Math.max(railBox.bottom, toggleBox?.bottom ?? railBox.bottom) + 10;
+      if (railEdge === "left" || railEdge === "right") {
+        if (rect.bottom > window.innerHeight - 12) top = window.innerHeight - height - 12;
+      }
+      top = Math.min(Math.max(12, top), Math.max(12, window.innerHeight - height - 12));
+      if (rect.right > window.innerWidth - 12) left = Math.max(12, window.innerWidth - width - 12);
+      if (rect.left < 12) left = 12;
+      if (Math.abs(top - flyout.top) > 1 || Math.abs(left - flyout.left) > 1) setFlyout({ ...flyout, top, left });
+    };
+    place();
+    const frame = window.requestAnimationFrame(place);
+    const rail = document.querySelector(".admin-rail-stretch");
+    const observer = new ResizeObserver(() => place());
+    if (rail) observer.observe(rail);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [flyout, railEdge]);
 
   // Card entrance timing is handled purely via CSS to avoid mutating
   // SSR-streamed Suspense nodes during React hydration.
@@ -489,7 +571,20 @@ export function AdminDashboardShell({
     }
   };
 
+  const dismissRailOverlays = () => {
+    blockedRailHoverRef.current = null;
+    setFlyout(null);
+    setTooltip(null);
+    setHoverKey(null);
+  };
+
+  const railOverlaysBlocked = () =>
+    performance.now() < railOverlayGuardRef.current ||
+    Boolean(asideRef.current?.querySelector(".admin-rail-toggle:hover"));
+
   const toggleRail = () => {
+    dismissRailOverlays();
+    railOverlayGuardRef.current = performance.now() + (motionAllowed ? 650 : 100);
     if (wantsWide) setSidebarPinned(false);
     else setSidebarPinned(true);
   };
@@ -533,7 +628,170 @@ export function AdminDashboardShell({
     else chooseStyle(style === "night" ? "light" : style);
   };
 
-  if (isBootstrapping || !user || !["admin", "staff"].includes(user.user_type)) {
+  const chooseSidebarSide = (next: "auto" | "left" | "right" | "top" | "bottom") => {
+    setSidebarSidePref(next);
+    window.localStorage.setItem("admin-sidebar-side", next);
+    setFlyout(null);
+    setTooltip(null);
+  };
+
+  const chooseAnimations = (next: boolean) => {
+    setAnimationsOn(next);
+    window.localStorage.setItem("admin-motion", next ? "1" : "0");
+    const portal = document.querySelector(".admin-portal");
+    const motionOff = !next || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    portal?.setAttribute("data-admin-motion", motionOff ? "off" : "on");
+    document.documentElement.setAttribute("data-admin-motion", motionOff ? "off" : "on");
+    if (!next) setShellContentIn(true);
+  };
+
+  useLayoutEffect(() => {
+    const portal = document.querySelector(".admin-portal");
+    const motionOff = !animationsOn || reduceMotion === true;
+    portal?.setAttribute("data-admin-motion", motionOff ? "off" : "on");
+    document.documentElement.setAttribute("data-admin-motion", motionOff ? "off" : "on");
+    portal?.setAttribute("data-rail-side", railEdge);
+    document.documentElement.setAttribute("data-rail-side", railEdge);
+  }, [animationsOn, railEdge, reduceMotion]);
+
+  useLayoutEffect(() => {
+    if (!prefsReady || isBootstrapping || !user || !["admin", "staff"].includes(user.user_type)) return;
+    if (shellEntrancePlayed.current) {
+      setShellContentIn(true);
+      return;
+    }
+    const desktop = window.innerWidth >= 1024;
+    if (!motionAllowed || !desktop) {
+      shellEntrancePlayed.current = true;
+      setShellContentIn(true);
+      return;
+    }
+    setShellContentIn(false);
+    const timer = window.setTimeout(() => {
+      shellEntrancePlayed.current = true;
+      setShellContentIn(true);
+    }, 540);
+    return () => window.clearTimeout(timer);
+  }, [prefsReady, isBootstrapping, user, motionAllowed]);
+
+  const shellReady = prefsReady && !isBootstrapping && !!user && ["admin", "staff"].includes(user.user_type);
+
+  useLayoutEffect(() => {
+    if (!shellReady) {
+      verticalMotionRef.current?.cleanup();
+      previousRailRef.current = null;
+      return;
+    }
+    const width = wantsWide ? 240 : 76;
+    const previous = previousRailRef.current;
+    previousRailRef.current = { edge: railEdge, width };
+
+    const aside = asideRef.current;
+    const content = shellContentRef.current;
+    const shell = aside?.querySelector<HTMLElement>(":scope > .admin-rail-shell");
+    const active = verticalMotionRef.current;
+
+    if (previous && previous.edge === railEdge && previous.width === width) {
+      if (!motionAllowed) active?.cleanup();
+      return;
+    }
+
+    const vertical = railEdge === "left" || railEdge === "right";
+    if (
+      !previous ||
+      previous.edge !== railEdge ||
+      !vertical ||
+      !motionAllowed ||
+      !aside ||
+      !content ||
+      !shell ||
+      window.innerWidth < 1024 ||
+      typeof content.animate !== "function"
+    ) {
+      active?.cleanup();
+      return;
+    }
+
+    const interrupted = active
+      ? {
+          content: active.getContent(),
+          shellWidth: shell.getBoundingClientRect().width,
+        }
+      : null;
+    active?.cleanup(true);
+
+    // Change the page layout once, then animate the sidebar and content independently.
+    aside.style.transition = "none";
+    aside.getAnimations().forEach((animation) => {
+      if (animation instanceof CSSTransition && animation.transitionProperty === "width") {
+        animation.cancel();
+      }
+    });
+    aside.dataset.railMotion = railEdge;
+
+    const target = content.getBoundingClientRect();
+    const delta = previous.width - width;
+    const fromLeft = interrupted
+      ? interrupted.content.left
+      : railEdge === "left"
+        ? target.left + delta
+        : target.left;
+    const fromWidth = interrupted ? interrupted.content.width : target.width - delta;
+    const fromShellWidth = interrupted ? interrupted.shellWidth : previous.width;
+
+    const options: KeyframeAnimationOptions = {
+      duration: 620,
+      easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      fill: "both",
+    };
+    const shellAnimation = shell.animate(
+      [{ width: `${fromShellWidth}px` }, { width: `${width}px` }],
+      options
+    );
+    const contentAnimation = content.animate(
+      [
+        {
+          transform: `translateX(${fromLeft - target.left}px) scaleX(${target.width > 0 ? fromWidth / target.width : 1})`,
+          transformOrigin: "0 0",
+        },
+        { transform: "translateX(0px) scaleX(1)", transformOrigin: "0 0" },
+      ],
+      options
+    );
+
+    const root = aside.parentElement!;
+    const baseOffset = target.left - root.getBoundingClientRect().left;
+    const onResize = () => cleanup();
+    const cleanup = (preserveTransition = false) => {
+      window.removeEventListener("resize", onResize);
+      shellAnimation.onfinish = null;
+      contentAnimation.onfinish = null;
+      shellAnimation.cancel();
+      contentAnimation.cancel();
+      delete aside.dataset.railMotion;
+      if (!preserveTransition) aside.style.removeProperty("transition");
+      if (verticalMotionRef.current?.cleanup === cleanup) verticalMotionRef.current = null;
+    };
+    verticalMotionRef.current = {
+      cleanup,
+      // React has already applied the next layout when an animation is interrupted.
+      // Recover the visible position from the previous animation's base layout.
+      getContent: () => {
+        const transform = getComputedStyle(content).transform;
+        const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
+        return {
+          left: root.getBoundingClientRect().left + baseOffset + matrix.m41,
+          width: target.width * matrix.m11,
+        };
+      },
+    };
+    window.addEventListener("resize", onResize);
+    contentAnimation.onfinish = () => cleanup();
+  }, [shellReady, railEdge, wantsWide, motionAllowed]);
+
+  useEffect(() => () => verticalMotionRef.current?.cleanup(), []);
+
+  if (!prefsReady || isBootstrapping || !user || !["admin", "staff"].includes(user.user_type)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--admin-bg)]">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-[var(--admin-dark)] border-t-transparent" />
@@ -542,9 +800,11 @@ export function AdminDashboardShell({
   }
 
   const railWidth = wantsWide ? 240 : 76;
+  const railHeight = wantsWide ? 72 : 48;
   const menuSearchPlaceholder = isArabic ? "بحث في القائمة..." : "Search admin pages...";
 
   const openFlyout = (mod: AdminNavModule, target: HTMLElement) => {
+    if (railOverlaysBlocked()) return;
     const hasPages = mod.mains.some((m) => m.children.length > 0);
     if (!hasPages) {
       setFlyout(null);
@@ -552,16 +812,26 @@ export function AdminDashboardShell({
     }
     const rect = target.getBoundingClientRect();
     const toggle = document.querySelector(".admin-rail-toggle")?.getBoundingClientRect();
-    const rtl = document.documentElement.dir === "rtl";
+    const railBox = document.querySelector(".admin-rail-stretch")?.getBoundingClientRect();
     const width = mod.id === "ai" ? 344 : 280;
-    const anchor = rtl
-      ? Math.min(rect.left, toggle?.left ?? rect.left)
-      : Math.max(rect.right, toggle?.right ?? rect.right);
-    const left = rtl ? anchor - width : anchor + 14;
+    let top = Math.min(Math.max(12, rect.top), window.innerHeight - 300);
+    let left = 12;
+    if (railEdge === "top") {
+      top = Math.min(Math.max(railBox?.bottom ?? rect.bottom, toggle?.bottom ?? 0) + 10, window.innerHeight - 300);
+      left = rect.left;
+    } else if (railEdge === "bottom") {
+      top = Math.max(12, Math.min(railBox?.top ?? rect.top, toggle?.top ?? rect.top) - 302);
+      left = rect.left;
+    } else {
+      const anchor = railOnRight
+        ? Math.min(rect.left, toggle?.left ?? rect.left)
+        : Math.max(rect.right, toggle?.right ?? rect.right);
+      left = railOnRight ? anchor - width - 14 : anchor + 14;
+    }
     setTooltip(null);
     setFlyout({
       mod,
-      top: Math.min(Math.max(12, rect.top), window.innerHeight - 300),
+      top,
       left: Math.min(Math.max(12, left), window.innerWidth - width - 12),
     });
   };
@@ -572,9 +842,69 @@ export function AdminDashboardShell({
     : bootstrap?.site?.logo_white || "/images/ecomercenext-logo-white.png";
   const faviconSrc = bootstrap?.site?.favicon || bootstrap?.site?.logo || "/images/ecomercenext-logo.png";
 
+  const enterRailItem = (m: AdminNavModule, target: HTMLElement) => {
+    if (railOverlaysBlocked()) {
+      blockedRailHoverRef.current = m.id;
+      return;
+    }
+    blockedRailHoverRef.current = null;
+    setHoverKey(m.id);
+    const rect = target.getBoundingClientRect();
+    const hasPages = m.mains.some((mm) => mm.children.length > 0);
+    if (hasPages) {
+      openFlyout(m, target);
+      return;
+    }
+    setFlyout(null);
+    if (!expanded) {
+      const toggle = document.querySelector(".admin-rail-toggle")?.getBoundingClientRect();
+      if (railHorizontal) {
+        const railBox = document.querySelector(".admin-rail-stretch")?.getBoundingClientRect();
+        const top = railEdge === "bottom" ? (railBox?.top ?? rect.top) - 34 : (railBox?.bottom ?? rect.bottom) + 8;
+        setTooltip({ label: m.label, top, left: Math.max(12, rect.left) });
+      } else {
+        const left = railOnRight
+          ? Math.max(12, Math.min(rect.left, toggle?.left ?? rect.left) - 148)
+          : Math.max(rect.right, toggle?.right ?? rect.right) + 12;
+        setTooltip({ label: m.label, top: rect.top + rect.height / 2, left });
+      }
+    }
+  };
+
+  const railToggle = (
+    <button
+      type="button"
+      className={`admin-rail-toggle flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] ${
+        railHorizontal ? "is-rail-toggle-horizontal relative h-8 w-8" : "absolute h-9 w-9 top-1/2 -translate-y-1/2 shadow-[0_10px_24px_rgba(23,23,28,0.16)]"
+      }`}
+      style={railHorizontal ? undefined : railOnRight ? { left: -16 } : { right: -16 }}
+      onClick={toggleRail}
+      onPointerEnter={dismissRailOverlays}
+      onMouseEnter={dismissRailOverlays}
+      onPointerDown={dismissRailOverlays}
+      onFocus={dismissRailOverlays}
+      title={wantsWide ? (isArabic ? "طي القائمة" : "Collapse labels") : isArabic ? "توسيع القائمة" : "Expand labels"}
+      aria-label={wantsWide ? (isArabic ? "طي القائمة" : "Collapse labels") : isArabic ? "توسيع القائمة" : "Expand labels"}
+      aria-expanded={wantsWide}
+    >
+      {railEdge === "top" ? (
+        wantsWide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+      ) : railEdge === "bottom" ? (
+        wantsWide ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />
+      ) : wantsWide ? (
+        railOnRight ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />
+      ) : railOnRight ? (
+        <ChevronLeft className="h-4 w-4" />
+      ) : (
+        <ChevronRight className="h-4 w-4" />
+      )}
+    </button>
+  );
+
   const RailBody = (
     <>
-      <div className={`flex items-center justify-center pt-3 pb-1 ${expanded ? "px-3" : "px-2"}`}>
+      <div className={railHorizontal ? "admin-rail-start" : "contents"}>
+      <div className={`flex items-center justify-center ${railHorizontal ? "shrink-0 px-1" : `pt-3 pb-1 ${expanded ? "px-3" : "px-2"}`}`}>
         <Link
           href="/admin/dashboard"
           className="admin-rail-brand cursor-pointer"
@@ -590,7 +920,7 @@ export function AdminDashboardShell({
         </Link>
       </div>
 
-      <div className="px-3 pb-1">
+      <div className={railHorizontal ? "flex shrink-0 items-center px-1" : "px-3 pb-1"}>
         <AnimatePresence mode="wait" initial={false}>
           {expanded ? (
             <motion.div
@@ -626,7 +956,7 @@ export function AdminDashboardShell({
                   }
                 }}
                 placeholder={menuSearchPlaceholder}
-                className="h-9 w-full rounded-full border border-white/15 bg-white/10 ps-8 pe-8 text-xs text-white placeholder:text-white/45 transition-all duration-200 focus:border-[var(--admin-accent)] focus:bg-white/15 focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--admin-accent)_28%,transparent)] focus:outline-none"
+                className={`h-9 rounded-full border border-white/15 bg-white/10 ps-8 pe-8 text-xs text-white placeholder:text-white/45 transition-all duration-200 focus:border-[var(--admin-accent)] focus:bg-white/15 focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--admin-accent)_28%,transparent)] focus:outline-none ${railHorizontal ? "w-44" : "w-full"}`}
               />
               <AnimatePresence>
                 {(navSearch || searchOpen) && (
@@ -658,7 +988,7 @@ export function AdminDashboardShell({
               whileHover={reduceMotion ? undefined : { scale: 1.14 }}
               whileTap={reduceMotion ? undefined : { scale: 0.9 }}
               transition={{ type: "spring", stiffness: 450, damping: 24 }}
-              className="mx-auto mb-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[var(--admin-accent)] hover:text-[var(--admin-accent-ink)] hover:shadow-[0_0_18px_color-mix(in_srgb,var(--admin-accent)_45%,transparent)]"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[var(--admin-accent)] hover:text-[var(--admin-accent-ink)] hover:shadow-[0_0_18px_color-mix(in_srgb,var(--admin-accent)_45%,transparent)] ${railHorizontal ? "" : "mx-auto mb-1"}`}
               onClick={() => setSearchOpen(true)}
               title={menuSearchPlaceholder}
               aria-label={menuSearchPlaceholder}
@@ -669,13 +999,15 @@ export function AdminDashboardShell({
         </AnimatePresence>
       </div>
 
-      <div ref={railRef} className="admin-nav-scroll relative flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-3">
-        {!expanded && indicator.visible && (
+      </div>
+      <div ref={railRef} className={`admin-nav-scroll relative flex min-h-0 ${railHorizontal ? "flex-row items-center justify-center overflow-x-auto overflow-y-hidden px-2" : "flex-1 flex-col overflow-y-auto px-5 py-3"}`}>
+        {!railHorizontal && !expanded && indicator.visible && (
           <div
             className="admin-rail-goo pointer-events-none absolute start-0 top-0 h-full w-full"
             style={{ filter: "url(#admin-goo)" }}
           >
             <motion.div
+              ref={indicatorRef}
               className="absolute rounded-full bg-[var(--admin-accent)]"
               animate={{
                 top: indicator.top,
@@ -695,7 +1027,7 @@ export function AdminDashboardShell({
         </svg>
 
         {expanded && searchResults.length > 0 ? (
-          <div className="relative z-10 space-y-1">
+          <div className={`relative z-10 ${railHorizontal ? "flex items-center justify-center gap-1" : "space-y-1"}`}>
             {searchResults.map((hit, idx) => (
               <motion.div
                 key={hit.href + hit.label}
@@ -723,38 +1055,26 @@ export function AdminDashboardShell({
             ))}
           </div>
         ) : (
-          <div className="relative z-10 my-auto flex flex-col gap-[clamp(6px,1.5vh,18px)]">
+          <div className={`relative z-10 ${railHorizontal ? "flex flex-row items-center justify-center gap-1" : "my-auto flex flex-col gap-[clamp(6px,1.5vh,18px)]"}`}>
             {sidebarModules.map((mod, index) => (
               <AdminRailItem
                 key={mod.id}
                 mod={mod}
                 index={index}
                 expanded={expanded}
+                horizontal={railHorizontal}
                 active={mod.id === activeRailId}
                 hovered={hoverKey === mod.id}
-                reduceMotion={reduceMotion}
+                reduceMotion={reduceMotion || !animationsOn}
                 setItemRef={(id, node) => {
                   itemRefs.current[id] = node;
                 }}
-                onEnter={(m, target) => {
-                  setHoverKey(m.id);
-                  const rect = target.getBoundingClientRect();
-                  const hasPages = m.mains.some((mm) => mm.children.length > 0);
-                  if (hasPages) {
-                    openFlyout(m, target);
-                    return;
-                  }
-                  setFlyout(null);
-                  if (!expanded) {
-                    const toggle = document.querySelector(".admin-rail-toggle")?.getBoundingClientRect();
-                    const rtl = document.documentElement.dir === "rtl";
-                    const left = rtl
-                      ? Math.max(12, Math.min(rect.left, toggle?.left ?? rect.left) - 148)
-                      : Math.max(rect.right, toggle?.right ?? rect.right) + 12;
-                    setTooltip({ label: m.label, top: rect.top + rect.height / 2, left });
-                  }
+                onEnter={enterRailItem}
+                onMove={(m, target) => {
+                  if (blockedRailHoverRef.current === m.id && !railOverlaysBlocked()) enterRailItem(m, target);
                 }}
                 onLeave={() => {
+                  blockedRailHoverRef.current = null;
                   setHoverKey(null);
                   setTooltip(null);
                 }}
@@ -772,23 +1092,24 @@ export function AdminDashboardShell({
       </div>
 
       {/* Footer: User + Storefront + Sign Out (duplicate Settings link removed per spec) */}
-      <div className={`pb-3 pt-1 ${expanded ? "px-2" : "flex flex-col items-center px-0"}`}>
-        <div className={`mb-2 flex items-center justify-center gap-2 ${expanded ? "px-1" : ""}`}>
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--admin-accent)] text-[11px] font-black text-[var(--admin-accent-ink)]">
+      <div className={railHorizontal ? "admin-rail-end" : "contents"}>
+      <div className={`${railHorizontal ? "flex shrink-0 items-center gap-1.5 px-1" : `pb-3 pt-1 ${expanded ? "px-2" : "flex flex-col items-center px-0"}`}`}>
+        <div className={`${railHorizontal ? "flex items-center gap-1.5" : `mb-2 flex items-center justify-center gap-2 ${expanded ? "px-1" : ""}`}`}>
+          <div className={`flex items-center justify-center rounded-full bg-[var(--admin-accent)] font-black text-[var(--admin-accent-ink)] ${railHorizontal ? "h-8 w-8 text-[10px]" : "h-10 w-10 text-[11px]"}`}>
             {(user.name || "A").slice(0, 2).toUpperCase()}
           </div>
-          {expanded && (
+          {expanded && !railHorizontal && (
             <div className="min-w-0 text-xs leading-tight text-white">
               <div className="truncate font-semibold">{user.name}</div>
               <div className="capitalize text-white/50">{user.user_type}</div>
             </div>
           )}
         </div>
-        <div className={expanded ? "flex items-center justify-between gap-1" : "flex flex-col items-center gap-0.5"}>
+        <div className={railHorizontal || expanded ? "flex items-center justify-between gap-1" : "flex flex-col items-center gap-0.5"}>
           <Link
             href="/"
             className={`admin-nav-item admin-menu-hit flex cursor-pointer items-center justify-center rounded-full text-white/80 ${
-              expanded ? "h-9 flex-1" : "h-8 w-8"
+              railHorizontal ? "h-8 w-8" : expanded ? "h-9 flex-1" : "h-8 w-8"
             } ${hoverKey === "storefront" ? "is-hover" : ""}`}
             onMouseEnter={() => setHoverKey("storefront")}
             onMouseLeave={() => setHoverKey(null)}
@@ -803,7 +1124,7 @@ export function AdminDashboardShell({
               router.push("/");
             }}
             className={`admin-nav-item admin-menu-hit flex cursor-pointer items-center justify-center rounded-full text-white/80 ${
-              expanded ? "h-9 flex-1" : "h-8 w-8"
+              railHorizontal ? "h-8 w-8" : expanded ? "h-9 flex-1" : "h-8 w-8"
             } ${hoverKey === "signout" ? "is-hover" : ""}`}
             onMouseEnter={() => setHoverKey("signout")}
             onMouseLeave={() => setHoverKey(null)}
@@ -812,6 +1133,8 @@ export function AdminDashboardShell({
             <LogOut className="h-4 w-4" />
           </button>
         </div>
+      </div>
+      {railHorizontal && <div className="admin-rail-toggle-slot">{railToggle}</div>}
       </div>
     </>
   );
@@ -826,34 +1149,33 @@ export function AdminDashboardShell({
   const moreActive = mobileOpen || !bottomItems.some((item) => item.id === activeContext.module.id);
 
   return (
-    <div className="flex min-h-screen bg-[var(--admin-bg)]">
+    <div
+      className={`flex min-h-screen bg-[var(--admin-bg)] ${
+        railHorizontal ? (railEdge === "bottom" ? "flex-col-reverse" : "flex-col") : reverseRail ? "flex-row-reverse" : ""
+      }`}
+      data-rail-side={railEdge}
+    >
       <AdminCursor />
 
       <aside
-        className="admin-rail-stretch sticky top-0 hidden h-screen shrink-0 p-3 lg:block"
-        style={{ width: railWidth + 24 }}
+        ref={asideRef}
+        className={`admin-rail-stretch hidden shrink-0 lg:block ${
+          railHorizontal ? "sticky z-30 w-full p-2" : "sticky top-0 h-screen p-3"
+        } ${railEdge === "bottom" ? "bottom-0" : "top-0"} ${!shellContentIn && motionAllowed ? "is-rail-entering" : ""}`}
+        data-rail-edge={railEdge}
+        style={railHorizontal ? { height: railHeight + 16 } : { width: railWidth + 24 }}
       >
-        <div className="admin-rail-shell relative h-full">
-          <LiquidSidebar width={railWidth} expanded={expanded}>
-            {RailBody}
-          </LiquidSidebar>
-          <button
-            type="button"
-            className="admin-rail-toggle absolute top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[0_10px_24px_rgba(23,23,28,0.16)]"
-            style={{ insetInlineEnd: -16 }}
-            onClick={toggleRail}
-            title={wantsWide ? (isArabic ? "طي القائمة" : "Collapse labels") : isArabic ? "توسيع القائمة" : "Expand labels"}
-            aria-label={wantsWide ? (isArabic ? "طي القائمة" : "Collapse labels") : isArabic ? "توسيع القائمة" : "Expand labels"}
-            aria-expanded={wantsWide}
-          >
-            {wantsWide ? (
-              isArabic ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />
-            ) : isArabic ? (
-              <ChevronLeft className="h-4 w-4" />
-            ) : (
-              <ChevronRight className="h-4 w-4" />
-            )}
-          </button>
+        <div className={`admin-rail-shell relative ${railHorizontal ? "h-full w-full" : "h-full"}`}>
+          {railHorizontal ? (
+            <div className={`admin-rail-glass admin-rail-horizontal relative h-full w-full${expanded ? " is-rail-expanded" : ""}`}>
+              <div className="admin-rail-inner relative z-10 flex h-full w-full flex-row items-center overflow-x-hidden rounded-[22px]">{RailBody}</div>
+            </div>
+          ) : (
+            <LiquidSidebar width={railWidth} expanded={expanded} bulgeLeft={railOnRight}>
+              {RailBody}
+            </LiquidSidebar>
+          )}
+          {!railHorizontal && railToggle}
         </div>
       </aside>
 
@@ -864,6 +1186,7 @@ export function AdminDashboardShell({
           <div
             ref={flyoutRef}
             className="admin-flyout admin-flyout-shell fixed z-[80] rounded-[24px] border border-[var(--admin-line)] bg-[var(--admin-card)]"
+            data-rail-side={railEdge}
             style={{ top: flyout.top, left: flyout.left, width: flyout.mod.id === "ai" ? 344 : 280 }}
             onMouseLeave={() => setFlyout(null)}
           >
@@ -939,7 +1262,7 @@ export function AdminDashboardShell({
         !flyout &&
         createPortal(
           <div
-            className="pointer-events-none fixed z-[90] -translate-y-1/2 rounded-full bg-[var(--admin-dark)] px-2.5 py-1 text-[11px] font-semibold text-[var(--admin-dark-ink)]"
+            className={`pointer-events-none fixed z-[90] rounded-full bg-[var(--admin-dark)] px-2.5 py-1 text-[11px] font-semibold text-[var(--admin-dark-ink)] ${railHorizontal ? "" : "-translate-y-1/2"}`}
             style={{ top: tooltip.top, left: tooltip.left }}
           >
             {tooltip.label}
@@ -947,12 +1270,12 @@ export function AdminDashboardShell({
           overlayHost()
         )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div ref={shellContentRef} className={`admin-shell-content flex min-w-0 flex-1 flex-col ${shellContentIn ? "is-in" : "is-waiting"}`}>
         <header className="admin-topbar flex flex-wrap items-end justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
           <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            initial={motionAllowed ? { opacity: 0, y: 10 } : false}
+            animate={shellContentIn ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+            transition={{ duration: motionAllowed ? 0.38 : 0, ease: [0.22, 1, 0.36, 1] }}
             className="flex min-w-0 items-center gap-3.5"
           >
             {/* Left Animated Music Equalizer Bars (No Border Box) */}
@@ -1212,6 +1535,55 @@ export function AdminDashboardShell({
                       />
                     </label>
                   )}
+
+                  <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
+                    {isArabic ? "موضع الشريط الجانبي" : "Sidebar position"}
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        ["auto", isArabic ? "تلقائي" : "Auto"],
+                        ["left", isArabic ? "يسار" : "Left"],
+                        ["right", isArabic ? "يمين" : "Right"],
+                        ["top", isArabic ? "أعلى" : "Top"],
+                        ["bottom", isArabic ? "أسفل" : "Bottom"],
+                      ] as const
+                    ).map(([option, label]) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`admin-theme-mode cursor-pointer ${sidebarSidePref === option ? "is-selected" : ""}`}
+                        aria-pressed={sidebarSidePref === option}
+                        onClick={() => chooseSidebarSide(option)}
+                      >
+                        {sidebarSidePref === option && <Check className="h-3.5 w-3.5" />}
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
+                    {isArabic ? "الحركة" : "Animations"}
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        [true, isArabic ? "تشغيل" : "On"],
+                        [false, isArabic ? "إيقاف" : "Off"],
+                      ] as const
+                    ).map(([option, label]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className={`admin-theme-mode cursor-pointer ${animationsOn === option ? "is-selected" : ""}`}
+                        aria-pressed={animationsOn === option}
+                        onClick={() => chooseAnimations(option)}
+                      >
+                        {animationsOn === option && <Check className="h-3.5 w-3.5" />}
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -1229,7 +1601,7 @@ export function AdminDashboardShell({
           </div>
         </header>
 
-        <main ref={mainRef} className="flex-1 px-4 pt-3 pb-28 sm:px-6 lg:pb-8">
+        <main ref={mainRef} className={`flex-1 px-4 pt-3 pb-28 sm:px-6 ${railEdge === "bottom" ? "lg:pb-10" : "lg:pb-8"}`}>
           <AdminModuleTabs
             context={activeContext}
             pathname={pathname}
@@ -1238,7 +1610,7 @@ export function AdminDashboardShell({
           />
           <div
             key={`${pathname}?tab=${searchParams.get("tab") ?? ""}&section=${searchParams.get("section") ?? ""}`}
-            className="admin-page-enter"
+            className={`admin-page-enter ${shellContentIn ? "" : "is-waiting"}`}
           >
             {children}
           </div>
