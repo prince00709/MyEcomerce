@@ -256,7 +256,7 @@ class ReportQueryExecutor
             $metricVal = $isAvgMetric ? round($avg, 2) : round($sum, 2);
 
             if ($col['type'] === 'currency') {
-                $formatted = 'SAR ' . number_format($metricVal, 2);
+                $formatted = base_currency_symbol() . ' ' . number_format($metricVal, 2);
             } elseif ($col['type'] === 'percentage') {
                 $formatted = number_format($metricVal, 2) . '%';
             } elseif ($col['type'] === 'integer' && !$isAvgMetric) {
@@ -272,7 +272,7 @@ class ReportQueryExecutor
                 'format' => $col['type'],
                 'sublabel' => $isAvgMetric
                     ? 'Across ' . count($vals) . ' entries'
-                    : ('Avg: ' . ($col['type'] === 'currency' ? 'SAR ' : '') . number_format($avg, 2)),
+                    : ('Avg: ' . ($col['type'] === 'currency' ? base_currency_symbol() . ' ' : '') . number_format($avg, 2)),
             ];
         }
 

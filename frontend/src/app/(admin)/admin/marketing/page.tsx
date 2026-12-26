@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -65,7 +66,7 @@ export default function AdminMarketingPage() {
               <Input required type="number" min={1} value={coupon.discount} onChange={(e) => setCoupon({ ...coupon, discount: e.target.value })} />
               <Select value={coupon.discount_type} onChange={(e) => setCoupon({ ...coupon, discount_type: e.target.value })} className="w-28">
                 <option value="percent">%</option>
-                <option value="amount">SAR</option>
+                <option value="amount">{baseCurrencySymbol()}</option>
               </Select>
               <Button type="submit" size="sm">{tr("Add")}</Button>
             </div>

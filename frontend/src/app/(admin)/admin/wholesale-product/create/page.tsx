@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { baseCurrencyCode, baseCurrencySymbol } from "@/lib/currency";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -853,7 +854,7 @@ export default function AdminWholesaleProductCreatePage() {
                 </label>
                 <div className="flex items-center">
                   <span className="inline-flex h-10 items-center rounded-s-xl border border-e-0 border-slate-200 bg-slate-50 px-3 text-[11px] font-extrabold text-slate-500">
-                    SAR
+                    {baseCurrencySymbol()}
                   </span>
                   <input
                     ref={priceRef}
@@ -967,7 +968,7 @@ export default function AdminWholesaleProductCreatePage() {
               <div className="mb-1.5 hidden grid-cols-12 gap-2 px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 sm:grid">
                 <span className="col-span-3">{tr("Min Qty")}</span>
                 <span className="col-span-3">{tr("Max Qty")}</span>
-                <span className="col-span-3">{tr("Price / Piece (SAR)")}</span>
+                <span className="col-span-3">{tr("Price / Piece ({currency})", { currency: baseCurrencyCode() })}</span>
                 <span className="col-span-2 text-center">{tr("Savings")}</span>
                 <span className="col-span-1 text-right"> </span>
               </div>
@@ -1300,7 +1301,7 @@ export default function AdminWholesaleProductCreatePage() {
                   <label className="mb-1 block font-bold text-slate-700">{tr("Shipping Cost")}</label>
                   <div className="flex items-center">
                     <span className="inline-flex h-9 items-center rounded-s-xl border border-e-0 border-slate-200 bg-slate-50 px-2.5 text-[11px] font-extrabold text-slate-500">
-                      SAR
+                      {baseCurrencySymbol()}
                     </span>
                     <input
                       type="number"

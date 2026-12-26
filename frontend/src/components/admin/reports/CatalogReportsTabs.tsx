@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencySymbol, baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -107,8 +108,8 @@ export function InhouseSaleReportTab({ filters }: { filters?: FiltersMeta }) {
         items={[
           { label: tr("In-House Products"), value: data?.summary.total_products ?? 0 },
           { label: tr("Total Units Sold"), value: data?.summary.total_units ?? 0, tone: "success" },
-          { label: tr("Est. Gross Revenue"), value: data?.summary.est_revenue_formatted ?? "SAR 0.00", tone: "success" },
-          { label: tr("Avg Unit Price"), value: data?.summary.avg_price_formatted ?? "SAR 0.00" },
+          { label: tr("Est. Gross Revenue"), value: data?.summary.est_revenue_formatted ?? `${baseCurrencySymbol()} 0.00`, tone: "success" },
+          { label: tr("Avg Unit Price"), value: data?.summary.avg_price_formatted ?? `${baseCurrencySymbol()} 0.00` },
         ]}
       />
 
@@ -330,7 +331,7 @@ export function SellerSaleReportTab() {
     if (!data) return;
     exportRowsToCsv(
       "seller-sale-report",
-      [tr("Seller Name"), tr("Shop Name"), tr("Status"), tr("Products"), tr("Units Sold"), tr("Orders"), tr("Order Amount (SAR)"), tr("Commission Paid (SAR)")],
+      [tr("Seller Name"), tr("Shop Name"), tr("Status"), tr("Products"), tr("Units Sold"), tr("Orders"), tr("Order Amount ({currency})", { currency: baseCurrencyCode() }), tr("Commission Paid ({currency})", { currency: baseCurrencyCode() })],
       data.data.map((r) => [
         r.seller_name,
         r.shop_name,
@@ -351,7 +352,7 @@ export function SellerSaleReportTab() {
           { label: tr("Total Sellers"), value: data?.summary.total_sellers ?? 0 },
           { label: tr("Approved Sellers"), value: data?.summary.approved_sellers ?? 0, tone: "success" },
           { label: tr("Seller Units Sold"), value: data?.summary.total_units_sold ?? 0 },
-          { label: tr("Total Seller Order Amount"), value: data?.summary.total_order_amount_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Total Seller Order Amount"), value: data?.summary.total_order_amount_formatted ?? `${baseCurrencySymbol()} 0.00`, tone: "success" },
         ]}
       />
 
@@ -398,7 +399,7 @@ export function SellerSaleReportTab() {
 
       {data && data.top_chart.length > 0 && (
         <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 shadow-2xs">
-          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">{tr("Top Sellers by Order Amount (SAR)")}</h3>
+          <h3 className="mb-3 text-sm font-black text-[var(--sg-black)]">{tr("Top Sellers by Order Amount ({currency})", { currency: baseCurrencyCode() })}</h3>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={data.top_chart} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -577,7 +578,7 @@ export function StockReportTab({ filters }: { filters?: FiltersMeta }) {
           { label: tr("Total SKUs"), value: s?.total_skus ?? 0, hint: tr("{total_units} total units", { total_units: s?.total_units ?? 0 }) },
           { label: tr("Out of Stock"), value: s?.out_of_stock ?? 0, tone: (s?.out_of_stock ?? 0) > 0 ? "danger" : "default" },
           { label: tr("Low Stock (1–5)"), value: s?.low_stock ?? 0, tone: (s?.low_stock ?? 0) > 0 ? "warning" : "default" },
-          { label: tr("Est. Inventory Value"), value: s?.inventory_value_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Est. Inventory Value"), value: s?.inventory_value_formatted ?? `${baseCurrencySymbol()} 0.00`, tone: "success" },
         ]}
       />
 
@@ -821,7 +822,7 @@ export function WishlistReportTab({ filters }: { filters?: FiltersMeta }) {
         items={[
           { label: tr("Total Wishlist Saves"), value: data?.summary.total_wishes ?? 0, tone: "danger" },
           { label: tr("Wishlisted Products"), value: data?.summary.unique_products ?? 0 },
-          { label: tr("Conversion Potential"), value: data?.summary.potential_revenue_formatted ?? "SAR 0.00", tone: "success" },
+          { label: tr("Conversion Potential"), value: data?.summary.potential_revenue_formatted ?? `${baseCurrencySymbol()} 0.00`, tone: "success" },
           { label: tr("Showing Catalog Items"), value: data?.meta.total ?? 0 },
         ]}
       />

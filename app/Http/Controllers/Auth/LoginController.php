@@ -50,15 +50,47 @@ class LoginController extends Controller
      */
     public function redirectToProvider($provider)
     {
+        $allowed = ['google', 'facebook', 'twitter', 'apple'];
+        if (!in_array($provider, $allowed, true)) {
+            abort(404);
+        }
         if (request()->get('query') == 'mobile_app') {
             request()->session()->put('login_from', 'mobile_app');
         }
-        if ($provider == 'apple') {
-            return Socialite::driver("sign-in-with-apple")
-                ->scopes(["name", "email"])
-                ->redirect();
+        $redirect = (string) request()->get('redirect', '');
+        if ($redirect !== '' || request()->get('from') === 'frontend') {
+            if ($redirect !== '' && str_starts_with($redirect, '/') && !str_starts_with($redirect, '//')) {
+                request()->session()->put('social_frontend_redirect', $redirect);
+            }
+            request()->session()->put('social_from_frontend', true);
         }
-        return Socialite::driver($provider)->redirect();
+        try {
+            \App\Services\SocialConfig::apply();
+            if (trim((string) config('services.' . $provider . '.client_id')) === '') {
+                return $this->socialFailureRedirect('Missing client credentials');
+            }
+            if ($provider == 'apple') {
+                return Socialite::driver("sign-in-with-apple")
+                    ->scopes(["name", "email"])
+                    ->redirect();
+            }
+            return Socialite::driver($provider)->redirect();
+        } catch (\Throwable $e) {
+            return $this->socialFailureRedirect($e->getMessage());
+        }
+    }
+
+    private function socialFailureRedirect(?string $message = null)
+    {
+        if (session('social_from_frontend')) {
+            session()->forget('social_from_frontend');
+            $target = (string) session()->pull('social_frontend_redirect', '/login');
+            $frontend = rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/');
+            $separator = str_contains($target, '?') ? '&' : '?';
+            return redirect($frontend . $target . $separator . 'social_error=1');
+        }
+        flash(translate("Something Went wrong. Please try again."))->error();
+        return redirect()->route('user.login');
     }
 
     public function handleAppleCallback(Request $request)
@@ -140,8 +172,7 @@ class LoginController extends Controller
                 $user = Socialite::driver($provider)->stateless()->user();
             }
         } catch (\Exception $e) {
-            flash(translate("Something Went wrong. Please try again."))->error();
-            return redirect()->route('user.login');
+            return $this->socialFailureRedirect($e->getMessage());
         }
 
         //check if provider_id exist
@@ -157,6 +188,14 @@ class LoginController extends Controller
             $existingUser = User::where('email', '!=', null)->where('email', $user->email)->first();
 
             if ($existingUser) {
+                // Link an existing email account only when the provider confirms the email is verified.
+                $rawUser = is_array($user->user ?? null) ? $user->user : [];
+                $verified = filter_var($rawUser['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)
+                    || filter_var($rawUser['verified_email'] ?? false, FILTER_VALIDATE_BOOLEAN)
+                    || filter_var($rawUser['verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                if (!$verified) {
+                    return $this->socialFailureRedirect('Email not verified by provider');
+                }
                 //update provider_id
                 $existing_User = $existingUser;
                 $existing_User->provider_id = $user->id;
@@ -199,6 +238,16 @@ class LoginController extends Controller
                 ]);
 
             Session::forget('temp_user_id');
+        }
+
+        if (session('social_from_frontend')) {
+            session()->forget('social_from_frontend');
+            $target = (string) session()->pull('social_frontend_redirect', '/');
+            $frontend = rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/');
+            if ($target === '') {
+                $target = '/';
+            }
+            return redirect($frontend . '/' . ltrim($target, '/'));
         }
 
         if (session('link') != null) {

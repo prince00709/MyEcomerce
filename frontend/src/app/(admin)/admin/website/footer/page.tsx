@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -212,7 +213,7 @@ function LiveFooterRender({
             <span>•</span>
             <span>VISA</span>
             <span>•</span>
-            <span>SAR</span>
+            <span>{baseCurrencySymbol()}</span>
           </div>
         </div>
       </div>
@@ -339,7 +340,7 @@ function LiveFooterRender({
           <span>mada</span>
           <span>{tr("Apple Pay")}</span>
           <span>VISA</span>
-          <span>SAR</span>
+          <span>{baseCurrencySymbol()}</span>
         </div>
       </div>
     </div>

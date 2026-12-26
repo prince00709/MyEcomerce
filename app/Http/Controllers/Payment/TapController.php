@@ -22,7 +22,7 @@ class TapController extends Controller
     public function pay(){
 
         $amount = 0;
-        $currency_code = Session::has('currency_code') ? Session::get('currency_code') : (Currency::find(get_setting('system_default_currency'))->code ?? 'SAR');
+        $currency_code = Session::has('currency_code') ? Session::get('currency_code') : (Currency::find(get_setting('system_default_currency'))->code ?? base_currency_code());
         $paymentType = Session::get('payment_type', 'cart_payment');
         $customerName = Auth::check() ? Auth::user()->name : 'Customer';
         $customerEmail = (Auth::check() && Auth::user()->email) ? Auth::user()->email : 'customer@ecomercenext.com';

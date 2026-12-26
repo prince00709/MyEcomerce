@@ -91,6 +91,7 @@ function createInitialFormState(): ProductFormState {
     flash_discount: "0",
     flash_discount_type: "",
     taxes: [],
+    tax_exempt: false,
 
     photos_files: [],
     thumbnail_files: [],
@@ -375,6 +376,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         mergedTaxes.length > 0
           ? mergedTaxes
           : existingTaxes.map((t) => ({ tax_id: t.tax_id, tax: String(t.tax), tax_type: t.tax_type })),
+      tax_exempt: Boolean(existing.tax_exempt ?? false),
 
       photos_files: (existing.photos_files as UploadedFileItem[]) || [],
       thumbnail_files: (existing.thumbnail_files as UploadedFileItem[]) || [],
@@ -514,9 +516,6 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
       // ignore
     }
     const fresh = createInitialFormState();
-    if (meta?.taxes?.length) {
-      fresh.taxes = meta.taxes.map((t) => ({ tax_id: t.id, tax: "0", tax_type: "amount" }));
-    }
     setForm(fresh);
     setValidationErrors([]);
     setLastSavedAt(null);
@@ -612,11 +611,16 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         flash_discount: Number(form.flash_discount || 0),
         flash_discount_type: form.flash_discount_type || null,
 
-        taxes: form.taxes.map((t) => ({
-          tax_id: t.tax_id,
-          tax: Number(t.tax || 0),
-          tax_type: t.tax_type,
-        })),
+        tax_exempt: form.tax_exempt,
+        taxes: form.tax_exempt
+          ? []
+          : form.taxes
+              .filter((t) => Number(t.tax || 0) > 0)
+              .map((t) => ({
+                tax_id: t.tax_id,
+                tax: Number(t.tax || 0),
+                tax_type: t.tax_type,
+              })),
 
         photos: form.photos_files.map((f) => f.id).join(","),
         thumbnail_img: form.thumbnail_files.map((f) => f.id).join(","),
@@ -1177,7 +1181,38 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
               {/* Vat & TAX */}
               {(meta?.taxes?.length || 0) > 0 && (
-                <SectionCard title={tr("Vat & TAX")} subtitle={tr("Configure applicable taxes for this product.")}>
+                <SectionCard title={tr("Vat & TAX")} subtitle={tr("Default uses the store default VAT. Specific applies only the tax rows you set below. Tax exempt never adds tax.")}>
+                  <div className="mb-4">
+                    <label className="mb-2 block text-xs font-bold text-slate-700">{tr("Product tax mode")}</label>
+                    <Select
+                      value={form.tax_exempt ? "exempt" : form.taxes.some((t) => Number(t.tax || 0) > 0) ? "specific" : "default"}
+                      onChange={(e) => {
+                        const mode = e.target.value;
+                        if (mode === "exempt") {
+                          setForm({ ...form, tax_exempt: true });
+                        } else if (mode === "specific") {
+                          const rows = (meta?.taxes || []).map((tm) => {
+                            const existingRow = form.taxes.find((t) => t.tax_id === tm.id);
+                            return existingRow && Number(existingRow.tax || 0) > 0
+                              ? existingRow
+                              : {
+                                  tax_id: tm.id,
+                                  tax: String(tm.tax ?? 0),
+                                  tax_type: (tm.tax_type === "flat" ? "amount" : "percent") as "amount" | "percent",
+                                };
+                          });
+                          setForm({ ...form, tax_exempt: false, taxes: rows });
+                        } else {
+                          setForm({ ...form, tax_exempt: false, taxes: [] });
+                        }
+                      }}
+                    >
+                      <option value="default">{tr("Default (store VAT rate)")}</option>
+                      <option value="specific">{tr("Specific tax")}</option>
+                      <option value="exempt">{tr("Tax exempt")}</option>
+                    </Select>
+                  </div>
+                  {!form.tax_exempt && form.taxes.some((t) => Number(t.tax || 0) > 0) && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     {(meta?.taxes || []).map((taxMeta) => {
                       const row = form.taxes.find((t) => t.tax_id === taxMeta.id) || {
@@ -1222,6 +1257,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                       );
                     })}
                   </div>
+                  )}
                 </SectionCard>
               )}
             </div>

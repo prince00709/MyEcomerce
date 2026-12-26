@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencySymbol, baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -249,7 +250,7 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
     if (!data) return;
     exportRowsToCsv(
       "commission-history-report",
-      [tr("Order Code"), tr("Seller"), tr("Shop"), tr("Admin Commission (SAR)"), tr("Seller Earning (SAR)"), tr("Created At")],
+      [tr("Order Code"), tr("Seller"), tr("Shop"), tr("Admin Commission ({currency})", { currency: baseCurrencyCode() }), tr("Seller Earning ({currency})", { currency: baseCurrencyCode() }), tr("Created At")],
       data.data.map((r) => [
         r.order_code || "Order Deleted",
         r.seller_name,
@@ -265,8 +266,8 @@ export function CommissionHistoryReportTab({ filters }: { filters?: FiltersMeta 
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: tr("Total Admin Commission"), value: data?.summary.total_admin_commission_formatted ?? "SAR 0.00", tone: "success" },
-          { label: tr("Total Seller Earning"), value: data?.summary.total_seller_earning_formatted ?? "SAR 0.00" },
+          { label: tr("Total Admin Commission"), value: data?.summary.total_admin_commission_formatted ?? `${baseCurrencySymbol()} 0.00`, tone: "success" },
+          { label: tr("Total Seller Earning"), value: data?.summary.total_seller_earning_formatted ?? `${baseCurrencySymbol()} 0.00` },
           { label: tr("Effective Commission Rate"), value: `${data?.summary.effective_rate_pct ?? 0}%` },
           { label: tr("Commission Records"), value: data?.summary.total_records ?? 0 },
         ]}
@@ -451,7 +452,7 @@ export function OrdersAnalyticsReportTab() {
     if (!data) return;
     exportRowsToCsv(
       `top-customers-report-${range}`,
-      [tr("Customer"), tr("Email"), tr("Account Type"), tr("Orders"), tr("Total Spent (SAR)"), tr("Avg Order (SAR)"), tr("Last Order")],
+      [tr("Customer"), tr("Email"), tr("Account Type"), tr("Orders"), tr("Total Spent ({currency})", { currency: baseCurrencyCode() }), tr("Avg Order ({currency})", { currency: baseCurrencyCode() }), tr("Last Order")],
       data.top_customers.map((c) => [
         c.name,
         c.email,

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { useQuery } from "@tanstack/react-query";
 import { Crown } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
@@ -36,7 +37,7 @@ export default function SellerPackagesPage() {
           {data.packages.map((pkg) => (
             <div key={pkg.id} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
               <div className="text-base font-black">{pkg.name}</div>
-              <div className="mt-2 text-2xl font-black text-[var(--sg-red)]">{pkg.amount} SAR</div>
+              <div className="mt-2 text-2xl font-black text-[var(--sg-red)]">{pkg.amount} {baseCurrencySymbol()}</div>
               <div className="mt-2 text-xs text-[var(--sg-muted)]">
                 {tr("Up to")}{" "}{pkg.product_upload_limit} {tr("products •")}{" "}{pkg.duration} days
               </div>

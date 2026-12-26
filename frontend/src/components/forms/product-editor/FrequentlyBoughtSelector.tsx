@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
@@ -108,7 +109,7 @@ export function FrequentlyBoughtSelector({
                       )}
                       <div className="min-w-0">
                         <div className="truncate font-semibold text-slate-800">{p.name}</div>
-                        <div className="text-[11px] text-slate-500">SAR {Number(p.unit_price || 0).toFixed(2)}</div>
+                        <div className="text-[11px] text-slate-500">{baseCurrencySymbol()} {Number(p.unit_price || 0).toFixed(2)}</div>
                       </div>
                     </div>
                     <button
@@ -217,7 +218,7 @@ export function FrequentlyBoughtSelector({
                           <span className="truncate font-semibold text-slate-800">{prod.name}</span>
                         </div>
                         <span className="shrink-0 font-bold text-slate-600">
-                          SAR {Number(prod.unit_price || 0).toFixed(2)}
+                          {baseCurrencySymbol()} {Number(prod.unit_price || 0).toFixed(2)}
                         </span>
                       </label>
                     );

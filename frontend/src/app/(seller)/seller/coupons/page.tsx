@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencySymbol, baseCurrencyCode } from "@/lib/currency";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -45,7 +46,7 @@ export default function SellerCouponsPage() {
         <Input type="number" required placeholder={tr("Discount")} value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} />
         <Select value={form.discount_type} onChange={(e) => setForm({ ...form, discount_type: e.target.value })}>
           <option value="percent">{tr("Percent (%)")}</option>
-          <option value="amount">{tr("Fixed (SAR)")}</option>
+          <option value="amount">{tr("Fixed ({currency})", { currency: baseCurrencyCode() })}</option>
         </Select>
         <Button type="submit">
           <Plus className="h-4 w-4" />
@@ -58,7 +59,7 @@ export default function SellerCouponsPage() {
             <div>
               <span className="font-mono text-sm font-extrabold text-[var(--sg-red)]">{c.code}</span>
               <span className="ms-3 text-xs text-[var(--sg-muted)]">
-                {c.discount} {c.discount_type === "percent" ? "%" : "SAR"}
+                {c.discount} {c.discount_type === "percent" ? "%" : baseCurrencySymbol()}
               </span>
             </div>
             <button

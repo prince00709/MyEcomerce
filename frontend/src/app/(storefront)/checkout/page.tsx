@@ -264,11 +264,18 @@ export default function CheckoutPage() {
           orders?: Array<{ id: number; code: string }>;
           grand_total_formatted: string;
           payment_option?: string;
+          payment_redirect_url?: string | null;
         }>
       >("/checkout/place-order", payload);
 
       if (res.data.success) {
         await fetchCart();
+        const redirectUrl = res.data.data.payment_redirect_url;
+        if (redirectUrl) {
+          notify.success(res.data.message);
+          window.location.assign(redirectUrl);
+          return;
+        }
         notify.success(res.data.message);
         const orderCodes =
           res.data.data.order_codes ??

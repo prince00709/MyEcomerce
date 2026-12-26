@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -111,7 +112,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
   const formatPrice = (p: NapaProductItem) => {
     if (p.price_formatted) return p.price_formatted;
     const amt = Number(p.price ?? p.unit_price ?? 0);
-    return `${tr("SAR")} ${amt.toLocaleString(intlLocale(), {
+    return `${baseCurrencySymbol()} ${amt.toLocaleString(intlLocale(), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;

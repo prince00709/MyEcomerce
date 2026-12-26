@@ -122,7 +122,7 @@ class ContentTranslations
     {
         return match ($key) {
             'website_header_settings' => [
-                'topbar_banner_text_en' => 'Free delivery across Riyadh on orders over 500 SAR',
+                'topbar_banner_text_en' => 'Free delivery across Riyadh on qualifying orders',
                 'topbar_banner_text_ar' => 'توصيل مجاني داخل الرياض للطلبات فوق 500 ريال',
             ],
             'website_footer_settings' => [

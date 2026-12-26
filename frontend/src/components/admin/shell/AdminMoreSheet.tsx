@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ExternalLink, LogOut, Search, X } from "lucide-react";
+import { ChevronDown, ExternalLink, LogOut, Search, X } from "lucide-react";
 import {
   pillIsCurrent,
   type AdminNavModule,
@@ -40,10 +40,19 @@ export function AdminMoreSheet({
   const dragStart = useRef<number | null>(null);
   const pushedHistory = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const accordionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [selectedModule, query, open]);
+
+  useEffect(() => {
+    if (!selectedModule) return;
+    const timer = window.setTimeout(() => {
+      accordionRef.current?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [selectedModule, reduceMotion]);
 
   useEffect(() => {
     if (!open) {
@@ -121,10 +130,9 @@ export function AdminMoreSheet({
   if (!open) return null;
 
   const searching = query.trim().length > 0;
-  const BackIcon = isArabic ? ChevronRight : ChevronLeft;
 
   return (
-    <div className="admin-more-layer fixed inset-0 z-[100] lg:hidden">
+    <div className="admin-more-layer fixed inset-0 z-[100] md:hidden">
       <button
         type="button"
         className="admin-more-backdrop absolute inset-0"
@@ -161,22 +169,8 @@ export function AdminMoreSheet({
         </div>
         <div className="admin-more-top">
           <div className="flex items-center gap-2">
-            {selectedModule && !searching ? (
-              <button
-                type="button"
-                className="admin-more-icon-btn"
-                onClick={() => setSelectedModule(null)}
-                aria-label={tr("Back")}
-              >
-                <BackIcon className="h-5 w-5" />
-              </button>
-            ) : null}
             <div className="min-w-0 flex-1 text-base font-semibold">
-              {searching
-                ? tr("Search results")
-                : selectedModule
-                  ? selectedModule.label
-                  : tr("Modules")}
+              {searching ? tr("Search results") : tr("Modules")}
             </div>
             <button
               type="button"
@@ -219,12 +213,9 @@ export function AdminMoreSheet({
               ))}
             </div>
           ) : (
-            <div
-              className={`admin-more-track ${selectedModule ? "is-sub" : ""} ${reduceMotion ? "is-still" : ""}`}
-            >
-              {/* Pane 1: Module tiles (8 modules + AI + Storefront + Sign out) */}
-              <div className="admin-more-pane">
-                <div className="admin-more-grid">
+            <div className="admin-more-accordion-wrap">
+              {/* Module tiles (8 modules + AI + Storefront + Sign out) */}
+              <div className="admin-more-grid">
                   {registry.map((mod) => {
                     const current = activeContext.module.id === mod.id;
                     const hasSubpages = mod.mains.some((m) => m.children.length > 0);
@@ -253,15 +244,29 @@ export function AdminMoreSheet({
                         </Link>
                       );
                     }
+                    const expanded = selectedModule?.id === mod.id;
                     return (
-                      <button
+                      <div
                         key={mod.id}
-                        type="button"
-                        className={`admin-more-tile ${current ? "is-current" : ""}`}
-                        onClick={() => setSelectedModule(mod)}
+                        className={`admin-more-tile-wrap relative flex ${current ? "is-current" : ""}`}
                       >
-                        {tile}
-                      </button>
+                        <Link
+                          href={mod.href}
+                          className={`admin-more-tile ${current ? "is-current" : ""}`}
+                          onClick={closeForNavigation}
+                        >
+                          {tile}
+                        </Link>
+                        <button
+                          type="button"
+                          className={`admin-more-expand ${expanded ? "is-open" : ""}`}
+                          aria-label={`${mod.label} submenu`}
+                          aria-expanded={expanded}
+                          onClick={() => setSelectedModule(expanded ? null : mod)}
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                        </button>
+                      </div>
                     );
                   })}
                   <Link href="/" className="admin-more-tile" onClick={closeForNavigation}>
@@ -276,18 +281,13 @@ export function AdminMoreSheet({
                     </span>
                     <span className="admin-more-tile-label">{tr("Sign out")}</span>
                   </button>
-                </div>
               </div>
-
-              {/* Pane 2: Selected module's mains & pages */}
-              <div className="admin-more-pane">
-                <div className="admin-more-list">
-                  {selectedModule?.mains.map((main) => (
-                    <div key={main.id} className="mb-3">
+              {selectedModule && selectedModule.mains.some((m) => m.children.length > 0) && (
+                <div ref={accordionRef} className="admin-more-accordion">
+                  {selectedModule.mains.map((main) => (
+                    <div key={main.id} className="admin-more-accordion-group">
                       {selectedModule.mains.length > 1 && (
-                        <div className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider opacity-60">
-                          {main.label}
-                        </div>
+                        <div className="admin-more-accordion-title">{main.label}</div>
                       )}
                       {main.children.map((child) => (
                         <Link
@@ -303,7 +303,7 @@ export function AdminMoreSheet({
                     </div>
                   ))}
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>

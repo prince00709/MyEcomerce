@@ -46,22 +46,49 @@ class CheckForMaintenanceMode
      */
     public function handle($request, Closure $next)
     {
-        if ($this->app->isDownForMaintenance()) {
-            if ($request->is('api/*')) {
-                return response()->json([
-                    'result' => false,
-                    'status' => 'maintenance',
-                    'message' => translate('We are Under Maintenance')
-                ]);
-            }
-            if ((Auth::check() && Auth::user()->user_type == 'admin') || (Auth::check() && Auth::user()->user_type == 'staff') || $this->inExceptArray($request)) {
-                return $next($request);
-            } else {
-                return abort(503);
+        $maintenance = $this->app->isDownForMaintenance();
+
+        // Maintenance mode can also be enabled from the admin General Configuration tab.
+        if (!$maintenance && function_exists('get_setting')) {
+            try {
+                $maintenance = (string) get_setting('maintenance_mode', '0') === '1';
+            } catch (\Throwable $e) {
+                $maintenance = false;
             }
         }
 
-        return $next($request);
+        if (!$maintenance) {
+            return $next($request);
+        }
+
+        $user = Auth::user();
+        $isAdmin = $user && in_array($user->user_type, ['admin', 'staff'], true);
+
+        if ($isAdmin || $this->inExceptArray($request)) {
+            return $next($request);
+        }
+
+        // Keep login and admin endpoints reachable so staff can sign in and switch maintenance off.
+        if (
+            $request->is('api/v1/auth/*') ||
+            $request->is('api/v1/admin/*') ||
+            $request->is('api/v1/payments/callback/*') ||
+            $request->is('login') ||
+            $request->is('social-login/*')
+        ) {
+            return $next($request);
+        }
+
+        if ($request->is('api/*')) {
+            return response()->json([
+                'success' => false,
+                'result' => false,
+                'status' => 'maintenance',
+                'message' => translate('We are Under Maintenance')
+            ], 503);
+        }
+
+        return abort(503);
     }
 
     /**

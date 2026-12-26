@@ -25,6 +25,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { useApp } from "@/providers/AppProviders";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
@@ -151,11 +152,15 @@ interface CurrencyRow {
   code: string;
   exchange_rate: number;
   status: number;
+  rate_locked?: boolean | number;
+  rate_updated_at?: string | null;
 }
 
 interface TaxRow {
   id: number;
   name: string;
+  tax?: number;
+  tax_type?: string;
   tax_status: number;
 }
 
@@ -163,6 +168,8 @@ interface SettingsPayload {
   settings: Record<string, string>;
   currencies: CurrencyRow[];
   taxes: TaxRow[];
+  tax_usage?: Record<string, number>;
+  currency_rate_last_updated?: string;
   system?: {
     php_version?: string;
     laravel_version?: string;
@@ -256,6 +263,8 @@ function AdminSettingsHubInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const qc = useQueryClient();
+  const { bootstrap } = useApp();
+  const baseCurrencyCode = bootstrap?.site?.base_currency_code || "BDT";
 
   const rawTab = searchParams.get("tab");
   const rawTabParam = rawTab || "currency";
@@ -279,8 +288,69 @@ function AdminSettingsHubInner() {
   const [togglingCurrId, setTogglingCurrId] = useState<number | null>(null);
   const [bulkCurrBusy, setBulkCurrBusy] = useState(false);
 
+  // Currency rate preview / history
+  const [ratePreview, setRatePreview] = useState<Record<string, any> | null>(null);
+  const [rateLoading, setRateLoading] = useState(false);
+  const [rateApplying, setRateApplying] = useState(false);
+  const [rateHistory, setRateHistory] = useState<Array<Record<string, any>>>([]);
+  const [showRateHistory, setShowRateHistory] = useState(false);
+
+  const loadRatePreview = async () => {
+    setRateLoading(true);
+    try {
+      const r = await apiClient.get("/admin/currencies/rates/preview");
+      setRatePreview(r.data.data);
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setRateLoading(false);
+    }
+  };
+  const applyRates = async () => {
+    const ok = await confirmAction({
+      title: tr("Apply the new exchange rates?"),
+      text: tr("Locked currencies are skipped. Existing orders keep their own currency and rate."),
+      confirmButtonText: tr("Apply rates"),
+      icon: "question",
+    });
+    if (!ok) return;
+    setRateApplying(true);
+    try {
+      const r = await apiClient.post("/admin/currencies/rates/apply");
+      await notifySuccess(r.data.message || tr("Currency rates updated."));
+      setRatePreview(r.data.data);
+      qc.invalidateQueries({ queryKey: ["admin-settings"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setRateApplying(false);
+    }
+  };
+  const loadRateHistory = async () => {
+    try {
+      const r = await apiClient.get("/admin/currencies/rates/history");
+      setRateHistory(r.data.data?.history || []);
+      setShowRateHistory(true);
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+  const toggleCurrencyLock = async (currency: CurrencyRow) => {
+    const nextLocked = !(currency.rate_locked === true || Number(currency.rate_locked) === 1);
+    try {
+      await apiClient.post(`/admin/currencies/${currency.id}/lock`, { locked: nextLocked });
+      await notifySuccess(nextLocked ? tr("Rate locked for {code}.", { code: currency.code }) : tr("Rate unlocked for {code}.", { code: currency.code }));
+      qc.invalidateQueries({ queryKey: ["admin-settings"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+
   // Tax form
   const [newTaxName, setNewTaxName] = useState("");
+  const [newTaxRate, setNewTaxRate] = useState("");
+  const [newTaxType, setNewTaxType] = useState("percent");
+  const [taxPreviewPrice, setTaxPreviewPrice] = useState("29900");
 
   // SMTP Test
   const [testEmail, setTestEmail] = useState("");
@@ -303,6 +373,15 @@ function AdminSettingsHubInner() {
   };
 
   const isOn = (key: string) => settings[key] === "1" || settings[key] === "true";
+
+  const taxRate = Math.max(0, Number(settings.vat_percentage || 0));
+  const taxInclusive = isOn("tax_included_in_price");
+  const taxPreviewNum = Math.max(0, Number(taxPreviewPrice || 0));
+  const taxPreviewTax = taxInclusive
+    ? taxPreviewNum - taxPreviewNum / (1 + taxRate / 100)
+    : (taxPreviewNum * taxRate) / 100;
+  const taxPreviewNet = taxInclusive ? taxPreviewNum - taxPreviewTax : taxPreviewNum;
+  const taxPreviewTotal = taxInclusive ? taxPreviewNum : taxPreviewNum + taxPreviewTax;
 
   const saveKeys = async (keys: string[]) => {
     const ok = await confirmAction({
@@ -418,6 +497,101 @@ function AdminSettingsHubInner() {
                   </div>
                 ))}
               </div>
+
+              <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-2 border-violet-200 bg-gradient-to-br from-violet-50/80 via-white to-sky-50/60 shadow-[0_12px_32px_rgba(109,40,217,0.12)]">
+                <CardHeader
+                  className="border-b border-violet-200/70 p-5"
+                  style={{ background: "linear-gradient(135deg, rgba(124, 58, 237, 0.16) 0%, rgba(56, 189, 248, 0.08) 60%, transparent 100%)" }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-violet-600 to-sky-500" />
+                      <div>
+                        <CardTitle className="text-base font-black text-slate-950">{tr("Update Latest Rates")}</CardTitle>
+                        <CardDescription className="mt-1 text-xs font-medium text-slate-600">
+                          {tr("Source")}: <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="font-semibold text-violet-700 underline">ExchangeRate-API (open.er-api.com)</a>
+                          {data?.currency_rate_last_updated ? ` · ${tr("Last updated")}: ${data.currency_rate_last_updated}` : ""}
+                        </CardDescription>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button size="sm" className="h-9 rounded-xl bg-violet-600 px-3.5 font-bold text-white shadow-sm hover:bg-violet-700" disabled={rateLoading} onClick={() => void loadRatePreview()}>
+                        <RefreshCw className="h-4 w-4" />
+                        {rateLoading ? tr("Loading...") : tr("Update latest rates")}</Button>
+                      <Button size="sm" variant="outline" className="h-9 rounded-xl border-violet-300 bg-white px-3.5 font-bold text-violet-700" onClick={() => void loadRateHistory()}>{tr("Rate History")}</Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4 bg-white/75 p-5 pt-5">
+                  <ToggleSwitch
+                    checked={isOn("currency_auto_update")}
+                    onChange={(v) => setField("currency_auto_update", v ? "1" : "0")}
+                    label={tr("Daily automatic rate update")}
+                    description={tr("Off by default. When on, the scheduler fetches rates once per day (needs cron).")}
+                  />
+                  <Button size="sm" variant="outline" disabled={saving} onClick={() => saveKeys(["currency_auto_update"])}>{tr("Save auto update setting")}</Button>
+                  {ratePreview && (
+                    <div className="space-y-3 rounded-2xl border-2 border-violet-200 bg-violet-50/50 p-4 text-xs shadow-inner">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold">{tr("Base currency")}: {String(ratePreview.base || baseCurrencyCode)}</span>
+                        <Button size="sm" disabled={rateApplying} onClick={() => void applyRates()}>
+                          {rateApplying ? tr("Applying...") : tr("Apply")}</Button>
+                      </div>
+                      {ratePreview.has_warning && (
+                        <p className="rounded-lg bg-amber-50 px-3 py-2 font-semibold text-amber-800">
+                          {tr("Warning: one or more rates changed by more than 10%. Check before applying.")}</p>
+                      )}
+                      <div className="overflow-x-auto rounded-xl border border-violet-200/80 bg-white">
+                        <table className="w-full text-left text-[11px]">
+                          <thead className="bg-violet-100/70 text-slate-700"><tr><th className="px-3 py-2">Code</th><th className="px-3 py-2">Old rate</th><th className="px-3 py-2">New rate</th><th className="px-3 py-2">Change %</th><th className="px-3 py-2">Status</th></tr></thead>
+                          <tbody>
+                            {(ratePreview.items || []).map((it: any) => (
+                              <tr key={it.code} className="border-t border-[var(--admin-line)]">
+                                <td className="py-1 font-mono font-bold">{it.code}</td>
+                                <td>{it.old_rate}</td>
+                                <td>{it.new_rate}</td>
+                                <td>{it.change_percent === null ? "-" : `${it.change_percent}%`}</td>
+                                <td>{it.locked ? tr("Locked") : it.warning ? tr("Large change") : tr("Ready")}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {(ratePreview.skipped || []).length > 0 && (
+                        <div>
+                          <p className="font-bold">{tr("Skipped currencies")}:</p>
+                          <ul className="list-inside list-disc text-[11px]">
+                            {(ratePreview.skipped || []).map((s: any) => (<li key={s.code}>{s.code} — {s.reason}</li>))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {showRateHistory && (
+                    <div className="rounded-xl border border-[var(--admin-line)] p-3 text-xs">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="font-bold">{tr("Rate history")}</span>
+                        <button type="button" className="text-[11px] underline" onClick={() => setShowRateHistory(false)}>{tr("Close")}</button>
+                      </div>
+                      {rateHistory.length === 0 ? <p>{tr("No rate updates yet.")}</p> : (
+                        <div className="max-h-48 overflow-y-auto">
+                          <table className="w-full text-left text-[11px]">
+                            <thead><tr><th>Date</th><th>Code</th><th>Old</th><th>New</th><th>Change %</th></tr></thead>
+                            <tbody>
+                              {rateHistory.map((h) => (
+                                <tr key={String(h.id)} className="border-t border-[var(--admin-line)]">
+                                  <td>{String(h.created_at)}</td><td>{String(h.code)}</td><td>{String(h.old_rate)}</td><td>{String(h.new_rate)}</td><td>{h.change_percent === null ? "-" : `${h.change_percent}%`}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
               <div className="grid gap-5 lg:grid-cols-12">
                 <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-emerald-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)] lg:col-span-6">
                   <CardHeader
@@ -503,13 +677,21 @@ function AdminSettingsHubInner() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-slate-200 bg-white shadow-2xs lg:col-span-6">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-black text-slate-950">{tr("Add New Currency")}</CardTitle>
-                    <CardDescription className="text-xs text-slate-500">
-                      {tr("Add a supported currency with its exchange rate relative to the system base currency.")}</CardDescription>
+                <Card className="admin-card admin-follow overflow-hidden rounded-2xl border-2 border-sky-200 bg-gradient-to-br from-sky-50/80 via-white to-emerald-50/50 shadow-[0_12px_32px_rgba(2,132,199,0.12)] lg:col-span-6">
+                  <CardHeader
+                    className="border-b border-sky-200/70 p-5"
+                    style={{ background: "linear-gradient(135deg, rgba(2, 132, 199, 0.15) 0%, rgba(16, 185, 129, 0.07) 60%, transparent 100%)" }}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-sky-600 to-emerald-500" />
+                      <div>
+                        <CardTitle className="text-base font-black text-slate-950">{tr("Add New Currency")}</CardTitle>
+                        <CardDescription className="mt-1 text-xs font-medium text-slate-600">
+                          {tr("Add a supported currency with its exchange rate relative to the system base currency.")}</CardDescription>
+                      </div>
+                    </div>
                   </CardHeader>
-                  <CardContent className="pt-5">
+                  <CardContent className="bg-white/75 p-5 pt-5">
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
@@ -699,6 +881,7 @@ function AdminSettingsHubInner() {
                           <th className="px-5 py-3">{tr("Code")}</th>
                           <th className="px-5 py-3">{tr("Exchange Rate")}</th>
                           <th className="px-5 py-3">{tr("Status")}</th>
+                          <th className="px-5 py-3">{tr("Rate Lock")}</th>
                           <th className="px-5 py-3 text-right">{tr("Edit Rate")}</th>
                         </tr>
                       </thead>
@@ -827,6 +1010,19 @@ function AdminSettingsHubInner() {
                                 />
                               </button>
                             </td>
+                            <td className="px-5 py-3">
+                              <button
+                                type="button"
+                                onClick={() => void toggleCurrencyLock(c)}
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold cursor-pointer ${
+                                  c.rate_locked === true || Number(c.rate_locked) === 1
+                                    ? "border-amber-200 bg-amber-50 text-amber-700"
+                                    : "border-slate-200 bg-slate-100 text-slate-500"
+                                }`}
+                              >
+                                {c.rate_locked === true || Number(c.rate_locked) === 1 ? tr("Locked") : tr("Auto")}
+                              </button>
+                            </td>
                             <td className="px-5 py-3 text-right">
                               <button
                                 type="button"
@@ -866,25 +1062,84 @@ function AdminSettingsHubInner() {
                     {tr("Configure KSA 15% VAT rate and tax-inclusive pricing behavior.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 pt-5">
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Default VAT Percentage (%)")}</label>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      value={settings.vat_percentage || "15"}
-                      onChange={(e) => setField("vat_percentage", e.target.value)}
-                    />
+                  <ToggleSwitch
+                    checked={isOn("tax_enabled")}
+                    onChange={(v) => setField("tax_enabled", v ? "1" : "0")}
+                    label={tr("Enable VAT & Tax")}
+                    description={tr("Off: no tax is calculated or shown anywhere. Priority: master off > exempt > product tax > default VAT.")}
+                  />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Price Mode")}</label>
+                      <select
+                        value={settings.tax_included_in_price === "1" ? "inclusive" : "exclusive"}
+                        onChange={(e) => setField("tax_included_in_price", e.target.value === "inclusive" ? "1" : "0")}
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
+                      >
+                        <option value="exclusive">{tr("Add tax on top of price")}</option>
+                        <option value="inclusive">{tr("Tax included in price")}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Default VAT Rate (%)")}</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={settings.vat_percentage ?? "15"}
+                        onChange={(e) => setField("vat_percentage", e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Tax Label")}</label>
+                      <Input
+                        placeholder={tr("VAT / Tax")}
+                        value={settings.tax_label ?? "VAT"}
+                        onChange={(e) => setField("tax_label", e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">{tr("BIN / Registration Number")}</label>
+                      <Input
+                        placeholder={tr("Optional BIN shown on invoices")}
+                        value={settings.tax_bin ?? ""}
+                        onChange={(e) => setField("tax_bin", e.target.value)}
+                      />
+                    </div>
                   </div>
                   <ToggleSwitch
-                    checked={isOn("tax_included_in_price")}
-                    onChange={(v) => setField("tax_included_in_price", v ? "1" : "0")}
-                    label={tr("Prices Include VAT")}
-                    description={tr("Display product prices inclusive of VAT on storefront cards")}
+                    checked={isOn("tax_shipping")}
+                    onChange={(v) => setField("tax_shipping", v ? "1" : "0")}
+                    label={tr("Apply tax on shipping")}
+                    description={tr("When on, the default VAT rate is also added on the shipping fee at checkout.")}
                   />
+                  <p className="text-[11px] text-slate-500">
+                    {tr("Discount is applied before tax. Flat tax is added per unit. Tax rounding uses 2 decimals.")}</p>
+                  <div className="rounded-xl border border-slate-200 p-3 text-xs">
+                    <p className="mb-2 font-bold text-slate-800">{tr("Live Preview")}</p>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">{tr("Enter price to preview")}</label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={taxPreviewPrice}
+                      onChange={(e) => setTaxPreviewPrice(e.target.value)}
+                      className="mb-2 h-9"
+                    />
+                    {isOn("tax_enabled") ? (
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="rounded-lg bg-slate-50 p-2"><div className="text-[10px] text-slate-500">{tr("Net")}</div><div className="font-bold">{taxPreviewNet.toFixed(2)}</div></div>
+                        <div className="rounded-lg bg-slate-50 p-2"><div className="text-[10px] text-slate-500">{settings.tax_label || "VAT"}</div><div className="font-bold">{taxPreviewTax.toFixed(2)}</div></div>
+                        <div className="rounded-lg bg-slate-50 p-2"><div className="text-[10px] text-slate-500">{tr("Total")}</div><div className="font-bold">{taxPreviewTotal.toFixed(2)}</div></div>
+                      </div>
+                    ) : (
+                      <p className="text-slate-500">{tr("VAT & Tax is disabled: preview shows no tax.")}</p>
+                    )}
+                  </div>
                   <Button
                     size="sm"
                     disabled={saving}
-                    onClick={() => saveKeys(["vat_percentage", "tax_included_in_price"])}
+                    onClick={() => saveKeys(["tax_enabled", "vat_percentage", "tax_included_in_price", "tax_label", "tax_bin", "tax_shipping"])}
                   >
                     <Save className="h-4 w-4" />
                     {tr("Save VAT Settings")}</Button>
@@ -916,8 +1171,13 @@ function AdminSettingsHubInner() {
                       });
                       if (!ok) return;
                       try {
-                        await apiClient.post("/admin/taxes", { name: newTaxName.trim() });
+                        await apiClient.post("/admin/taxes", {
+                          name: newTaxName.trim(),
+                          tax: newTaxRate.trim() ? Number(newTaxRate) : 0,
+                          tax_type: newTaxType,
+                        });
                         setNewTaxName("");
+                        setNewTaxRate("");
                         await notifySuccess(tr("Tax added."));
                         qc.invalidateQueries({ queryKey: ["admin-settings"] });
                       } catch (err) {
@@ -933,6 +1193,25 @@ function AdminSettingsHubInner() {
                       onChange={(e) => setNewTaxName(e.target.value)}
                       className="flex-1"
                     />
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.1"
+                      placeholder={tr("Rate %")}
+                      aria-label={tr("Tax rate percentage")}
+                      value={newTaxRate}
+                      onChange={(e) => setNewTaxRate(e.target.value)}
+                      className="w-24"
+                    />
+                    <select
+                      aria-label={tr("Tax type")}
+                      value={newTaxType}
+                      onChange={(e) => setNewTaxType(e.target.value)}
+                      className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs font-semibold"
+                    >
+                      <option value="percent">%</option>
+                      <option value="flat">{tr("Flat")}</option>
+                    </select>
                     <Button type="submit" size="sm">
                       <Plus className="h-4 w-4" />
                       {tr("Add Tax")}</Button>
@@ -944,7 +1223,14 @@ function AdminSettingsHubInner() {
                     ) : (
                       (data?.taxes || []).map((tax) => (
                         <div key={tax.id} className="flex items-center justify-between px-4 py-3 text-xs">
-                          <span className="font-bold text-slate-900">{tax.name}</span>
+                          <span className="font-bold text-slate-900">
+                            {tax.name}
+                            {Number(tax.tax) > 0 && (
+                              <span className="ms-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                {tax.tax_type === "flat" ? tax.tax : `${tax.tax}%`}
+                              </span>
+                            )}
+                          </span>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -982,7 +1268,9 @@ function AdminSettingsHubInner() {
                               onClick={async () => {
                                 const ok = await confirmAction({
                                   title: tr("Delete \"{name}\"?", { name: tax.name }),
-                                  text: tr("This tax class will be removed from future product configuration."),
+                                  text: Number(data?.tax_usage?.[tax.id] || 0) > 0
+                                    ? tr("Warning: this tax is used by {count} product(s). Delete it from those products first; otherwise deletion is blocked.", { count: Number(data?.tax_usage?.[tax.id] || 0) })
+                                    : tr("This tax class will be removed from future product configuration."),
                                   confirmButtonText: tr("Delete"),
                                   danger: true,
                                 });
@@ -1194,7 +1482,7 @@ function AdminSettingsHubInner() {
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-700">
-                      {tr("Minimum Order Amount (SAR)")}</label>
+                      {tr("Minimum Order Amount ({currency})", { currency: baseCurrencyCode })}</label>
                     <Input
                       type="number"
                       min="0"

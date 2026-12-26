@@ -116,6 +116,10 @@ class CheckoutController extends Controller
             'active_carriers' => $activeCarriers,
             'pickup_points' => $activePickupPoints,
             'guest_checkout_enabled' => (bool) get_setting('guest_checkout_activation', 1),
+            'minimum_order_amount_check' => (int) get_setting('minimum_order_amount_check', 0) === 1,
+            'minimum_order_amount' => (float) get_setting('minimum_order_amount', 0),
+            'vat_percentage' => (float) get_setting('vat_percentage', 0),
+            'tax_included_in_price' => (int) get_setting('tax_included_in_price', 0) === 1,
             'shipping_type' => $this->settingValue('shipping_type', 'product_wise_shipping'),
             'flat_rate_shipping_cost' => (float) $this->settingValue('flat_rate_shipping_cost', '0'),
             'shipping_cost_admin' => (float) $this->settingValue('shipping_cost_admin', '0'),
@@ -232,6 +236,22 @@ class CheckoutController extends Controller
             return $this->errorResponse(translate('Your cart is empty.'), 422);
         }
 
+        if ((int) get_setting('minimum_order_amount_check', 0) === 1) {
+            $minimumAmount = (float) get_setting('minimum_order_amount', 0);
+            if ($minimumAmount > 0) {
+                $cartSubtotal = 0.0;
+                foreach ($carts as $cartRow) {
+                    $cartSubtotal += (float) $cartRow->price * (int) $cartRow->quantity;
+                }
+                if ($cartSubtotal < $minimumAmount) {
+                    return $this->errorResponse(
+                        translate('Minimum order amount is') . ' ' . single_price($minimumAmount) . '.',
+                        422
+                    );
+                }
+            }
+        }
+
         // Resolve shipping address snapshot
         $resolvedCityId = null;
         $resolvedAreaId = null;
@@ -283,8 +303,24 @@ class CheckoutController extends Controller
             }
         }
 
+        $baseCurrency = get_system_default_currency();
+        $sessionCurrencyRate = (float) Session::get('currency_exchange_rate', $baseCurrency->exchange_rate);
+        $fxContext = [
+            'code' => (string) Session::get('currency_code', $baseCurrency->code),
+            'symbol' => (string) Session::get('currency_symbol', $baseCurrency->symbol),
+            'ratio' => (float) $baseCurrency->exchange_rate > 0 ? $sessionCurrencyRate / (float) $baseCurrency->exchange_rate : 1.0,
+        ];
+        $paymentOption = (string) $validated['payment_option'];
+        $gatewayService = app(\App\Services\PaymentGatewayService::class);
+        if ($gatewayService->isOnlineGateway($paymentOption)) {
+            $configError = $gatewayService->configurationError($paymentOption);
+            if ($configError !== null) {
+                return $this->errorResponse($configError, 422);
+            }
+        }
+
         try {
-            $result = DB::transaction(function () use ($carts, $user, $tempUserId, $shippingSnapshot, $validated, $resolvedCityId, $resolvedAreaId) {
+            $result = DB::transaction(function () use ($carts, $user, $tempUserId, $shippingSnapshot, $validated, $resolvedCityId, $resolvedAreaId, $fxContext) {
                 $combinedOrder = new CombinedOrder();
                 $combinedOrder->user_id = $user?->id ?? 0;
                 $combinedOrder->shipping_address = json_encode($shippingSnapshot);
@@ -306,9 +342,17 @@ class CheckoutController extends Controller
                     $order->payment_type = $validated['payment_option'];
                     $order->delivery_viewed = 0;
                     $order->payment_status_viewed = 0;
-                    $order->code = date('Ymd-His') . rand(10, 99);
+                    $orderPrefix = trim((string) get_setting('order_prefix', ''));
+                    $orderCode = $orderPrefix . date('Ymd-His') . rand(10, 99);
+                    while (Order::where('code', $orderCode)->exists()) {
+                        $orderCode = $orderPrefix . date('Ymd-His') . rand(100, 999);
+                    }
+                    $order->code = $orderCode;
                     $order->date = strtotime('now');
                     $order->payment_status = 'unpaid';
+                    $order->currency_code = $fxContext['code'];
+                    $order->currency_symbol = $fxContext['symbol'];
+                    $order->currency_exchange_rate = $fxContext['ratio'];
                     $order->delivery_status = 'pending';
                     if (in_array($validated['payment_option'], ['offline_payment', 'bank_transfer'], true)) {
                         $order->manual_payment = 1;
@@ -376,8 +420,11 @@ class CheckoutController extends Controller
 
                     $subtotal = 0.0;
                     $tax = 0.0;
+                    $taxPayable = 0.0;
                     $shipping = 0.0;
                     $couponDiscount = 0.0;
+                    $couponCodeUsed = null;
+                    $taxBreakdown = [];
                     $sellerItemCount = max($sellerCarts->count(), 1);
                     $sellerGroupCount = max($sellerGroups->count(), 1);
 
@@ -416,15 +463,31 @@ class CheckoutController extends Controller
                             }
                         }
 
-                        $unitTax = 0.0;
-                        foreach ($product->taxes as $productTax) {
-                            $unitTax += $productTax->tax_type === 'percent'
-                                ? ($unitPrice * (float) $productTax->tax) / 100
-                                : (float) $productTax->tax;
-                        }
+                        $lineDiscount = round((float) ($cartItem->discount ?? 0), 2);
+                        $qtyFactor = max(1, (int) $cartItem->quantity);
+                        // Tax is calculated after the line discount.
+                        $taxableUnit = max(0.0, $unitPrice - ($lineDiscount / $qtyFactor));
+                        $taxInfo = \App\Services\TaxCalculator::unitTax($product, $taxableUnit);
+                        $unitTax = (float) $taxInfo['tax'];
 
                         $lineSubtotal = round($unitPrice * $cartItem->quantity, 2);
                         $lineTax = round($unitTax * $cartItem->quantity, 2);
+                        if (!$taxInfo['included']) {
+                            $taxPayable += $lineTax;
+                        }
+                        foreach (($taxInfo['breakdown'] ?? []) as $taxLine) {
+                            $bkey = $taxLine['name'] . '|' . $taxLine['type'] . '|' . $taxLine['rate'] . '|' . $taxLine['mode'];
+                            if (!isset($taxBreakdown[$bkey])) {
+                                $taxBreakdown[$bkey] = [
+                                    'name' => $taxLine['name'],
+                                    'type' => $taxLine['type'],
+                                    'rate' => (float) $taxLine['rate'],
+                                    'mode' => $taxLine['mode'],
+                                    'amount' => 0.0,
+                                ];
+                            }
+                            $taxBreakdown[$bkey]['amount'] += round((float) $taxLine['amount'] * (int) $cartItem->quantity, 2);
+                        }
                         $productWiseLineFee = ($product->shipping_type ?? '') === 'free'
                             ? 0.0
                             : (float) ($product->shipping_cost ?? 0) * (!empty($product->is_quantity_multiplied) ? max(1, (int) $cartItem->quantity) : 1);
@@ -438,8 +501,6 @@ class CheckoutController extends Controller
                                 'carrier_wise_shipping' => round($carrierZoneFee / $sellerItemCount, 2),
                                 default => round($productWiseLineFee, 2),
                             };
-                        $lineDiscount = round((float) ($cartItem->discount ?? 0), 2);
-
                         // Deduct inventory atomically
                         $stock->qty = max(0, (int) $stock->qty - (int) $cartItem->quantity);
                         $stock->save();
@@ -467,6 +528,9 @@ class CheckoutController extends Controller
                         $shipping += $lineShipping;
                         $couponDiscount += $lineDiscount;
 
+                        if ($cartItem->coupon_applied && $cartItem->coupon_code) {
+                            $couponCodeUsed = $cartItem->coupon_code;
+                        }
                         if ($cartItem->coupon_applied && $cartItem->coupon_code && $user) {
                             $coupon = Coupon::where('code', $cartItem->coupon_code)->first();
                             if ($coupon) {
@@ -478,8 +542,26 @@ class CheckoutController extends Controller
                         }
                     }
 
+                    $shippingTax = \App\Services\TaxCalculator::shippingTax($shipping);
+                    if ($shippingTax > 0) {
+                        $bkey = \App\Services\TaxCalculator::label() . '|shipping|' . \App\Services\TaxCalculator::defaultRate() . '|exclusive';
+                        $taxBreakdown[$bkey] = [
+                            'name' => \App\Services\TaxCalculator::label() . ' (' . translate('Shipping') . ')',
+                            'type' => 'percent',
+                            'rate' => \App\Services\TaxCalculator::defaultRate(),
+                            'mode' => 'exclusive',
+                            'amount' => $shippingTax,
+                        ];
+                    }
                     $order->coupon_discount = round($couponDiscount, 2);
-                    $order->grand_total = round(max(0, $subtotal + $tax + $shipping - $couponDiscount), 2);
+                    $order->coupon_code = $couponCodeUsed ?: null;
+                    $order->grand_total = round(max(0, $subtotal - $couponDiscount + $taxPayable + $shipping + $shippingTax), 2);
+                    $order->tax_breakdown = !empty($taxBreakdown)
+                        ? json_encode(array_values($taxBreakdown), JSON_UNESCAPED_UNICODE)
+                        : null;
+                    $order->tax_mode = \App\Services\TaxCalculator::mode();
+                    $order->tax_label = \App\Services\TaxCalculator::label();
+                    $order->tax_bin = \App\Services\TaxCalculator::bin() ?: null;
                     $order->save();
 
                     $combinedOrder->grand_total += $order->grand_total;
@@ -517,6 +599,27 @@ class CheckoutController extends Controller
                 ];
             });
 
+            if ($gatewayService->isOnlineGateway($paymentOption)) {
+                try {
+                    $combined = CombinedOrder::findOrFail($result['combined_order_id']);
+                    $init = $gatewayService->initiate($paymentOption, $combined, $user);
+                    $result['payment_redirect_url'] = $init['redirect_url'];
+                    return $this->successResponse($result, translate('Redirecting to the payment gateway...'), 201);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Payment gateway initiation failed', [
+                        'gateway' => $paymentOption,
+                        'combined_order_id' => $result['combined_order_id'] ?? null,
+                        'error' => $e->getMessage(),
+                    ]);
+                    $result['payment_redirect_url'] = null;
+                    return $this->successResponse(
+                        $result,
+                        translate('Order placed, but the payment gateway could not be started: ') . $e->getMessage(),
+                        201
+                    );
+                }
+            }
+
             return $this->successResponse($result, translate('Your order has been placed successfully!'), 201);
         } catch (\RuntimeException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -529,6 +632,7 @@ class CheckoutController extends Controller
             ->where('code', $code)
             ->firstOrFail();
 
+        $taxBreakdown = json_decode((string) ($order->tax_breakdown ?? ''), true);
         return $this->successResponse([
             'id' => $order->id,
             'code' => $order->code,
@@ -538,9 +642,15 @@ class CheckoutController extends Controller
             'delivery_status' => $order->delivery_status,
             'shipping_address' => json_decode((string) $order->shipping_address, true),
             'coupon_discount' => (float) $order->coupon_discount,
-            'coupon_discount_formatted' => single_price((float) $order->coupon_discount),
+            'coupon_discount_formatted' => format_order_price($order, (float) $order->coupon_discount),
             'grand_total' => (float) $order->grand_total,
-            'grand_total_formatted' => single_price((float) $order->grand_total),
+            'grand_total_formatted' => format_order_price($order, (float) $order->grand_total),
+            'currency_code' => $order->currency_code,
+            'currency_symbol' => $order->currency_symbol,
+            'tax_mode' => $order->tax_mode,
+            'tax_label' => $order->tax_label,
+            'tax_bin' => $order->tax_bin,
+            'tax_breakdown' => is_array($taxBreakdown) ? $taxBreakdown : [],
             'invoice_url' => url('/invoice/' . $order->id),
             'items' => $order->orderDetails->map(fn ($d) => [
                 'id' => $d->id,
@@ -551,7 +661,7 @@ class CheckoutController extends Controller
                 'variation' => $d->variation ?: null,
                 'quantity' => (int) $d->quantity,
                 'price' => (float) $d->price,
-                'price_formatted' => single_price((float) $d->price),
+                'price_formatted' => format_order_price($order, (float) $d->price),
                 'tax' => (float) $d->tax,
                 'shipping_cost' => (float) $d->shipping_cost,
                 'delivery_status' => $d->delivery_status,

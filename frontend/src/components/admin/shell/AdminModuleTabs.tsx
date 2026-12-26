@@ -147,6 +147,7 @@ function AdminModuleTabsContent({
   }, [hasMultipleMains, module, main, allPills, activePill]);
 
   const barRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const [indicator, setIndicator] = useState<{ left: number; top: number; width: number; height: number; visible: boolean }>({
     left: 0,
@@ -225,6 +226,7 @@ function AdminModuleTabsContent({
   const activeRow1Id = displayedRow1Items.find((i) => i.active)?.id || "";
 
   useLayoutEffect(() => {
+    let alive = true;
     const measure = () => {
       const bar = barRef.current;
       const node = tabRefs.current[activeRow1Id];
@@ -234,8 +236,19 @@ function AdminModuleTabsContent({
       }
       const barRect = bar.getBoundingClientRect();
       const nodeRect = node.getBoundingClientRect();
-      const left = nodeRect.left - barRect.left + bar.scrollLeft;
-      const top = nodeRect.top - barRect.top + bar.scrollTop;
+      // The bar is single-line inside a horizontal scroller. Keep the active
+      // tab visible so its pill never sits under a neighbour tab.
+      const scroller = scrollerRef.current;
+      if (scroller) {
+        const view = scroller.getBoundingClientRect();
+        if (nodeRect.left < view.left + 8) {
+          scroller.scrollBy({ left: nodeRect.left - view.left - 16, behavior: "auto" });
+        } else if (nodeRect.right > view.right - 8) {
+          scroller.scrollBy({ left: nodeRect.right - view.right + 16, behavior: "auto" });
+        }
+      }
+      const left = nodeRect.left - barRect.left;
+      const top = nodeRect.top - barRect.top;
       const width = nodeRect.width;
       const height = nodeRect.height;
       setIndicator((prev) =>
@@ -252,11 +265,32 @@ function AdminModuleTabsContent({
     const ro = new ResizeObserver(measure);
     if (barRef.current) ro.observe(barRef.current);
     window.addEventListener("resize", measure);
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (alive) measure();
+      });
+    }
     return () => {
+      alive = false;
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
   }, [activeRow1Id, row1Items, isArabic, pathname, search]);
+
+  // Mouse wheel scrolls the single-line tab bar horizontally.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const onWheel = (event: WheelEvent) => {
+      if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      if (!delta) return;
+      event.preventDefault();
+      scroller.scrollLeft += delta;
+    };
+    scroller.addEventListener("wheel", onWheel, { passive: false });
+    return () => scroller.removeEventListener("wheel", onWheel);
+  }, []);
 
   // Row 1 shows every primary tab directly (no "More" overflow menu).
   const row1Primary = displayedRow1Items;
@@ -280,9 +314,10 @@ function AdminModuleTabsContent({
 
   return (
     <div className="admin-module-tabs mb-5 flex flex-col gap-2.5 print:hidden" role="navigation" aria-label={module.label}>
-      {/* Row 1: Floating dark rounded bar with sliding accent indicator */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div ref={barRef} className="admin-floating-tabbar relative inline-flex max-w-full flex-wrap items-center gap-1 rounded-[22px] p-1.5">
+      {/* Row 1: Floating dark rounded bar with sliding accent indicator. Single line with horizontal scroll. */}
+      <div className="flex min-w-0 max-w-full items-center gap-2">
+        <div ref={scrollerRef} className="admin-module-tabs-scroller">
+        <div ref={barRef} className="admin-floating-tabbar relative inline-flex w-max flex-nowrap items-center gap-1 rounded-[22px] p-1.5">
           {indicator.visible && (
             <div
               className="admin-floating-indicator pointer-events-none absolute rounded-[16px]"
@@ -320,6 +355,7 @@ function AdminModuleTabsContent({
               )}
             </Link>
           ))}
+        </div>
         </div>
       </div>
 

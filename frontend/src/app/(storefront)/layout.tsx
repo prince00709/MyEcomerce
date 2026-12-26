@@ -7,11 +7,13 @@ import { AiAssistantDrawer } from "@/components/ai/AiAssistantDrawer";
 import { CookieConsentBanner } from "@/components/storefront/CookieConsentBanner";
 import { WelcomePopup } from "@/components/storefront/WelcomePopup";
 import { StorefrontAssets } from "@/components/storefront/StorefrontAssets";
+import { ThirdPartyScripts } from "@/components/storefront/ThirdPartyScripts";
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <StorefrontAssets />
+      <ThirdPartyScripts />
       <StorefrontHeader />
       <SideCartDrawer />
       <CartFlyOverlay />

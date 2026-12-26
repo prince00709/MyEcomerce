@@ -42,7 +42,8 @@ class AdminSettingsController extends Controller
         // Languages & Currency & Tax
         'DEFAULT_LANGUAGE',
         'system_default_currency', 'symbol_format', 'decimal_separator', 'no_of_decimals',
-        'vat_percentage', 'tax_included_in_price',
+        'vat_percentage', 'tax_included_in_price', 'tax_enabled', 'tax_label', 'tax_bin', 'tax_shipping',
+        'currency_auto_update',
         // SMTP Settings
         'mail_driver', 'mail_host', 'mail_port', 'mail_username', 'mail_password',
         'mail_encryption', 'mail_from_address', 'mail_from_name',
@@ -69,6 +70,14 @@ class AdminSettingsController extends Controller
         'google_firebase', 'FCM_SERVER_KEY',
     ];
 
+    protected const SECRET_MASK = '********';
+
+    protected const SECRET_SETTING_KEYS = [
+        'mail_password', 'AWS_SECRET_ACCESS_KEY', 'REDIS_PASSWORD',
+        'GOOGLE_CLIENT_SECRET', 'FACEBOOK_CLIENT_SECRET', 'TWITTER_CLIENT_SECRET',
+        'SIGN_IN_WITH_APPLE_CLIENT_SECRET', 'RECAPTCHA_SECRET_KEY', 'FCM_SERVER_KEY',
+    ];
+
     protected const ENV_SETTING_KEYS = [
         'FILESYSTEM_DRIVER', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION',
         'AWS_BUCKET', 'AWS_URL', 'CACHE_DRIVER', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_PASSWORD', 'SESSION_DRIVER',
@@ -81,9 +90,28 @@ class AdminSettingsController extends Controller
         // File system, cache, session and Redis values are read from the environment by Laravel.
         // Return the active config values so the admin form always shows what is really applied.
         $values = array_merge($values, $this->activeEnvSettings());
+        foreach (self::SECRET_SETTING_KEYS as $secretKey) {
+            if (isset($values[$secretKey]) && trim((string) $values[$secretKey]) !== '') {
+                $values[$secretKey] = self::SECRET_MASK;
+            }
+        }
+        $taxUsage = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('product_taxes')) {
+                $taxUsage = DB::table('product_taxes')
+                    ->select('tax_id', DB::raw('COUNT(DISTINCT product_id) as products'))
+                    ->groupBy('tax_id')
+                    ->pluck('products', 'tax_id')
+                    ->all();
+            }
+        } catch (\Throwable $e) {
+            $taxUsage = [];
+        }
 
         return $this->successResponse([
             'settings' => $values,
+            'tax_usage' => $taxUsage,
+            'currency_rate_last_updated' => get_setting('currency_rate_last_updated', ''),
             'currencies' => Currency::orderBy('code')->get(),
             'languages' => Language::orderBy('name')->get(),
             'taxes' => Tax::orderBy('id')->get(),
@@ -130,6 +158,13 @@ class AdminSettingsController extends Controller
 
         $envUpdates = [];
         foreach ($validated['settings'] as $key => $val) {
+            // Masked or blank secret values keep the stored secret unchanged.
+            if (in_array($key, self::SECRET_SETTING_KEYS, true)) {
+                $incoming = trim((string) (is_bool($val) ? ($val ? '1' : '0') : $val));
+                if ($incoming === '' || $incoming === self::SECRET_MASK) {
+                    continue;
+                }
+            }
             $value = is_bool($val) ? ($val ? '1' : '0') : (string) $val;
             BusinessSetting::updateOrCreate(
                 ['type' => $key],
@@ -157,6 +192,8 @@ class AdminSettingsController extends Controller
         Cache::forget('addons');
         Cache::forget('api_v1_bootstrap_languages');
         Cache::forget('api_v1_bootstrap_currencies_v2');
+        \App\Services\MailConfig::apply();
+        \App\Services\SocialConfig::apply();
         HomepageService::clearCache();
 
         return $this->successResponse(null, translate('Settings saved successfully.'));
@@ -369,6 +406,7 @@ class AdminSettingsController extends Controller
         ]);
 
         try {
+            \App\Services\MailConfig::apply();
             \Illuminate\Support\Facades\Mail::raw(
                 \App\Services\BackendMessages::translate('This is a test email from MarketHub Admin SMTP Configuration.'),
                 function ($message) use ($validated) {
@@ -404,6 +442,8 @@ class AdminSettingsController extends Controller
         $tax = Tax::findOrFail($id);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
+            'tax' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'tax_type' => ['nullable', 'in:percent,flat'],
         ]);
 
         $tax->update($validated);
@@ -421,13 +461,18 @@ class AdminSettingsController extends Controller
             'rtl' => ['sometimes', 'boolean'],
         ]);
 
+        if (in_array($language->code, \App\Services\Localization::CORE, true)) {
+            return $this->errorResponse(translate('Core system languages cannot be edited.'), 422);
+        }
+
+        $oldCode = $language->code;
         if (isset($validated['code'])) {
             $validated['code'] = \App\Services\Localization::normalize($validated['code']);
-        }
-        if (in_array($language->code, \App\Services\Localization::CORE, true)) {
-            if ((isset($validated['code']) && $validated['code'] !== $language->code)
-                || (array_key_exists('rtl', $validated) && (bool) $validated['rtl'] !== ($language->code === 'sa'))) {
-                return $this->errorResponse(translate('Core system language codes and text directions cannot be changed.'), 422);
+            if ($validated['code'] === '') {
+                return $this->errorResponse(translate('Enter a valid language code.'), 422);
+            }
+            if (in_array($validated['code'], \App\Services\Localization::CORE, true)) {
+                return $this->errorResponse(translate('This language code is reserved for a core system language.'), 422);
             }
         }
         if (isset($validated['code']) && Language::where('code', $validated['code'])->where('id', '!=', $language->id)->exists()) {
@@ -436,6 +481,9 @@ class AdminSettingsController extends Controller
 
         $language->fill($validated);
         $language->save();
+        if (isset($validated['code']) && $validated['code'] !== $oldCode) {
+            \App\Services\Localization::renameLanguageKey($oldCode, $validated['code']);
+        }
         \App\Services\Localization::clearCache();
 
         return $this->successResponse($language, translate('Language updated successfully.'));

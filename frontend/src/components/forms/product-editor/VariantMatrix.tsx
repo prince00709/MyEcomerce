@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import { Search, Trash2, Wand2, X } from "lucide-react";
 import { Button, Input } from "@/components/ui/primitives";
 import type { AttributeMeta, ColorMeta, VariantRow } from "./types";
@@ -361,7 +362,7 @@ export function VariantMatrix({
               <thead className="border-b border-[var(--sg-border)] bg-slate-50 text-[11px] font-bold uppercase text-slate-600">
                 <tr>
                   <th className="px-3 py-2.5">{tr("Variant")}</th>
-                  <th className="px-3 py-2.5">{tr("Variant Price (SAR)")}</th>
+                  <th className="px-3 py-2.5">{tr("Variant Price ({currency})", { currency: baseCurrencyCode() })}</th>
                   <th className="px-3 py-2.5">SKU</th>
                   <th className="px-3 py-2.5">{tr("Quantity")}</th>
                   <th className="w-10 px-3 py-2.5 text-center"></th>

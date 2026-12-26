@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencySymbol, baseCurrencyCode } from "@/lib/currency";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
@@ -161,7 +162,7 @@ export function EarningPayoutReportTab() {
   const handleExportMonthly = () => {
     exportRowsToCsv(
       `earning-payout-report-${overview.year}`,
-      [tr("Month"), tr("Sales (SAR)"), tr("Orders"), tr("Payouts (SAR)"), tr("Net (SAR)")],
+      [tr("Month"), tr("Sales ({currency})", { currency: baseCurrencyCode() }), tr("Orders"), tr("Payouts ({currency})", { currency: baseCurrencyCode() }), tr("Net ({currency})", { currency: baseCurrencyCode() })],
       overview.sales_stat.map((s, idx) => {
         const p = overview.payout_stat[idx]?.total ?? 0;
         return [s.month, s.total, s.orders, p, (s.total - p).toFixed(2)];
@@ -418,7 +419,7 @@ export function EarningPayoutReportTab() {
               <p className="text-xs text-[var(--sg-muted)]">
                 {tr("By Sale Category •")}{" "}
                 <strong className="text-[var(--sg-black)] tabular-nums">
-                  {netSales?.total_formatted ?? tr("SAR 0.00")}
+                  {netSales?.total_formatted ?? `${baseCurrencySymbol()} 0.00`}
                 </strong>
               </p>
             </div>
@@ -491,7 +492,7 @@ export function EarningPayoutReportTab() {
               <p className="text-xs text-[var(--sg-muted)]">
                 {tr("By Expense Category •")}{" "}
                 <strong className="text-[var(--sg-black)] tabular-nums">
-                  {payoutsData?.total_formatted ?? tr("SAR 0.00")}
+                  {payoutsData?.total_formatted ?? `${baseCurrencySymbol()} 0.00`}
                 </strong>
               </p>
             </div>

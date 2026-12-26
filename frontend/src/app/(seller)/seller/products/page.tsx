@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -119,7 +120,7 @@ export default function SellerProductsPage() {
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{tr("Unit Price (SAR) *")}</label>
+            <label className="mb-1 block text-xs font-bold">{tr("Unit Price ({currency}) *", { currency: baseCurrencyCode() })}</label>
             <Input type="number" step="0.01" required value={form.unit_price} onChange={(e) => setForm({ ...form, unit_price: e.target.value })} />
           </div>
           <div>

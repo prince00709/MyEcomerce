@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -225,7 +226,7 @@ export default function AdminProductViewPage() {
             value: product.unit_price_formatted,
             hint:
               product.discount > 0
-                ? tr("Active Discount: -{discount}{SAR}", { discount: product.discount, SAR: product.discount_type === "percent" ? "%" : " SAR" })
+                ? tr("Active Discount: -{discount}{symbol}", { discount: product.discount, symbol: product.discount_type === "percent" ? "%" : ` ${baseCurrencySymbol()}` })
                 : tr("No active discount"),
           },
           {
@@ -510,7 +511,7 @@ export default function AdminProductViewPage() {
                           <td className="px-4 py-2.5 font-bold text-slate-900">{v.variant || tr("Default")}</td>
                           <td className="px-3 py-2.5 font-mono text-slate-600">{v.sku || "—"}</td>
                           <td className="px-3 py-2.5 text-end font-bold tabular-nums text-slate-900">
-                            SAR {Number(v.price).toFixed(2)}
+                            {baseCurrencySymbol()} {Number(v.price).toFixed(2)}
                           </td>
                           <td className="px-4 py-2.5 text-end font-bold tabular-nums text-slate-700">{v.qty}</td>
                         </tr>
@@ -536,7 +537,7 @@ export default function AdminProductViewPage() {
                   <div className="rounded-xl bg-slate-50 p-3">
                     <dt className="text-[10px] font-bold uppercase text-slate-400">{tr("Shipping Cost")}</dt>
                     <dd className="mt-1 font-bold tabular-nums text-slate-900">
-                      SAR {Number(product.shipping_cost || 0).toFixed(2)}
+                      {baseCurrencySymbol()} {Number(product.shipping_cost || 0).toFixed(2)}
                     </dd>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">

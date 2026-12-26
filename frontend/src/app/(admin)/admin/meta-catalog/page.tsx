@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import { useQuery } from "@tanstack/react-query";
 import {
   Check,
@@ -138,7 +139,7 @@ export default function AdminMetaCatalogPage() {
           },
           {
             label: tr("Feed Currency"),
-            value: summary?.currency ?? "SAR",
+            value: summary?.currency ?? baseCurrencyCode(),
             hint: tr("ISO currency code"),
           },
         ]}

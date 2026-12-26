@@ -67,6 +67,7 @@ import { LiquidSidebar } from "@/components/admin/shell/LiquidSidebar";
 import { AdminCursor } from "@/components/admin/shell/AdminCursor";
 import { AdminMoreSheet } from "@/components/admin/shell/AdminMoreSheet";
 import { AdminModuleTabs } from "@/components/admin/shell/AdminModuleTabs";
+import { useNavPosition, type NavSide } from "@/hooks/useNavPosition";
 import { tr } from "@/lib/i18n";
 import { intlLocale, currentLocale } from "@/lib/i18n";
 
@@ -114,6 +115,7 @@ function AdminRailItem({
   onMove,
   onLeave,
   onFocus,
+  onToggle,
   onNavigate,
 }: {
   mod: AdminNavModule;
@@ -128,8 +130,11 @@ function AdminRailItem({
   onMove?: (mod: AdminNavModule, target: HTMLElement) => void;
   onLeave: () => void;
   onFocus: (mod: AdminNavModule, target: HTMLElement) => void;
+  onToggle: (mod: AdminNavModule, target: HTMLElement) => void;
   onNavigate: () => void;
 }) {
+  const pointerTypeRef = useRef<string>("mouse");
+  const hasPages = mod.mains.some((m) => m.children.length > 0);
   const className = `admin-nav-item admin-menu-hit relative flex cursor-pointer items-center text-start ${
     horizontal
       ? expanded
@@ -172,12 +177,32 @@ function AdminRailItem({
       <Link
         href={mod.href}
         className={className}
-        onClick={onNavigate}
         ref={(node) => setItemRef(mod.id, node)}
-        onMouseEnter={(e) => onEnter(mod, e.currentTarget)}
-        onMouseMove={(e) => onMove?.(mod, e.currentTarget)}
-        onMouseLeave={onLeave}
-        onFocus={(e) => onFocus(mod, e.currentTarget)}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") onEnter(mod, e.currentTarget);
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse") onMove?.(mod, e.currentTarget);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") onLeave();
+        }}
+        onPointerDown={(e) => {
+          pointerTypeRef.current = e.pointerType || "mouse";
+        }}
+        onClick={(e) => {
+          const keyboardClick = e.detail === 0;
+          const touchLike = !keyboardClick && pointerTypeRef.current !== "mouse";
+          if (hasPages && touchLike) {
+            e.preventDefault();
+            onToggle(mod, e.currentTarget);
+            return;
+          }
+          onNavigate();
+        }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) onFocus(mod, e.currentTarget);
+        }}
       >
         <span
           data-nav-icon
@@ -249,7 +274,15 @@ export function AdminDashboardShell({
   const [pinned, setPinned] = useState(false);
   const [navSearch, setNavSearch] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [flyout, setFlyout] = useState<{ mod: AdminNavModule; top: number; left: number } | null>(null);
+  const [flyout, setFlyout] = useState<{
+    mod: AdminNavModule;
+    anchor: { top: number; bottom: number; left: number; right: number };
+    width: number;
+    maxHeight: number;
+    top: number;
+    left: number;
+  } | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [tooltip, setTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const navSearchInputRef = useRef<HTMLInputElement | null>(null);
@@ -260,7 +293,7 @@ export function AdminDashboardShell({
     return () => window.clearTimeout(id);
   }, [searchOpen]);
   const [themeOpen, setThemeOpen] = useState(false);
-  const [sidebarSidePref, setSidebarSidePref] = useState<"auto" | "left" | "right" | "top" | "bottom">("auto");
+  const [themePos, setThemePos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const [animationsOn, setAnimationsOn] = useState(true);
   const [shellContentIn, setShellContentIn] = useState(true);
   const [prefsReady, setPrefsReady] = useState(false);
@@ -294,6 +327,7 @@ export function AdminDashboardShell({
   const blockedRailHoverRef = useRef<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const flyoutRef = useRef<HTMLDivElement>(null);
+  const flyoutCloseTimerRef = useRef<number | null>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
   const [indicator, setIndicator] = useState({ top: 8, left: 18, size: 32, visible: true });
 
@@ -309,29 +343,41 @@ export function AdminDashboardShell({
   const expanded = showLabels;
 
   useEffect(() => {
-    const clearOverlays = () => {
-      if (window.innerWidth < 1024) {
-        setTooltip(null);
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => {
+      setIsMobileViewport(mq.matches);
+      if (mq.matches) {
+        cancelFlyoutClose();
         setFlyout(null);
+        setTooltip(null);
       }
     };
-    clearOverlays();
-    window.addEventListener("resize", clearOverlays);
-    return () => window.removeEventListener("resize", clearOverlays);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
-  const railEdge: "left" | "right" | "top" | "bottom" =
-    sidebarSidePref === "auto" ? (isArabic ? "right" : "left") : sidebarSidePref;
+  useEffect(() => {
+    const clearOverlays = () => {
+      cancelFlyoutClose();
+      setTooltip(null);
+      setFlyout(null);
+    };
+    window.addEventListener("resize", clearOverlays);
+    window.addEventListener("orientationchange", clearOverlays);
+    return () => {
+      window.removeEventListener("resize", clearOverlays);
+      window.removeEventListener("orientationchange", clearOverlays);
+    };
+  }, []);
+
+  const { side: railEdge, allowed: allowedRailSides, setSide: setRailSide } = useNavPosition(isArabic);
   const railHorizontal = railEdge === "top" || railEdge === "bottom";
   const railOnRight = railEdge === "right";
   const reverseRail = !railHorizontal && railOnRight !== isArabic;
   const motionAllowed = animationsOn && reduceMotion !== true;
 
   useLayoutEffect(() => {
-    const storedSide = window.localStorage.getItem("admin-sidebar-side");
-    if (storedSide === "left" || storedSide === "right" || storedSide === "top" || storedSide === "bottom" || storedSide === "auto") {
-      setSidebarSidePref(storedSide);
-    }
     setAnimationsOn(window.localStorage.getItem("admin-motion") !== "0");
     setPrefsReady(true);
   }, []);
@@ -395,6 +441,34 @@ export function AdminDashboardShell({
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [themeOpen]);
+
+  // Keep the theme panel fully inside the viewport on small screens and clamp
+  // it near the toggle button on every screen size.
+  useEffect(() => {
+    if (!themeOpen) {
+      setThemePos(null);
+      return;
+    }
+    const place = () => {
+      const button = themeRef.current?.querySelector<HTMLElement>('[data-theme-toggle="1"]');
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width = Math.min(320, Math.max(200, vw - 24));
+      const left = Math.min(Math.max(12, rect.right - width), Math.max(12, vw - width - 12));
+      const top = Math.min(Math.max(12, rect.bottom + 8), Math.max(12, vh - 160));
+      const maxHeight = Math.max(160, vh - top - 12);
+      setThemePos({ top, left, width, maxHeight });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
   }, [themeOpen]);
 
   useEffect(() => {
@@ -531,37 +605,65 @@ export function AdminDashboardShell({
   }, [activeRailId, expanded, sidebarModules, pinned, isArabic]);
 
   useLayoutEffect(() => {
-    if (!flyout || !flyoutRef.current) return;
+    if (!flyout || !flyoutRef.current || isMobileViewport) return;
     const place = () => {
-      if (!flyoutRef.current) return;
       const node = flyoutRef.current;
-      const rect = node.getBoundingClientRect();
-      const height = node.offsetHeight;
-      const width = node.offsetWidth;
+      if (!node) return;
+      const width = Math.min(flyout.width, Math.max(120, window.innerWidth - 24));
+      const head = node.querySelector<HTMLElement>(".admin-flyout-head");
+      const scrollBody = node.querySelector<HTMLElement>(".admin-flyout-scroll");
+      // Full content height, even while the shell itself is height-capped.
+      const naturalHeight = (head?.offsetHeight ?? 0) + (scrollBody?.scrollHeight ?? node.offsetHeight);
       const railBox = document.querySelector(".admin-rail-stretch")?.getBoundingClientRect();
       const toggleBox = document.querySelector(".admin-rail-toggle")?.getBoundingClientRect();
-      let top = flyout.top;
-      let left = flyout.left;
-      if (railEdge === "bottom" && railBox) top = Math.min(railBox.top, toggleBox?.top ?? railBox.top) - height - 10;
-      if (railEdge === "top" && railBox) top = Math.max(railBox.bottom, toggleBox?.bottom ?? railBox.bottom) + 10;
-      if (railEdge === "left" || railEdge === "right") {
-        if (rect.bottom > window.innerHeight - 12) top = window.innerHeight - height - 12;
+      const anchor = flyout.anchor;
+      let maxHeight = Math.max(120, window.innerHeight - 24);
+      let top: number;
+      let left: number;
+      if (railEdge === "bottom" && railBox) {
+        const edgeBottom = Math.min(railBox.top, toggleBox?.top ?? railBox.top) - 10;
+        const available = Math.max(120, edgeBottom - 12);
+        maxHeight = Math.min(maxHeight, available);
+        const height = Math.min(naturalHeight, maxHeight);
+        top = Math.max(12, edgeBottom - height);
+        left = anchor.left;
+      } else if (railEdge === "top" && railBox) {
+        const edgeTop = Math.max(railBox.bottom, toggleBox?.bottom ?? railBox.bottom) + 10;
+        const available = Math.max(120, window.innerHeight - 12 - edgeTop);
+        maxHeight = Math.min(maxHeight, available);
+        top = edgeTop;
+        left = anchor.left;
+      } else {
+        top = anchor.top;
+        const edgeAnchor = railOnRight
+          ? Math.min(anchor.left, toggleBox?.left ?? anchor.left)
+          : Math.max(anchor.right, toggleBox?.right ?? anchor.right);
+        left = railOnRight ? edgeAnchor - width - 14 : edgeAnchor + 14;
+        const height = Math.min(naturalHeight, maxHeight);
+        top = Math.min(Math.max(12, top), Math.max(12, window.innerHeight - height - 12));
       }
-      top = Math.min(Math.max(12, top), Math.max(12, window.innerHeight - height - 12));
-      if (rect.right > window.innerWidth - 12) left = Math.max(12, window.innerWidth - width - 12);
-      if (rect.left < 12) left = 12;
-      if (Math.abs(top - flyout.top) > 1 || Math.abs(left - flyout.left) > 1) setFlyout({ ...flyout, top, left });
+      left = Math.min(Math.max(12, left), Math.max(12, window.innerWidth - width - 12));
+      top = Math.min(Math.max(12, top), Math.max(12, window.innerHeight - Math.min(naturalHeight, maxHeight) - 12));
+      if (
+        Math.abs(top - flyout.top) > 1 ||
+        Math.abs(left - flyout.left) > 1 ||
+        Math.abs(width - flyout.width) > 1 ||
+        Math.abs(maxHeight - flyout.maxHeight) > 1
+      ) {
+        setFlyout((prev) => (prev ? { ...prev, top, left, width, maxHeight } : prev));
+      }
     };
     place();
     const frame = window.requestAnimationFrame(place);
     const rail = document.querySelector(".admin-rail-stretch");
     const observer = new ResizeObserver(() => place());
     if (rail) observer.observe(rail);
+    observer.observe(flyoutRef.current);
     return () => {
       window.cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [flyout, railEdge]);
+  }, [flyout, railEdge, railOnRight, isMobileViewport]);
 
   // Card entrance timing is handled purely via CSS to avoid mutating
   // SSR-streamed Suspense nodes during React hydration.
@@ -575,7 +677,29 @@ export function AdminDashboardShell({
     }
   };
 
+  const cancelFlyoutClose = () => {
+    if (flyoutCloseTimerRef.current !== null) {
+      window.clearTimeout(flyoutCloseTimerRef.current);
+      flyoutCloseTimerRef.current = null;
+    }
+  };
+
+  // Delay the flyout close slightly so the pointer can cross the gap between
+  // the rail item and the flyout without the menu flickering shut. If a close
+  // timer is already pending, keep it running (do not restart it), so moving
+  // the mouse outside the menu always closes the flyout after 220ms.
+  const scheduleFlyoutClose = () => {
+    if (flyoutCloseTimerRef.current !== null) return;
+    flyoutCloseTimerRef.current = window.setTimeout(() => {
+      flyoutCloseTimerRef.current = null;
+      setFlyout(null);
+    }, 220);
+  };
+
+  useEffect(() => () => cancelFlyoutClose(), []);
+
   const dismissRailOverlays = () => {
+    cancelFlyoutClose();
     blockedRailHoverRef.current = null;
     setFlyout(null);
     setTooltip(null);
@@ -600,6 +724,74 @@ export function AdminDashboardShell({
     }
     setShowLabels(false);
   }, [wantsWide, reduceMotion]);
+
+  // Close the flyout when the mouse leaves the open module's rail item and its
+  // flyout. Only the current module's item keeps the flyout open.
+  useEffect(() => {
+    if (!flyout || isMobileViewport) return;
+    const currentItem = itemRefs.current[flyout.mod.id] || null;
+    const onPointerMove = (ev: PointerEvent) => {
+      if (ev.pointerType !== "mouse") return;
+      const target = ev.target as Node | null;
+      if (target && flyoutRef.current?.contains(target)) {
+        cancelFlyoutClose();
+        return;
+      }
+      if (target && currentItem?.contains(target)) {
+        cancelFlyoutClose();
+        return;
+      }
+      // Another rail item handles its own open/close through enterRailItem.
+      // Do not cancel the close timer for it, and do not restart it either.
+      if (target instanceof Element && target.closest(".admin-nav-item")) return;
+      scheduleFlyoutClose();
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onPointerMove);
+  }, [flyout, isMobileViewport]);
+
+  // Close the flyout on outside tap/click, Escape, window blur and when the
+  // mouse leaves the browser window.
+  useEffect(() => {
+    const currentItem = flyout ? itemRefs.current[flyout.mod.id] || null : null;
+    const closeNow = () => {
+      cancelFlyoutClose();
+      setFlyout(null);
+      setTooltip(null);
+    };
+    const onPointerDown = (ev: PointerEvent) => {
+      if (!flyout) return;
+      const target = ev.target as Node | null;
+      if (!target) return;
+      if (flyoutRef.current?.contains(target)) return;
+      if (currentItem?.contains(target)) return;
+      if (target instanceof Element && target.closest(".admin-rail-toggle")) return;
+      closeNow();
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") closeNow();
+    };
+    const onWindowLeave = (ev: PointerEvent) => {
+      if (ev.pointerType === "mouse") closeNow();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerleave", onWindowLeave);
+    window.addEventListener("blur", closeNow);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerleave", onWindowLeave);
+      window.removeEventListener("blur", closeNow);
+    };
+  }, [flyout]);
+
+  // Route change closes any open flyout or tooltip.
+  useEffect(() => {
+    cancelFlyoutClose();
+    setFlyout(null);
+    setTooltip(null);
+  }, [pathname, search]);
 
   const chooseAccent = (hex: string) => {
     const next = hex.toUpperCase();
@@ -632,9 +824,9 @@ export function AdminDashboardShell({
     else chooseStyle(style === "night" ? "light" : style);
   };
 
-  const chooseSidebarSide = (next: "auto" | "left" | "right" | "top" | "bottom") => {
-    setSidebarSidePref(next);
-    window.localStorage.setItem("admin-sidebar-side", next);
+  const chooseSidebarSide = (next: NavSide) => {
+    setRailSide(next);
+    cancelFlyoutClose();
     setFlyout(null);
     setTooltip(null);
   };
@@ -809,22 +1001,23 @@ export function AdminDashboardShell({
 
   const openFlyout = (mod: AdminNavModule, target: HTMLElement) => {
     if (railOverlaysBlocked()) return;
+    cancelFlyoutClose();
     const hasPages = mod.mains.some((m) => m.children.length > 0);
     if (!hasPages) {
       setFlyout(null);
       return;
     }
+    // Below 768px the floating flyout is replaced by the mobile drawer.
+    if (window.innerWidth < 768) {
+      setFlyout(null);
+      return;
+    }
     const rect = target.getBoundingClientRect();
     const toggle = document.querySelector(".admin-rail-toggle")?.getBoundingClientRect();
-    const railBox = document.querySelector(".admin-rail-stretch")?.getBoundingClientRect();
-    const width = mod.id === "ai" ? 344 : 280;
-    let top = Math.min(Math.max(12, rect.top), window.innerHeight - 300);
+    const baseWidth = mod.id === "ai" ? 344 : 280;
+    const width = Math.min(baseWidth, Math.max(0, window.innerWidth - 24));
     let left = 12;
-    if (railEdge === "top") {
-      top = Math.min(Math.max(railBox?.bottom ?? rect.bottom, toggle?.bottom ?? 0) + 10, window.innerHeight - 300);
-      left = rect.left;
-    } else if (railEdge === "bottom") {
-      top = Math.max(12, Math.min(railBox?.top ?? rect.top, toggle?.top ?? rect.top) - 302);
+    if (railEdge === "top" || railEdge === "bottom") {
       left = rect.left;
     } else {
       const anchor = railOnRight
@@ -832,12 +1025,29 @@ export function AdminDashboardShell({
         : Math.max(rect.right, toggle?.right ?? rect.right);
       left = railOnRight ? anchor - width - 14 : anchor + 14;
     }
+    const top = Math.min(Math.max(12, rect.top), Math.max(12, window.innerHeight - 300));
     setTooltip(null);
     setFlyout({
       mod,
+      anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+      width,
+      maxHeight: Math.max(120, window.innerHeight - 24),
       top,
-      left: Math.min(Math.max(12, left), window.innerWidth - width - 12),
+      left: Math.min(Math.max(12, left), Math.max(12, window.innerWidth - width - 12)),
     });
+  };
+
+  // Touch/pen tap toggles a module's submenu; keyboard and mouse clicks follow
+  // the link as before.
+  const toggleFlyout = (mod: AdminNavModule, target: HTMLElement) => {
+    if (window.innerWidth < 768) return;
+    cancelFlyoutClose();
+    setHoverKey(mod.id);
+    if (flyout?.mod.id === mod.id) {
+      setFlyout(null);
+      return;
+    }
+    openFlyout(mod, target);
   };
 
   const railUsesDarkInk = contrastInk(sidebarColor) === "#17171C";
@@ -847,6 +1057,7 @@ export function AdminDashboardShell({
   const faviconSrc = bootstrap?.site?.favicon || bootstrap?.site?.logo || "/images/ecomercenext-logo.png";
 
   const enterRailItem = (m: AdminNavModule, target: HTMLElement) => {
+    cancelFlyoutClose();
     if (railOverlaysBlocked()) {
       blockedRailHoverRef.current = m.id;
       return;
@@ -1081,10 +1292,12 @@ export function AdminDashboardShell({
                   blockedRailHoverRef.current = null;
                   setHoverKey(null);
                   setTooltip(null);
+                  scheduleFlyoutClose();
                 }}
                 onFocus={(m, target) => {
                   if (m.mains.some((mm) => mm.children.length > 0)) openFlyout(m, target);
                 }}
+                onToggle={toggleFlyout}
                 onNavigate={() => {
                   setMobileOpen(false);
                   setFlyout(null);
@@ -1154,7 +1367,7 @@ export function AdminDashboardShell({
 
   return (
     <div
-      className={`flex min-h-screen bg-[var(--admin-bg)] ${
+      className={`admin-shell-root flex min-h-screen bg-[var(--admin-bg)] ${
         railHorizontal ? (railEdge === "bottom" ? "flex-col-reverse" : "flex-col") : reverseRail ? "flex-row-reverse" : ""
       }`}
       data-rail-side={railEdge}
@@ -1163,11 +1376,16 @@ export function AdminDashboardShell({
 
       <aside
         ref={asideRef}
-        className={`admin-rail-stretch hidden shrink-0 lg:block ${
+        className={`admin-rail-stretch hidden shrink-0 md:block ${
           railHorizontal ? "sticky z-30 w-full p-2" : "sticky top-0 h-screen p-3"
         } ${railEdge === "bottom" ? "bottom-0" : "top-0"} ${!shellContentIn && motionAllowed ? "is-rail-entering" : ""}`}
         data-rail-edge={railEdge}
-        style={railHorizontal ? { height: railHeight + 16 } : { width: railWidth + 24 }}
+        data-rail-side={railEdge}
+        style={
+          railHorizontal
+            ? { height: `calc(${railHeight + 16}px + env(safe-area-inset-${railEdge}, 0px))` }
+            : { width: railWidth + 24 }
+        }
       >
         <div className={`admin-rail-shell relative ${railHorizontal ? "h-full w-full" : "h-full"}`}>
           {railHorizontal ? (
@@ -1183,16 +1401,29 @@ export function AdminDashboardShell({
         </div>
       </aside>
 
-      {/* Desktop flyout grouped by legacy mains */}
+      {/* Desktop/tablet flyout grouped by legacy mains (hidden below 768px) */}
       {typeof document !== "undefined" &&
         flyout &&
+        !isMobileViewport &&
         createPortal(
           <div
             ref={flyoutRef}
             className="admin-flyout admin-flyout-shell fixed z-[80] rounded-[24px] border border-[var(--admin-line)] bg-[var(--admin-card)]"
             data-rail-side={railEdge}
-            style={{ top: flyout.top, left: flyout.left, width: flyout.mod.id === "ai" ? 344 : 280 }}
-            onMouseLeave={() => setFlyout(null)}
+            data-flyout-mod={flyout.mod.id}
+            style={{
+              top: flyout.top,
+              left: flyout.left,
+              width: flyout.width,
+              maxWidth: "calc(100vw - 24px)",
+              maxHeight: `${flyout.maxHeight}px`,
+            }}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") cancelFlyoutClose();
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") scheduleFlyoutClose();
+            }}
           >
             <div className="admin-flyout-head flex items-center gap-3 px-4 py-3.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]">
@@ -1220,6 +1451,7 @@ export function AdminDashboardShell({
                       href={child.href}
                       className={`admin-flyout-link${active ? " is-active" : ""}`}
                       onClick={(event) => {
+                        cancelFlyoutClose();
                         navigateAdminTab(event, child.href);
                         setFlyout(null);
                       }}
@@ -1386,6 +1618,7 @@ export function AdminDashboardShell({
                 type="button"
                 className="admin-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] cursor-pointer"
                 onClick={() => setThemeOpen((open) => !open)}
+                data-theme-toggle="1"
                 aria-label={tr("Theme & colors")}
                 title={tr("Theme & colors")}
                 aria-expanded={themeOpen}
@@ -1393,7 +1626,14 @@ export function AdminDashboardShell({
                 <Palette className="h-4 w-4" />
               </button>
               {themeOpen && (
-                <div className="admin-theme-panel absolute end-0 z-[85] mt-2 w-80 rounded-[20px] border border-[var(--admin-line)] bg-[var(--admin-card)] p-3.5 shadow-[0_18px_40px_rgba(23,23,28,0.16)]">
+                <div
+                  className="admin-theme-panel fixed z-[85] rounded-[20px] border border-[var(--admin-line)] bg-[var(--admin-card)] p-3.5 shadow-[0_18px_40px_rgba(23,23,28,0.16)]"
+                  style={
+                    themePos
+                      ? { top: themePos.top, left: themePos.left, width: themePos.width, maxHeight: themePos.maxHeight }
+                      : { visibility: "hidden" }
+                  }
+                >
                   <div className="mb-2 text-xs font-semibold text-[var(--admin-ink)]">
                     {tr("Accent preset")}
                   </div>
@@ -1544,27 +1784,31 @@ export function AdminDashboardShell({
                   <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
                     {tr("Sidebar position")}
                   </div>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        ["auto", tr("Auto")],
-                        ["left", tr("Left")],
-                        ["right", tr("Right")],
-                        ["top", tr("Top")],
-                        ["bottom", tr("Bottom")],
-                      ] as const
-                    ).map(([option, label]) => (
-                      <button
-                        key={option}
-                        type="button"
-                        className={`admin-theme-mode cursor-pointer ${sidebarSidePref === option ? "is-selected" : ""}`}
-                        aria-pressed={sidebarSidePref === option}
-                        onClick={() => chooseSidebarSide(option)}
-                      >
-                        {sidebarSidePref === option && <Check className="h-3.5 w-3.5" />}
-                        {label}
-                      </button>
-                    ))}
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {allowedRailSides.map((option) => {
+                      const label =
+                        option === "left"
+                          ? tr("Left")
+                          : option === "right"
+                            ? tr("Right")
+                            : option === "top"
+                              ? tr("Top")
+                              : tr("Bottom");
+                      const selected = railEdge === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          data-nav-position={option}
+                          className={`admin-theme-mode cursor-pointer ${selected ? "is-selected" : ""}`}
+                          aria-pressed={selected}
+                          onClick={() => chooseSidebarSide(option)}
+                        >
+                          {selected && <Check className="h-3.5 w-3.5" />}
+                          {label}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
@@ -1599,7 +1843,7 @@ export function AdminDashboardShell({
           </div>
         </header>
 
-        <main ref={mainRef} className={`flex-1 px-4 pt-3 pb-28 sm:px-6 ${railEdge === "bottom" ? "lg:pb-10" : "lg:pb-8"}`}>
+        <main ref={mainRef} className={`flex-1 px-4 pt-3 pb-28 sm:px-6 md:pb-8 ${railEdge === "bottom" ? "lg:pb-10" : "lg:pb-8"}`}>
           <AdminModuleTabs
             context={activeContext}
             pathname={pathname}
@@ -1616,7 +1860,7 @@ export function AdminDashboardShell({
       </div>
 
       {/* Mobile Bottom Nav: Dashboard -> Orders -> Products -> Customers -> More */}
-      <nav className="admin-bottom-bar fixed z-40 flex items-center rounded-[22px] lg:hidden">
+      <nav className="admin-bottom-bar fixed z-40 flex items-center rounded-[22px] md:hidden">
         {bottomItems.map((item) => {
           const active = item.id === activeContext.module.id;
           return (

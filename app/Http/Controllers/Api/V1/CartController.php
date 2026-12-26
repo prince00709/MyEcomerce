@@ -221,12 +221,13 @@ class CartController extends Controller
 
         $productIds = $carts->pluck('product_id')->unique()->values();
         $products = $productIds->isNotEmpty()
-            ? Product::with(['product_translations', 'thumbnail', 'brand.brand_translations', 'stocks.wholesalePrices'])
+            ? Product::with(['product_translations', 'thumbnail', 'brand.brand_translations', 'stocks.wholesalePrices', 'taxes'])
                 ->whereIn('id', $productIds)->get()->keyBy('id')
             : collect();
 
         $subtotal = 0.0;
         $taxTotal = 0.0;
+        $taxPayableTotal = 0.0;
         $shippingTotal = 0.0;
         $discountTotal = 0.0;
         $totalQty = 0;
@@ -245,12 +246,19 @@ class CartController extends Controller
             $minQty = max(1, (int) ($product->min_qty ?: 1));
 
             $lineSubtotal = (float) $cart->price * (int) $cart->quantity;
-            $lineTax = (float) $cart->tax * (int) $cart->quantity;
-            $lineShipping = (float) ($cart->shipping_cost ?? 0);
             $lineDiscount = (float) ($cart->discount ?? 0);
+            $qty = max(1, (int) $cart->quantity);
+            // Tax is calculated after the line discount.
+            $taxableUnit = max(0.0, (float) $cart->price - ($lineDiscount / $qty));
+            $taxInfo = \App\Services\TaxCalculator::unitTax($product, $taxableUnit);
+            $lineTax = round($taxInfo['tax'] * (int) $cart->quantity, 2);
+            $lineShipping = (float) ($cart->shipping_cost ?? 0);
 
             $subtotal += $lineSubtotal;
             $taxTotal += $lineTax;
+            if (!$taxInfo['included']) {
+                $taxPayableTotal += $lineTax;
+            }
             $shippingTotal += $lineShipping;
             $discountTotal += $lineDiscount;
             $totalQty += (int) $cart->quantity;
@@ -276,13 +284,19 @@ class CartController extends Controller
                 'unit_price' => round((float) $cart->price, 2),
                 'unit_price_formatted' => single_price((float) $cart->price),
                 'tax' => round($lineTax, 2),
+                'tax_included' => $taxInfo['included'],
+                'tax_label' => $taxInfo['name'],
+                'tax_rate' => (float) $taxInfo['rate'],
+                'tax_mode' => $taxInfo['mode'],
                 'shipping_cost' => round($lineShipping, 2),
                 'line_total' => round($lineSubtotal, 2),
                 'line_total_formatted' => single_price($lineSubtotal),
             ];
         }
 
-        $grandTotal = max(0, $subtotal + $taxTotal + $shippingTotal - $discountTotal);
+        $shippingTax = \App\Services\TaxCalculator::shippingTax($shippingTotal);
+        $grandTotal = max(0, $subtotal - $discountTotal + $taxPayableTotal + $shippingTotal + $shippingTax);
+        $taxEnabled = \App\Services\TaxCalculator::enabled();
 
         return [
             'items' => $items,
@@ -294,8 +308,16 @@ class CartController extends Controller
                 'subtotal_formatted' => single_price($subtotal),
                 'tax' => round($taxTotal, 2),
                 'tax_formatted' => single_price($taxTotal),
+                'tax_added' => round($taxPayableTotal, 2),
+                'tax_included' => \App\Services\TaxCalculator::included(),
+                'tax_enabled' => $taxEnabled,
+                'tax_label' => \App\Services\TaxCalculator::label(),
+                'tax_mode' => \App\Services\TaxCalculator::mode(),
+                'vat_percentage' => \App\Services\TaxCalculator::defaultRate(),
                 'shipping' => round($shippingTotal, 2),
                 'shipping_formatted' => single_price($shippingTotal),
+                'shipping_tax' => round($shippingTax, 2),
+                'shipping_tax_formatted' => single_price($shippingTax),
                 'discount' => round($discountTotal, 2),
                 'discount_formatted' => single_price($discountTotal),
                 'grand_total' => round($grandTotal, 2),
@@ -370,12 +392,6 @@ class CartController extends Controller
 
     protected function calculateUnitTax(Product $product, float $unitPrice): float
     {
-        $tax = 0.0;
-        foreach ($product->taxes as $productTax) {
-            $tax += $productTax->tax_type === 'percent'
-                ? ($unitPrice * (float) $productTax->tax) / 100
-                : (float) $productTax->tax;
-        }
-        return round($tax, 2);
+        return \App\Services\TaxCalculator::unitTax($product, $unitPrice)['tax'];
     }
 }

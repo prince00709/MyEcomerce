@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { tr, intlLocale, currentLocale, formatLocaleNumber } from "@/lib/i18n";
 
@@ -29,7 +30,7 @@ export function formatCompact(value: number): string {
 }
 
 export function formatSar(value: number): string {
-  return `SAR ${Number(value || 0).toLocaleString(intlLocale(), {
+  return `${baseCurrencySymbol()} ${Number(value || 0).toLocaleString(intlLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

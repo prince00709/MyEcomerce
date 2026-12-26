@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Plus } from "lucide-react";
@@ -77,7 +78,7 @@ export default function CustomerRfqsPage() {
               </div>
               {rfq.quoted_total && (
                 <div className="mt-2 text-sm font-extrabold text-emerald-700">
-                  {tr("Quoted Total:")} {rfq.quoted_total} SAR
+                  {tr("Quoted Total:")} {rfq.quoted_total} {baseCurrencySymbol()}
                 </div>
               )}
               {rfq.admin_notes && <p className="mt-1 text-xs text-[var(--sg-muted)]">{rfq.admin_notes}</p>}

@@ -206,7 +206,7 @@ class BootstrapController extends Controller
             'show_currency_switcher' => (bool) get_setting('show_currency_switcher', '1'),
             'header_sticky' => (bool) get_setting('header_stikcy', '1'),
             'topbar_banner_enabled' => true,
-            'topbar_banner_text_en' => 'Free delivery across Riyadh on orders over 500 SAR',
+            'topbar_banner_text_en' => 'Free delivery across Riyadh on qualifying orders',
             'topbar_banner_text_ar' => 'توصيل مجاني داخل الرياض للطلبات فوق 500 ريال',
             'topbar_banner_link' => '/search',
             'helpline_number' => get_setting('helpline_number', get_setting('contact_phone', '+966 11 510 8420')),
@@ -305,6 +305,8 @@ class BootstrapController extends Controller
                 'contact_phone' => get_setting('contact_phone', '+966 11 510 8420'),
                 'contact_email' => get_setting('contact_email', 'support@ecomercenext.com'),
                 'contact_address' => get_setting('contact_address', 'Riyadh, Kingdom of Saudi Arabia'),
+                'base_currency_code' => base_currency_code(),
+                'base_currency_symbol' => base_currency_symbol(),
                 'base_color' => get_setting('base_color', '#E31824'),
                 'base_hov_color' => get_setting('base_hov_color', '#B9121C'),
                 'secondary_color' => get_setting('secondary_base_color', '#111111'),
@@ -346,9 +348,20 @@ class BootstrapController extends Controller
                         ->all()
                     : []
             ),
+            'integrations' => [
+                'facebook_pixel' => (int) get_setting('facebook_pixel', 0) === 1 && get_setting('FACEBOOK_PIXEL_ID') ? (string) get_setting('FACEBOOK_PIXEL_ID') : null,
+                'facebook_chat' => (int) get_setting('facebook_chat', 0) === 1 && get_setting('FACEBOOK_PAGE_ID') ? (string) get_setting('FACEBOOK_PAGE_ID') : null,
+                'facebook_comment' => (int) get_setting('facebook_comment', 0) === 1 && get_setting('FACEBOOK_APP_ID') ? (string) get_setting('FACEBOOK_APP_ID') : null,
+                'google_analytics' => (int) get_setting('google_analytics', 0) === 1 && get_setting('TRACKING_ID') ? (string) get_setting('TRACKING_ID') : null,
+                'google_recaptcha' => (int) get_setting('google_recaptcha', 0) === 1 && get_setting('CAPTCHA_KEY') ? (string) get_setting('CAPTCHA_KEY') : null,
+                'google_map' => (int) get_setting('google_map', 0) === 1 && get_setting('MAP_API_KEY') ? (string) get_setting('MAP_API_KEY') : null,
+            ],
             'feature_flags' => [
                 'vendor_system' => (bool) get_setting('vendor_system_activation', 1),
                 'guest_checkout' => (bool) get_setting('guest_checkout_activation', 1),
+                'google_login' => (bool) get_setting('google_login', 0),
+                'facebook_login' => (bool) get_setting('facebook_login', 0),
+                'twitter_login' => (bool) get_setting('twitter_login', 0),
                 'coupon_system' => (bool) get_setting('coupon_system', 0),
                 'conversation_system' => (bool) get_setting('conversation_system', 1),
                 'product_query' => (bool) get_setting('product_query_activation', 1),

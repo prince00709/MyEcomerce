@@ -272,9 +272,9 @@ if (!function_exists('sg_to_arabic_digits')) {
     }
 }
 
-//formats currency
-if (!function_exists('format_price')) {
-    function format_price($price, $isMinimize = false)
+//formats a monetary value with the given symbol using the configured decimals and symbol position
+if (!function_exists('format_money_value')) {
+    function format_money_value($price, $symbol, $isMinimize = false)
     {
         $decimals = (int) (get_setting('no_of_decimals') ?? 2);
         if (get_setting('decimal_separator') == 1) {
@@ -305,25 +305,27 @@ if (!function_exists('format_price')) {
             );
         }
 
-        $activeCode = Session::get('currency_code', optional(get_system_default_currency())->code);
-        if ($activeCode !== 'SAR' && \App\Services\Localization::normalize(app()->getLocale()) === 'sa') {
+        if (\App\Services\Localization::normalize(app()->getLocale()) === 'sa') {
             $fomated_price = sg_to_arabic_digits($fomated_price);
         }
-        if ($activeCode === 'SAR') {
-            if (sg_is_arabic()) {
-                return sg_to_arabic_digits($fomated_price) . ' ر.س';
-            }
-            return 'SAR ' . $fomated_price;
-        }
 
+        $symbol = (string) $symbol;
         if (get_setting('symbol_format') == 1) {
-            return currency_symbol() . $fomated_price;
+            return $symbol . $fomated_price;
         } else if (get_setting('symbol_format') == 3) {
-            return currency_symbol() . ' ' . $fomated_price;
+            return $symbol . ' ' . $fomated_price;
         } else if (get_setting('symbol_format') == 4) {
-            return $fomated_price . ' ' . currency_symbol();
+            return $fomated_price . ' ' . $symbol;
         }
-        return $fomated_price . currency_symbol();
+        return $fomated_price . $symbol;
+    }
+}
+
+//formats currency
+if (!function_exists('format_price')) {
+    function format_price($price, $isMinimize = false)
+    {
+        return format_money_value($price, currency_symbol(), $isMinimize);
     }
 }
 
@@ -332,6 +334,42 @@ if (!function_exists('single_price')) {
     function single_price($price)
     {
         return format_price(convert_price($price));
+    }
+}
+
+//base store currency code/symbol
+if (!function_exists('base_currency_code')) {
+    function base_currency_code(): string
+    {
+        try {
+            return (string) (get_system_default_currency()->code ?? 'BDT');
+        } catch (\Throwable $e) {
+            return 'BDT';
+        }
+    }
+}
+
+if (!function_exists('base_currency_symbol')) {
+    function base_currency_symbol(): string
+    {
+        try {
+            return (string) (get_system_default_currency()->symbol ?? base_currency_code());
+        } catch (\Throwable $e) {
+            return base_currency_code();
+        }
+    }
+}
+
+//formats an order amount in the currency that was active when the order was placed
+if (!function_exists('format_order_price')) {
+    function format_order_price($order, $price)
+    {
+        $rate = ($order && $order->currency_exchange_rate !== null) ? (float) $order->currency_exchange_rate : null;
+        $symbol = $order->currency_symbol ?? null;
+        if ($rate !== null && $rate > 0 && $symbol) {
+            return format_money_value((float) $price * $rate, (string) $symbol);
+        }
+        return single_price($price);
     }
 }
 
@@ -1466,6 +1504,13 @@ if (!function_exists('isUnique')) {
     }
 }
 
+if (!function_exists('reset_business_settings_memo')) {
+    function reset_business_settings_memo(): void
+    {
+        $GLOBALS['__reset_business_settings_memo'] = true;
+    }
+}
+
 if (!function_exists('get_setting')) {
     function get_setting($key, $default = null, $lang = false)
     {
@@ -1475,6 +1520,12 @@ if (!function_exists('get_setting')) {
         static $settings = null;
         static $byType = [];
         static $byTypeLang = [];
+        if (!empty($GLOBALS['__reset_business_settings_memo'])) {
+            $settings = null;
+            $byType = [];
+            $byTypeLang = [];
+            unset($GLOBALS['__reset_business_settings_memo']);
+        }
         if ($settings === null) {
             $settings = Cache::remember('business_settings', 86400, function () {
                 return BusinessSetting::all();

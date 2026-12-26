@@ -51,7 +51,7 @@ const DEFAULT_FORM: HeaderSettingsForm = {
   show_currency_switcher: true,
   header_sticky: true,
   topbar_banner_enabled: true,
-  topbar_banner_text_en: "Free delivery across Riyadh on orders over 500 SAR",
+  topbar_banner_text_en: "Free delivery across Riyadh on qualifying orders",
   topbar_banner_text_ar: "توصيل مجاني داخل الرياض للطلبات فوق 500 ريال",
   topbar_banner_link: "/search",
   helpline_number: "+966 11 510 8420",

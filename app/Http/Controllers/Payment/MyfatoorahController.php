@@ -99,7 +99,7 @@ class MyfatoorahController extends Controller
             return redirect()->route('checkout.ksa_sandbox', ['gateway' => 'myfatoorah']);
         }
 
-        $currency_code = \App\Models\Currency::find(get_setting('system_default_currency'))->code ?? 'SAR';
+        $currency_code = \App\Models\Currency::find(get_setting('system_default_currency'))->code ?? base_currency_code();
         $paymentMethodId = 0;
         $callbackURL = route('myfatoorah.callback');
 

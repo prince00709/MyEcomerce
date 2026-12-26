@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -59,7 +60,7 @@ export function HomepageRenderer({
 }) {
   const { isArabic, bootstrap } = useApp();
   const localeCode = bootstrap?.locale?.code || initialLocale;
-  const currencyCode = bootstrap?.currency?.code || "SAR";
+  const currencyCode = bootstrap?.currency?.code || baseCurrencyCode();
 
   const { data, isLoading } = useQuery<{ sections: HomepageSectionEntry[] }>({
     queryKey: ["homepage", localeCode, currencyCode],
@@ -305,7 +306,7 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
                 {t("Instant OEM / SKU Lookup", "بحث فوري برقم OEM أو SKU")}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-white/65">
-                {tr("Enter an OEM reference, SKU, or part name to jump straight to live stock & SAR pricing.")}
+                {tr("Enter an OEM reference, SKU, or part name to jump straight to live stock & live pricing.")}
               </p>
 
               <form

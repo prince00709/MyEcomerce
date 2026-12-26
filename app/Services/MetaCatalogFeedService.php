@@ -46,7 +46,7 @@ class MetaCatalogFeedService
         } catch (\Throwable $e) {
         }
 
-        return 'SAR';
+        return base_currency_code();
     }
 
     private function productRows(Product $product, string $currencyCode): array
@@ -66,8 +66,9 @@ class MetaCatalogFeedService
         return $rows;
     }
 
-    private function buildRow(Product $product, $stock = null, string $currencyCode = 'SAR'): array
+    private function buildRow(Product $product, $stock = null, ?string $currencyCode = null): array
     {
+        $currencyCode = $currencyCode ?: $this->getCurrencyCode();
         $title = trim((string) ($product->getTranslation('name') ?: $product->name));
         $description = trim((string) ($product->getTranslation('description') ?: $product->description));
         $description = $this->cleanText($description) ?: $title;

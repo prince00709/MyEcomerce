@@ -859,7 +859,7 @@ class CheckoutController extends Controller
             'mode'           => 'ksa_sandbox',
             'card_brand'     => $request->input('card_brand', 'mada'),
             'transaction_id' => strtoupper($gateway) . '-KSA-' . date('YmdHis') . '-' . rand(1000, 9999),
-            'currency'       => 'SAR',
+            'currency'       => base_currency_code(),
             'status'         => 'PAID',
             'paid_at'        => now()->toDateTimeString(),
         ]);

@@ -12,6 +12,7 @@ import { useApp } from "@/providers/AppProviders";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
+import { getRecaptchaToken } from "@/lib/recaptcha";
 
 const schema = z
   .object({
@@ -30,7 +31,7 @@ type FormValues = z.infer<typeof schema>;
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { isArabic, t, refreshBootstrap } = useApp();
+  const { isArabic, t, refreshBootstrap, bootstrap } = useApp();
   const [submitting, setSubmitting] = useState(false);
 
   const {
@@ -42,7 +43,11 @@ export default function RegisterPage() {
   const onSubmit = async (values: FormValues) => {
     setSubmitting(true);
     try {
-      const res = await apiClient.post<ApiResponse<{ redirect_to: string }>>("/auth/register", values);
+      const recaptchaToken = await getRecaptchaToken(bootstrap?.integrations?.google_recaptcha, "register");
+      const res = await apiClient.post<ApiResponse<{ redirect_to: string }>>("/auth/register", {
+        ...values,
+        ...(recaptchaToken ? { "g-recaptcha-response": recaptchaToken } : {}),
+      });
       if (res.data.success) {
         await refreshBootstrap();
         notify.success(res.data.message);
@@ -95,6 +100,44 @@ export default function RegisterPage() {
           {submitting ? t("Creating account...", "جارٍ الإنشاء...") : t("Create Account", "إنشاء الحساب")}
         </Button>
       </form>
+
+      {(bootstrap?.feature_flags?.google_login ||
+        bootstrap?.feature_flags?.facebook_login ||
+        bootstrap?.feature_flags?.twitter_login) && (
+        <div className="mt-5">
+          <div className="mb-3 flex items-center gap-3 text-[11px] font-semibold text-[var(--sg-muted)]">
+            <span className="h-px flex-1 bg-[var(--sg-border)]" />
+            {tr("or sign up with")}
+            <span className="h-px flex-1 bg-[var(--sg-border)]" />
+          </div>
+          <div className="grid gap-2">
+            {bootstrap?.feature_flags?.google_login && (
+              <a
+                href={`/social-login/redirect/google?from=frontend&redirect=${encodeURIComponent("/customer/dashboard")}`}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--sg-border)] bg-white text-xs font-bold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)]"
+              >
+                {tr("Continue with Google")}
+              </a>
+            )}
+            {bootstrap?.feature_flags?.facebook_login && (
+              <a
+                href={`/social-login/redirect/facebook?from=frontend&redirect=${encodeURIComponent("/customer/dashboard")}`}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--sg-border)] bg-white text-xs font-bold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)]"
+              >
+                {tr("Continue with Facebook")}
+              </a>
+            )}
+            {bootstrap?.feature_flags?.twitter_login && (
+              <a
+                href={`/social-login/redirect/twitter?from=frontend&redirect=${encodeURIComponent("/customer/dashboard")}`}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--sg-border)] bg-white text-xs font-bold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)]"
+              >
+                {tr("Continue with X")}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mt-6 border-t border-[var(--sg-border)] pt-4 text-center text-xs text-[var(--sg-muted)] space-y-1.5">
         <div>

@@ -378,6 +378,8 @@ export interface BootstrapData {
     contact_phone: string;
     contact_email: string;
     contact_address: string;
+    base_currency_code?: string;
+    base_currency_symbol?: string;
     base_color: string;
     base_hov_color: string;
     secondary_color: string;
@@ -392,6 +394,14 @@ export interface BootstrapData {
   languages: LanguageItem[];
   currency: CurrencyItem;
   currencies: CurrencyItem[];
+  integrations?: {
+    facebook_pixel: string | null;
+    facebook_chat: string | null;
+    facebook_comment: string | null;
+    google_analytics: string | null;
+    google_recaptcha: string | null;
+    google_map: string | null;
+  };
   feature_flags: Record<string, boolean>;
   modules?: Record<string, boolean>;
   marketplace?: MarketplaceConfigPayload;

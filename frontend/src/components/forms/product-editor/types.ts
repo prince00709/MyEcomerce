@@ -17,6 +17,8 @@ export interface UploadedFileItem {
 export interface TaxMeta {
   id: number;
   name: string;
+  tax?: number;
+  tax_type?: string;
 }
 
 export interface FlashDealMeta {
@@ -137,6 +139,7 @@ export interface ProductFormState {
   flash_discount: string;
   flash_discount_type: "" | "amount" | "percent";
   taxes: TaxInputRow[];
+  tax_exempt: boolean;
 
   // Files & Media
   photos_files: UploadedFileItem[];

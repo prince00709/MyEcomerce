@@ -26,9 +26,22 @@ class Recaptcha implements Rule
      */
     public function passes($attribute, $value)
     {
-        // return false;
+        $secret = '';
+        if (function_exists('get_setting')) {
+            try {
+                $secret = trim((string) get_setting('RECAPTCHA_SECRET_KEY', ''));
+            } catch (\Throwable $e) {
+                $secret = '';
+            }
+        }
+        if ($secret === '') {
+            $secret = (string) env('RECAPTCHA_SECRET_KEY', '');
+        }
+        if ($secret === '' || !is_string($value) || trim($value) === '') {
+            return false;
+        }
         $data = array(
-            'secret' => env('RECAPTCHA_SECRET_KEY'),
+            'secret' => $secret,
             'response' => $value
         );
 
@@ -36,8 +49,14 @@ class Recaptcha implements Rule
             $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', $data);
 
             $recaptchaData = $response->json();
-            //dd($recaptchaData);
-            return ($recaptchaData['success'] ?? false) && ($recaptchaData['score'] ?? 0) >= (float) env('RECAPTCHA_SCORE_THRESHOLD', 0.5);
+            if (!($recaptchaData['success'] ?? false)) {
+                return false;
+            }
+            // reCAPTCHA v2 responses have no score; v3 responses must meet the threshold.
+            if (!array_key_exists('score', $recaptchaData)) {
+                return true;
+            }
+            return (float) $recaptchaData['score'] >= (float) env('RECAPTCHA_SCORE_THRESHOLD', 0.5);
         } catch (\Exception $e) {
             return false;
         }

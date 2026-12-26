@@ -1,4 +1,5 @@
 import type { CategoryItem, ProductCardItem } from "@/types";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { localizePair } from "@/lib/i18n";
 import { tr } from "@/lib/i18n";
 
@@ -330,15 +331,15 @@ export function toDemoProductCards(isArabic: boolean): ProductCardItem[] {
       num_of_sale: 48,
       discount_pct: discountPct,
       price: p.price,
-      price_formatted: `${p.price} SAR`,
+      price_formatted: `${baseCurrencySymbol()} ${p.price}`,
       old_price: oldPrice,
-      old_price_formatted: `${oldPrice} SAR`,
+      old_price_formatted: `${baseCurrencySymbol()} ${oldPrice}`,
       has_discount: hasDiscount,
       lowest_wholesale_tier: {
         min_qty: 5,
         max_qty: 20,
         price: Math.round(p.price * 0.9),
-        price_formatted: `${Math.round(p.price * 0.9)} SAR`,
+        price_formatted: `${baseCurrencySymbol()} ${Math.round(p.price * 0.9)}`,
       },
       featured: true,
       todays_deal: hasDiscount,

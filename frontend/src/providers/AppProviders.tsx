@@ -1,11 +1,13 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { setBaseCurrency } from "@/lib/currency";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ToastContainer } from "react-toastify";
 import { SkeletonTheme } from "react-loading-skeleton";
 import { apiClient } from "@/lib/api-client";
 import { bindUploadQueryClient } from "@/lib/upload-cache";
+import { baseColorVars } from "@/lib/colors";
 import { notify } from "@/lib/toast";
 import { useCartStore } from "@/stores/useCartStore";
 import { useAppStore } from "@/stores/useAppStore";
@@ -111,6 +113,7 @@ function BootstrapProviderInner({
     data: bootstrap = initialBootstrap,
     isLoading: isQueryLoading,
     isFetchedAfterMount,
+    error: bootstrapError,
   } = useQuery<BootstrapData | null>({
     queryKey: ["bootstrap"],
     queryFn: async () => {
@@ -122,6 +125,32 @@ function BootstrapProviderInner({
     staleTime: 60_000,
     refetchOnMount: hasInitialUser ? false : "always",
   });
+
+  const maintenanceError = bootstrapError as
+    | { response?: { status?: number; data?: { status?: string; message?: string } }; status?: number }
+    | null;
+  const isMaintenance = Boolean(
+    maintenanceError &&
+      (maintenanceError.response?.status === 503 ||
+        maintenanceError.status === 503 ||
+        maintenanceError.response?.data?.status === "maintenance")
+  );
+  const maintenanceMessage =
+    maintenanceError?.response?.data?.message || tr("We are Under Maintenance");
+
+  // Keep the client-side base currency label in sync with the bootstrap payload.
+  useEffect(() => {
+    setBaseCurrency(bootstrap?.site?.base_currency_code, bootstrap?.site?.base_currency_symbol);
+  }, [bootstrap?.site?.base_currency_code, bootstrap?.site?.base_currency_symbol]);
+
+  // Apply the admin General Configuration base_color to the storefront brand CSS variables.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const vars = baseColorVars(bootstrap?.site?.base_color, bootstrap?.site?.base_hov_color);
+    for (const [name, value] of Object.entries(vars)) {
+      document.documentElement.style.setProperty(name, value);
+    }
+  }, [bootstrap?.site?.base_color, bootstrap?.site?.base_hov_color]);
 
   // Never treat an unauthenticated SSR placeholder as resolved auth until client /bootstrap completes
   const isLoading = isQueryLoading || (!hasInitialUser && !isFetchedAfterMount);
@@ -381,6 +410,37 @@ function BootstrapProviderInner({
   );
 
   const impersonating = Boolean(bootstrap?.impersonation?.active && bootstrap?.user);
+
+  if (isMaintenance && typeof window !== "undefined") {
+    const currentPath = window.location.pathname || "/";
+    const isStaffPath = currentPath.startsWith("/admin") || currentPath.startsWith("/login");
+    if (!isStaffPath) {
+      return (
+        <AppContext.Provider value={value}>
+          <div className="flex min-h-screen items-center justify-center bg-[var(--sg-surface)] px-4">
+            <div className="w-full max-w-md rounded-2xl border border-[var(--sg-border)] bg-white p-8 text-center shadow-sm">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--sg-red-soft)] text-[var(--sg-red)]">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-7 w-7">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                </svg>
+              </div>
+              <h1 className="text-xl font-extrabold text-[var(--sg-black)]">{maintenanceMessage}</h1>
+              <p className="mt-2 text-sm text-[var(--sg-muted)]">
+                {tr("We are performing scheduled maintenance. Please check back shortly.")}
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-[var(--sg-red)] px-5 text-sm font-bold text-white transition hover:bg-[var(--sg-red-dark)]"
+              >
+                {tr("Retry")}
+              </button>
+            </div>
+          </div>
+        </AppContext.Provider>
+      );
+    }
+  }
 
   return (
     <AppContext.Provider value={value}>

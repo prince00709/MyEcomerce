@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
       Schema::defaultStringLength(191);
       Paginator::useBootstrap();
 
+      // Apply the SMTP settings saved in Setup & Configurations to the mail config.
+      \App\Services\MailConfig::apply();
+      // Apply the social login credentials saved in Setup & Configurations.
+      \App\Services\SocialConfig::apply();
+
       $translator = $this->app['translator'];
       $translator->addPath(resource_path('lang'));
       $translator->addJsonPath(resource_path('lang'));

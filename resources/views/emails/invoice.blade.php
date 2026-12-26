@@ -160,9 +160,9 @@
 									@endif
 								</td>
 								<td class="gry-color">{{ $orderDetail->quantity }}</td>
-								<td class="gry-color currency">{{ single_price($orderDetail->price/$orderDetail->quantity) }}</td>
-								<td class="gry-color currency">{{ single_price($orderDetail->tax/$orderDetail->quantity) }}</td>
-			                    <td class="text-right currency">{{ single_price($orderDetail->price+$orderDetail->tax) }}</td>
+								<td class="gry-color currency">{{ format_order_price($order, $orderDetail->price/$orderDetail->quantity) }}</td>
+								<td class="gry-color currency">{{ format_order_price($order, $orderDetail->tax/$orderDetail->quantity) }}</td>
+			                    <td class="text-right currency">{{ format_order_price($order, $orderDetail->price+$orderDetail->tax) }}</td>
 							</tr>
 		                @endif
 					@endforeach
@@ -175,23 +175,38 @@
 		        <tbody>
 			        <tr>
 			            <th class="gry-color text-left">{{ $invoiceText('Sub Total') }}</th>
-			            <td class="currency">{{ single_price($order->orderDetails->sum('price')) }}</td>
+			            <td class="currency">{{ format_order_price($order, $order->orderDetails->sum('price')) }}</td>
 			        </tr>
 			        <tr>
 			            <th class="gry-color text-left">{{ $invoiceText('Shipping Cost') }}</th>
-			            <td class="currency">{{ single_price($order->orderDetails->sum('shipping_cost')) }}</td>
+			            <td class="currency">{{ format_order_price($order, $order->orderDetails->sum('shipping_cost')) }}</td>
 			        </tr>
 			        <tr class="border-bottom">
-			            <th class="gry-color text-left">{{ $invoiceText('Total Tax') }}</th>
-			            <td class="currency">{{ single_price($order->orderDetails->sum('tax')) }}</td>
+			            <th class="gry-color text-left">{{ $order->tax_label ?: $invoiceText('Total Tax') }}@if($order->tax_mode === 'inclusive') ({{ $invoiceText('Included') }})@endif</th>
+			            <td class="currency">{{ format_order_price($order, $order->orderDetails->sum('tax')) }}</td>
+@php $taxRows = json_decode((string) ($order->tax_breakdown ?? ''), true); @endphp
+@if(is_array($taxRows))
+@foreach($taxRows as $taxRow)
+<tr>
+<th class="gry-color text-left">{{ $taxRow['name'] ?? '' }} ({{ $taxRow['rate'] ?? 0 }}{{ ($taxRow['type'] ?? 'percent') === 'percent' ? '%' : '' }}){{ ($taxRow['mode'] ?? '') === 'inclusive' ? ' (' . $invoiceText('Included') . ')' : '' }}</th>
+<td class="currency">{{ format_order_price($order, (float) ($taxRow['amount'] ?? 0)) }}</td>
+</tr>
+@endforeach
+@endif
+@if(!empty($order->tax_bin))
+<tr>
+<th class="gry-color text-left">{{ $order->tax_label ?: 'VAT' }} BIN</th>
+<td class="currency">{{ $order->tax_bin }}</td>
+</tr>
+@endif
 			        </tr>
                     <tr class="border-bottom">
 			            <th class="gry-color text-left">{{ $invoiceText('Coupon') }}</th>
-			            <td class="currency">{{ single_price($order->coupon_discount) }}</td>
+			            <td class="currency">{{ format_order_price($order, $order->coupon_discount) }}</td>
 			        </tr>
 			        <tr>
 			            <th class="text-left strong">{{ $invoiceText('Grand Total') }}</th>
-			            <td class="currency">{{ single_price($order->grand_total) }}</td>
+			            <td class="currency">{{ format_order_price($order, $order->grand_total) }}</td>
 			        </tr>
 		        </tbody>
 		    </table>

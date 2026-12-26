@@ -9,6 +9,7 @@ import ModalMotion from "@/components/ui/ModalMotion";
 import { serverFetchApi } from "@/lib/server-api";
 import type { BootstrapData } from "@/types";
 import { buildRootMetadata, globalSeoFromBootstrap } from "@/lib/seo";
+import { baseColorVars } from "@/lib/colors";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -117,6 +118,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     locale === "sa" ||
     (locale !== "en" && locale !== "bd" && Boolean(initialBootstrap?.locale?.rtl));
   const htmlLang = htmlLanguage(locale);
+  const brandVars = baseColorVars(
+    initialBootstrap?.site?.base_color,
+    initialBootstrap?.site?.base_hov_color
+  );
 
   return (
     <html
@@ -124,6 +129,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       dir={isRtl ? "rtl" : "ltr"}
       className={`${jakarta.variable} ${cairo.variable} ${tajawal.variable} ${hindSiliguri.variable}`}
       data-scroll-behavior="smooth"
+      style={brandVars as React.CSSProperties}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-white text-[var(--sg-ink)] antialiased" suppressHydrationWarning>

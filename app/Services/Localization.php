@@ -95,13 +95,23 @@ class Localization
                     }
                     $out = [];
                     foreach (DB::table('translation_overrides')->get() as $row) {
-                        $out[(string) $row->translation_key] = [
+                        $entry = [
                             'section' => $row->section,
                             'is_custom' => (bool) $row->is_custom,
                             'en' => $row->en,
                             'bd' => $row->bd,
                             'sa' => $row->sa,
                         ];
+                        $decoded = json_decode((string) ($row->translations ?? ''), true);
+                        if (is_array($decoded)) {
+                            foreach ($decoded as $code => $value) {
+                                $code = self::normalize((string) $code);
+                                if ($code !== '' && !in_array($code, self::CORE, true) && self::filled($value)) {
+                                    $entry[$code] = (string) $value;
+                                }
+                            }
+                        }
+                        $out[(string) $row->translation_key] = $entry;
                     }
                     return $out;
                 });
@@ -278,6 +288,34 @@ class Localization
                 $data[$lang] = ($v === null || trim((string) $v) === '') ? null : (string) $v;
             }
         }
+        $extraTranslations = [];
+        if ($existing) {
+            $decoded = json_decode((string) ($existing->translations ?? ''), true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $code => $value) {
+                    $code = self::normalize((string) $code);
+                    if ($code !== '' && !in_array($code, self::CORE, true) && self::filled($value)) {
+                        $extraTranslations[$code] = (string) $value;
+                    }
+                }
+            }
+        }
+        $touchedCustom = false;
+        foreach ($values as $lang => $v) {
+            $lang = self::normalize((string) $lang);
+            if ($lang === '' || in_array($lang, self::CORE, true)) {
+                continue;
+            }
+            $touchedCustom = true;
+            if ($v === null || trim((string) $v) === '') {
+                unset($extraTranslations[$lang]);
+            } else {
+                $extraTranslations[$lang] = (string) $v;
+            }
+        }
+        if ($touchedCustom) {
+            $data['translations'] = $extraTranslations ? json_encode($extraTranslations, JSON_UNESCAPED_UNICODE) : null;
+        }
         if ($section !== null) {
             $data['section'] = $section;
         }
@@ -294,6 +332,34 @@ class Localization
                 'is_custom' => !array_key_exists($key, self::catalog('en')),
                 'created_at' => now(),
             ], $data));
+        }
+    }
+
+    public static function renameLanguageKey(string $old, string $new): void
+    {
+        $old = self::normalize($old);
+        $new = self::normalize($new);
+        if ($old === '' || $new === '' || $old === $new) {
+            return;
+        }
+        try {
+            foreach (DB::table('translation_overrides')->whereNotNull('translations')->get(['id', 'translations']) as $row) {
+                $decoded = json_decode((string) $row->translations, true);
+                if (!is_array($decoded) || !array_key_exists($old, $decoded)) {
+                    continue;
+                }
+                $value = $decoded[$old];
+                unset($decoded[$old]);
+                if (self::filled($value)) {
+                    $decoded[$new] = $value;
+                }
+                DB::table('translation_overrides')->where('id', $row->id)->update([
+                    'translations' => $decoded ? json_encode($decoded, JSON_UNESCAPED_UNICODE) : null,
+                    'updated_at' => now(),
+                ]);
+            }
+        } catch (Throwable $e) {
+            // The column may not exist before the migration runs.
         }
     }
 

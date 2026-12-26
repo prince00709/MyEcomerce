@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -113,7 +114,7 @@ export default function SellerPosPage() {
                 <div key={c.product.id} className="flex items-center justify-between gap-2 py-2 text-xs">
                   <span className="truncate font-semibold">{c.product.name} × {c.qty}</span>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-bold">{(c.product.unit_price * c.qty).toFixed(2)} SAR</span>
+                    <span className="font-bold">{(c.product.unit_price * c.qty).toFixed(2)} {baseCurrencySymbol()}</span>
                     <button type="button" onClick={() => setCart((p) => p.filter((x) => x.product.id !== c.product.id))} className="text-red-600 cursor-pointer">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -125,7 +126,7 @@ export default function SellerPosPage() {
 
           <div className="flex justify-between text-base font-black">
             <span>{tr("Total")}</span>
-            <span className="text-[var(--sg-red)]">{total.toFixed(2)} SAR</span>
+            <span className="text-[var(--sg-red)]">{total.toFixed(2)} {baseCurrencySymbol()}</span>
           </div>
           <Button type="submit" disabled={submitting || !cart.length} className="w-full">
             {submitting ? tr("Processing...") : tr("Complete Counter Sale")}

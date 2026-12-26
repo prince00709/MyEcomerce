@@ -243,7 +243,7 @@ class ReportIntentService
             . "  \"select_fields\": [\n"
             . "    {\"table\": \"orders\", \"column\": \"payment_status\", \"as\": \"payment_status\", \"label\": \"Payment Status\"},\n"
             . "    {\"aggregate\": \"count\", \"column\": \"orders.id\", \"as\": \"order_count\", \"label\": \"Orders\"},\n"
-            . "    {\"aggregate\": \"sum\", \"column\": \"orders.grand_total\", \"as\": \"total_revenue\", \"label\": \"Total Revenue (SAR)\"}\n"
+            . "    {\"aggregate\": \"sum\", \"column\": \"orders.grand_total\", \"as\": \"total_revenue\", \"label\": \"Total Revenue (\" . base_currency_symbol() . \")\"}\n"
             . "  ],\n"
             . "  \"filters\": [{\"column\": \"orders.payment_status\", \"operator\": \"=\", \"value\": \"paid\"}],\n"
             . "  \"date_range\": {\"from\": \"YYYY-MM-DD\", \"to\": \"YYYY-MM-DD\", \"label\": \"...\", \"filter_column\": \"orders.created_at\", \"is_explicit\": true},\n"
@@ -411,7 +411,7 @@ class ReportIntentService
                     ['table' => 'inventory_stocks', 'column' => 'on_hand', 'as' => 'on_hand', 'label' => 'On Hand'],
                     ['table' => 'inventory_stocks', 'column' => 'reserved', 'as' => 'reserved', 'label' => 'Reserved'],
                     ['table' => 'inventory_stocks', 'column' => 'low_stock_threshold', 'as' => 'low_stock_threshold', 'label' => 'Low Stock Alert'],
-                    ['table' => 'inventory_stocks', 'column' => 'average_cost', 'as' => 'average_cost', 'label' => 'Avg Cost (SAR)'],
+                    ['table' => 'inventory_stocks', 'column' => 'average_cost', 'as' => 'average_cost', 'label' => 'Avg Cost (' . base_currency_symbol() . ')'],
                 ],
                 'filters' => [],
                 'date_range' => $dr,
@@ -434,7 +434,7 @@ class ReportIntentService
                     ['table' => 'products', 'column' => 'oem_number', 'as' => 'oem_number', 'label' => 'OEM #'],
                     ['table' => 'categories', 'column' => 'name', 'as' => 'category_name', 'label' => 'Category'],
                     ['table' => 'brands', 'column' => 'name', 'as' => 'brand_name', 'label' => 'Brand'],
-                    ['table' => 'products', 'column' => 'unit_price', 'as' => 'unit_price', 'label' => 'Unit Price (SAR)'],
+                    ['table' => 'products', 'column' => 'unit_price', 'as' => 'unit_price', 'label' => 'Unit Price (' . base_currency_symbol() . ')'],
                     ['table' => 'products', 'column' => 'current_stock', 'as' => 'current_stock', 'label' => 'Stock Qty'],
                     ['table' => 'products', 'column' => 'num_of_sale', 'as' => 'num_of_sale', 'label' => 'Units Sold'],
                 ],
@@ -485,7 +485,7 @@ class ReportIntentService
                     ['table' => 'rfq_requests', 'column' => 'company_name', 'as' => 'company_name', 'label' => 'Company'],
                     ['table' => 'rfq_requests', 'column' => 'city', 'as' => 'city', 'label' => 'City'],
                     ['table' => 'rfq_requests', 'column' => 'status', 'as' => 'status', 'label' => 'Status'],
-                    ['table' => 'rfq_requests', 'column' => 'quoted_total', 'as' => 'quoted_total', 'label' => 'Quoted Total (SAR)'],
+                    ['table' => 'rfq_requests', 'column' => 'quoted_total', 'as' => 'quoted_total', 'label' => 'Quoted Total (' . base_currency_symbol() . ')'],
                     ['table' => 'rfq_requests', 'column' => 'created_at', 'as' => 'created_at', 'label' => 'Submitted Date'],
                 ],
                 'filters' => [],
@@ -534,7 +534,7 @@ class ReportIntentService
                     ['table' => 'ai_usage_records', 'column' => 'provider_slug', 'as' => 'provider_slug', 'label' => 'Provider'],
                     ['aggregate' => 'sum', 'column' => 'ai_usage_records.requests_count', 'as' => 'total_requests', 'label' => 'Requests'],
                     ['aggregate' => 'sum', 'column' => 'ai_usage_records.total_tokens', 'as' => 'total_tokens', 'label' => 'Total Tokens'],
-                    ['aggregate' => 'sum', 'column' => 'ai_usage_records.estimated_cost_sar', 'as' => 'total_cost_sar', 'label' => 'Est. Cost (SAR)'],
+                    ['aggregate' => 'sum', 'column' => 'ai_usage_records.estimated_cost_sar', 'as' => 'total_cost_sar', 'label' => 'Est. Cost (' . base_currency_symbol() . ')'],
                 ],
                 'filters' => [],
                 'date_range' => $dr,
@@ -556,7 +556,7 @@ class ReportIntentService
                     ['table' => 'users', 'column' => 'user_type', 'as' => 'user_type', 'label' => 'User Role'],
                     ['table' => 'users', 'column' => 'account_type', 'as' => 'account_type', 'label' => 'Account Type'],
                     ['aggregate' => 'count', 'column' => 'users.id', 'as' => 'users_count', 'label' => 'Total Users'],
-                    ['aggregate' => 'sum', 'column' => 'users.balance', 'as' => 'total_wallet_balance', 'label' => 'Wallet Balance (SAR)'],
+                    ['aggregate' => 'sum', 'column' => 'users.balance', 'as' => 'total_wallet_balance', 'label' => 'Wallet Balance (' . base_currency_symbol() . ')'],
                 ],
                 'filters' => [],
                 'date_range' => $dr,
@@ -578,8 +578,8 @@ class ReportIntentService
                 ['table' => 'orders', 'column' => 'payment_status', 'as' => 'payment_status', 'label' => 'Payment Status'],
                 ['table' => 'orders', 'column' => 'delivery_status', 'as' => 'delivery_status', 'label' => 'Delivery Status'],
                 ['aggregate' => 'count', 'column' => 'orders.id', 'as' => 'order_count', 'label' => 'Total Orders'],
-                ['aggregate' => 'sum', 'column' => 'orders.grand_total', 'as' => 'total_revenue', 'label' => 'Total Revenue (SAR)'],
-                ['aggregate' => 'avg', 'column' => 'orders.grand_total', 'as' => 'avg_order_value', 'label' => 'Avg Order Value (SAR)'],
+                ['aggregate' => 'sum', 'column' => 'orders.grand_total', 'as' => 'total_revenue', 'label' => 'Total Revenue (' . base_currency_symbol() . ')'],
+                ['aggregate' => 'avg', 'column' => 'orders.grand_total', 'as' => 'avg_order_value', 'label' => 'Avg Order Value (' . base_currency_symbol() . ')'],
             ],
             'filters' => [],
             'date_range' => $dr,

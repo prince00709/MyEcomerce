@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, Tag, Calendar, ArrowRight } from "lucide-react";
@@ -78,7 +79,7 @@ export default function CouponsPage() {
                       {c.code}
                     </span>
                     <span className="text-lg font-black text-[var(--sg-black)]">
-                      {c.discount_type === "percent" ? tr("{discount}% OFF", { discount: c.discount }) : tr("{discount} SAR OFF", { discount: c.discount })}
+                      {c.discount_type === "percent" ? tr("{discount}% OFF", { discount: c.discount }) : tr("{discount} {currency} OFF", { discount: c.discount, currency: baseCurrencyCode() })}
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--sg-muted)]">

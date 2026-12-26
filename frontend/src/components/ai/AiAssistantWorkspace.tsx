@@ -798,7 +798,7 @@ export function AiAssistantWorkspace({
                 {tr("ecomerceNext AI Spare Parts Assistant")}
               </div>
               <div className="text-[11px] text-slate-300">
-                {tr("Live KSA Catalog • Verified Fitment • Certified Garages • SAR")}
+                {tr("Live KSA Catalog • Verified Fitment • Certified Garages • Live Pricing")}
               </div>
             </div>
           </div>

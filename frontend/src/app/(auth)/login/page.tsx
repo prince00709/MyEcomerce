@@ -13,6 +13,7 @@ import { useApp } from "@/providers/AppProviders";
 import { Button, Input } from "@/components/ui/primitives";
 import type { ApiResponse, UserProfile } from "@/types";
 import { tr } from "@/lib/i18n";
+import { getRecaptchaToken } from "@/lib/recaptcha";
 
 const loginSchema = z.object({
   email: z.string().min(3, { error: () => tr("Email or phone is required") }),
@@ -34,7 +35,7 @@ function getSafeRedirectPath(raw: string | null): string | null {
 function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isArabic, t, refreshBootstrap } = useApp();
+  const { isArabic, t, refreshBootstrap, bootstrap } = useApp();
 
   const initialPortal = (searchParams.get("portal") as "customer" | "seller" | "admin") || "customer";
   const nextUrl = getSafeRedirectPath(searchParams.get("next") || searchParams.get("redirect"));
@@ -53,9 +54,14 @@ function LoginFormInner() {
   const onSubmit = async (values: LoginFormValues) => {
     setSubmitting(true);
     try {
+      const recaptchaToken = await getRecaptchaToken(bootstrap?.integrations?.google_recaptcha, "login");
       const res = await apiClient.post<ApiResponse<{ user: UserProfile; redirect_to: string }>>(
         "/auth/login",
-        { ...values, portal }
+        {
+          ...values,
+          portal,
+          ...(recaptchaToken ? { "g-recaptcha-response": recaptchaToken } : {}),
+        }
       );
       if (res.data.success) {
         await refreshBootstrap();
@@ -71,6 +77,12 @@ function LoginFormInner() {
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-sm sm:p-8">
+      {searchParams.get("social_error") === "1" && (
+        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-semibold text-red-700">
+          {tr("Social login failed. Please try again.")}
+        </p>
+      )}
+
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-extrabold text-[var(--sg-black)]">
           {t("Sign In to ecomerceNext", "تسجيل الدخول إلى إيكوميرس نكست")}
@@ -151,6 +163,51 @@ function LoginFormInner() {
           {submitting ? t("Signing in...", "جارٍ الدخول...") : t("Sign In", "تسجيل الدخول")}
         </Button>
       </form>
+
+      {portal === "customer" &&
+        (bootstrap?.feature_flags?.google_login ||
+          bootstrap?.feature_flags?.facebook_login ||
+          bootstrap?.feature_flags?.twitter_login) && (
+          <div className="mt-5">
+            <div className="mb-3 flex items-center gap-3 text-[11px] font-semibold text-[var(--sg-muted)]">
+              <span className="h-px flex-1 bg-[var(--sg-border)]" />
+              {tr("or continue with")}
+              <span className="h-px flex-1 bg-[var(--sg-border)]" />
+            </div>
+            <div className="grid gap-2">
+              {bootstrap?.feature_flags?.google_login && (
+                <a
+                  href={`/social-login/redirect/google?from=frontend&redirect=${encodeURIComponent(nextUrl || "/")}`}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--sg-border)] bg-white text-xs font-bold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)]"
+                >
+                  {tr("Continue with Google")}
+                </a>
+              )}
+              {bootstrap?.feature_flags?.facebook_login && (
+                <a
+                  href={`/social-login/redirect/facebook?from=frontend&redirect=${encodeURIComponent(nextUrl || "/")}`}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--sg-border)] bg-white text-xs font-bold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)]"
+                >
+                  {tr("Continue with Facebook")}
+                </a>
+              )}
+              {bootstrap?.feature_flags?.twitter_login && (
+                <a
+                  href={`/social-login/redirect/twitter?from=frontend&redirect=${encodeURIComponent(nextUrl || "/")}`}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--sg-border)] bg-white text-xs font-bold text-[var(--sg-ink)] transition hover:bg-[var(--sg-surface)]"
+                >
+                  {tr("Continue with X")}
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+
+      {searchParams.get("social_error") === "1" && (
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-semibold text-red-700">
+          {tr("Social login failed. Please try again.")}
+        </p>
+      )}
 
       <div className="mt-6 border-t border-[var(--sg-border)] pt-5 text-center text-xs text-[var(--sg-muted)] space-y-2">
         <div>

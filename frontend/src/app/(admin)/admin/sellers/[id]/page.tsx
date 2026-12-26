@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -662,7 +663,7 @@ export default function AdminSellerViewPage() {
             </div>
             <div className="space-y-3">
               <div>
-                <label className="mb-1 block font-bold text-slate-700">{tr("Amount (SAR) *")}</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Amount ({currency}) *", { currency: baseCurrencyCode() })}</label>
                 <input
                   type="number"
                   min="0.01"

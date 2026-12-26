@@ -36,6 +36,7 @@ interface FormState {
 type StatusFilter = "all" | "active" | "inactive";
 
 const CORE_LANGUAGES = ["en", "bd", "sa"];
+const isCoreLanguage = (l: { code: string }) => CORE_LANGUAGES.includes(l.code.toLowerCase());
 const AVATAR_TONES = [
   "var(--admin-accent-strong)",
   "var(--admin-warning)",
@@ -338,12 +339,11 @@ function AdminLanguageManagement() {
   };
 
   const handleDelete = async (l: LangRow) => {
-    const code = l.code.toLowerCase();
     if (isDefault(l)) {
       notifyError(tr("The default language cannot be deleted. Set another language as default first."), tr("Cannot delete default language"));
       return;
     }
-    if (CORE_LANGUAGES.includes(code)) {
+    if (isCoreLanguage(l)) {
       notifyError(tr("{name} is a core system language and cannot be deleted.", { name: l.name }), tr("Cannot delete core language"));
       return;
     }
@@ -493,6 +493,8 @@ function AdminLanguageManagement() {
                 {filtered.map((l) => {
                   const active = Boolean(l.status);
                   const busy = busyId === l.id;
+                  const core = isCoreLanguage(l);
+                  const locked = core || isDefault(l);
                   return (
                     <tr key={l.id} className="transition-colors hover:bg-[var(--admin-bg)]/40">
                       <td className="px-5 py-3.5">
@@ -531,8 +533,8 @@ function AdminLanguageManagement() {
                           role="switch"
                           aria-checked={active}
                           aria-label={active ? tr("Disable {name}", { name: l.name }) : tr("Enable {name}", { name: l.name })}
-                          title={active ? tr("Click to disable") : tr("Click to enable")}
-                          disabled={busy || CORE_LANGUAGES.includes(l.code)}
+                          disabled={busy || core}
+                          title={core ? tr("Core system languages cannot be disabled") : active ? tr("Click to disable") : tr("Click to enable")}
                           onClick={() => void handleToggle(l)}
                           className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
                             active ? "bg-[var(--admin-success)]" : "bg-[var(--admin-line)]"
@@ -560,20 +562,26 @@ function AdminLanguageManagement() {
                           <button
                             type="button"
                             onClick={() => openEdit(l)}
-                            disabled={busy}
-                            title={tr("Edit language")}
+                            disabled={busy || core}
+                            title={core ? tr("Core system languages cannot be edited") : tr("Edit language")}
                             aria-label={tr("Edit {name}", { name: l.name })}
-                            className="admin-action admin-action-edit"
+                            className="admin-action admin-action-edit disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleDelete(l)}
-                            disabled={busy}
-                            title={tr("Delete language")}
+                            disabled={busy || locked}
+                            title={
+                              core
+                                ? tr("Core system languages cannot be deleted")
+                                : isDefault(l)
+                                  ? tr("The default language cannot be deleted")
+                                  : tr("Delete language")
+                            }
                             aria-label={tr("Delete {name}", { name: l.name })}
-                            className="admin-action admin-action-delete"
+                            className="admin-action admin-action-delete disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -618,7 +626,7 @@ function AdminLanguageManagement() {
           <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 p-3.5">
             <div className="text-xs font-bold text-[var(--admin-ink)]">{tr("Visibility & Core Locales")}</div>
             <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">
-              {tr("Inactive languages stay hidden from switchers. Core locales (")}<span className="font-mono font-semibold text-[var(--admin-ink)]">en</span>, <span className="font-mono font-semibold text-[var(--admin-ink)]">bd</span>, <span className="font-mono font-semibold text-[var(--admin-ink)]">sa</span>{tr(") are protected from deletion.")}</p>
+              {tr("Inactive languages stay hidden from switchers and UI translations. Core locales (")}<span className="font-mono font-semibold text-[var(--admin-ink)]">en</span>, <span className="font-mono font-semibold text-[var(--admin-ink)]">bd</span>, <span className="font-mono font-semibold text-[var(--admin-ink)]">sa</span>{tr(") cannot be disabled, edited, or deleted. New languages can be edited and deleted.")}</p>
           </div>
         </div>
       </section>

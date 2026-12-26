@@ -686,7 +686,7 @@ export function EcomerceNextMotionHomepage({
                       </ShadcnBadge>
                     </div>
                     <CardDescription>
-                      {tr("Enter an OEM part number, SKU, or part name for live stock & SAR pricing.")}
+                      {tr("Enter an OEM part number, SKU, or part name for live stock & live pricing.")}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3.5">

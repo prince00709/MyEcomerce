@@ -78,6 +78,25 @@ export default function ContactPage() {
             {submitting ? "..." : tr("Send Message")}
           </Button>
         </form>
+
+        {bootstrap?.integrations?.google_map && (
+          <div className="lg:col-span-12 overflow-hidden rounded-2xl border border-[var(--sg-border)] bg-white">
+            <iframe
+              title={tr("Store Location")}
+              src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(
+                bootstrap.integrations.google_map
+              )}&q=${encodeURIComponent(
+                bootstrap?.localized_site?.contact_address ||
+                  bootstrap?.site?.contact_address ||
+                  "King Fahd Rd, Riyadh, Saudi Arabia"
+              )}`}
+              className="h-80 w-full"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+        )}
       </div>
     </div>
   );

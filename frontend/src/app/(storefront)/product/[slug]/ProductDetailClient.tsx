@@ -24,6 +24,7 @@ import {
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
+import { FacebookComments } from "@/components/storefront/FacebookComments";
 import { useCartStore } from "@/stores/useCartStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
@@ -105,7 +106,7 @@ export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const qc = useQueryClient();
-  const { user, isArabic } = useApp();
+  const { user, isArabic, bootstrap } = useApp();
   const addItem = useCartStore((s) => s.addItem);
   const toggleCompare = useAppStore((s) => s.toggleCompare);
   const toggleWishlist = useAppStore((s) => s.toggleWishlist);
@@ -757,6 +758,10 @@ export default function ProductDetailPage() {
             </div>
           )}
         </div>
+
+        {bootstrap?.integrations?.facebook_comment && (
+          <FacebookComments appId={bootstrap.integrations.facebook_comment} />
+        )}
 
         {/* Related Products */}
         {relatedProducts.length > 0 && (

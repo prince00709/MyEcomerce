@@ -114,9 +114,36 @@ const FIELD_META: Record<
     secret: true,
     required: true,
   },
+  BKASH_USERNAME: {
+    get label() { return tr("bKash Username"); },
+    get placeholder() { return tr("bKash tokenized checkout username"); },
+    required: true,
+  },
+  BKASH_PASSWORD: {
+    get label() { return tr("bKash Password"); },
+    get placeholder() { return tr("bKash tokenized checkout password"); },
+    secret: true,
+    required: true,
+  },
   NAGAD_MERCHANT_ID: {
     get label() { return tr("Nagad Merchant ID"); },
     get placeholder() { return tr("Nagad Merchant ID"); },
+    required: true,
+  },
+  NAGAD_MERCHANT_NUMBER: {
+    get label() { return tr("Nagad Merchant Number"); },
+    get placeholder() { return tr("Nagad merchant wallet number"); },
+  },
+  NAGAD_PG_PUBLIC_KEY: {
+    get label() { return tr("Nagad PG Public Key"); },
+    get placeholder() { return tr("Nagad payment gateway public key"); },
+    secret: true,
+    required: true,
+  },
+  NAGAD_MERCHANT_PRIVATE_KEY: {
+    get label() { return tr("Nagad Merchant Private Key"); },
+    get placeholder() { return tr("Merchant RSA private key"); },
+    secret: true,
     required: true,
   },
   SAUDI_BANK_NAME: {

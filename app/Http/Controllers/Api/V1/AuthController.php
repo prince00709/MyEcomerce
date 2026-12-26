@@ -23,12 +23,17 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $validated = $request->validate([
+        $rules = [
             'email' => ['required', 'string'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
             'portal' => ['nullable', 'in:customer,seller,admin'],
-        ]);
+            'g-recaptcha-response' => ['nullable', 'string'],
+        ];
+        if ((int) get_setting('google_recaptcha', 0) === 1 && (int) get_setting('recaptcha_customer_login', 1) === 1) {
+            $rules['g-recaptcha-response'] = ['required', 'string', new \App\Rules\Recaptcha()];
+        }
+        $validated = $request->validate($rules);
 
         $rawIdentifier = trim($validated['email']);
         $isEmail = (bool) filter_var($rawIdentifier, FILTER_VALIDATE_EMAIL);
@@ -88,12 +93,17 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        $validated = $request->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:140'],
             'email' => ['required', 'email', 'max:160', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-        ]);
+            'g-recaptcha-response' => ['nullable', 'string'],
+        ];
+        if ((int) get_setting('google_recaptcha', 0) === 1 && (int) get_setting('recaptcha_customer_register', 1) === 1) {
+            $rules['g-recaptcha-response'] = ['required', 'string', new \App\Rules\Recaptcha()];
+        }
+        $validated = $request->validate($rules);
 
         $emailVerificationRequired = (bool) get_setting('email_verification', 0);
 

@@ -144,6 +144,9 @@ Route::prefix('cart')->group(function () {
     Route::delete('/coupon', [CartController::class, 'removeCoupon']);
 });
 
+// Online payment gateway return / callback routes (SSLCommerz, bKash, Nagad, Stripe, PayPal)
+Route::match(['get', 'post'], '/payments/callback/{gateway}', [\App\Http\Controllers\Api\V1\PaymentCallbackController::class, 'handle']);
+
 // Checkout, Locations & Order Tracking
 Route::prefix('checkout')->group(function () {
     Route::get('/summary', [CheckoutController::class, 'summary']);
@@ -494,6 +497,10 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::put('/currencies/{id}', [AdminSettingsController::class, 'updateCurrency']);
     Route::post('/currencies/{id}/toggle', [AdminExtendedController::class, 'toggleCurrency']);
     Route::post('/currencies/bulk-status', [AdminExtendedController::class, 'bulkCurrencyStatus']);
+    Route::get('/currencies/rates/preview', [\App\Http\Controllers\Api\V1\Admin\AdminCurrencyRateController::class, 'preview']);
+    Route::post('/currencies/rates/apply', [\App\Http\Controllers\Api\V1\Admin\AdminCurrencyRateController::class, 'apply']);
+    Route::get('/currencies/rates/history', [\App\Http\Controllers\Api\V1\Admin\AdminCurrencyRateController::class, 'history']);
+    Route::post('/currencies/{id}/lock', [\App\Http\Controllers\Api\V1\Admin\AdminCurrencyRateController::class, 'toggleLock']);
     Route::post('/taxes', [AdminExtendedController::class, 'storeTax']);
     Route::put('/taxes/{id}', [AdminSettingsController::class, 'updateTax']);
     Route::post('/taxes/{id}/toggle', [AdminExtendedController::class, 'toggleTax']);

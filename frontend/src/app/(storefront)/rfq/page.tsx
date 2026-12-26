@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import { useRouter } from "next/navigation";
 import { FileText, Plus, Send, Trash2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -66,7 +67,7 @@ export default function RfqPage() {
             {tr("Request Custom B2B Wholesale Pricing")}
           </h1>
           <p className="mt-1.5 text-sm text-white/70">
-            {tr("Submit your part list and target quantities. Our KSA wholesale desk responds with formal SAR quotes.")}
+            {tr("Submit your part list and target quantities. Our KSA wholesale desk responds with formal currency quotes.")}
           </p>
         </div>
 
@@ -146,7 +147,7 @@ export default function RfqPage() {
                   <Input
                     type="number"
                     step="0.01"
-                    placeholder={tr("Target SAR")}
+                    placeholder={tr("Target {currency}", { currency: baseCurrencyCode() })}
                     value={item.target_price}
                     onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, target_price: e.target.value } : x)))}
                   />

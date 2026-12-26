@@ -165,6 +165,8 @@ class AdminCatalogController extends Controller
             ? Tax::where('tax_status', 1)->orderBy('id')->get()->map(fn ($t) => [
                 'id' => $t->id,
                 'name' => $t->name,
+                'tax' => (float) ($t->tax ?? 0),
+                'tax_type' => $t->tax_type ?? 'percent',
             ])->values()
             : collect();
 
@@ -274,6 +276,7 @@ class AdminCatalogController extends Controller
             'flash_discount_type' => ['nullable', 'in:amount,percent'],
 
             // Taxes
+            'tax_exempt' => ['nullable', 'boolean'],
             'taxes' => ['nullable', 'array'],
             'taxes.*.tax_id' => ['required_with:taxes', 'integer'],
             'taxes.*.tax' => ['nullable', 'numeric', 'min:0'],
@@ -556,6 +559,12 @@ class AdminCatalogController extends Controller
                         ]);
                     }
                 }
+            }
+
+            // Tax mode (exempt products never get tax added)
+            if (Schema::hasColumn('products', 'tax_exempt')) {
+                $product->tax_exempt = !empty($validated['tax_exempt']) ? 1 : 0;
+                $product->save();
             }
 
             // Taxes

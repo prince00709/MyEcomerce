@@ -11,6 +11,8 @@ class Tax extends Model
 
     protected $fillable = [
         'name',
+        'tax',
+        'tax_type',
         'tax_status',
     ];
 

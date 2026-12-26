@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { baseCurrencySymbol, baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -682,7 +683,7 @@ export default function AdminSellersPage() {
           { label: tr("Total Shops"), value: sellers.length },
           { label: tr("Verified Sellers"), value: verifiedCount, tone: "success" },
           { label: tr("Pending Payout Requests"), value: pendingPayouts, tone: pendingPayouts > 0 ? "warning" : "default" },
-          { label: tr("Due to Sellers"), value: `SAR ${totalPayable.toFixed(2)}` },
+          { label: tr("Due to Sellers"), value: `${baseCurrencySymbol()} ${totalPayable.toFixed(2)}` },
         ]}
       />
 
@@ -1534,7 +1535,7 @@ export default function AdminSellersPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block font-bold text-slate-700">{tr("Minimum Withdraw Amount (SAR)")}</label>
+              <label className="mb-1 block font-bold text-slate-700">{tr("Minimum Withdraw Amount ({currency})", { currency: baseCurrencyCode() })}</label>
               <input
                 type="number"
                 min="0"
@@ -2338,7 +2339,7 @@ export default function AdminSellersPage() {
             </div>
             <div className="space-y-3">
               <div>
-                <label className="mb-1 block font-bold text-slate-700">{tr("Amount (SAR) *")}</label>
+                <label className="mb-1 block font-bold text-slate-700">{tr("Amount ({currency}) *", { currency: baseCurrencyCode() })}</label>
                 <input
                   type="number"
                   min="0.01"

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Share2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -116,7 +117,7 @@ export default function CustomerAffiliatePage() {
                 </Button>
               </div>
               <form onSubmit={handleWithdraw} className="flex gap-2 pt-2">
-                <Input type="number" min={1} required value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder={tr("Withdraw amount (SAR)")} />
+                <Input type="number" min={1} required value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder={tr("Withdraw amount ({currency})", { currency: baseCurrencyCode() })} />
                 <Button type="submit" size="sm">{tr("Withdraw")}</Button>
               </form>
             </div>

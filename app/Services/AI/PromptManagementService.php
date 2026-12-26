@@ -46,7 +46,7 @@ class PromptManagementService
                 }
             }
         } else {
-            $sections[] = 'You are the ecomerceNext Spare Parts Assistant in Saudi Arabia (SAR). Assist buyers using only verified marketplace data.';
+            $sections[] = 'You are the ecomerceNext Spare Parts Assistant in Saudi Arabia (' . base_currency_symbol() . '). Assist buyers using only verified marketplace data.';
         }
 
         $langName = match ($language) {

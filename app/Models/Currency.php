@@ -15,5 +15,12 @@ class Currency extends Model
         'exchange_rate',
         'status',
         'code',
+        'rate_locked',
+        'rate_updated_at',
+    ];
+
+    protected $casts = [
+        'rate_locked' => 'boolean',
+        'rate_updated_at' => 'datetime',
     ];
 }

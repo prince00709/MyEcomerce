@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { baseCurrencyCode } from "@/lib/currency";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -1378,7 +1379,7 @@ export default function AdminB2BPage() {
                               {it.quantity}
                             </td>
                             <td className="px-3 py-2 text-right font-bold tabular-nums text-slate-700">
-                              {it.target_price ? tr("SAR {target_price}", { target_price: it.target_price.toFixed(2) }) : "—"}
+                              {it.target_price ? tr("{currency} {target_price}", { currency: baseCurrencyCode(), target_price: it.target_price.toFixed(2) }) : "—"}
                             </td>
                           </tr>
                         ))}
@@ -1408,7 +1409,7 @@ export default function AdminB2BPage() {
                   </div>
                   <div>
                     <label className="mb-1 block font-bold text-slate-700">
-                      {tr("Quoted Total (SAR)")}</label>
+                      {tr("Quoted Total ({currency})", { currency: baseCurrencyCode() })}</label>
                     <input
                       type="number"
                       step="0.01"

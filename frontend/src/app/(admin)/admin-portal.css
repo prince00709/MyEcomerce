@@ -130,11 +130,38 @@ html[dir="rtl"] .admin-portal {
   transition: transform 150ms var(--admin-ease), background-color 150ms var(--admin-ease), color 150ms var(--admin-ease), box-shadow 150ms var(--admin-ease);
 }
 
-.admin-menu-hit:hover,
+/* Hover effects only for devices with a real mouse (no sticky hover on touch). */
+@media (hover: hover) and (pointer: fine) {
+  .admin-menu-hit:hover,
+  .admin-tab:hover,
+  .admin-portal main button.rounded-lg:hover {
+    z-index: 6;
+    background: var(--admin-accent) !important;
+    color: var(--admin-accent-ink) !important;
+    transform: scale(1.06);
+    box-shadow: 0 8px 22px var(--admin-accent-glow);
+  }
+
+  .admin-portal aside .admin-nav-item:hover {
+    transform: scale(1.12);
+    box-shadow: 0 10px 24px var(--admin-accent-glow);
+  }
+
+  .admin-menu-hit:hover .admin-nav-glyph,
+  .admin-menu-hit:hover svg,
+  .admin-tab:hover svg {
+    color: var(--admin-accent-ink) !important;
+  }
+
+  .admin-menu-hit.is-active:hover,
+  .admin-tab.is-active:hover {
+    transform: scale(1.04);
+    box-shadow: none;
+  }
+}
+
 .admin-menu-hit.is-hover,
-.admin-tab:hover,
-.admin-tab.is-hover,
-.admin-portal main button.rounded-lg:hover {
+.admin-tab.is-hover {
   z-index: 6;
   background: var(--admin-accent) !important;
   color: var(--admin-accent-ink) !important;
@@ -142,19 +169,13 @@ html[dir="rtl"] .admin-portal {
   box-shadow: 0 8px 22px var(--admin-accent-glow);
 }
 
-.admin-portal aside .admin-nav-item:hover,
 .admin-portal aside .admin-nav-item.is-hover {
   transform: scale(1.12);
   box-shadow: 0 10px 24px var(--admin-accent-glow);
 }
 
-.admin-menu-hit:hover .admin-nav-glyph,
 .admin-menu-hit.is-hover .admin-nav-glyph,
-.admin-menu-hit:hover svg,
 .admin-menu-hit.is-hover svg,
-.admin-tab:hover,
-.admin-tab.is-hover,
-.admin-tab:hover svg,
 .admin-tab.is-hover svg {
   color: var(--admin-accent-ink) !important;
 }
@@ -166,9 +187,7 @@ html[dir="rtl"] .admin-portal {
   box-shadow: none;
 }
 
-.admin-menu-hit.is-active:hover,
 .admin-menu-hit.is-active.is-hover,
-.admin-tab.is-active:hover,
 .admin-tab.is-active.is-hover {
   transform: scale(1.04);
   box-shadow: none;
@@ -353,6 +372,93 @@ html[data-admin-motion="off"] .admin-shell-content,
 .admin-rail-horizontal .admin-nav-item.is-active {
   background: var(--admin-accent);
   color: var(--admin-accent-ink);
+}
+
+/* Top/Bottom rail: horizontal scroll when items do not fit. */
+.admin-portal[data-rail-side="top"] .admin-rail-stretch .admin-nav-scroll,
+.admin-portal[data-rail-side="bottom"] .admin-rail-stretch .admin-nav-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 6px;
+  padding-block: 4px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+}
+
+.admin-portal[data-rail-side="top"] .admin-rail-stretch .admin-nav-scroll > div,
+.admin-portal[data-rail-side="bottom"] .admin-rail-stretch .admin-nav-scroll > div {
+  justify-content: flex-start;
+  min-width: max-content;
+}
+
+/* Left/Right rail: vertical scroll. */
+.admin-portal[data-rail-side="left"] .admin-rail-stretch .admin-nav-scroll,
+.admin-portal[data-rail-side="right"] .admin-rail-stretch .admin-nav-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+
+/* Safe area for top/bottom rails and content padding per position. */
+.admin-portal[data-rail-side="top"] .admin-rail-stretch[data-rail-edge="top"] {
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+
+.admin-portal[data-rail-side="bottom"] .admin-rail-stretch[data-rail-edge="bottom"] {
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .admin-portal[data-rail-side="bottom"] main {
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Top/bottom rail: content scrolls in its own pane below/above the rail,
+     so no content is ever hidden under the rail. */
+  .admin-shell-root[data-rail-side="top"],
+  .admin-shell-root[data-rail-side="bottom"] {
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .admin-shell-root[data-rail-side="top"] > .admin-shell-content,
+  .admin-shell-root[data-rail-side="bottom"] > .admin-shell-content {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-portal[data-rail-side="bottom"] main {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .admin-portal[data-rail-side="top"] .admin-shell-content {
+    padding-top: calc(5.5rem + env(safe-area-inset-top, 0px));
+  }
+
+  .admin-portal[data-rail-side="top"] main {
+    padding-bottom: 1.5rem;
+  }
+
+  .admin-portal[data-rail-side="top"] .admin-bottom-bar {
+    z-index: 90;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+
+  .admin-portal[data-rail-side="top"] .admin-page-enter {
+    padding-bottom: 0;
+  }
 }
 
 .admin-rail-shell {
@@ -981,10 +1087,11 @@ body.admin-cursor-body .swal2-container * {
   .admin-portal.admin-cursor-on * {
     cursor: auto !important;
   }
+}
 
-  .admin-rail-fill {
-    display: none;
-  }
+/* The rail panel fill must stay visible on touch devices too. */
+.admin-rail-fill {
+  display: inline;
 }
 
 .admin-card-dark,
@@ -1005,6 +1112,88 @@ body.admin-cursor-body .swal2-container * {
   box-shadow: 0 -16px 40px rgba(23, 23, 28, 0.16);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   animation: admin-more-up 240ms var(--admin-ease) both;
+}
+
+/* Mobile drawer: inline accordion submenu (tap to expand/collapse) */
+.admin-more-tile-wrap {
+  min-width: 0;
+}
+
+.admin-more-tile-wrap > .admin-more-tile {
+  width: 100%;
+  height: 100%;
+}
+
+.admin-more-expand {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--admin-dark-ink, #fff) 14%, transparent);
+  color: inherit;
+  transition: transform 180ms var(--admin-ease), background-color 180ms var(--admin-ease);
+}
+
+.admin-more-expand.is-open {
+  transform: rotate(180deg);
+  background: color-mix(in srgb, var(--admin-accent) 78%, transparent);
+  color: var(--admin-accent-ink);
+}
+
+.admin-more-tile-wrap.is-current .admin-more-expand {
+  background: rgba(23, 23, 28, 0.14);
+  color: var(--admin-accent-ink);
+}
+
+.admin-more-accordion-wrap {
+  padding: 0 16px 28px;
+}
+
+.admin-more-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--admin-dark-ink, #fff) 14%, transparent);
+  animation: admin-more-accordion-in 200ms var(--admin-ease) both;
+}
+
+.admin-more-accordion-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-more-accordion-title {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+@keyframes admin-more-accordion-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-more-accordion {
+    animation: none;
+  }
 }
 
 .admin-more-handle {
@@ -1235,7 +1424,7 @@ html[dir="rtl"] .admin-more-track.is-sub {
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .admin-page-enter {
     padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
   }
@@ -1377,15 +1566,24 @@ html[dir="rtl"] .admin-more-track.is-sub {
   color: var(--admin-accent-ink);
 }
 
-.admin-portal[data-admin-style="solid"] .admin-nav-item:hover,
 .admin-portal[data-admin-style="solid"] .admin-nav-item.is-active {
   background: #17171c !important;
   color: #ffffff !important;
 }
 
-.admin-portal[data-admin-style="solid"] .admin-nav-item:hover .admin-nav-glyph,
 .admin-portal[data-admin-style="solid"] .admin-nav-item.is-active .admin-nav-glyph {
   color: #ffffff !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-portal[data-admin-style="solid"] .admin-nav-item:hover {
+    background: #17171c !important;
+    color: #ffffff !important;
+  }
+
+  .admin-portal[data-admin-style="solid"] .admin-nav-item:hover .admin-nav-glyph {
+    color: #ffffff !important;
+  }
 }
 
 .admin-portal[data-admin-style="glass"],
@@ -1441,7 +1639,7 @@ html[data-admin-style="glass"] .admin-portal {
 .admin-portal[data-admin-style="glass"] aside .text-white\/70,
 .admin-portal[data-admin-style="glass"] aside .text-white\/50,
 .admin-portal[data-admin-style="glass"] aside .text-white\/40,
-.admin-portal[data-admin-style="glass"] .admin-nav-item:not(.is-active):not(.is-hover):not(:hover) {
+.admin-portal[data-admin-style="glass"] .admin-nav-item:not(.is-active):not(.is-hover) {
   color: #17171c;
 }
 
@@ -1624,7 +1822,27 @@ html[data-admin-style="glass"] .admin-portal {
 }
 
 /* —— Shared AdminModuleTabs (Floating Dark Top Bar + Preset-Shaded Sub-Pills) —— */
+.admin-module-tabs-scroller {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.admin-module-tabs-scroller::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
 .admin-floating-tabbar {
+  width: max-content;
+  max-width: none;
+  flex-wrap: nowrap;
   background: var(--admin-dark);
   color: var(--admin-dark-ink, #ffffff);
   box-shadow: 0 14px 34px rgba(15, 17, 23, 0.22);
@@ -1641,10 +1859,12 @@ html[data-admin-style="glass"] .admin-portal {
   transition: transform 150ms var(--admin-ease), color 150ms var(--admin-ease), background-color 150ms var(--admin-ease);
 }
 
-.admin-floating-tab:hover:not(.is-active) {
-  color: var(--admin-dark-ink, #ffffff);
-  background: color-mix(in srgb, var(--admin-dark-ink, #ffffff) 12%, transparent);
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .admin-floating-tab:hover:not(.is-active) {
+    color: var(--admin-dark-ink, #ffffff);
+    background: color-mix(in srgb, var(--admin-dark-ink, #ffffff) 12%, transparent);
+    transform: scale(1.04);
+  }
 }
 
 .admin-floating-tab.is-active {
@@ -2098,11 +2318,22 @@ html[data-admin-style="glass"] .admin-portal {
 
 /* ===== Sidebar flyout redesign ===== */
 .admin-flyout-shell {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
   box-shadow:
     0 24px 60px -20px rgba(23, 23, 28, 0.35),
     0 8px 20px rgba(23, 23, 28, 0.08);
   animation: admin-flyout-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Below 768px the floating flyout is never used (mobile drawer instead). */
+@media (max-width: 767px) {
+  .admin-flyout-shell {
+    display: none !important;
+  }
 }
 
 @keyframes admin-flyout-in {
@@ -2167,11 +2398,14 @@ html[data-admin-style="glass"] .admin-portal {
 }
 
 .admin-flyout-head {
+  flex-shrink: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--admin-ink) 8%, transparent);
 }
 
 .admin-flyout-scroll {
-  max-height: min(560px, calc(100vh - 96px));
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -2214,19 +2448,10 @@ html[data-admin-style="glass"] .admin-portal {
     transform 150ms var(--admin-ease);
 }
 
-.admin-flyout-link:hover {
-  background: color-mix(in srgb, var(--admin-accent) 24%, transparent);
-  transform: translateX(2px);
-}
-
 .admin-flyout-link.is-active {
   background: var(--admin-accent);
   color: var(--admin-accent-ink);
   box-shadow: 0 8px 18px -8px var(--admin-accent-glow);
-}
-
-.admin-flyout-link.is-active:hover {
-  transform: none;
 }
 
 .admin-flyout-ic {
@@ -2244,9 +2469,20 @@ html[data-admin-style="glass"] .admin-portal {
     color 150ms var(--admin-ease);
 }
 
-.admin-flyout-link:hover .admin-flyout-ic {
-  background: color-mix(in srgb, var(--admin-accent) 58%, transparent);
-  color: var(--admin-accent-ink);
+@media (hover: hover) and (pointer: fine) {
+  .admin-flyout-link:hover {
+    background: color-mix(in srgb, var(--admin-accent) 24%, transparent);
+    transform: translateX(2px);
+  }
+
+  .admin-flyout-link.is-active:hover {
+    transform: none;
+  }
+
+  .admin-flyout-link:hover .admin-flyout-ic {
+    background: color-mix(in srgb, var(--admin-accent) 58%, transparent);
+    color: var(--admin-accent-ink);
+  }
 }
 
 .admin-flyout-link.is-active .admin-flyout-ic {

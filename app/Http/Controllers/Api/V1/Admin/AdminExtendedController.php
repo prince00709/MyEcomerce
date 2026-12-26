@@ -169,6 +169,7 @@ class AdminExtendedController extends Controller
             'flash_deal_id' => $flashDealProd?->flash_deal_id ?? null,
             'flash_discount' => $flashDealProd ? (float) $p->discount : 0,
             'flash_discount_type' => $flashDealProd ? ($p->discount_type ?: 'amount') : '',
+            'tax_exempt' => (bool) ($p->tax_exempt ?? false),
             'taxes' => $p->taxes->map(fn ($t) => [
                 'tax_id' => (int) $t->tax_id,
                 'tax' => (float) $t->tax,
@@ -281,6 +282,7 @@ class AdminExtendedController extends Controller
             'flash_discount' => ['nullable', 'numeric', 'min:0'],
             'flash_discount_type' => ['nullable', 'in:amount,percent'],
 
+            'tax_exempt' => ['nullable', 'boolean'],
             'taxes' => ['nullable', 'array'],
             'taxes.*.tax_id' => ['required_with:taxes', 'integer'],
             'taxes.*.tax' => ['nullable', 'numeric', 'min:0'],
@@ -543,6 +545,11 @@ class AdminExtendedController extends Controller
                     'price' => $validated['unit_price'],
                     'qty' => (int) ($validated['current_stock'] ?? 0),
                 ]);
+            }
+
+            // Tax mode (exempt products never get tax added)
+            if ($hasCol('tax_exempt')) {
+                $product->tax_exempt = !empty($validated['tax_exempt']) ? 1 : 0;
             }
 
             // Taxes
@@ -1502,6 +1509,8 @@ class AdminExtendedController extends Controller
                 'credentials' => [
                     'BKASH_APP_KEY' => $this->settingOrEnv('BKASH_APP_KEY', 'BKASH_APP_KEY', ''),
                     'BKASH_APP_SECRET' => $this->settingOrEnv('BKASH_APP_SECRET', 'BKASH_APP_SECRET', ''),
+                    'BKASH_USERNAME' => $this->settingOrEnv('BKASH_USERNAME', 'BKASH_CHECKOUT_USER_NAME', ''),
+                    'BKASH_PASSWORD' => $this->settingOrEnv('BKASH_PASSWORD', 'BKASH_CHECKOUT_PASSWORD', ''),
                 ],
             ],
             [
@@ -1517,6 +1526,9 @@ class AdminExtendedController extends Controller
                 'sandbox_hint' => 'Test Nagad mobile wallet payments in sandbox mode.',
                 'credentials' => [
                     'NAGAD_MERCHANT_ID' => $this->settingOrEnv('NAGAD_MERCHANT_ID', 'NAGAD_MERCHANT_ID', ''),
+                    'NAGAD_MERCHANT_NUMBER' => $this->settingOrEnv('NAGAD_MERCHANT_NUMBER', 'NAGAD_MERCHANT_NUMBER', ''),
+                    'NAGAD_PG_PUBLIC_KEY' => $this->settingOrEnv('NAGAD_PG_PUBLIC_KEY', 'NAGAD_PG_PUBLIC_KEY', ''),
+                    'NAGAD_MERCHANT_PRIVATE_KEY' => $this->settingOrEnv('NAGAD_MERCHANT_PRIVATE_KEY', 'NAGAD_MERCHANT_PRIVATE_KEY', ''),
                 ],
             ],
             [
@@ -1604,6 +1616,25 @@ class AdminExtendedController extends Controller
             ? DB::table('manual_payment_methods')->orderByDesc('id')->get()
             : collect();
 
+        // Never expose stored secrets to the admin frontend; only show masked placeholders.
+        $maskSecrets = function (array $methods) {
+            $secretFields = ['SSLCOMMERZ_STORE_PASSWD', 'BKASH_APP_SECRET', 'BKASH_PASSWORD', 'NAGAD_MERCHANT_PRIVATE_KEY', 'STRIPE_SECRET', 'PAYPAL_CLIENT_SECRET'];
+            foreach ($methods as &$method) {
+                foreach (($method['credentials'] ?? []) as $field => $value) {
+                    if (in_array($field, $secretFields, true) && trim((string) $value) !== '') {
+                        $method['credentials'][$field] = '********';
+                    }
+                }
+                if (isset($method['credentials']['NAGAD_PG_PUBLIC_KEY']) && trim((string) $method['credentials']['NAGAD_PG_PUBLIC_KEY']) !== '') {
+                    $method['credentials']['NAGAD_PG_PUBLIC_KEY'] = '********';
+                }
+            }
+            return $methods;
+        };
+        $gateways = $gateways->all();
+        $ksaMethods = $maskSecrets($ksaMethods);
+        $otherMethods = $maskSecrets($otherMethods);
+
         return $this->successResponse([
             'gateways' => $gateways,
             'ksa_methods' => $ksaMethods,
@@ -1657,16 +1688,22 @@ class AdminExtendedController extends Controller
 
         $allowed = [
             'sslcommerz' => ['SSLCOMMERZ_STORE_ID', 'SSLCOMMERZ_STORE_PASSWD'],
-            'bkash' => ['BKASH_APP_KEY', 'BKASH_APP_SECRET'],
-            'nagad' => ['NAGAD_MERCHANT_ID'],
+            'bkash' => ['BKASH_APP_KEY', 'BKASH_APP_SECRET', 'BKASH_USERNAME', 'BKASH_PASSWORD'],
+            'nagad' => ['NAGAD_MERCHANT_ID', 'NAGAD_MERCHANT_NUMBER', 'NAGAD_PG_PUBLIC_KEY', 'NAGAD_MERCHANT_PRIVATE_KEY'],
             'bank_transfer' => ['SAUDI_BANK_NAME', 'SAUDI_BANK_BENEFICIARY', 'SAUDI_BANK_IBAN', 'SAUDI_BANK_ACCOUNT_NUMBER'],
             'stripe' => ['STRIPE_KEY', 'STRIPE_SECRET'],
             'paypal' => ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET'],
         ];
 
+        $secretFields = ['SSLCOMMERZ_STORE_PASSWD', 'BKASH_APP_SECRET', 'BKASH_PASSWORD', 'NAGAD_MERCHANT_PRIVATE_KEY', 'NAGAD_PG_PUBLIC_KEY', 'STRIPE_SECRET', 'PAYPAL_CLIENT_SECRET'];
         foreach ($allowed[$validated['key']] as $field) {
             if (array_key_exists($field, $validated['credentials'])) {
-                $this->upsertSetting($field, trim((string) ($validated['credentials'][$field] ?? '')));
+                $incoming = trim((string) ($validated['credentials'][$field] ?? ''));
+                // Blank or masked secret keeps the existing stored value.
+                if (in_array($field, $secretFields, true) && ($incoming === '' || $incoming === '********')) {
+                    continue;
+                }
+                $this->upsertSetting($field, $incoming);
             }
         }
 
@@ -1733,8 +1770,17 @@ class AdminExtendedController extends Controller
 
     public function storeTax(Request $request)
     {
-        $validated = $request->validate(['name' => ['required', 'string', 'max:120']]);
-        $tax = Tax::create(['name' => $validated['name'], 'tax_status' => 1]);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'tax' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'tax_type' => ['nullable', 'in:percent,flat'],
+        ]);
+        $tax = Tax::create([
+            'name' => $validated['name'],
+            'tax' => (float) ($validated['tax'] ?? 0),
+            'tax_type' => $validated['tax_type'] ?? 'percent',
+            'tax_status' => 1,
+        ]);
         return $this->successResponse($tax, translate('Tax added.'), 201);
     }
 
@@ -1748,7 +1794,18 @@ class AdminExtendedController extends Controller
 
     public function deleteTax(int $id)
     {
-        Tax::findOrFail($id)->delete();
+        $tax = Tax::findOrFail($id);
+        $usedBy = Schema::hasTable('product_taxes')
+            ? DB::table('product_taxes')->where('tax_id', $tax->id)->distinct('product_id')->count('product_id')
+            : 0;
+        if ($usedBy > 0) {
+            return $this->errorResponse(
+                translate('This tax is used by products. Remove it from those products before deleting.') . ' (' . $usedBy . ')',
+                422
+            );
+        }
+        $tax->delete();
+        \App\Services\TaxCalculator::flush();
         return $this->successResponse(null, translate('Tax deleted.'));
     }
 

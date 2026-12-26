@@ -10,32 +10,37 @@ import { notify } from "@/lib/toast";
 import { tr } from "@/lib/i18n";
 import type { ApiResponse } from "@/types";
 import {
-  TRANSLATION_LANGUAGES,
   translationButtonClass as btn,
   translationInputClass as input,
   translationPrimaryClass as primary,
   useRefreshTranslations,
-  type LangCode,
 } from "./ContentTranslationsPanel";
+
+interface UiLanguage {
+  code: string;
+  name: string;
+  dir: "ltr" | "rtl";
+  rtl?: boolean;
+}
 
 interface UiRow {
   key: string;
   section: string;
   en: string;
-  bd: string;
-  sa: string;
   is_custom: boolean;
   is_overridden: boolean;
-  defaults: Record<LangCode, string>;
+  defaults: Record<string, string>;
+  [lang: string]: unknown;
 }
 
 interface ListResponse {
   items: UiRow[];
+  languages: UiLanguage[];
   sections: string[];
   total: number;
   page: number;
   last_page: number;
-  missing_counts: Record<LangCode, number>;
+  missing_counts: Record<string, number>;
 }
 
 interface ImportPreview {
@@ -43,7 +48,7 @@ interface ImportPreview {
     row: number;
     key: string;
     action: "create" | "update" | "unchanged" | "error";
-    values: Partial<Record<LangCode, string>>;
+    values: Record<string, string>;
     errors: string[];
   }>;
   total: number;
@@ -55,11 +60,15 @@ interface ImportPreview {
 interface Draft {
   key: string;
   en: string;
-  bd?: string;
-  sa?: string;
+  values: Record<string, string>;
 }
 
 const silent = { silentError: true };
+
+function cell(row: Record<string, unknown>, code: string): string {
+  const value = row[code];
+  return typeof value === "string" ? value : "";
+}
 
 function Modal({ title, children, onClose, wide = false }: { title: string; children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   if (typeof document === "undefined") return null;
@@ -92,7 +101,7 @@ export function UiTranslationsPanel() {
   const [section, setSection] = useState("all");
   const [missing, setMissing] = useState("all");
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<{ creating: boolean; key: string; section: string; en: string; bd: string; sa: string } | null>(null);
+  const [editing, setEditing] = useState<{ creating: boolean; key: string; section: string; values: Record<string, string> } | null>(null);
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [importFile, setImportFile] = useState<{ name: string; format: "json" | "csv"; content: string } | null>(null);
@@ -110,6 +119,18 @@ export function UiTranslationsPanel() {
     },
   });
 
+  const languages: UiLanguage[] = query.data?.languages || [];
+  const translatableLanguages = languages.filter((language) => language.code !== "en");
+
+  const blankValues = () =>
+    (languages.length ? languages : [{ code: "en", name: "English", dir: "ltr" as const }]).reduce<Record<string, string>>(
+      (acc, language) => {
+        acc[language.code] = "";
+        return acc;
+      },
+      {}
+    );
+
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!editing) return;
@@ -118,9 +139,7 @@ export function UiTranslationsPanel() {
       const payload = {
         key: editing.key,
         section: editing.section,
-        en: editing.en,
-        bd: editing.bd,
-        sa: editing.sa,
+        ...editing.values,
       };
       if (editing.creating) await apiClient.post("/admin/translations", payload, silent as object);
       else await apiClient.put("/admin/translations", payload, silent as object);
@@ -232,14 +251,14 @@ export function UiTranslationsPanel() {
     }
   };
 
-  const generateDrafts = async (rows: Array<{ key: string; en: string; bd: string; sa: string }>, single = false) => {
+  const generateDrafts = async (rows: Array<Record<string, unknown>>, single = false) => {
     const items = rows
       .map((row) => ({
-        key: row.key || row.en,
-        en: row.en,
-        languages: (["bd", "sa"] as const).filter((lang) => !row[lang].trim()),
+        key: cell(row, "key") || cell(row, "en"),
+        en: cell(row, "en"),
+        languages: translatableLanguages.filter((language) => !cell(row, language.code).trim()).map((language) => language.code),
       }))
-      .filter((row) => row.en.trim() && row.languages.length)
+      .filter((row) => row.en.trim() && row.languages.length && row.key)
       .slice(0, 20);
     if (!items.length) {
       notify.info(tr("There are no missing translations to generate."));
@@ -247,7 +266,7 @@ export function UiTranslationsPanel() {
     }
     setBusy(true);
     try {
-      const res = await apiClient.post<ApiResponse<{ drafts: Array<Omit<Draft, "en">> }>>(
+      const res = await apiClient.post<ApiResponse<{ drafts: Array<{ key: string; [lang: string]: string }> }>>(
         "/admin/translations/drafts",
         { items },
         { silentError: true, timeout: 120000 } as object
@@ -256,13 +275,28 @@ export function UiTranslationsPanel() {
       if (single) {
         const draft = generated[0];
         if (draft) {
-          setEditing((prev) => prev ? { ...prev, bd: draft.bd ?? prev.bd, sa: draft.sa ?? prev.sa } : prev);
+          setEditing((prev) => {
+            if (!prev) return prev;
+            const nextValues = { ...prev.values };
+            for (const language of translatableLanguages) {
+              if (typeof draft[language.code] === "string" && draft[language.code]) {
+                nextValues[language.code] = draft[language.code];
+              }
+            }
+            return { ...prev, values: nextValues };
+          });
         }
       } else {
-        setDrafts(generated.map((draft) => ({
-          ...draft,
-          en: items.find((item) => item.key === draft.key)?.en || "",
-        })));
+        setDrafts(
+          generated.map((draft) => ({
+            key: draft.key,
+            en: items.find((item) => item.key === draft.key)?.en || "",
+            values: translatableLanguages.reduce<Record<string, string>>((acc, language) => {
+              if (typeof draft[language.code] === "string") acc[language.code] = draft[language.code];
+              return acc;
+            }, {}),
+          }))
+        );
       }
       notify.info(tr("Translation drafts generated. Review them before saving."));
     } catch (error) {
@@ -276,11 +310,12 @@ export function UiTranslationsPanel() {
     if (!drafts) return;
     setSaving(true);
     try {
-      const content = JSON.stringify(drafts.map((draft) => ({
-        key: draft.key,
-        bd: draft.bd || "",
-        sa: draft.sa || "",
-      })));
+      const content = JSON.stringify(
+        drafts.map((draft) => ({
+          key: draft.key,
+          ...draft.values,
+        }))
+      );
       await apiClient.post("/admin/translations/import", { format: "json", content, apply: true }, silent as object);
       setDrafts(null);
       notify.success(tr("Translation saved successfully."));
@@ -293,13 +328,16 @@ export function UiTranslationsPanel() {
   };
 
   const data = query.data;
+  const languageNames = languages.map((language) => language.name).join(", ") || "English";
 
   return (
     <section className="space-y-4 rounded-2xl border border-[var(--admin-line,#e2e8f0)] bg-[var(--admin-card,#fff)] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[var(--admin-ink,#0f172a)]">{tr("UI Translations")}</h2>
-          <p className="text-xs text-slate-500">{tr("Edit interface text in English, Bangla, and Arabic. Saved changes apply immediately.")}</p>
+          <p className="text-xs text-slate-500">
+            {tr("Edit interface text in {languages}. Saved changes apply immediately.", { languages: languageNames })}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={btn} disabled={busy || !data} onClick={() => void generateDrafts(data?.items || [])}>
@@ -322,7 +360,7 @@ export function UiTranslationsPanel() {
           <button
             type="button"
             className={primary}
-            onClick={() => setEditing({ creating: true, key: "", section: "custom", en: "", bd: "", sa: "" })}
+            onClick={() => setEditing({ creating: true, key: "", section: "custom", values: blankValues() })}
           >
             <Plus className="h-3.5 w-3.5" />
             {tr("Add translation")}
@@ -369,9 +407,11 @@ export function UiTranslationsPanel() {
         >
           <option value="all">{tr("All translations")}</option>
           <option value="any">{tr("Missing translations")}</option>
-          <option value="bd">{tr("Missing Bangla")}</option>
-          <option value="sa">{tr("Missing Arabic")}</option>
-          <option value="en">{tr("Missing English")}</option>
+          {languages.map((language) => (
+            <option key={language.code} value={language.code}>
+              {tr("Missing {language}", { language: language.name })}
+            </option>
+          ))}
           <option value="overridden">{tr("Edited translations")}</option>
           <option value="custom">{tr("Custom keys")}</option>
         </select>
@@ -390,7 +430,7 @@ export function UiTranslationsPanel() {
             <thead className="bg-[var(--admin-bg,#f8fafc)] text-xs text-slate-600">
               <tr>
                 <th className="w-1/5 px-3 py-3 text-start font-semibold">{tr("Key")}</th>
-                {TRANSLATION_LANGUAGES.map((language) => (
+                {languages.map((language) => (
                   <th key={language.code} className="px-3 py-3 text-start font-semibold">{language.name}</th>
                 ))}
                 <th className="w-28 px-3 py-3 text-end font-semibold">{tr("Actions")}</th>
@@ -406,9 +446,9 @@ export function UiTranslationsPanel() {
                       {row.is_overridden && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">{tr("Edited")}</span>}
                     </div>
                   </td>
-                  {TRANSLATION_LANGUAGES.map((language) => (
+                  {languages.map((language) => (
                     <td key={language.code} dir={language.dir} className="break-words px-3 py-3 text-start">
-                      {row[language.code] || <span className="text-xs italic text-red-500">{tr("Missing")}</span>}
+                      {cell(row, language.code) || <span className="text-xs italic text-red-500">{tr("Missing")}</span>}
                     </td>
                   ))}
                   <td className="px-3 py-3">
@@ -418,7 +458,17 @@ export function UiTranslationsPanel() {
                         className="rounded-lg p-2 hover:bg-slate-100 cursor-pointer"
                         aria-label={tr("Edit translation")}
                         title={tr("Edit translation")}
-                        onClick={() => setEditing({ creating: false, key: row.key, section: row.section, en: row.en, bd: row.bd, sa: row.sa })}
+                        onClick={() =>
+                          setEditing({
+                            creating: false,
+                            key: row.key,
+                            section: row.section,
+                            values: languages.reduce<Record<string, string>>((acc, language) => {
+                              acc[language.code] = cell(row, language.code);
+                              return acc;
+                            }, {}),
+                          })
+                        }
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -450,7 +500,7 @@ export function UiTranslationsPanel() {
               ))}
               {data && data.items.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-10 text-center text-slate-500">{tr("No translations found.")}</td>
+                  <td colSpan={languages.length + 2} className="px-3 py-10 text-center text-slate-500">{tr("No translations found.")}</td>
                 </tr>
               )}
             </tbody>
@@ -496,7 +546,7 @@ export function UiTranslationsPanel() {
                 />
               </label>
             </div>
-            {TRANSLATION_LANGUAGES.map((language) => (
+            {languages.map((language) => (
               <label key={language.code} className="block space-y-1">
                 <span className="text-xs font-semibold">{language.name}</span>
                 <textarea
@@ -504,8 +554,10 @@ export function UiTranslationsPanel() {
                   dir={language.dir}
                   rows={3}
                   className={input}
-                  value={editing[language.code]}
-                  onChange={(e) => setEditing({ ...editing, [language.code]: e.target.value })}
+                  value={editing.values[language.code] ?? ""}
+                  onChange={(e) =>
+                    setEditing({ ...editing, values: { ...editing.values, [language.code]: e.target.value } })
+                  }
                 />
               </label>
             ))}
@@ -514,8 +566,13 @@ export function UiTranslationsPanel() {
               <button
                 type="button"
                 className={btn}
-                disabled={busy || saving || !editing.en.trim() || (Boolean(editing.bd.trim()) && Boolean(editing.sa.trim()))}
-                onClick={() => void generateDrafts([editing], true)}
+                disabled={
+                  busy ||
+                  saving ||
+                  !(editing.values.en || "").trim() ||
+                  translatableLanguages.every((language) => (editing.values[language.code] || "").trim())
+                }
+                onClick={() => void generateDrafts([{ ...editing.values, key: editing.key || editing.values.en || "" }], true)}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {tr("Generate draft")}
@@ -565,7 +622,7 @@ export function UiTranslationsPanel() {
                       <td className="px-3 py-2">
                         {row.errors.length
                           ? row.errors.map((error, index) => <div key={index} className="text-red-600">{error}</div>)
-                          : TRANSLATION_LANGUAGES.filter((language) => row.values[language.code] !== undefined).map((language) => (
+                          : languages.filter((language) => row.values[language.code] !== undefined).map((language) => (
                               <div key={language.code}>
                                 <span className="font-semibold">{language.name}: </span>
                                 <span dir={language.dir}>{row.values[language.code]}</span>
@@ -602,20 +659,26 @@ export function UiTranslationsPanel() {
               <div key={draft.key} className="space-y-2 rounded-xl border border-slate-200 p-3">
                 <div className="text-sm font-semibold">{draft.en}</div>
                 <div className="grid gap-2 md:grid-cols-2">
-                  {(["bd", "sa"] as const).map((lang) =>
-                    draft[lang] !== undefined ? (
-                      <label key={lang} className="block space-y-1">
-                        <span className="text-xs font-semibold">{lang === "bd" ? "বাংলা" : "العربية"}</span>
-                        <textarea
-                          dir={lang === "sa" ? "rtl" : "ltr"}
-                          rows={2}
-                          className={input}
-                          value={draft[lang] || ""}
-                          onChange={(e) => setDrafts((prev) => prev?.map((item, i) => i === index ? { ...item, [lang]: e.target.value } : item) || null)}
-                        />
-                      </label>
-                    ) : null
-                  )}
+                  {translatableLanguages.filter((language) => draft.values[language.code] !== undefined).map((language) => (
+                    <label key={language.code} className="block space-y-1">
+                      <span className="text-xs font-semibold">{language.name}</span>
+                      <textarea
+                        dir={language.dir}
+                        rows={2}
+                        className={input}
+                        value={draft.values[language.code] || ""}
+                        onChange={(e) =>
+                          setDrafts((prev) =>
+                            prev?.map((item, i) =>
+                              i === index
+                                ? { ...item, values: { ...item.values, [language.code]: e.target.value } }
+                                : item
+                            ) || null
+                          )
+                        }
+                      />
+                    </label>
+                  ))}
                 </div>
               </div>
             ))}

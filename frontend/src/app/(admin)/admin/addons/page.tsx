@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Puzzle } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -86,7 +87,7 @@ export default function AdminAddonsPage() {
               <div key={r.id} className="rounded-xl border border-[var(--sg-border)] p-3 text-xs space-y-2">
                 <div className="flex justify-between font-bold">
                   <span>{tr("Order #")}{r.order_code} ({r.customer_name})</span>
-                  <span className="text-[var(--sg-red)]">{r.refund_amount} SAR</span>
+                  <span className="text-[var(--sg-red)]">{r.refund_amount} {baseCurrencySymbol()}</span>
                 </div>
                 <p className="text-[var(--sg-muted)]">{r.reason}</p>
                 {r.refund_status === 0 ? (
@@ -128,7 +129,7 @@ export default function AdminAddonsPage() {
               <div key={af.id} className="flex items-center justify-between rounded-xl border border-[var(--sg-border)] p-3 text-xs">
                 <div>
                   <div className="font-bold">{af.user_name}</div>
-                  <div className="text-[var(--sg-muted)]">{af.user_email} {tr("• Balance:")}{" "}{af.balance} SAR</div>
+                  <div className="text-[var(--sg-muted)]">{af.user_email} {tr("• Balance:")}{" "}{af.balance} {baseCurrencySymbol()}</div>
                 </div>
                 <Button
                   size="sm"

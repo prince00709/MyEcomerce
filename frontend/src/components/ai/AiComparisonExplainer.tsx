@@ -90,7 +90,7 @@ export function AiComparisonExplainer({
               {tr("AI Smart Comparison Explainer")}
             </div>
             <div className="text-[11px] text-[#666D7A]">
-              {tr("Objective differences grounded strictly in real ecomerceNext specs, OEM numbers, warranties, fitment, and visible SAR prices.")}
+              {tr("Objective differences grounded strictly in real ecomerceNext specs, OEM numbers, warranties, fitment, and visible prices.")}
             </div>
           </div>
         </div>

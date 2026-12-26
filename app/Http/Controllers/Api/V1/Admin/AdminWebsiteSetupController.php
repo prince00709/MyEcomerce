@@ -483,7 +483,7 @@ class AdminWebsiteSetupController extends Controller
             'show_currency_switcher' => (bool) get_setting('show_currency_switcher', '1'),
             'header_sticky' => (bool) get_setting('header_stikcy', '1'),
             'topbar_banner_enabled' => true,
-            'topbar_banner_text_en' => 'Free delivery across Riyadh on orders over 500 SAR',
+            'topbar_banner_text_en' => 'Free delivery across Riyadh on qualifying orders',
             'topbar_banner_text_ar' => 'توصيل مجاني داخل الرياض للطلبات فوق 500 ريال',
             'topbar_banner_link' => '/search',
             'helpline_number' => (string) (get_setting('helpline_number', get_setting('contact_phone', '+966 11 510 8420')) ?? '+966 11 510 8420'),

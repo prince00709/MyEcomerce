@@ -50,6 +50,7 @@ import {
   YAxis,
 } from "recharts";
 import { Badge, Button, Input } from "@/components/ui/primitives";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
@@ -69,7 +70,7 @@ const CHART_COLORS = ["#E31824", "#0E1015", "#2563EB", "#059669", "#D97706", "#7
 function formatCellValue(value: unknown, type?: AiReportColumnMeta["type"]): string {
   if (value === null || value === undefined || value === "") return "—";
   if (type === "currency" && typeof value === "number") {
-    return `SAR ${value.toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `${baseCurrencySymbol()} ${value.toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
   if (type === "percentage" && typeof value === "number") {
     return `${value.toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;

@@ -413,7 +413,7 @@
                             if ($val === null || $val === '') {
                                 $display = '—';
                             } elseif ($type === 'currency' && is_numeric($val)) {
-                                $display = 'SAR ' . number_format((float) $val, 2);
+                                $display = base_currency_symbol() . ' ' . number_format((float) $val, 2);
                             } elseif ($type === 'percentage' && is_numeric($val)) {
                                 $display = number_format((float) $val, 2) . '%';
                             } elseif ($type === 'integer' && is_numeric($val)) {
@@ -445,7 +445,7 @@
                                 $display = 'Totals (' . count($rows) . ' rows)';
                             } elseif ($tot !== null) {
                                 $display = match ($tot['type']) {
-                                    'currency' => 'SAR ' . number_format($tot['sum'], 2),
+                                    'currency' => base_currency_symbol() . ' ' . number_format($tot['sum'], 2),
                                     'integer' => number_format($tot['sum'], 0),
                                     default => number_format($tot['sum'], 2),
                                 };

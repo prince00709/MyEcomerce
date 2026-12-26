@@ -20,19 +20,64 @@ class AdminTranslationController extends Controller
     use ApiResponseTrait;
 
     private const LANGS = ['en', 'bd', 'sa'];
+    private const CORE_NAMES = ['en' => 'English', 'bd' => 'বাংলা', 'sa' => 'العربية'];
+
+    /**
+     * Languages shown in the UI translation editor: core languages plus active custom languages.
+     */
+    private function languages(): array
+    {
+        $out = [];
+        $seen = [];
+        $rows = collect();
+        try {
+            $rows = DB::table('languages')->orderBy('id')->get(['code', 'name', 'rtl', 'status']);
+        } catch (Throwable $e) {
+            $rows = collect();
+        }
+        foreach (Localization::CORE as $code) {
+            $row = $rows->firstWhere('code', $code);
+            $name = self::CORE_NAMES[$code] ?? ($row->name ?? strtoupper($code));
+            $out[] = [
+                'code' => $code,
+                'name' => $name,
+                'dir' => $code === 'sa' ? 'rtl' : 'ltr',
+                'rtl' => $code === 'sa',
+            ];
+            $seen[$code] = true;
+        }
+        foreach ($rows as $row) {
+            $code = Localization::normalize((string) $row->code);
+            if ($code === '' || isset($seen[$code]) || (int) $row->status !== 1) {
+                continue;
+            }
+            $seen[$code] = true;
+            $out[] = [
+                'code' => $code,
+                'name' => (string) $row->name,
+                'dir' => $row->rtl ? 'rtl' : 'ltr',
+                'rtl' => (bool) $row->rtl,
+            ];
+        }
+        return $out;
+    }
+
+    private function langCodes(): array
+    {
+        return array_column($this->languages(), 'code');
+    }
 
     private function entries(): array
     {
+        $langs = $this->langCodes();
         $catalogs = [];
-        foreach (self::LANGS as $lang) {
+        $legacy = [];
+        foreach (Localization::CORE as $lang) {
             $catalogs[$lang] = Localization::catalog($lang);
+            $legacy[$lang] = Localization::legacy($lang);
         }
         $overrides = Localization::overrides();
         $sections = Localization::sections();
-        $legacy = [];
-        foreach (self::LANGS as $lang) {
-            $legacy[$lang] = Localization::legacy($lang);
-        }
 
         $keys = array_fill_keys(array_map('strval', array_keys($catalogs['en'])), true);
         foreach ($overrides as $key => $_) {
@@ -63,9 +108,9 @@ class AdminTranslationController extends Controller
                 'is_overridden' => false,
                 'defaults' => [],
             ];
-            foreach (self::LANGS as $lang) {
-                $default = $catalogs[$lang][$key] ?? null;
-                if ($default === null || $default === '') {
+            foreach ($langs as $lang) {
+                $default = in_array($lang, Localization::CORE, true) ? ($catalogs[$lang][$key] ?? null) : null;
+                if (in_array($lang, Localization::CORE, true) && ($default === null || $default === '')) {
                     $candidate = Localization::legacyValue($key, $lang);
                     $english = $catalogs['en'][$key] ?? ($legacy['en'][$key] ?? $key);
                     $default = Localization::usable($lang, $candidate, (string) $english) ? $candidate : '';
@@ -73,13 +118,14 @@ class AdminTranslationController extends Controller
                         $default = (string) $legacy['en'][$key];
                     }
                 }
-                $row['defaults'][$lang] = (string) $default;
+                $default = (string) ($default ?? '');
+                $row['defaults'][$lang] = $default;
                 $custom = $override[$lang] ?? null;
                 if ($custom !== null && $custom !== '') {
                     $row[$lang] = (string) $custom;
                     $row['is_overridden'] = true;
                 } else {
-                    $row[$lang] = (string) $default;
+                    $row[$lang] = $default;
                 }
             }
             $out[$key] = $row;
@@ -89,7 +135,7 @@ class AdminTranslationController extends Controller
 
     private function isMissing(array $row, ?string $lang = null): bool
     {
-        foreach ($lang ? [$lang] : self::LANGS as $l) {
+        foreach ($lang ? [$lang] : $this->langCodes() as $l) {
             $value = trim((string) ($row[$l] ?? ''));
             if ($value === '') {
                 return true;
@@ -100,10 +146,12 @@ class AdminTranslationController extends Controller
 
     public function index(Request $request)
     {
+        $languages = $this->languages();
+        $langs = array_column($languages, 'code');
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:300'],
             'section' => ['nullable', 'string', 'max:64'],
-            'missing' => ['nullable', 'string', 'in:all,any,en,bd,sa,overridden,custom'],
+            'missing' => ['nullable', 'string', 'max:32'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
@@ -114,15 +162,18 @@ class AdminTranslationController extends Controller
         $search = mb_strtolower(trim((string) ($validated['search'] ?? '')));
         $section = $validated['section'] ?? '';
         $missing = $validated['missing'] ?? 'all';
+        if (!in_array($missing, array_merge(['all', 'any', 'overridden', 'custom'], $langs), true)) {
+            $missing = 'all';
+        }
 
-        $filtered = array_values(array_filter($entries, function ($row) use ($search, $section, $missing) {
+        $filtered = array_values(array_filter($entries, function ($row) use ($search, $section, $missing, $langs) {
             if ($section && $section !== 'all' && $row['section'] !== $section) {
                 return false;
             }
             if ($missing === 'any' && !$this->isMissing($row)) {
                 return false;
             }
-            if (in_array($missing, self::LANGS, true) && !$this->isMissing($row, $missing)) {
+            if (in_array($missing, $langs, true) && !$this->isMissing($row, $missing)) {
                 return false;
             }
             if ($missing === 'overridden' && !$row['is_overridden']) {
@@ -132,7 +183,7 @@ class AdminTranslationController extends Controller
                 return false;
             }
             if ($search !== '') {
-                $haystack = mb_strtolower(implode("\n", [$row['key'], $row['en'], $row['bd'], $row['sa']]));
+                $haystack = mb_strtolower(implode("\n", array_merge([$row['key']], array_map(fn ($c) => (string) ($row[$c] ?? ''), $langs))));
                 if (!str_contains($haystack, $search)) {
                     return false;
                 }
@@ -145,12 +196,13 @@ class AdminTranslationController extends Controller
         $total = count($filtered);
 
         $counts = [];
-        foreach (self::LANGS as $lang) {
+        foreach ($langs as $lang) {
             $counts[$lang] = count(array_filter($entries, fn ($r) => $this->isMissing($r, $lang)));
         }
 
         return $this->successResponse([
             'items' => array_slice($filtered, ($page - 1) * $perPage, $perPage),
+            'languages' => $languages,
             'sections' => $sections,
             'total' => $total,
             'page' => $page,
@@ -173,7 +225,7 @@ class AdminTranslationController extends Controller
         return $keys;
     }
 
-    private function validatePlaceholders(string $key, array $values, ?array $existing = null): array
+    private function validatePlaceholders(string $key, array $values, ?array $existing = null, ?array $onlyLangs = null): array
     {
         $source = null;
         if (isset(Localization::catalog('en')[$key])) {
@@ -188,7 +240,10 @@ class AdminTranslationController extends Controller
         }
         $expected = self::placeholders((string) $source);
         $errors = [];
-        foreach (self::LANGS as $lang) {
+        foreach ($this->langCodes() as $lang) {
+            if ($onlyLangs !== null && !in_array($lang, $onlyLangs, true)) {
+                continue;
+            }
             $value = $values[$lang] ?? null;
             if ($value === null || trim((string) $value) === '') {
                 continue;
@@ -208,7 +263,10 @@ class AdminTranslationController extends Controller
         if ($m[1]) {
             $expectedColon = array_values(array_unique($m[1]));
             sort($expectedColon);
-            foreach (self::LANGS as $lang) {
+            foreach ($this->langCodes() as $lang) {
+                if ($onlyLangs !== null && !in_array($lang, $onlyLangs, true)) {
+                    continue;
+                }
                 $value = $values[$lang] ?? null;
                 if ($value === null || trim((string) $value) === '') {
                     continue;
@@ -226,13 +284,12 @@ class AdminTranslationController extends Controller
 
     private function validatedEntry(Request $request, bool $creating = false): array
     {
-        return $request->validate([
+        return $request->validate(array_merge([
             'key' => ['required', 'string', 'max:2000'],
             'section' => ['nullable', 'string', 'max:64', 'regex:/^[a-zA-Z0-9_-]+$/'],
+        ], array_fill_keys(array_map(fn ($code) => $code, $this->langCodes()), ['nullable', 'string', 'max:10000']), [
             'en' => [$creating ? 'required' : 'nullable', 'string', 'max:10000'],
-            'bd' => ['nullable', 'string', 'max:10000'],
-            'sa' => ['nullable', 'string', 'max:10000'],
-        ]);
+        ]));
     }
 
     private function changed(): void
@@ -249,7 +306,7 @@ class AdminTranslationController extends Controller
             throw ValidationException::withMessages(['key' => [translate('This translation key already exists or is empty.')]]);
         }
         $values = [];
-        foreach (self::LANGS as $lang) {
+        foreach ($this->langCodes() as $lang) {
             $values[$lang] = $data[$lang] ?? '';
         }
         $errors = $this->validatePlaceholders($key, $values);
@@ -271,12 +328,12 @@ class AdminTranslationController extends Controller
         }
         $existing = $entries[$key];
         $values = [];
-        foreach (self::LANGS as $lang) {
+        foreach ($this->langCodes() as $lang) {
             if ($request->exists($lang)) {
                 $values[$lang] = (string) ($data[$lang] ?? '');
             }
         }
-        $merged = array_merge(array_intersect_key($existing, array_flip(self::LANGS)), $values);
+        $merged = array_merge(array_intersect_key($existing, array_flip(array_merge(Localization::CORE, $this->langCodes()))), $values);
         $errors = $this->validatePlaceholders($key, $merged, $existing);
         if ($errors) {
             throw ValidationException::withMessages(array_map(fn ($e) => [$e], $errors));
@@ -285,7 +342,7 @@ class AdminTranslationController extends Controller
         // Store only values that differ from the bundled defaults.
         if (!$existing['is_custom']) {
             foreach ($values as $lang => $value) {
-                if ($value === $existing['defaults'][$lang]) {
+                if ($value !== '' && $value === ($existing['defaults'][$lang] ?? null)) {
                     $values[$lang] = '';
                 }
             }
@@ -299,19 +356,32 @@ class AdminTranslationController extends Controller
     {
         $data = $request->validate([
             'key' => ['required', 'string', 'max:2000'],
-            'lang' => ['nullable', 'in:en,bd,sa'],
+            'lang' => ['nullable', 'string', 'max:32'],
         ]);
         $key = $data['key'];
         $query = DB::table('translation_overrides')->where('key_hash', hash('sha256', $key));
         $row = $query->first();
         if ($row) {
-            if (!empty($data['lang'])) {
-                $query->update([$data['lang'] => null, 'updated_at' => now()]);
+            $lang = isset($data['lang']) ? Localization::normalize((string) $data['lang']) : '';
+            if ($lang !== '') {
+                if (in_array($lang, Localization::CORE, true)) {
+                    $query->update([$lang => null, 'updated_at' => now()]);
+                } else {
+                    $decoded = json_decode((string) ($row->translations ?? ''), true);
+                    if (is_array($decoded) && array_key_exists($lang, $decoded)) {
+                        unset($decoded[$lang]);
+                        $query->update([
+                            'translations' => $decoded ? json_encode($decoded, JSON_UNESCAPED_UNICODE) : null,
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
             } else {
-                $query->update(['en' => null, 'bd' => null, 'sa' => null, 'updated_at' => now()]);
+                $query->update(['en' => null, 'bd' => null, 'sa' => null, 'translations' => null, 'updated_at' => now()]);
             }
             $fresh = DB::table('translation_overrides')->where('id', $row->id)->first();
-            if (!$fresh->is_custom && $fresh->en === null && $fresh->bd === null && $fresh->sa === null) {
+            $noCustom = $fresh->translations === null || $fresh->translations === '' || $fresh->translations === '[]';
+            if (!$fresh->is_custom && $fresh->en === null && $fresh->bd === null && $fresh->sa === null && $noCustom) {
                 DB::table('translation_overrides')->where('id', $row->id)->delete();
             }
         }
@@ -338,19 +408,20 @@ class AdminTranslationController extends Controller
             'format' => ['nullable', 'in:json,csv'],
             'section' => ['nullable', 'string', 'max:64'],
         ]);
+        $langs = $this->langCodes();
         $rows = array_values(array_filter($this->entries(), fn ($r) => empty($data['section']) || $data['section'] === 'all' || $r['section'] === $data['section']));
-        $rows = array_map(fn ($r) => [
-            'key' => $r['key'],
-            'section' => $r['section'],
-            'en' => $r['en'],
-            'bd' => $r['bd'],
-            'sa' => $r['sa'],
-        ], $rows);
+        $rows = array_map(function ($r) use ($langs) {
+            $out = ['key' => $r['key'], 'section' => $r['section']];
+            foreach ($langs as $lang) {
+                $out[$lang] = (string) ($r[$lang] ?? '');
+            }
+            return $out;
+        }, $rows);
 
         if (($data['format'] ?? 'json') === 'csv') {
             $stream = fopen('php://temp', 'r+');
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['key', 'section', 'en', 'bd', 'sa'], ',', '"', '');
+            fputcsv($stream, array_merge(['key', 'section'], $langs), ',', '"', '');
             foreach ($rows as $row) {
                 fputcsv($stream, array_values($row), ',', '"', '');
             }
@@ -410,7 +481,7 @@ class AdminTranslationController extends Controller
             'ar' => 'sa',
             default => $h,
         }, $header);
-        if (!in_array('key', $header, true) || !array_intersect(self::LANGS, $header)) {
+        if (!in_array('key', $header, true) || !array_intersect(array_merge(Localization::CORE, $this->langCodes()), $header)) {
             fclose($stream);
             throw ValidationException::withMessages(['content' => [translate('The CSV file must contain a key column and at least one language column.')]]);
         }
@@ -463,7 +534,14 @@ class AdminTranslationController extends Controller
 
             $existing = $entries[$key] ?? null;
             $values = [];
-            foreach (['en' => ['en'], 'bd' => ['bd', 'bn'], 'sa' => ['sa', 'ar']] as $lang => $aliases) {
+            $importCodes = $this->langCodes();
+            $aliasesMap = ['en' => ['en'], 'bd' => ['bd', 'bn'], 'sa' => ['sa', 'ar']];
+            foreach ($importCodes as $code) {
+                if (!isset($aliasesMap[$code])) {
+                    $aliasesMap[$code] = [$code];
+                }
+            }
+            foreach ($aliasesMap as $lang => $aliases) {
                 foreach ($aliases as $alias) {
                     if (array_key_exists($alias, $row)) {
                         $value = $row[$alias];
@@ -487,12 +565,22 @@ class AdminTranslationController extends Controller
             if (!$existing && empty($values['en'])) {
                 $errors[] = translate('New keys require an English translation.');
             }
+
+            // Drop values identical to the current ones so untouched legacy rows never fail validation.
+            if ($existing) {
+                foreach ($values as $lang => $value) {
+                    if ($existing[$lang] === $value) {
+                        unset($values[$lang]);
+                    }
+                }
+            }
+
             $merged = array_merge(
-                $existing ? array_intersect_key($existing, array_flip(self::LANGS)) : ['en' => '', 'bd' => '', 'sa' => ''],
+                $existing ? array_intersect_key($existing, array_flip(array_merge(Localization::CORE, $this->langCodes()))) : ['en' => '', 'bd' => '', 'sa' => ''],
                 $values
             );
-            if ($key !== '') {
-                foreach ($this->validatePlaceholders($key, $merged, $existing) as $lang => $error) {
+            if ($key !== '' && (!$existing || !empty($values))) {
+                foreach ($this->validatePlaceholders($key, $merged, $existing, array_keys($values)) as $lang => $error) {
                     $errors[] = strtoupper($lang) . ': ' . $error;
                 }
             }
@@ -501,14 +589,6 @@ class AdminTranslationController extends Controller
             if ($section !== null && (!is_string($section) || ($section !== '' && !preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $section)))) {
                 $errors[] = translate('Invalid section.');
                 $section = null;
-            }
-
-            if ($existing) {
-                foreach ($values as $lang => $value) {
-                    if ($existing[$lang] === $value) {
-                        unset($values[$lang]);
-                    }
-                }
             }
             $action = $errors ? 'error' : (!$existing ? 'create' : ($values ? 'update' : 'unchanged'));
             if ($errors) {
@@ -563,12 +643,13 @@ class AdminTranslationController extends Controller
 
     public function drafts(Request $request)
     {
+        $targetLangs = array_values(array_unique(array_merge(['bd', 'sa'], array_diff($this->langCodes(), ['en']))));
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:20'],
             'items.*.key' => ['required', 'string', 'max:2000'],
             'items.*.en' => ['required', 'string', 'max:10000'],
-            'items.*.languages' => ['required', 'array', 'min:1', 'max:2'],
-            'items.*.languages.*' => ['required', 'in:bd,sa'],
+            'items.*.languages' => ['required', 'array', 'min:1', 'max:' . max(1, count($targetLangs))],
+            'items.*.languages.*' => ['required', 'in:' . implode(',', $targetLangs)],
         ]);
 
         $drafts = [];
@@ -584,10 +665,11 @@ class AdminTranslationController extends Controller
                     }, $item['en']);
 
                     $translated = null;
+                    $targetCode = $lang === 'bd' ? 'bn' : ($lang === 'sa' ? 'ar' : $lang);
                     if ($googleAvailable) {
                         try {
                             $translator = new GoogleTranslate();
-                            $translator->setSource('en')->setTarget($lang === 'bd' ? 'bn' : 'ar');
+                            $translator->setSource('en')->setTarget($targetCode);
                             $translated = $translator->translate($protected);
                         } catch (Throwable $e) {
                             $googleAvailable = false;
@@ -595,7 +677,7 @@ class AdminTranslationController extends Controller
                     }
                     if (!is_string($translated) || trim($translated) === '') {
                         $response = Http::timeout(15)->asForm()->post(
-                            'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=' . ($lang === 'bd' ? 'bn' : 'ar'),
+                            'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=' . $targetCode,
                             ['q' => $protected]
                         );
                         if (!$response->successful()) {

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { baseCurrencySymbol } from "@/lib/currency";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -48,15 +49,15 @@ export default function SellerDashboardPage() {
     products_count: 0,
     orders_count: 0,
     pending_orders: 0,
-    total_sales_formatted: "SAR 0.00",
-    balance_formatted: "SAR 0.00",
+    total_sales_formatted: `${baseCurrencySymbol()} 0.00`,
+    balance_formatted: `${baseCurrencySymbol()} 0.00`,
     rating: 0,
   };
 
   const kpis = [
     { label: tr("Total Products"), value: formatLocaleNumber(Number(stats.products_count ?? 0)), icon: Box },
     { label: tr("Total Orders"), value: formatLocaleNumber(Number(stats.orders_count ?? 0)), icon: Package },
-    { label: tr("Total Sales"), value: stats.total_sales_formatted || "SAR 0.00", icon: DollarSign },
+    { label: tr("Total Sales"), value: stats.total_sales_formatted || `${baseCurrencySymbol()} 0.00`, icon: DollarSign },
     { label: tr("Shop Rating"), value: formatLocaleNumber(Number(stats.rating || 0), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), icon: Star },
   ];
 

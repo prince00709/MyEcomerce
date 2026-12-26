@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
         source: "/invoice/:path*",
         destination: `${laravelBackend}/invoice/:path*`,
       },
+      {
+        source: "/social-login/:path*",
+        destination: `${laravelBackend}/social-login/:path*`,
+      },
     ];
   },
   async redirects() {
