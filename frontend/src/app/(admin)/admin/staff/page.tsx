@@ -38,6 +38,7 @@ interface RoleRow {
   id: number;
   name: string;
   permissions: string[];
+  is_super_admin?: boolean;
 }
 
 interface StaffPayload {
@@ -101,6 +102,12 @@ function groupForPermission(raw: string): string {
   return "General";
 }
 
+function isSuperAdminRole(role?: { name?: string | null; is_super_admin?: boolean } | null) {
+  if (!role) return false;
+  if (role.is_super_admin) return true;
+  return (role.name || "").trim().toLowerCase() === "super admin";
+}
+
 function AdminStaffInner() {
   const searchParams = useSearchParams();
   const qc = useQueryClient();
@@ -113,6 +120,7 @@ function AdminStaffInner() {
 
   const staff = data?.staff || [];
   const roles = data?.roles || [];
+  const assignableRoles = useMemo(() => roles.filter((r) => !isSuperAdminRole(r)), [roles]);
 
   const allPermissions = useMemo(() => {
     const set = new Set<string>();
@@ -168,7 +176,8 @@ function AdminStaffInner() {
       return;
     }
     if (!selectedRoleId || !roles.some((r) => r.id === selectedRoleId)) {
-      setSelectedRoleId(roles[0].id);
+      const superAdmin = roles.find((r) => isSuperAdminRole(r));
+      setSelectedRoleId((superAdmin || roles[0]).id);
     }
   }, [roles, selectedRoleId]);
 
@@ -177,9 +186,15 @@ function AdminStaffInner() {
     [roles, selectedRoleId]
   );
 
+  const selectedIsSuperAdmin = isSuperAdminRole(selectedRole);
+
   useEffect(() => {
+    if (selectedIsSuperAdmin) {
+      setDraftPerms([...allPermissions]);
+      return;
+    }
     setDraftPerms(selectedRole?.permissions ? [...selectedRole.permissions] : []);
-  }, [selectedRole]);
+  }, [selectedRole, selectedIsSuperAdmin, allPermissions]);
 
   const groupedPermissions = useMemo(() => {
     const q = permSearch.trim().toLowerCase();
@@ -196,11 +211,16 @@ function AdminStaffInner() {
   }, [allPermissions, permSearch]);
 
   const hasUnsavedPerms = useMemo(() => {
-    if (!selectedRole) return false;
+    if (!selectedRole || selectedIsSuperAdmin) return false;
     const orig = new Set(selectedRole.permissions || []);
     if (orig.size !== draftPerms.length) return true;
     return draftPerms.some((p) => !orig.has(p));
-  }, [selectedRole, draftPerms]);
+  }, [selectedRole, selectedIsSuperAdmin, draftPerms]);
+
+  const editingPrimaryAdmin = useMemo(() => {
+    if (staffForm.id === null) return false;
+    return staff.find((s) => s.id === staffForm.id)?.user_type === "admin";
+  }, [staffForm.id, staff]);
 
   // --- Staff handlers ---
   const openCreateStaff = () => {
@@ -210,20 +230,30 @@ function AdminStaffInner() {
       email: "",
       phone: "",
       password: "",
-      role_id: roles[0] ? String(roles[0].id) : "",
+      role_id: assignableRoles[0] ? String(assignableRoles[0].id) : "",
     });
     setStaffModalOpen(true);
   };
 
   const openEditStaff = (s: StaffRow) => {
-    const matchedRole = roles.find((r) => (s.roles || []).includes(r.name));
+    const isPrimaryAdmin = s.user_type === "admin";
+    const superAdminRole = roles.find((r) => isSuperAdminRole(r));
+    const matchedRole = roles.find((r) => !isSuperAdminRole(r) && (s.roles || []).includes(r.name));
     setStaffForm({
       id: s.id,
       name: s.name,
       email: s.email,
       phone: s.phone || "",
       password: "",
-      role_id: matchedRole ? String(matchedRole.id) : roles[0] ? String(roles[0].id) : "",
+      role_id: isPrimaryAdmin
+        ? superAdminRole
+          ? String(superAdminRole.id)
+          : ""
+        : matchedRole
+          ? String(matchedRole.id)
+          : assignableRoles[0]
+            ? String(assignableRoles[0].id)
+            : "",
     });
     setStaffModalOpen(true);
   };
@@ -234,7 +264,16 @@ function AdminStaffInner() {
       await notifyError("Please select a role first (create one in Staff Permissions if none exist).");
       return;
     }
-    const selectedRoleName = roles.find((r) => String(r.id) === staffForm.role_id)?.name || "selected role";
+    const chosenRole = roles.find((r) => String(r.id) === staffForm.role_id);
+    if (!chosenRole) {
+      await notifyError("Please select a valid role.");
+      return;
+    }
+    if (!editingPrimaryAdmin && isSuperAdminRole(chosenRole)) {
+      await notifyError("Super Admin role cannot be assigned to staff.");
+      return;
+    }
+    const selectedRoleName = chosenRole.name;
     const ok = await confirmAction({
       title:
         staffForm.id === null
@@ -303,6 +342,10 @@ function AdminStaffInner() {
   };
 
   const openEditRole = (r: RoleRow) => {
+    if (isSuperAdminRole(r)) {
+      void notifyError("Super Admin role is locked and cannot be renamed.");
+      return;
+    }
     setRoleForm({ id: r.id, name: r.name });
     setRoleModalOpen(true);
   };
@@ -310,6 +353,10 @@ function AdminStaffInner() {
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleForm.name.trim()) return;
+    if (roleForm.name.trim().toLowerCase() === "super admin") {
+      await notifyError("Super Admin role is reserved and cannot be created again.");
+      return;
+    }
     const ok = await confirmAction({
       title:
         roleForm.id === null
@@ -352,7 +399,7 @@ function AdminStaffInner() {
   };
 
   const handleDeleteRole = async (r: RoleRow) => {
-    if (r.name.toLowerCase() === "super admin") {
+    if (isSuperAdminRole(r)) {
       await notifyError("Super Admin role is protected and cannot be deleted.");
       return;
     }
@@ -373,10 +420,12 @@ function AdminStaffInner() {
   };
 
   const togglePerm = (perm: string) => {
+    if (selectedIsSuperAdmin) return;
     setDraftPerms((prev) => (prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]));
   };
 
   const toggleGroup = (perms: string[]) => {
+    if (selectedIsSuperAdmin) return;
     const allChecked = perms.every((p) => draftPerms.includes(p));
     setDraftPerms((prev) => {
       if (allChecked) return prev.filter((p) => !perms.includes(p));
@@ -388,6 +437,10 @@ function AdminStaffInner() {
 
   const handleSavePermissions = async () => {
     if (!selectedRole) return;
+    if (selectedIsSuperAdmin) {
+      await notifyError("Super Admin always has all permissions. Nothing to save.");
+      return;
+    }
     const ok = await confirmAction({
       title: `Save permissions for "${selectedRole.name}"?`,
       text: `${draftPerms.length} permission${draftPerms.length === 1 ? "" : "s"} will be enabled for every staff member with this role.`,
@@ -633,7 +686,11 @@ function AdminStaffInner() {
               {
                 label: "Enabled Rules",
                 value: `${draftPerms.length} / ${allPermissions.length}`,
-                hint: hasUnsavedPerms ? "Unsaved changes" : "Synced with server",
+                hint: selectedIsSuperAdmin
+                  ? "Super Admin · locked"
+                  : hasUnsavedPerms
+                    ? "Unsaved changes"
+                    : "Synced with server",
                 tone: "var(--admin-success)",
               },
             ].map((card) => (
@@ -697,8 +754,9 @@ function AdminStaffInner() {
                         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
-                            title="Rename role"
+                            title={isSuperAdminRole(r) ? "Super Admin role is locked" : "Rename role"}
                             aria-label={`Rename ${r.name}`}
+                            disabled={isSuperAdminRole(r)}
                             onClick={() => openEditRole(r)}
                             className="admin-action admin-action-edit"
                           >
@@ -708,7 +766,7 @@ function AdminStaffInner() {
                             type="button"
                             title="Delete role"
                             aria-label={`Delete ${r.name}`}
-                            disabled={r.name.toLowerCase() === "super admin"}
+                            disabled={isSuperAdminRole(r)}
                             onClick={() => void handleDeleteRole(r)}
                             className="admin-action admin-action-delete"
                           >
@@ -740,23 +798,25 @@ function AdminStaffInner() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
+                        disabled={selectedIsSuperAdmin}
                         onClick={() => setDraftPerms([...allPermissions])}
-                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer"
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <CheckSquare className="h-3.5 w-3.5" />
                         Select All
                       </button>
                       <button
                         type="button"
+                        disabled={selectedIsSuperAdmin}
                         onClick={() => setDraftPerms([])}
-                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer"
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[11px] font-bold text-[var(--admin-ink)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Square className="h-3.5 w-3.5" />
                         Clear All
                       </button>
                       <button
                         type="button"
-                        disabled={savingPerms}
+                        disabled={savingPerms || selectedIsSuperAdmin}
                         onClick={() => void handleSavePermissions()}
                         className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold disabled:opacity-50 cursor-pointer"
                       >
@@ -765,6 +825,15 @@ function AdminStaffInner() {
                       </button>
                     </div>
                   </div>
+
+                  {selectedIsSuperAdmin && (
+                    <div className="flex items-start gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-accent-soft)] px-3.5 py-2.5 text-[11px] font-semibold text-[var(--admin-accent-strong)]">
+                      <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        Super Admin always gets all permissions. Every option below stays selected and locked for this role.
+                      </span>
+                    </div>
+                  )}
 
                   <label className="relative block max-w-sm">
                     <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--admin-muted)]" />
@@ -792,10 +861,11 @@ function AdminStaffInner() {
                             </div>
                             <button
                               type="button"
+                              disabled={selectedIsSuperAdmin}
                               onClick={() => toggleGroup(perms)}
-                              className="text-[11px] font-bold text-[var(--admin-accent-strong)] hover:underline cursor-pointer"
+                              className="text-[11px] font-bold text-[var(--admin-accent-strong)] hover:underline cursor-pointer disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
                             >
-                              {allInGroup ? "Unselect group" : "Select group"}
+                              {selectedIsSuperAdmin ? "All selected" : allInGroup ? "Unselect group" : "Select group"}
                             </button>
                           </div>
                           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -804,7 +874,9 @@ function AdminStaffInner() {
                               return (
                                 <label
                                   key={perm}
-                                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                                    selectedIsSuperAdmin ? "cursor-not-allowed" : "cursor-pointer"
+                                  } ${
                                     checked
                                       ? "border-[var(--admin-accent-strong)] bg-[var(--admin-accent-soft)] text-[var(--admin-ink)]"
                                       : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
@@ -813,8 +885,9 @@ function AdminStaffInner() {
                                   <input
                                     type="checkbox"
                                     checked={checked}
+                                    disabled={selectedIsSuperAdmin}
                                     onChange={() => togglePerm(perm)}
-                                    className="h-3.5 w-3.5 accent-[var(--admin-accent-strong)]"
+                                    className="h-3.5 w-3.5 accent-[var(--admin-accent-strong)] disabled:cursor-not-allowed"
                                   />
                                   <span className="truncate" title={perm}>
                                     {humanizePermission(perm)}
@@ -958,16 +1031,26 @@ function AdminStaffInner() {
                 <select
                   required
                   value={staffForm.role_id}
+                  disabled={editingPrimaryAdmin}
                   onChange={(e) => setStaffForm((f) => ({ ...f, role_id: e.target.value }))}
-                  className="h-10 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] outline-none"
+                  className="h-10 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <option value="">Select role...</option>
-                  {roles.map((r) => (
+                  {(editingPrimaryAdmin ? roles.filter((r) => isSuperAdminRole(r)) : assignableRoles).map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
                     </option>
                   ))}
                 </select>
+                {editingPrimaryAdmin ? (
+                  <span className="block text-[11px] text-[var(--admin-muted)]">
+                    Super Admin role is locked for the primary admin account.
+                  </span>
+                ) : (
+                  <span className="block text-[11px] text-[var(--admin-muted)]">
+                    The Super Admin role cannot be assigned to staff accounts.
+                  </span>
+                )}
               </label>
 
               <div className="flex items-center justify-end gap-2 border-t border-[var(--admin-line)] pt-4">

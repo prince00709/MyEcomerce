@@ -309,15 +309,31 @@ class AdminSettingsController extends Controller
     {
         $activeSet = array_flip(self::ACTIVE_PERMISSIONS);
 
+        $roles = Role::with('permissions')
+            ->orderBy('id')
+            ->get()
+            ->sortBy(fn ($r) => strtolower(trim($r->name)) === 'super admin' ? 0 : 1)
+            ->values()
+            ->map(function ($r) use ($activeSet) {
+                $isSuperAdmin = strtolower(trim($r->name)) === 'super admin';
+
+                return [
+                    'id' => $r->id,
+                    'name' => $r->name,
+                    'is_super_admin' => $isSuperAdmin,
+                    // Super Admin always has every permission, whatever is stored in the pivot table.
+                    'permissions' => $isSuperAdmin
+                        ? self::ACTIVE_PERMISSIONS
+                        : $r->permissions
+                            ->pluck('name')
+                            ->filter(fn ($name) => isset($activeSet[$name]))
+                            ->values()
+                            ->all(),
+                ];
+            });
+
         return $this->successResponse([
-            'roles' => Role::with('permissions')->get()->map(fn ($r) => [
-                'id' => $r->id,
-                'name' => $r->name,
-                'permissions' => $r->permissions
-                    ->pluck('name')
-                    ->filter(fn ($name) => isset($activeSet[$name]))
-                    ->values(),
-            ]),
+            'roles' => $roles,
             'permissions' => self::ACTIVE_PERMISSIONS,
             'staff' => User::with('roles')->whereIn('user_type', ['admin', 'staff'])->get()->map(fn ($u) => [
                 'id' => $u->id,

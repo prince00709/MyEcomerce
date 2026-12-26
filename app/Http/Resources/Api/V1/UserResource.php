@@ -10,7 +10,11 @@ class UserResource extends JsonResource
     public function toArray(Request $request): array
     {
         $roles = $this->getRoleNames()->values()->all();
-        $permissions = $this->getAllPermissions()->pluck('name')->values()->all();
+        $isSuperAdmin = $this->user_type === 'admin' || in_array('Super Admin', $roles, true);
+        // Super Admin always gets every permission, even if the role row was changed.
+        $permissions = $isSuperAdmin
+            ? \Spatie\Permission\Models\Permission::query()->pluck('name')->values()->all()
+            : $this->getAllPermissions()->pluck('name')->values()->all();
 
         return [
             'id' => $this->id,
@@ -57,7 +61,7 @@ class UserResource extends JsonResource
             }),
             'roles' => $roles,
             'permissions' => $permissions,
-            'is_super_admin' => $this->user_type === 'admin' || in_array('Super Admin', $roles, true),
+            'is_super_admin' => $isSuperAdmin,
             'created_at' => optional($this->created_at)->toIso8601String(),
         ];
     }

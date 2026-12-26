@@ -2126,6 +2126,16 @@ class AdminExtendedController extends Controller
      * STAFF & ROLES CRUD
      * ===================================================================== */
 
+    protected function isSuperAdminRoleName(?string $name): bool
+    {
+        return strtolower(trim((string) $name)) === 'super admin';
+    }
+
+    protected function superAdminRole(): ?Role
+    {
+        return Role::whereRaw('LOWER(name) = ?', ['super admin'])->first();
+    }
+
     public function rolesList()
     {
         $roles = Role::with('permissions')->get()->map(fn ($r) => [
@@ -2143,7 +2153,11 @@ class AdminExtendedController extends Controller
             'name' => ['required', 'string', 'max:120', 'unique:roles,name'],
             'permissions' => ['nullable', 'array'],
         ]);
-        $role = Role::create(['name' => $validated['name'], 'guard_name' => 'web']);
+        $name = trim($validated['name']);
+        if ($this->isSuperAdminRoleName($name)) {
+            return $this->errorResponse(translate('Super Admin role is reserved and cannot be created again.'), 422);
+        }
+        $role = Role::create(['name' => $name, 'guard_name' => 'web']);
         if (!empty($validated['permissions'])) {
             foreach ($validated['permissions'] as $permName) {
                 Permission::firstOrCreate(['name' => (string) $permName, 'guard_name' => 'web']);
@@ -2156,11 +2170,14 @@ class AdminExtendedController extends Controller
     public function updateRole(Request $request, int $id)
     {
         $role = Role::findOrFail($id);
+        if ($this->isSuperAdminRoleName($role->name)) {
+            return $this->errorResponse(translate('Super Admin role always has all permissions and cannot be modified.'), 422);
+        }
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120', 'unique:roles,name,' . $role->id],
             'permissions' => ['nullable', 'array'],
         ]);
-        $role->name = $validated['name'];
+        $role->name = trim($validated['name']);
         $role->save();
         if (array_key_exists('permissions', $validated)) {
             $perms = $validated['permissions'] ?? [];
@@ -2175,7 +2192,7 @@ class AdminExtendedController extends Controller
     public function deleteRole(int $id)
     {
         $role = Role::findOrFail($id);
-        if (strtolower($role->name) === 'super admin') {
+        if ($this->isSuperAdminRoleName($role->name)) {
             return $this->errorResponse(translate('Super Admin role cannot be deleted.'), 422);
         }
         $role->delete();
@@ -2192,6 +2209,11 @@ class AdminExtendedController extends Controller
             'role_id' => ['required', 'integer', 'exists:roles,id'],
         ]);
 
+        $role = Role::find($validated['role_id']);
+        if (!$role || $this->isSuperAdminRoleName($role->name)) {
+            return $this->errorResponse(translate('Super Admin role cannot be assigned to staff.'), 422);
+        }
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -2201,15 +2223,12 @@ class AdminExtendedController extends Controller
             'email_verified_at' => now(),
         ]);
 
-        $role = Role::find($validated['role_id']);
-        if ($role) {
-            $user->assignRole($role->name);
-        }
+        $user->assignRole($role->name);
 
         if (Schema::hasTable('staff')) {
             DB::table('staff')->insert([
                 'user_id' => $user->id,
-                'role_id' => $validated['role_id'],
+                'role_id' => $role->id,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -2229,6 +2248,18 @@ class AdminExtendedController extends Controller
             'role_id' => ['required', 'integer', 'exists:roles,id'],
         ]);
 
+        $role = Role::find($validated['role_id']);
+        if (!$role) {
+            return $this->errorResponse(translate('Selected role was not found.'), 422);
+        }
+
+        if ($user->user_type === 'admin') {
+            // Primary admin always stays Super Admin, whatever role was sent.
+            $role = $this->superAdminRole() ?: $role;
+        } elseif ($this->isSuperAdminRoleName($role->name)) {
+            return $this->errorResponse(translate('Super Admin role cannot be assigned to staff.'), 422);
+        }
+
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->phone = $validated['phone'] ?? null;
@@ -2237,15 +2268,12 @@ class AdminExtendedController extends Controller
         }
         $user->save();
 
-        $role = Role::find($validated['role_id']);
-        if ($role) {
-            $user->syncRoles([$role->name]);
-        }
+        $user->syncRoles([$role->name]);
 
         if (Schema::hasTable('staff')) {
             DB::table('staff')->updateOrInsert(
                 ['user_id' => $user->id],
-                ['role_id' => $validated['role_id'], 'updated_at' => now()]
+                ['role_id' => $role->id, 'updated_at' => now()]
             );
         }
 
