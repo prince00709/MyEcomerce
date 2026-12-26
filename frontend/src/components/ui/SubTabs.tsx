@@ -22,6 +22,8 @@ interface SubTabsProps {
   onChange?: (id: string) => void;
   ariaLabel?: string;
   className?: string;
+  onLinkClick?: (event: React.MouseEvent<HTMLAnchorElement>, item: SubTabItem) => void;
+  onLinkPrefetch?: (item: SubTabItem) => void;
 }
 
 const DOTS = [
@@ -36,7 +38,7 @@ const DOTS = [
  * Secondary tab bar. The dark primary bar stays in AdminModuleTabs.
  * Supports mouse-wheel horizontal scroll, click-drag scroll, and overflow arrows.
  */
-export function SubTabs({ items, activeId, onChange, ariaLabel, className }: SubTabsProps) {
+export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLinkClick, onLinkPrefetch }: SubTabsProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
@@ -259,7 +261,12 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className }: Sub
                 aria-current={active ? "page" : undefined}
                 tabIndex={active ? 0 : -1}
                 data-subtab-active={active ? "true" : undefined}
-                onClick={() => onChange?.(item.id)}
+                onClick={(event) => {
+                  onLinkClick?.(event, item);
+                  onChange?.(item.id);
+                }}
+                onMouseEnter={() => onLinkPrefetch?.(item)}
+                onFocus={() => onLinkPrefetch?.(item)}
                 className={tabClass}
               >
                 {content}

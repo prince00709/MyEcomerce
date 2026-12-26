@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { isPlainTabClick, navigateAdminTab } from "@/lib/admin-tab-navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import {
@@ -34,10 +36,55 @@ export function AdminModuleTabs({
 }) {
   const { module, main, pill: activePill } = context;
   const qc = useQueryClient();
+  const router = useRouter();
 
   const prefetchHref = (href: string) => {
     try {
       const url = new URL(href, window.location.origin);
+      if (module.id === "orders" || module.id === "products") {
+        if (url.pathname !== pathname) router.prefetch(href);
+      }
+      if (url.pathname === "/admin/products") {
+        const addedBy = url.searchParams.get("added_by") || "";
+        const wholesale = url.searchParams.get("wholesale") || "";
+        void qc.prefetchQuery({
+          queryKey: ["admin-products", "", addedBy, wholesale, "", "", "", undefined, undefined, undefined, 1, 24],
+          queryFn: async () =>
+            (
+              await apiClient.get("/admin/products", {
+                params: {
+                  search: undefined,
+                  added_by: addedBy || undefined,
+                  wholesale: wholesale || undefined,
+                  user_id: undefined,
+                  category_id: undefined,
+                  sort_by: undefined,
+                  approved: undefined,
+                  published: undefined,
+                  stock_status: undefined,
+                  page: 1,
+                  per_page: 24,
+                },
+              })
+            ).data,
+          staleTime: 30_000,
+        });
+      }
+      const wholesaleScopes: Record<string, { scope: string; addedBy?: string }> = {
+        "/admin/wholesale-products/all": { scope: "all" },
+        "/admin/wholesale-products/in-house": { scope: "in_house", addedBy: "admin" },
+        "/admin/wholesale-products/seller": { scope: "seller", addedBy: "seller" },
+      };
+      const wholesale = wholesaleScopes[url.pathname];
+      if (wholesale) {
+        const params: Record<string, string | number> = { wholesale: 1, page: 1, per_page: 20 };
+        if (wholesale.addedBy) params.added_by = wholesale.addedBy;
+        void qc.prefetchQuery({
+          queryKey: ["admin-wholesale-products", wholesale.scope, params],
+          queryFn: async () => (await apiClient.get("/admin/products", { params })).data,
+          staleTime: 30_000,
+        });
+      }
       if (url.pathname === "/admin/orders") {
         const p: Record<string, string | number> = { page: 1, per_page: 20 };
         const source = url.searchParams.get("source");
@@ -103,7 +150,73 @@ export function AdminModuleTabs({
     visible: false,
   });
 
-  const activeRow1Id = row1Items.find((i) => i.active)?.id || "";
+  const locationKey = `${pathname}?${search}`;
+  const [pending, setPending] = useState<{ id: string; row: 1 | 2; from: string } | null>(null);
+  if (pending && pending.from !== locationKey) {
+    setPending(null);
+  }
+  const pendingTab = pending && pending.from === locationKey ? pending : null;
+
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setPending(null), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+
+  const prefetchRef = useRef(prefetchHref);
+  useEffect(() => {
+    prefetchRef.current = prefetchHref;
+  });
+
+  const siblingHrefs = useMemo(() => {
+    if (module.id !== "orders" && module.id !== "products") return "";
+    const hrefs = [...module.mains.map((m) => m.href), ...allPills.map((p) => p.href)];
+    return Array.from(
+      new Set(
+        hrefs.filter((href) => {
+          const path = href.split("?")[0];
+          return path === pathname && (path === "/admin/orders" || path === "/admin/products");
+        })
+      )
+    ).join("|");
+  }, [module, allPills, pathname]);
+
+  useEffect(() => {
+    if (!siblingHrefs) return;
+    const timer = window.setTimeout(() => {
+      const current = `${window.location.pathname}${window.location.search}`;
+      siblingHrefs.split("|").forEach((href) => {
+        if (href !== current) prefetchRef.current(href);
+      });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [siblingHrefs]);
+
+  const handleTabClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    item: { id: string; href: string; active?: boolean },
+    row: 1 | 2
+  ) => {
+    if (module.id !== "orders" && module.id !== "products") return;
+    if (!isPlainTabClick(event)) return;
+    prefetchHref(item.href);
+    if (navigateAdminTab(event, item.href)) {
+      setPending(null);
+      return;
+    }
+    if (!item.active) {
+      setPending({ id: item.id, row, from: locationKey });
+    }
+  };
+
+  const displayedRow1Items = pendingTab
+    ? row1Items.map((item) => ({
+        ...item,
+        active: pendingTab.row === 1 ? item.id === pendingTab.id : item.active,
+      }))
+    : row1Items;
+
+  const activeRow1Id = displayedRow1Items.find((i) => i.active)?.id || "";
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -140,7 +253,7 @@ export function AdminModuleTabs({
   }, [activeRow1Id, row1Items, isArabic, pathname, search]);
 
   // Row 1 shows every primary tab directly (no "More" overflow menu).
-  const row1Primary = row1Items;
+  const row1Primary = displayedRow1Items;
 
   // Row 2: secondary tabs rendered with the shared pill SubTabs component
   const subTabItems: SubTabItem[] = useMemo(
@@ -150,9 +263,12 @@ export function AdminModuleTabs({
         label: p.label,
         href: p.href,
         badge: p.badge,
-        active: pillIsCurrent(p, pathname, search) || p.id === activePill?.id,
+        active:
+          pendingTab?.row === 2
+            ? p.id === pendingTab.id
+            : pillIsCurrent(p, pathname, search) || p.id === activePill?.id,
       })),
-    [allPills, pathname, search, activePill]
+    [allPills, pathname, search, activePill, pendingTab]
   );
   const activeSubTabId = subTabItems.find((i) => i.active)?.id ?? null;
 
@@ -180,6 +296,7 @@ export function AdminModuleTabs({
               href={item.href}
               onMouseEnter={() => prefetchHref(item.href)}
               onFocus={() => prefetchHref(item.href)}
+              onClick={(event) => handleTabClick(event, item, 1)}
               ref={(node) => {
                 tabRefs.current[item.id] = node;
               }}
@@ -202,7 +319,25 @@ export function AdminModuleTabs({
 
       {/* Row 2: Secondary tabs (underline style, horizontally scrollable) */}
       {showRow2 && (
-        <SubTabs items={subTabItems} activeId={activeSubTabId} ariaLabel={module.label} />
+        <SubTabs
+          items={subTabItems}
+          activeId={activeSubTabId}
+          ariaLabel={module.label}
+          onLinkClick={
+            module.id === "orders" || module.id === "products"
+              ? (event, item) => {
+                  if (item.href) handleTabClick(event, { ...item, href: item.href }, 2);
+                }
+              : undefined
+          }
+          onLinkPrefetch={
+            module.id === "orders" || module.id === "products"
+              ? (item) => {
+                  if (item.href) prefetchHref(item.href);
+                }
+              : undefined
+          }
+        />
       )}
     </div>
   );

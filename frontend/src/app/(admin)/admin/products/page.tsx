@@ -133,11 +133,15 @@ export default function AdminProductsPage() {
   const [bulkAction, setBulkAction] = useState("");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  useEffect(() => {
+  const searchKey = searchParams.toString();
+  const [previousSearchKey, setPreviousSearchKey] = useState(searchKey);
+  if (previousSearchKey !== searchKey) {
+    setPreviousSearchKey(searchKey);
     setAddedBy(searchParams.get("added_by") || "");
     setWholesaleFilter(searchParams.get("wholesale") || "");
     setPage(1);
-  }, [searchParams]);
+    setSelectedIds([]);
+  }
 
   // Clear selection when page or filters change
   useEffect(() => {

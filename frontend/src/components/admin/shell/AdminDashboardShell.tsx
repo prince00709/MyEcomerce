@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { navigateAdminTab } from "@/lib/admin-tab-navigation";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -1217,7 +1218,10 @@ export function AdminDashboardShell({
                       key={child.id}
                       href={child.href}
                       className={`admin-flyout-link${active ? " is-active" : ""}`}
-                      onClick={() => setFlyout(null)}
+                      onClick={(event) => {
+                        navigateAdminTab(event, child.href);
+                        setFlyout(null);
+                      }}
                     >
                       <span className="admin-flyout-ic">
                         <Icon className="h-[15px] w-[15px]" />

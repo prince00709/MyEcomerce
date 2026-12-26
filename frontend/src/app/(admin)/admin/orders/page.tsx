@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -118,11 +118,15 @@ export default function AdminOrdersPage() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkAction, setBulkAction] = useState("");
 
-  useEffect(() => {
+  const searchKey = searchParams.toString();
+  const [previousSearchKey, setPreviousSearchKey] = useState(searchKey);
+  if (previousSearchKey !== searchKey) {
+    setPreviousSearchKey(searchKey);
     setDeliveryFilter(searchParams.get("delivery_status") || "");
     setPaymentFilter(searchParams.get("payment_status") || "");
     setPage(1);
-  }, [searchParams]);
+    setSelectedIds([]);
+  }
 
   const queryParams = useMemo(() => {
     const p: Record<string, string | number> = { page, per_page: 20 };
