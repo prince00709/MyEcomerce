@@ -8,7 +8,7 @@ use App\Models\Upload;
 use Response;
 use Auth;
 use Storage;
-use Image;
+use Illuminate\Support\Facades\Image;
 
 class SellerFileUploadController extends Controller
 {
@@ -127,21 +127,19 @@ class SellerFileUploadController extends Controller
 
                     if ($type[$extension] == 'image' && get_setting('disable_image_optimization') != 1) {
                         try {
-                            $img = Image::make($request->file('aiz_file')->getRealPath())->encode();
+                            $img = Image::fromPath($request->file('aiz_file')->getRealPath())
+                                ->toFormat($extension)
+                                ->quality(90);
                             $height = $img->height();
                             $width = $img->width();
                             if ($width > $height && $width > 1500) {
-                                $img->resize(1500, null, function ($constraint) {
-                                    $constraint->aspectRatio();
-                                });
+                                $img = $img->scale(width: 1500);
                             } elseif ($height > 1500) {
-                                $img->resize(null, 800, function ($constraint) {
-                                    $constraint->aspectRatio();
-                                });
+                                $img = $img->scale(height: 800);
                             }
-                            $img->save(base_path('public/') . $path);
+                            file_put_contents(base_path('public/') . $path, $img->toBytes());
                             clearstatcache();
-                            $size = $img->filesize();
+                            $size = filesize(base_path('public/') . $path);
                         } catch (\Exception $e) {
                             //dd($e);
                         }

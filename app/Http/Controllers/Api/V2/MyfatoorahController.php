@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Http\Controllers\CheckoutController;
-use MyFatoorah\Library\PaymentMyfatoorahApiV2;
+use MyFatoorah\Library\API\Payment\MyFatoorahPayment;
+use MyFatoorah\Library\API\Payment\MyFatoorahPaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\CustomerPackageController;
 use App\Http\Controllers\WalletController;
@@ -19,15 +20,21 @@ use Redirect;
 
 class MyfatoorahController extends Controller
 {
-    public $mfObj;
+    /**
+     * @var array
+     */
+    public $mfConfig = [];
+
     /**
      * create MyFatoorah object
      */
     public function __construct()
     {
-
-        // If you want to set the credentials and the mode manually.
-        $this->mfObj = new PaymentMyfatoorahApiV2(env('MYFATOORAH_TOKEN'), env('MYFATOORAH_COUNTRY_ISO'), get_setting('myfatoorah_sandbox') == 1 ? true : false);
+        $this->mfConfig = [
+            'apiKey'      => env('MYFATOORAH_TOKEN'),
+            'isTest'      => get_setting('myfatoorah_sandbox') == 1 ? true : false,
+            'countryCode' => env('MYFATOORAH_COUNTRY_ISO', 'SAU'),
+        ];
     }
 
     /**
@@ -73,7 +80,8 @@ class MyfatoorahController extends Controller
             'CustomerReference'  => $CustomerReference,
         ];
         try {
-            $data            = $this->mfObj->getInvoiceURL($data, $paymentMethodId);
+            $mfObj           = new MyFatoorahPayment($this->mfConfig);
+            $data            = $mfObj->getInvoiceURL($data, $paymentMethodId);
             if ($data['invoiceId']) {
                 $checkoutUrl = $data['invoiceURL'];
                 return Redirect::to($checkoutUrl);
@@ -94,14 +102,15 @@ class MyfatoorahController extends Controller
     public function callback(Request $request)
     {
         try {
-            $response = $this->mfObj->getPaymentStatus(request('paymentId'), 'PaymentId');
+            $mfObj    = new MyFatoorahPaymentStatus($this->mfConfig);
+            $response = $mfObj->getPaymentStatus(request('paymentId'), 'PaymentId');
             if ($response->InvoiceStatus == 'Paid') {
                 $customerReference = explode("-", $response->CustomerReference);
                 $payment_type = $customerReference[0];
 
                 if ($payment_type == 'cart_payment') {
                     checkout_done($customerReference[1], json_encode($response));
-                } elseif ($request->payment_type == 'order_re_payment') {
+                } elseif ($payment_type == 'order_re_payment') {
                     order_re_payment_done($customerReference[1], 'My Fatoorah', json_encode($response));
                 } elseif ($payment_type == 'wallet_payment') {
                     wallet_payment_done($customerReference[2], $customerReference[1], 'My Fatoorah', json_encode($response));

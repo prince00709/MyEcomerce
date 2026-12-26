@@ -7,7 +7,7 @@ use App\Models\Upload;
 use Response;
 use Auth;
 use Storage;
-use Image;
+use Illuminate\Support\Facades\Image;
 use enshrined\svgSanitize\Sanitizer;
 use Str;
 
@@ -160,24 +160,22 @@ class AizUploadController extends Controller
                     }
                     try {
                         $path = 'uploads/all/'. Str::random(40) . '.' .$extension;
-                        $img = Image::make($request->file('aiz_file')->getRealPath())->encode($extension, 75);
+                        $img = Image::fromPath($request->file('aiz_file')->getRealPath())
+                            ->toFormat($extension)
+                            ->quality(75);
                         $height = $img->height();
                         $width = $img->width();
 
                         // Image optimization
                         if (get_setting('disable_image_optimization') != 1) {
                             if ($width > $height && $width > 1500) {
-                                $img->resize(1500, null, function ($constraint) {
-                                    $constraint->aspectRatio();
-                                });
+                                $img = $img->scale(width: 1500);
                             } elseif ($height > 1500) {
-                                $img->resize(null, 800, function ($constraint) {
-                                    $constraint->aspectRatio();
-                                });
+                                $img = $img->scale(height: 800);
                             }
                         }
 
-                        $img->save(base_path('public/') . $path);
+                        file_put_contents(base_path('public/') . $path, $img->toBytes());
                         clearstatcache();
                         try {
                             app(\App\Services\WatermarkService::class)->applyToFile(base_path('public/') . $path, $extension);
@@ -185,7 +183,7 @@ class AizUploadController extends Controller
                             \Illuminate\Support\Facades\Log::warning('Watermark processing failed in legacy uploader: ' . $e->getMessage());
                         }
                         clearstatcache();
-                        $size = $img->filesize();
+                        $size = filesize(base_path('public/') . $path);
                     } catch (\Exception $e) {
                         //dd($e);
                     }

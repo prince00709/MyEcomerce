@@ -31,7 +31,7 @@
         "genealabs/laravel-socialiter": "*",
         "guzzlehttp/guzzle": "^7.5",
         "instamojo/instamojo-php": "^0.4.0",
-        "intervention/image": "^2.5",
+        "intervention/image": "^4.4",
         "iyzico/iyzipay-php": "^2.0",
         "kingflamez/laravelrave": "^4.2.2",
         "laracasts/flash": "^3.2",

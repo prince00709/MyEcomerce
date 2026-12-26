@@ -386,7 +386,7 @@ class SslCommerzController extends Controller
     }
 
     # FUNCTION TO CHECK HASH VALUE
-    public function SSLCOMMERZ_hash_varify($store_passwd = "", $post_data)
+    public function SSLCOMMERZ_hash_varify($store_passwd = "", $post_data = null)
     {
 
         if (isset($post_data) && isset($post_data['verify_sign']) && isset($post_data['verify_key'])) {

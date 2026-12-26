@@ -208,3 +208,26 @@ Next: Phase 3 (Laravel 12 to 13) after user approval.
 - Backup of the pre-upgrade lock: `C:\xampp8.2\backups\ecommerceNext_20261226\composer.lock.before-phase3`.
 
 Next: Phase 4 (third-party package code fixes such as `intervention/image`) after user approval.
+
+### 2026-12-26: Phase 4 complete (packages and runtime fixes)
+
+- Upgraded `intervention/image` from `^2.5` (2.7.2) to `^4.4` (4.4.4, with `intervention/gif` 5.0.5) to work with Laravel 13's built-in `Illuminate\Support\Facades\Image` API. Added the missing `Illuminate\Image\ImageServiceProvider` and `Illuminate\Concurrency\ConcurrencyServiceProvider` to `config/app.php` providers because this app still uses the legacy provider list.
+- Updated the four upload controllers from the removed `Image::make()->encode()/resize()/save()/filesize()` API to `Image::fromPath()->toFormat()->quality()`, `scale()` and `toBytes()` while keeping the same output paths, format setting and 1500/800 optimization rules:
+  - `app/Http/Controllers/AizUploadController.php`
+  - `app/Http/Controllers/Api/V2/AizUploadController.php`
+  - `app/Http/Controllers/Api/V2/CustomerFileUploadController.php`
+  - `app/Http/Controllers/Api/V2/Seller/SellerFileUploadController.php`
+- Fixed the pre-existing `route:list` blocker: published the package's `MyFatoorahController` to `app/Http/Controllers/MyFatoorahController.php` (as the MyFatoorah package expects) and updated `Api/V2/MyfatoorahController` to use the installed library's `MyFatoorahPayment` / `MyFatoorahPaymentStatus` classes. Also fixed its `order_re_payment` callback condition.
+- Removed the four dead CyberSource API routes from `routes/api.php`: the CyberSource addon is not installed (no addon row, no payment method, no controller), so those routes could not work.
+- Fixed a PHP 8.3 deprecation in `Api/V2/SslCommerzController::SSLCOMMERZ_hash_varify()` by giving `$post_data` a default value.
+- Kept `laravel/ui` 4.6.4: removing it breaks `Auth\LoginController` because the package supplies the `AuthenticatesUsers` trait.
+- Checks:
+  - `php artisan route:list` now succeeds: 833 routes, including 440 `api/v1` routes.
+  - Image API test: a 2000x1000 JPEG scaled to 1500x750 and encoded as JPEG bytes; WebP encoding also verified.
+  - `maatwebsite/excel` raw XLSX export works; Spatie `permission:cache-reset` runs; Socialiter/Socialite facades and payment controller classes load.
+  - `php artisan test`: 10 passed, 1 failed (same pre-existing `test_authenticated_customer_extended_endpoints_return_ok`).
+  - HTTP 200: backend, bootstrap API, storefront, admin settings system tab, admin dashboard, homepage, product search, categories, cart, checkout summary, frontend `/login`.
+  - `composer audit`: no security vulnerability advisories; same 6 abandoned packages.
+- Known remaining issues observed during checks (not caused by Phase 4): 11 API route actions reference missing controller methods (ProductController, StripeController, BkashController, KhaltiController, InstamojoController); unknown backend web routes return 500 because the custom error view references missing `frontend.layouts.app` (the Next.js frontend handles those pages).
+
+Next: Phase 5 (tests and API contract) after user approval.
