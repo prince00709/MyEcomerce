@@ -219,7 +219,9 @@ function startOverlay(overlay: HTMLElement) {
     overlay.dataset.sgOriginFx = "open";
     panel.style.transform = "";
     panel.style.opacity = "";
-    if (!prefersReducedMotion()) attachLiquidStretch(panel);
+    // The mobile More sheet grows/shrinks with its accordion submenu, so a
+    // fixed-outline liquid fill would leave the lower part transparent.
+    if (!prefersReducedMotion() && !panel.classList.contains("admin-more-sheet")) attachLiquidStretch(panel);
   });
 }
 
