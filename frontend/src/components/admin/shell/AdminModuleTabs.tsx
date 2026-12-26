@@ -23,17 +23,26 @@ interface TopTabItem {
   active: boolean;
 }
 
-export function AdminModuleTabs({
-  context,
-  pathname,
-  search,
-  isArabic,
-}: {
+interface AdminModuleTabsProps {
   context: ResolvedNavContext;
   pathname: string;
   search: string;
   isArabic: boolean;
-}) {
+}
+
+export function AdminModuleTabs(props: AdminModuleTabsProps) {
+  // Dashboard has no module tab strip
+  if (props.context.module.id === "dashboard") return null;
+
+  return <AdminModuleTabsContent {...props} />;
+}
+
+function AdminModuleTabsContent({
+  context,
+  pathname,
+  search,
+  isArabic,
+}: AdminModuleTabsProps) {
   const { module, main, pill: activePill } = context;
   const qc = useQueryClient();
   const router = useRouter();
@@ -103,9 +112,6 @@ export function AdminModuleTabs({
       // ignore malformed hrefs
     }
   };
-
-  // Dashboard has no module tab strip
-  if (module.id === "dashboard") return null;
 
   const hasMultipleMains = module.mains.length > 1;
   const allPills = main.children || [];
