@@ -365,7 +365,6 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
             { id: "set-tax", href: "/admin/settings?tab=tax", label: isArabic ? "الضريبة والقيمة المضافة" : "Vat & TAX", group: 1 },
             { id: "set-smtp", href: "/admin/settings?tab=smtp", label: isArabic ? "إعدادات SMTP" : "SMTP Settings", group: 2 },
             { id: "set-order", href: "/admin/settings?tab=order-configuration", label: isArabic ? "إعدادات الطلبات" : "Order Configuration", group: 2 },
-            { id: "set-fs", href: "/admin/settings?tab=file-system", label: isArabic ? "نظام الملفات والكاش" : "File System & Cache Configuration", group: 3 },
             { id: "set-social", href: "/admin/settings?tab=social-logins", label: isArabic ? "تسجيل الدخول الاجتماعي" : "Social media Logins", group: 4 },
             { id: "set-fb", href: "/admin/settings?tab=facebook", label: isArabic ? "فيسبوك" : "Facebook", group: 4 },
             { id: "set-google", href: "/admin/settings?tab=google", label: isArabic ? "جوجل" : "Google", group: 4 },
@@ -431,7 +430,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
           label: isArabic ? "النظام" : "System",
           icon: ico(Server),
           children: [
-            { id: "sys-status", href: "/admin/settings?tab=system", label: isArabic ? "حالة الخادم والكاش" : "Server Status & Cache", group: 1 },
+            { id: "sys-status", href: "/admin/settings?tab=system", label: isArabic ? "نظام الملفات والكاش" : "File System & Cache Configuration", group: 1 },
             { id: "sys-addons", href: "/admin/addons", label: isArabic ? "الإضافات" : "Addons Manager", group: 2 },
           ],
         },

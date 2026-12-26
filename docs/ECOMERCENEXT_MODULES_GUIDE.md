@@ -29,7 +29,7 @@ This document specifies four interconnected modules to bring `D:\xampp82\htdocs\
 |---|---|---|
 | **AI Assistant & AI Management** | Storefront + 13 Admin Modules | Floating AI drawer, full AI workspace, SSE streaming, tool calling, multi-provider gateway, prompt versioning, AI SQL report generator (PDF/Excel), cost/budget & safety controls. |
 | **Website Setup** | Storefront + 10 Admin Modules | Live-selectable homepage & header templates, section visibility toggles, auth layout switcher, dynamic header/menu/footer builders, CMS pages, appearance & popup settings. |
-| **Setup & Configurations** | 10 Admin Modules | Languages, Currency, VAT & Tax, SMTP (+ test email), Order Configuration, File System & Cache, Social Logins, Facebook, Google, and General Configuration. |
+| **Setup & Configurations** | 9 Admin Modules | Languages, Currency, VAT & Tax, SMTP (+ test email), Order Configuration, Social Logins, Facebook, Google, and General Configuration. File System & Cache Configuration is under **System**. |
 | **Dynamic Homepage** | Storefront `/` | Multi-template `HomepageRenderer` with live `?preview_homepage=<key>&embed=1` support, `bootstrap.website` section toggles, lazy reveal animations, and AI contextual triggers. |
 
 ---
@@ -113,7 +113,6 @@ Consolidates system configuration into `/admin/languages` and a URL-synced tabbe
 | 3 | **Vat & TAX** | `/admin/settings?tab=tax` | Manage VAT/tax rules, default tax rate, tax-inclusive/exclusive pricing. |
 | 4 | **SMTP Settings** | `/admin/settings?tab=smtp` | Configure mail driver, host, port, encryption, credentials, from name/address, and **Send Test Email** (`POST /admin/settings/test-smtp`). |
 | 5 | **Order Configuration** | `/admin/settings?tab=order-configuration` | Minimum order amount, guest checkout, auto-cancel unpaid window, invoice prefix, COD rules. |
-| 6 | **File System & Cache Configuration** | `/admin/settings?tab=file-system` | Local vs S3/R2 storage configuration, cache driver status, one-click **Clear Cache** (`POST /admin/system/clear-cache`). |
 | 7 | **Social media Logins** | `/admin/settings?tab=social-logins` | Enable/disable OAuth providers (Google, Facebook, Apple/X) with client ID/secret and copyable callback URLs. |
 | 8 | **Facebook** | `/admin/settings?tab=facebook` | Facebook Pixel ID, Conversions API token, Messenger Chat widget settings. |
 | 9 | **Google** | `/admin/settings?tab=google` | Google Analytics 4, Google Tag Manager, Google reCAPTCHA v2/v3, Google Maps API key. |
@@ -252,7 +251,9 @@ Update `frontend/src/app/(admin)/admin/layout.tsx` with these three groups:
 - **Website Setup** (`/admin/website/select-homepage`):
   - Select Homepage, Select Header, ecomerceNext Homepage (`/admin/ecomercenext/homepage`), Homepage Settings, Authentication Layout & Settings, Header Settings, Header Menu, Footer, Pages, Appearance
 - **Setup & Configurations** (`/admin/settings`):
-  - Languages (`/admin/languages`), Currency, Vat & TAX, SMTP Settings, Order Configuration, File System & Cache Configuration, Social media Logins, Facebook, Google, General Configuration
+  - Languages (`/admin/languages`), Currency, Vat & TAX, SMTP Settings, Order Configuration, Social media Logins, Facebook, Google, General Configuration
+- **System** (`/admin/settings?tab=system`):
+  - File System & Cache Configuration, Addons Manager
 
 ---
 

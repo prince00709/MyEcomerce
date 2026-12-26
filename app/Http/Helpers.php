@@ -1473,8 +1473,12 @@ if (!function_exists('getBaseURL')) {
 if (!function_exists('getFileBaseURL')) {
     function getFileBaseURL()
     {
-        if (env('FILESYSTEM_DRIVER') != 'local') {
-            return env(Str::upper(env('FILESYSTEM_DRIVER')) . '_URL') . '/';
+        $driver = config('filesystems.default', env('FILESYSTEM_DRIVER', 'local'));
+        if ($driver != 'local') {
+            $url = config("filesystems.disks.{$driver}.url") ?: env(Str::upper($driver) . '_URL');
+            if ($url) {
+                return rtrim($url, '/') . '/';
+            }
         }
 
         return getBaseURL() . 'public/';

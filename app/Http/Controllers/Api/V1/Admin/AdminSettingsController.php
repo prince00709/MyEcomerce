@@ -69,9 +69,18 @@ class AdminSettingsController extends Controller
         'google_firebase', 'FCM_SERVER_KEY',
     ];
 
+    protected const ENV_SETTING_KEYS = [
+        'FILESYSTEM_DRIVER', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION',
+        'AWS_BUCKET', 'AWS_URL', 'CACHE_DRIVER', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_PASSWORD', 'SESSION_DRIVER',
+    ];
+
     public function settings()
     {
-        $values = BusinessSetting::whereIn('type', self::ALLOWED_SETTING_KEYS)->pluck('value', 'type');
+        $values = BusinessSetting::whereIn('type', self::ALLOWED_SETTING_KEYS)->pluck('value', 'type')->all();
+
+        // File system, cache, session and Redis values are read from the environment by Laravel.
+        // Return the active config values so the admin form always shows what is really applied.
+        $values = array_merge($values, $this->activeEnvSettings());
 
         return $this->successResponse([
             'settings' => $values,
@@ -96,6 +105,13 @@ class AdminSettingsController extends Controller
             'settings' => ['required', 'array'],
         ]);
 
+        \Illuminate\Support\Facades\Validator::make($validated['settings'], [
+            'FILESYSTEM_DRIVER' => ['sometimes', 'string', 'in:local,s3'],
+            'CACHE_DRIVER' => ['sometimes', 'string', 'in:file,redis'],
+            'SESSION_DRIVER' => ['sometimes', 'string', 'in:file,redis,database'],
+            'REDIS_PORT' => ['sometimes', 'nullable', 'numeric', 'min:1', 'max:65535'],
+        ])->validate();
+
         $invalidKeys = array_values(array_diff(array_keys($validated['settings']), self::ALLOWED_SETTING_KEYS));
         if (!empty($invalidKeys)) {
             return $this->errorResponse(
@@ -104,11 +120,24 @@ class AdminSettingsController extends Controller
             );
         }
 
+        $envUpdates = [];
         foreach ($validated['settings'] as $key => $val) {
+            $value = is_bool($val) ? ($val ? '1' : '0') : (string) $val;
             BusinessSetting::updateOrCreate(
                 ['type' => $key],
-                ['value' => is_bool($val) ? ($val ? '1' : '0') : (string) $val]
+                ['value' => $value]
             );
+            if (in_array($key, self::ENV_SETTING_KEYS, true)) {
+                $envUpdates[$key] = $value;
+            }
+        }
+
+        // Laravel reads these values from .env, so the file must change for the settings to apply.
+        if (!empty($envUpdates) && env('DEMO_MODE') != 'On') {
+            foreach ($envUpdates as $key => $value) {
+                $this->writeEnvSetting($key, $value);
+            }
+            Artisan::call('config:clear');
         }
 
         Cache::forget('business_settings');
@@ -118,6 +147,44 @@ class AdminSettingsController extends Controller
         HomepageService::clearCache();
 
         return $this->successResponse(null, translate('Settings saved successfully.'));
+    }
+
+    private function activeEnvSettings(): array
+    {
+        return [
+            'FILESYSTEM_DRIVER' => (string) config('filesystems.default', 'local'),
+            'AWS_ACCESS_KEY_ID' => (string) config('filesystems.disks.s3.key', ''),
+            'AWS_SECRET_ACCESS_KEY' => (string) config('filesystems.disks.s3.secret', ''),
+            'AWS_DEFAULT_REGION' => (string) config('filesystems.disks.s3.region', ''),
+            'AWS_BUCKET' => (string) config('filesystems.disks.s3.bucket', ''),
+            'AWS_URL' => (string) config('filesystems.disks.s3.url', ''),
+            'CACHE_DRIVER' => (string) config('cache.default', 'file'),
+            'SESSION_DRIVER' => (string) config('session.driver', 'file'),
+            'REDIS_HOST' => (string) config('database.redis.default.host', ''),
+            'REDIS_PORT' => (string) config('database.redis.default.port', ''),
+            'REDIS_PASSWORD' => (string) (config('database.redis.default.password') ?? ''),
+        ];
+    }
+
+    private function writeEnvSetting(string $key, string $value): void
+    {
+        $path = base_path('.env');
+        if (!is_file($path) || !is_writable($path)) {
+            return;
+        }
+
+        $contents = (string) file_get_contents($path);
+        $escaped = str_replace(["\\", '"'], ["\\\\", "\\\""], trim($value));
+        $line = $key . '="' . $escaped . '"';
+        $pattern = '/^' . preg_quote($key, '/') . '=.*$/m';
+
+        if (preg_match($pattern, $contents)) {
+            $contents = (string) preg_replace_callback($pattern, static fn () => $line, $contents, 1);
+        } else {
+            $contents = rtrim($contents, "\r\n") . PHP_EOL . $line . PHP_EOL;
+        }
+
+        file_put_contents($path, $contents);
     }
 
     public function marketing()
