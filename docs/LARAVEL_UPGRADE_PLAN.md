@@ -191,3 +191,20 @@ Next: Phase 2 (Laravel 10 to 12) when approved.
 - Backup of the pre-upgrade lock: `C:\xampp8.2\backups\ecommerceNext_20261226\composer.lock.before-phase2`.
 
 Next: Phase 3 (Laravel 12 to 13) after user approval.
+
+### 2026-12-26: Phase 3 complete (Laravel 13)
+
+- Upgraded to Laravel Framework 13.49.0 on PHP 8.3.38. Sanctum 4.5.0, Spatie Permission 6.25.0, Spatie Sitemap 8.0.0, Debugbar 4.4.5, PHPUnit 11.5.58, `maatwebsite/excel` 3.1.70, `predis/predis` 3.8.2, and the local Paystack 1.2.1 copy already support Laravel 13.
+- `kingflamez/laravelrave` `dev-master` blocked Laravel 13 (max illuminate/support 12). Added a local compatibility copy at `packages/laravelrave` (version 4.2.2) via the Composer `path` repository, widened its Laravel constraint to include 13, and declared `$secretHash` to avoid PHP 8.3 dynamic property deprecation. Package API and facade stay unchanged.
+- Legacy `app/Http/Kernel.php`, console kernel, and `RouteServiceProvider` still work on Laravel 13 (middleware aliases and package bindings verified), so no bootstrap rewrite was needed in this phase.
+- `composer audit`: no security vulnerability advisories; the same 6 abandoned packages remain.
+- Checks:
+  - `php artisan about`: Laravel 13.49.0 on PHP 8.3.38.
+  - `composer check-platform-reqs`: passes.
+  - `php artisan test`: 10 passed, 1 failed (same pre-existing `test_authenticated_customer_extended_endpoints_return_ok`).
+  - HTTP 200: backend, bootstrap API, storefront, `/admin/settings?tab=system`, `/admin/dashboard`, homepage, product search, categories, cart, checkout summary.
+  - `role`, `permission`, `role_or_permission`, `api_v1_role` middleware aliases resolve; Paystack and Rave bindings resolve; mail/cache/filesystem defaults remain `smtp`/`file`/`local`.
+  - `php artisan route:list` still fails on the pre-existing missing `App\Http\Controllers\MyFatoorahController` route class.
+- Backup of the pre-upgrade lock: `C:\xampp8.2\backups\ecommerceNext_20261226\composer.lock.before-phase3`.
+
+Next: Phase 4 (third-party package code fixes such as `intervention/image`) after user approval.
