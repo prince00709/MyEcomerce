@@ -1,44 +1,84 @@
 "use client";
 
 import { useEffect } from "react";
+import { animate } from "framer-motion";
+import { attachLiquidStretch, detachLiquidStretch } from "@/components/ui/liquidStretch";
 
 type ModalVariant = "center" | "right" | "left" | "bottom";
 
+type OriginBox = { x: number; y: number; scale: number; opacity: number };
+
 const OVERLAY_SELECTOR = "div.fixed.inset-0";
 const SKIP_SELECTOR =
-  ".pointer-events-none, .admin-cursor-layer, .admin-select-popover, .swal2-container, .sg-modal-exit-clone, nextjs-portal, [data-no-modal-fx]";
-const INLINE_MOTION_RE = /(?:^|;)\s*(opacity|transform)\s*:/;
+  ".pointer-events-none, .admin-cursor-layer, .admin-select-popover, .swal2-container, .sg-modal-exit-clone, .sg-origin-exit-clone, nextjs-portal, [data-no-modal-fx], [data-admin-modal]";
+
+const OPEN_SPRING = { type: "spring" as const, stiffness: 280, damping: 32, mass: 0.92 };
+const CLOSE_SPRING = { type: "spring" as const, stiffness: 340, damping: 36, mass: 0.88 };
+const DRAWER_OPEN_SPRING = { type: "spring" as const, stiffness: 260, damping: 34, mass: 0.95 };
+const DRAWER_CLOSE_SPRING = { type: "spring" as const, stiffness: 300, damping: 36, mass: 0.9 };
+
+type PanelPaint = { backgroundColor: string; borderColor: string; boxShadow: string; color: string };
+
+const origins = new WeakMap<HTMLElement, HTMLElement | null>();
+const hosts = new WeakMap<HTMLElement, HTMLElement>();
+const paints = new WeakMap<HTMLElement, PanelPaint>();
+let pageOrigin: HTMLElement | null = null;
+let innerOrigin: HTMLElement | null = null;
+
+function readPaint(panel: HTMLElement): PanelPaint {
+  const cs = window.getComputedStyle(panel);
+  return {
+    backgroundColor: cs.backgroundColor,
+    borderColor: cs.borderTopColor,
+    boxShadow: cs.boxShadow,
+    color: cs.color,
+  };
+}
+
+function applyPaint(panel: HTMLElement, paint: PanelPaint | undefined) {
+  if (!paint) return;
+  if (paint.backgroundColor && paint.backgroundColor !== "rgba(0, 0, 0, 0)" && paint.backgroundColor !== "transparent") {
+    panel.style.backgroundColor = paint.backgroundColor;
+  }
+  if (paint.borderColor) panel.style.borderColor = paint.borderColor;
+  if (paint.boxShadow && paint.boxShadow !== "none") panel.style.boxShadow = paint.boxShadow;
+  if (paint.color) panel.style.color = paint.color;
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
+function originVisible(origin: HTMLElement | null) {
+  if (!origin || !origin.isConnected) return false;
+  const rect = origin.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return false;
+  return rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth;
+}
 
 function isOverlay(el: Element): el is HTMLElement {
   if (!(el instanceof HTMLElement) || el.tagName !== "DIV") return false;
   if (!el.classList.contains("fixed") || !el.classList.contains("inset-0")) return false;
   if (el.matches(SKIP_SELECTOR)) return false;
   if (el.getAttribute("aria-hidden") === "true") return false;
-  if (el.closest("nextjs-portal, .swal2-container, .admin-cursor-layer, .sg-modal-exit-clone, [data-no-modal-fx]")) return false;
+  if (el.closest("nextjs-portal, .swal2-container, .admin-cursor-layer, .sg-modal-exit-clone, .sg-origin-exit-clone, [data-no-modal-fx], [data-admin-modal]")) return false;
   const cs = window.getComputedStyle(el);
   if (cs.display === "none" || cs.visibility === "hidden") return false;
   if (cs.pointerEvents === "none") return false;
   return true;
 }
 
-function hasNativeMotion(overlay: HTMLElement): boolean {
-  if (INLINE_MOTION_RE.test(overlay.getAttribute("style") || "")) return true;
-  const styled = overlay.querySelectorAll<HTMLElement>("[style]");
-  let checked = 0;
-  for (const node of Array.from(styled)) {
-    if (INLINE_MOTION_RE.test(node.getAttribute("style") || "")) return true;
-    if (++checked >= 16) break;
-  }
-  return false;
+function isBackdrop(el: HTMLElement) {
+  return el.matches(".absolute.inset-0, .fixed.inset-0, .admin-more-backdrop, [data-modal-backdrop], .inset-0");
 }
 
 function findPanel(overlay: HTMLElement): HTMLElement | null {
+  if (overlay.classList.contains("admin-more-layer")) {
+    return overlay.querySelector<HTMLElement>(".admin-more-sheet");
+  }
   const kids = Array.from(overlay.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
-  if (!kids.length) return null;
-  const isBackdrop = (el: HTMLElement) =>
-    el.matches(".absolute.inset-0, .fixed.inset-0, .inset-0, [data-modal-backdrop]");
   const panels = kids.filter((el) => !isBackdrop(el));
-  if (!panels.length) return overlay.getAttribute("role") === "dialog" ? overlay : null;
+  if (!panels.length) return null;
   return panels[panels.length - 1];
 }
 
@@ -48,6 +88,8 @@ function detectVariant(overlay: HTMLElement, panel: HTMLElement): ModalVariant {
   const vh = window.innerHeight || 1;
   const cls = typeof overlay.className === "string" ? overlay.className : "";
 
+  if (overlay.classList.contains("admin-more-layer")) return "bottom";
+
   const fullHeightSide = rect.height >= vh * 0.86 && rect.width < vw * 0.96;
   if (fullHeightSide && rect.width > 0) {
     return rect.left + rect.width / 2 > vw / 2 ? "right" : "left";
@@ -55,32 +97,33 @@ function detectVariant(overlay: HTMLElement, panel: HTMLElement): ModalVariant {
 
   const bottomAnchored = rect.width >= vw * 0.86 && Math.abs(vh - rect.bottom) <= 28 && rect.height < vh * 0.9;
   if (bottomAnchored) return "bottom";
-  if (cls.includes("items-end") && !cls.includes("sm:items-center")) return "bottom";
-  if (cls.includes("justify-end") && rect.width > 0) return rect.left + rect.width / 2 > vw / 2 ? "right" : "left";
-  if (cls.includes("justify-start") && rect.width > 0) return rect.left + rect.width / 2 > vw / 2 ? "right" : "left";
-
+  if (cls.includes("items-end") && !cls.includes("sm:items-center") && window.innerWidth < 640) return "bottom";
+  if (cls.includes("justify-end") && rect.width > 0 && rect.height >= vh * 0.7) {
+    return rect.left + rect.width / 2 > vw / 2 ? "right" : "left";
+  }
+  if (cls.includes("justify-start") && rect.width > 0 && rect.height >= vh * 0.7) {
+    return rect.left + rect.width / 2 > vw / 2 ? "right" : "left";
+  }
   return "center";
 }
 
-function applyOpen(overlay: HTMLElement) {
-  if (overlay.dataset.sgModalFx) return;
-  if (hasNativeMotion(overlay)) {
-    overlay.dataset.sgModalFx = "native";
-    return;
+function measureFrom(panel: DOMRect, origin: HTMLElement | null, variant: ModalVariant): OriginBox {
+  if (variant === "right" || variant === "left") {
+    const travel = panel.width + 36;
+    const rtl = document.documentElement.dir === "rtl";
+    const toRight = variant === "right" ? !rtl : rtl;
+    return { x: toRight ? travel : -travel, y: 0, scale: 1, opacity: 1 };
   }
-
-  const panel = findPanel(overlay);
-  overlay.dataset.sgModalFx = "open";
-
-  if (!panel) {
-    overlay.classList.add("sg-modal-enter", "sg-modal-enter--center");
-    return;
-  }
-
-  const variant = detectVariant(overlay, panel);
-  panel.classList.add("sg-modal-panel");
-  panel.dataset.sgModalVariant = variant;
-  overlay.classList.add("sg-modal-enter", `sg-modal-enter--${variant}`);
+  if (variant === "bottom") return { x: 0, y: panel.height + 28, scale: 1, opacity: 1 };
+  if (!originVisible(origin) || !origin) return { x: 0, y: 0, scale: 0.96, opacity: 0 };
+  const rect = origin.getBoundingClientRect();
+  const scale = Math.min(0.46, Math.max(0.16, Math.max(rect.width, rect.height) / Math.max(panel.width, panel.height, 1)));
+  return {
+    x: rect.left + rect.width / 2 - (panel.left + panel.width / 2),
+    y: rect.top + rect.height / 2 - (panel.top + panel.height / 2),
+    scale,
+    opacity: 0.35,
+  };
 }
 
 function copyFieldValues(source: HTMLElement, clone: HTMLElement) {
@@ -94,57 +137,137 @@ function copyFieldValues(source: HTMLElement, clone: HTMLElement) {
       else dst.value = src.value;
     } else if (src instanceof HTMLTextAreaElement && dst instanceof HTMLTextAreaElement) {
       dst.value = src.value;
-      dst.textContent = src.value;
     } else if (src instanceof HTMLSelectElement && dst instanceof HTMLSelectElement) {
       dst.value = src.value;
     }
   });
 }
 
-function playExit(overlay: HTMLElement) {
-  const panel = overlay.querySelector<HTMLElement>(".sg-modal-panel");
-  const variant = (panel?.dataset.sgModalVariant as ModalVariant | undefined) || "center";
+function pickOrigin() {
+  const open = document.querySelector("[data-sg-origin-fx='opening'], [data-sg-origin-fx='open']");
+  if (open && innerOrigin) return innerOrigin;
+  return pageOrigin;
+}
 
+function playPanel(panel: HTMLElement, from: OriginBox, variant: ModalVariant, opening: boolean) {
+  const reduced = prefersReducedMotion();
+  const spring = reduced
+    ? { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const }
+    : variant === "center"
+      ? opening
+        ? OPEN_SPRING
+        : CLOSE_SPRING
+      : opening
+        ? DRAWER_OPEN_SPRING
+        : DRAWER_CLOSE_SPRING;
+
+  if (opening) {
+    return animate(
+      panel,
+      reduced
+        ? { opacity: [0, 1] }
+        : { x: [from.x, 0], y: [from.y, 0], scale: [from.scale, 1], opacity: [from.opacity, 1] },
+      spring
+    );
+  }
+  return animate(
+    panel,
+    reduced ? { opacity: 0 } : { x: from.x, y: from.y, scale: from.scale, opacity: from.opacity },
+    spring
+  );
+}
+
+function startOverlay(overlay: HTMLElement) {
+  if (overlay.dataset.sgOriginFx) return;
+  const panel = findPanel(overlay);
+  if (!panel) {
+    overlay.dataset.sgOriginFx = "skip";
+    return;
+  }
+
+  const variant = detectVariant(overlay, panel);
+  const origin = pickOrigin();
+  origins.set(overlay, origin);
+  hosts.set(overlay, overlay.parentElement || document.body);
+  paints.set(overlay, readPaint(panel));
+  overlay.dataset.sgOriginFx = "opening";
+  overlay.dataset.sgOriginModal = "";
+  panel.dataset.sgModalShell = "1";
+  panel.style.transformOrigin = "center center";
+  if (panel.classList.contains("admin-more-sheet")) panel.style.animation = "none";
+
+  const rect = panel.getBoundingClientRect();
+  const from = prefersReducedMotion() ? { x: 0, y: 0, scale: 1, opacity: 0 } : measureFrom(rect, origin, variant);
+  const controls = playPanel(panel, from, variant, true);
+  controls.then(() => {
+    if (!overlay.isConnected || overlay.dataset.sgOriginFx !== "opening") return;
+    overlay.dataset.sgOriginFx = "open";
+    panel.style.transform = "";
+    panel.style.opacity = "";
+    if (!prefersReducedMotion()) attachLiquidStretch(panel);
+  });
+}
+
+function playExit(overlay: HTMLElement) {
+  const sourcePanel = findPanel(overlay);
+  detachLiquidStretch(sourcePanel);
   const clone = overlay.cloneNode(true) as HTMLElement;
   copyFieldValues(overlay, clone);
-
-  clone.removeAttribute("data-sg-modal-fx");
-  clone.classList.remove(
-    "sg-modal-enter",
-    "sg-modal-enter--center",
-    "sg-modal-enter--right",
-    "sg-modal-enter--left",
-    "sg-modal-enter--bottom"
-  );
-  clone.classList.add("sg-modal-exit-clone", `sg-modal-exit--${variant}`);
+  clone.querySelectorAll(".sg-liquid-runtime-svg").forEach((node) => node.remove());
+  clone.classList.remove("sg-liquid-live");
+  clone.querySelectorAll(".sg-liquid-live").forEach((node) => node.classList.remove("sg-liquid-live"));
+  clone.removeAttribute("data-sg-origin-fx");
+  clone.removeAttribute("data-sg-origin-modal");
+  clone.classList.add("sg-origin-exit-clone");
   clone.setAttribute("aria-hidden", "true");
   clone.setAttribute("inert", "");
-  clone.style.setProperty("position", "fixed", "important");
-  clone.style.setProperty("inset", "0", "important");
-  clone.style.setProperty("width", "100vw", "important");
-  clone.style.setProperty("height", "100vh", "important");
-  clone.style.setProperty("margin", "0", "important");
   clone.style.setProperty("pointer-events", "none", "important");
   clone.style.setProperty("z-index", "2147482000", "important");
 
-  const host = document.querySelector<HTMLElement>(".admin-portal") || document.body;
+  const savedHost = hosts.get(overlay);
+  const host = savedHost?.isConnected ? savedHost : document.body;
   host.appendChild(clone);
-  window.setTimeout(() => clone.remove(), 360);
+  const panel = findPanel(clone);
+  if (!panel) {
+    clone.remove();
+    return;
+  }
+  panel.classList.remove("sg-liquid-live");
+  panel.removeAttribute("data-sg-liquid");
+  applyPaint(panel, paints.get(overlay));
+  panel.style.transformOrigin = "center center";
+  const variant = detectVariant(clone, panel);
+  const from = prefersReducedMotion()
+    ? { x: 0, y: 0, scale: 1, opacity: 0 }
+    : measureFrom(panel.getBoundingClientRect(), origins.get(overlay) || null, variant);
+  playPanel(panel, from, variant, false).then(() => clone.remove());
 }
 
-/**
- * Gives every full-screen dialog / drawer / bottom sheet in the project an
- * animated open and close, even when the component unmounts it instantly.
- */
+function trackOrigin(event: PointerEvent) {
+  const target = event.target instanceof Element ? event.target : null;
+  const trigger = target?.closest<HTMLElement>("button, a, [role='button'], input[type='submit']");
+  if (!trigger) return;
+  const overlay = trigger.closest<HTMLElement>("[data-sg-origin-modal], [data-admin-modal], .swal2-container");
+  if (overlay) {
+    innerOrigin = trigger;
+    return;
+  }
+  pageOrigin = trigger;
+  innerOrigin = null;
+}
+
+declare global {
+  interface Window {
+    __sgModalOrigin?: () => HTMLElement | null;
+  }
+}
+
 export default function ModalMotion() {
   useEffect(() => {
     if (typeof window === "undefined" || typeof MutationObserver === "undefined") return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
-    const startOverlay = (el: HTMLElement) => {
-      if (el.dataset.sgModalFx) return;
-      applyOpen(el);
-    };
+    window.__sgModalOrigin = () => pickOrigin();
+    document.addEventListener("pointerdown", trackOrigin, true);
 
     const handleAdded = (node: Node) => {
       if (!(node instanceof Element)) return;
@@ -156,19 +279,21 @@ export default function ModalMotion() {
 
     const handleRemoved = (node: Node) => {
       if (!(node instanceof Element)) return;
-      if (node instanceof HTMLElement && node.dataset.sgModalFx === "open") {
-        playExit(node);
-        return;
+      const exit = (overlay: HTMLElement) => {
+        if (overlay.dataset.sgOriginFx !== "open" && overlay.dataset.sgOriginFx !== "opening") return;
+        overlay.dataset.sgOriginFx = "closing";
+        playExit(overlay);
+      };
+      if (node instanceof HTMLElement && node.matches(OVERLAY_SELECTOR)) exit(node);
+      if (node instanceof Element) {
+        node.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR).forEach((el) => {
+          if (!el.isConnected) exit(el);
+        });
       }
-      node.querySelectorAll<HTMLElement>('[data-sg-modal-fx="open"]').forEach((el) => {
-        if (el.isConnected) return;
-        playExit(el);
-      });
     };
 
-    // Existing overlays that were already mounted before hydration.
     document.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR).forEach((el) => {
-      if (isOverlay(el)) applyOpen(el);
+      if (isOverlay(el)) startOverlay(el);
     });
 
     const observer = new MutationObserver((records) => {
@@ -179,7 +304,11 @@ export default function ModalMotion() {
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("pointerdown", trackOrigin, true);
+      delete window.__sgModalOrigin;
+    };
   }, []);
 
   return null;

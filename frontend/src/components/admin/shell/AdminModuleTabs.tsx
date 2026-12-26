@@ -70,9 +70,11 @@ export function AdminModuleTabs({
 
   const barRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const [indicator, setIndicator] = useState<{ left: number; width: number; visible: boolean }>({
+  const [indicator, setIndicator] = useState<{ left: number; top: number; width: number; height: number; visible: boolean }>({
     left: 0,
+    top: 0,
     width: 0,
+    height: 0,
     visible: false,
   });
 
@@ -89,11 +91,17 @@ export function AdminModuleTabs({
       const barRect = bar.getBoundingClientRect();
       const nodeRect = node.getBoundingClientRect();
       const left = nodeRect.left - barRect.left + bar.scrollLeft;
+      const top = nodeRect.top - barRect.top + bar.scrollTop;
       const width = nodeRect.width;
+      const height = nodeRect.height;
       setIndicator((prev) =>
-        Math.abs(prev.left - left) < 0.5 && Math.abs(prev.width - width) < 0.5 && prev.visible
+        Math.abs(prev.left - left) < 0.5 &&
+        Math.abs(prev.top - top) < 0.5 &&
+        Math.abs(prev.width - width) < 0.5 &&
+        Math.abs(prev.height - height) < 0.5 &&
+        prev.visible
           ? prev
-          : { left, width, visible: true }
+          : { left, top, width, height, visible: true }
       );
     };
     measure();
@@ -130,10 +138,12 @@ export function AdminModuleTabs({
         <div ref={barRef} className="admin-floating-tabbar relative inline-flex max-w-full flex-wrap items-center gap-1 rounded-[22px] p-1.5">
           {indicator.visible && (
             <div
-              className="admin-floating-indicator pointer-events-none absolute top-1.5 bottom-1.5 rounded-[16px]"
+              className="admin-floating-indicator pointer-events-none absolute rounded-[16px]"
               style={{
                 left: 0,
+                top: indicator.top,
                 width: indicator.width,
+                height: indicator.height,
                 transform: `translate3d(${indicator.left}px, 0, 0)`,
               }}
               aria-hidden

@@ -423,7 +423,7 @@ export function AppearanceCodePanel({
   const lines = value ? value.split("\n").length : 0;
   const toneStyles = CODE_TONES[tone] ?? CODE_TONES.emerald;
   return (
-    <div className="admin-card admin-follow overflow-hidden rounded-3xl border border-slate-800/80 bg-[#0B1220] shadow-[0_22px_54px_-30px_rgba(2,6,23,0.9)]">
+    <div className="admin-card admin-code-panel admin-follow overflow-hidden rounded-3xl border border-slate-800/80 bg-[#0B1220] shadow-[0_22px_54px_-30px_rgba(2,6,23,0.9)]">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/5 bg-white/[0.03] px-4 py-3">
         <div className="flex items-start gap-3">
           <span className="mt-1 flex shrink-0 gap-1.5" aria-hidden="true">
@@ -432,13 +432,14 @@ export function AppearanceCodePanel({
             <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-white">{title}</p>
-            {description && <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">{description}</p>}
+            <p className="admin-code-title text-xs font-extrabold text-white">{title}</p>
+            {description && <p className="admin-code-desc mt-0.5 text-[11px] leading-relaxed text-slate-400">{description}</p>}
           </div>
         </div>
         {badge && (
           <span
-            className={`inline-flex shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold ring-1 ${toneStyles.badge}`}
+            data-tone={tone}
+            className="admin-code-badge inline-flex shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide"
           >
             {badge}
           </span>
@@ -453,7 +454,7 @@ export function AppearanceCodePanel({
         placeholder={placeholder}
         className={`block w-full resize-y bg-transparent px-4 py-3.5 font-mono text-xs leading-6 outline-none placeholder:text-slate-600 ${toneStyles.text}`}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 px-4 py-2 text-[10px] font-semibold text-slate-500">
+      <div className="admin-code-meta flex flex-wrap items-center justify-between gap-2 border-t border-white/5 px-4 py-2 text-[10px] font-semibold text-slate-500">
         <span>
           {lines} {lines === 1 ? "line" : "lines"} · {value.length} chars
         </span>

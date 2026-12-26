@@ -1057,3 +1057,49 @@ body {
     animation: none !important;
   }
 }
+
+.sg-liquid-live {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.sg-liquid-runtime-svg {
+  position: absolute;
+  left: -48px;
+  top: -48px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sg-liquid-live > :not(.sg-liquid-runtime-svg) {
+  position: relative;
+  z-index: 1;
+}
+
+.sg-liquid-runtime-fill {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sg-origin-exit-clone {
+  position: fixed !important;
+  inset: 0 !important;
+}
+
+.swal2-popup.sg-swal-origin-show,
+.swal2-popup.sg-swal-origin-hide {
+  animation: none !important;
+}
+
+.swal2-popup.sg-swal-origin-hide {
+  animation: sg-swal-origin-hold 400ms linear both !important;
+}
+
+@keyframes sg-swal-origin-hold {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}

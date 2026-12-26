@@ -25,6 +25,58 @@ function themeColor(name, fallback) {
   return value || fallback;
 }
 
+function originVisible(origin) {
+  if (!origin || !origin.isConnected) return false;
+  const rect = origin.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return false;
+  return rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth;
+}
+
+function swalFrom(popup, origin) {
+  const rect = popup.getBoundingClientRect();
+  if (!originVisible(origin)) return { x: 0, y: 0, scale: 0.96, opacity: 0 };
+  const box = origin.getBoundingClientRect();
+  const scale = Math.min(0.46, Math.max(0.16, Math.max(box.width, box.height) / Math.max(rect.width, rect.height, 1)));
+  return {
+    x: box.left + box.width / 2 - (rect.left + rect.width / 2),
+    y: box.top + box.height / 2 - (rect.top + rect.height / 2),
+    scale,
+    opacity: 0.35,
+  };
+}
+
+let swalOrigin = null;
+
+function playSwal(popup, opening) {
+  if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const from = swalFrom(popup, swalOrigin);
+  popup.style.transformOrigin = "center center";
+  const frames = opening
+    ? [
+        { transform: `translate(${from.x}px, ${from.y}px) scale(${from.scale})`, opacity: from.opacity },
+        { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+      ]
+    : [
+        { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+        { transform: `translate(${from.x}px, ${from.y}px) scale(${from.scale})`, opacity: from.opacity },
+      ];
+  popup.animate(frames, {
+    duration: opening ? 460 : 380,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    fill: "forwards",
+  });
+}
+
+const swalOriginMotion = {
+  showClass: { popup: "sg-swal-origin-show", backdrop: "swal2-backdrop-show" },
+  hideClass: { popup: "sg-swal-origin-hide", backdrop: "swal2-backdrop-hide" },
+  didOpen: (popup) => {
+    swalOrigin = window.__sgModalOrigin?.() || null;
+    playSwal(popup, true);
+  },
+  willClose: (popup) => playSwal(popup, false),
+};
+
 /**
  * Show a success alert.
  * @param {string} message Short success message.
@@ -89,6 +141,7 @@ export function notifyError(message, title) {
     text: message || "The request failed. Please try again.",
     confirmButtonText: "OK",
     confirmButtonColor: "#dc2626",
+    ...swalOriginMotion,
     customClass: {
       popup: "sg-swal sg-swal-error",
       title: "sg-swal-title",
@@ -129,6 +182,7 @@ export async function confirmAction({
     cancelButtonColor: "#eef2f6",
     reverseButtons: true,
     focusCancel: true,
+    ...swalOriginMotion,
     customClass: {
       popup: `sg-swal ${danger ? "sg-swal-danger" : "sg-swal-confirm"}`,
       title: "sg-swal-title",

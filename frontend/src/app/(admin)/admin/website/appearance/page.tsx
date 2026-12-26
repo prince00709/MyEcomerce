@@ -1041,7 +1041,7 @@ export default function AppearanceSettingsPage() {
                     <img
                       src={imagePreviews.meta_image || form.meta_image}
                       alt="Social share preview"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover object-center"
                       onError={(event) => {
                         event.currentTarget.style.display = "none";
                       }}
@@ -1237,7 +1237,7 @@ export default function AppearanceSettingsPage() {
       {/* TAB 5: CUSTOM CSS & HEADER/FOOTER SCRIPTS */}
       {activeTab === "custom_code" && (
         <div className="space-y-5">
-          <div className="admin-card admin-follow flex items-start gap-3 rounded-3xl border border-slate-200 bg-gradient-to-r from-slate-900 via-slate-900 to-[#3a0a0e] p-4 text-white sm:p-5">
+          <div className="admin-card admin-code-notice admin-follow flex items-start gap-3 rounded-3xl border border-slate-200 bg-gradient-to-r from-slate-900 via-slate-900 to-[#3a0a0e] p-4 text-white sm:p-5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-amber-300">
               <ShieldCheck className="h-4 w-4" />
             </span>

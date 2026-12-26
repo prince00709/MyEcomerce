@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
   ExternalLink,
@@ -150,11 +150,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
           aria-modal="true"
           aria-label={isArabic ? "استفسر عن السعر" : "Ask for Price"}
         >
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
+          <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
           >
@@ -338,7 +334,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                 </span>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
     </AnimatePresence>

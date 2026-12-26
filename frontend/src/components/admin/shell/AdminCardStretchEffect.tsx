@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 const FOLLOW_SELECTOR =
-  '.admin-portal main .admin-card, .admin-portal main .admin-card-dark, .admin-portal main .admin-table-card, .admin-portal main .admin-follow, .admin-portal main .admin-field-follow, [role="dialog"] .admin-field-follow';
+  '.admin-portal main .admin-card, .admin-portal main .admin-card-dark, .admin-portal main .admin-table-card, .admin-portal main .admin-follow, .admin-portal main .admin-field-follow, [role="dialog"] .admin-field-follow, [data-admin-modal] [data-modal-stretch], [data-sg-origin-modal] .admin-follow, [data-sg-origin-modal] .admin-field-follow';
 
 const ACTION_TONES = ["view", "edit", "copy", "star", "delete", "success", "warn", "login"] as const;
 
@@ -123,9 +123,27 @@ function markFollowTargets(main: HTMLElement) {
   document.querySelectorAll<HTMLElement>('[role="dialog"]').forEach((dialog) => {
     if (dialog.closest(".swal2-container, nextjs-portal, .sg-modal-exit-clone")) return;
     dialog.classList.remove("admin-follow");
-    dialog.querySelectorAll<HTMLElement>(".admin-follow").forEach((el) => el.classList.remove("admin-follow"));
+    dialog.querySelectorAll<HTMLElement>(".admin-follow").forEach((el) => {
+      if (el.closest("[data-admin-modal]") && el.hasAttribute("data-modal-stretch")) return;
+      if (el.closest("[data-sg-origin-modal]") && !el.hasAttribute("data-sg-modal-shell")) return;
+      el.classList.remove("admin-follow");
+    });
   });
-  main.querySelectorAll<HTMLElement>(".fixed .admin-follow").forEach((el) => el.classList.remove("admin-follow"));
+  main.querySelectorAll<HTMLElement>(".fixed .admin-follow").forEach((el) => {
+    if (el.closest("[data-sg-origin-modal]") && !el.hasAttribute("data-sg-modal-shell")) return;
+    el.classList.remove("admin-follow");
+  });
+
+  // Demo modal: inner cards stretch with the pointer. The modal shell does not.
+  document.querySelectorAll<HTMLElement>("[data-admin-modal] [data-modal-stretch]").forEach((el) => {
+    if (el.matches('[role="dialog"]') || el.closest(".swal2-container, .sg-modal-exit-clone")) return;
+    el.classList.add("admin-follow");
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-sg-origin-modal] .admin-card, [data-sg-origin-modal] .admin-card-dark").forEach((el) => {
+    if (el.hasAttribute("data-sg-modal-shell") || el.closest(".sg-origin-exit-clone, .swal2-container")) return;
+    el.classList.add("admin-follow");
+  });
 }
 
 /**
@@ -134,8 +152,8 @@ function markFollowTargets(main: HTMLElement) {
  */
 function markFieldTargets(main: HTMLElement) {
   const scopes: ParentNode[] = [main];
-  document.querySelectorAll<HTMLElement>('[role="dialog"]').forEach((dialog) => {
-    if (dialog.closest(".swal2-container, nextjs-portal, .sg-modal-exit-clone")) return;
+  document.querySelectorAll<HTMLElement>('[role="dialog"], [data-sg-origin-modal]').forEach((dialog) => {
+    if (dialog.closest(".swal2-container, nextjs-portal, .sg-modal-exit-clone, .sg-origin-exit-clone")) return;
     if (scopes.includes(dialog)) return;
     scopes.push(dialog);
   });
@@ -280,7 +298,9 @@ export default function AdminCardStretchEffect() {
         const inScope = Boolean(
           card &&
             (main?.contains(card) ||
-              Boolean(dialog && card.classList.contains("admin-field-follow")))
+              Boolean(dialog && card.classList.contains("admin-field-follow")) ||
+              Boolean(card.closest("[data-admin-modal]") && card.hasAttribute("data-modal-stretch")) ||
+              Boolean(card.closest("[data-sg-origin-modal]") && !card.hasAttribute("data-sg-modal-shell")))
         );
         activeCard = inScope && card ? card : null;
       }

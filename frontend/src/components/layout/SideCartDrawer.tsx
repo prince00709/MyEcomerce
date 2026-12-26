@@ -43,24 +43,16 @@ export function SideCartDrawer() {
       {isDrawerOpen && (
         <div className="fixed inset-0 z-[90] flex justify-end p-2.5 sm:p-4">
           {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
+          <div
             className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
             onClick={closeDrawer}
           />
 
           {/* Floating Rounded Side Cart Card */}
-          <motion.aside
+          <aside
             role="dialog"
             aria-modal="true"
             aria-label="Shopping Cart"
-            initial={{ x: "105%", opacity: 0.6 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: "105%", opacity: 0.6 }}
-            transition={{ type: "spring", stiffness: 320, damping: 32 }}
             className="relative z-10 flex h-full w-full max-w-[400px] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_70px_-16px_rgba(15,23,42,0.42)]"
           >
             {/* Header */}
@@ -315,7 +307,7 @@ export function SideCartDrawer() {
                 </Link>
               </div>
             )}
-          </motion.aside>
+          </aside>
         </div>
       )}
     </AnimatePresence>

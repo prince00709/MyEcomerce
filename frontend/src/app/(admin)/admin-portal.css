@@ -1371,8 +1371,8 @@ html[data-admin-style="glass"] .admin-portal {
 
 .admin-floating-indicator {
   background: var(--admin-accent);
-  box-shadow: 0 8px 22px var(--admin-accent-glow);
-  transition: transform 280ms var(--admin-ease), width 280ms var(--admin-ease);
+  box-shadow: none;
+  transition: transform 280ms var(--admin-ease), top 280ms var(--admin-ease), width 280ms var(--admin-ease), height 280ms var(--admin-ease);
 }
 
 .admin-floating-tab {
@@ -1388,7 +1388,7 @@ html[data-admin-style="glass"] .admin-portal {
 
 .admin-floating-tab.is-active {
   color: var(--admin-accent-ink);
-  transform: scale(1.04);
+  transform: none;
 }
 
 .admin-floating-tab-badge {
@@ -2322,4 +2322,163 @@ html[data-admin-style="glass"] .admin-portal {
     background-image: none;
     color: var(--admin-ink);
   }
+}
+
+.sg-liquid-modal-fill {
+  fill: #fff;
+  stroke: #e2e8f0;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 22px 40px rgba(15, 23, 42, 0.18));
+}
+
+.admin-portal[data-admin-mode="night"] .sg-liquid-modal-fill {
+  fill: var(--admin-card, #17171c);
+  stroke: var(--admin-line, rgba(255, 255, 255, 0.08));
+}
+
+.sg-liquid-modal-content > * {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.admin-portal [data-sg-origin-modal] .admin-follow,
+.admin-portal [data-sg-origin-modal] .admin-field-follow {
+  position: relative;
+}
+
+.admin-portal [data-sg-origin-modal] .admin-follow.is-stretching,
+.admin-portal [data-sg-origin-modal] .admin-field-follow.is-stretching {
+  transform:
+    perspective(900px)
+    translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
+    scale(var(--card-sx, 1), var(--card-sy, 1))
+    rotateX(var(--card-rx, 0deg))
+    rotateY(var(--card-ry, 0deg)) !important;
+  z-index: 2;
+}
+
+.admin-portal [data-admin-modal] [data-modal-stretch] {
+  position: relative;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+  will-change: transform;
+}
+
+.admin-portal [data-admin-modal] [data-modal-stretch].is-stretching {
+  transform:
+    perspective(900px)
+    translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
+    scale(var(--card-sx, 1), var(--card-sy, 1))
+    rotateX(var(--card-rx, 0deg))
+    rotateY(var(--card-ry, 0deg)) !important;
+  transition:
+    transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms ease,
+    border-color 180ms ease;
+  box-shadow:
+    0 18px 38px -10px color-mix(in srgb, var(--admin-accent) 26%, rgba(15, 17, 23, 0.16)),
+    0 0 0 1px color-mix(in srgb, var(--admin-accent) 32%, transparent);
+  z-index: 2;
+}
+
+.admin-portal [data-admin-modal] [data-modal-stretch]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    260px circle at var(--card-mx, 50%) var(--card-my, 50%),
+    color-mix(in srgb, var(--admin-accent) 13%, transparent),
+    transparent 65%
+  );
+}
+
+.admin-portal [data-admin-modal] [data-modal-stretch].is-stretching::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-portal [data-admin-modal] [data-modal-stretch] {
+    transform: none !important;
+    transition: none;
+  }
+}
+
+/* Code panels stay dark on every admin theme so Storefront-only labels keep contrast. */
+.admin-portal .admin-card.admin-code-notice,
+.admin-portal[data-admin-style="light"] .admin-card.admin-code-notice,
+.admin-portal[data-admin-style="solid"] .admin-card.admin-code-notice,
+.admin-portal[data-admin-style="glass"] .admin-card.admin-code-notice,
+.admin-portal[data-admin-mode="night"] .admin-card.admin-code-notice {
+  background: linear-gradient(90deg, #0f172a 0%, #111827 58%, #3a0a0e 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.admin-portal .admin-code-notice p:first-child {
+  color: #ffffff !important;
+}
+
+.admin-portal .admin-code-notice p + p {
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+
+.admin-portal .admin-card.admin-code-panel,
+.admin-portal[data-admin-style="light"] .admin-card.admin-code-panel,
+.admin-portal[data-admin-style="solid"] .admin-card.admin-code-panel,
+.admin-portal[data-admin-style="glass"] .admin-card.admin-code-panel,
+.admin-portal[data-admin-mode="night"] .admin-card.admin-code-panel {
+  background: #0b1220 !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.admin-portal .admin-code-panel .admin-code-title {
+  color: #ffffff !important;
+}
+
+.admin-portal .admin-code-panel .admin-code-desc,
+.admin-portal .admin-code-panel .admin-code-meta {
+  color: #cbd5e1 !important;
+}
+
+.admin-portal .admin-code-panel textarea,
+.admin-portal[data-admin-mode="night"] .admin-code-panel textarea {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+}
+
+.admin-portal .admin-code-panel textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.admin-portal .admin-code-badge {
+  background: #065f46 !important;
+  color: #ecfdf5 !important;
+  border: 1px solid #34d399;
+  box-shadow: none;
+}
+
+.admin-portal .admin-code-badge[data-tone="sky"] {
+  background: #0c4a6e !important;
+  color: #e0f2fe !important;
+  border-color: #38bdf8;
+}
+
+.admin-portal .admin-code-badge[data-tone="amber"] {
+  background: #78350f !important;
+  color: #fffbeb !important;
+  border-color: #fbbf24;
 }
