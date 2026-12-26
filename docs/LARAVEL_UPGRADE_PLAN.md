@@ -19,7 +19,7 @@ Target: **Laravel 13.x on PHP 8.3.38**. Laravel 13 gets security fixes until Mar
 
 ## 2. Known Blockers Found Before Upgrade
 
-1. `lcobucci/jwt` 4.0.4 (with `lcobucci/clock` 2.3.0) requires PHP below 8.3. `composer check-platform-reqs` fails on PHP 8.3.38 because of this package. A code search found no usage of `Lcobucci\JWT` in `app/`, so it can be removed or upgraded to 5.x.
+1. `lcobucci/jwt` 4.0.4 (with `lcobucci/clock` 2.3.0) requires PHP below 8.3. `composer check-platform-reqs` failed on PHP 8.3.38 because of this package. A code search found no usage of `Lcobucci\JWT` in `app/`. **Resolved in Phase 1: package removed.**
 2. `intervention/image` 2.x uses `Image::make(...)` in four upload controllers. Version 3/4 uses a different API.
 3. `.env` and `config/cache.php` use `CACHE_DRIVER`. Newer Laravel configs use `CACHE_STORE`; the Admin File System & Cache controller and UI must match the new key.
 4. `config/mail.php` reads `MAIL_DRIVER`, while `.env` and the admin UI use `MAIL_MAILER` (the API currently returns `mail_mailer: null`). Fix during config migration.
@@ -147,3 +147,24 @@ Rollback: switch back to the previous branch/commit, restore `.env`, restore the
 ## 6. First Action When Approved
 
 Start with Phase 0 and Phase 1 only. Do not change the framework version until Composer passes on PHP 8.3 and the current app smoke test is recorded.
+
+## 7. Progress Log
+
+### 2026-12-26: Phase 0 complete
+
+- Backup folder: `C:\xampp8.2\backups\ecommerceNext_20261226` with `db.sql` (8.0 MB), `.env.backup`, `routes.txt`, `platform-reqs-before.txt`, `tests-before.txt`, `http-baseline.txt`.
+- Branch `upgrade/laravel-13` created. Security fixes and this plan are committed on `main` (`b6c6edc`).
+- Baseline notes:
+  - `php artisan route:list` fails before upgrade because `App\Http\Controllers\MyFatoorahController` is missing. This is a pre-existing issue.
+  - `php artisan test`: 10 passed, 1 failed in `test_authenticated_customer_extended_endpoints_return_ok` (pre-existing failure).
+  - HTTP baseline: backend, storefront, `/admin/settings?tab=system`, `/api/v1/bootstrap` all returned 200.
+- `composer.lock` is ignored by git (`*.lock`), so lock changes stay local.
+
+### 2026-12-26: Phase 1 complete
+
+- Removed the unused `lcobucci/jwt` requirement from `composer.json` and lock; `lcobucci/clock` was removed with it.
+- `composer check-platform-reqs` passes on PHP 8.3.38.
+- Smoke check after removal: Laravel 10.50.5, backend 200, bootstrap API 200, settings page 200.
+- `composer audit` reports advisories in 5 packages (to resolve in later phases): `enshrined/svg-sanitize`, `laravel/framework`, `laravel/serializable-closure`, `nesbot/carbon`, `predis/predis`.
+
+Next: Phase 2 (Laravel 10 to 12) when approved.
