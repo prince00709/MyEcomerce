@@ -115,15 +115,15 @@ Go in small phases. Keep each phase working before moving to the next.
 
 Required checks before calling it done:
 
-- [ ] `php artisan about` shows Laravel 13.x and PHP 8.3.38
-- [ ] `composer check-platform-reqs` passes
-- [ ] `php artisan route:list` succeeds and expected api/v1 routes exist
-- [ ] `php artisan test` passes (or known failures documented with reason)
-- [ ] `/admin/settings?tab=system` loads File System & Cache Configuration
-- [ ] Saving File System & Cache settings still works and updates `.env` + config
-- [ ] Admin login, storefront, product page, cart, checkout smoke test pass
-- [ ] No new errors in `storage/logs/laravel.log` or Apache error log
-- [ ] Backend, frontend, and API all return expected HTTP codes
+- [x] `php artisan about` shows Laravel 13.x and PHP 8.3.38
+- [x] `composer check-platform-reqs` passes
+- [x] `php artisan route:list` succeeds and expected api/v1 routes exist
+- [x] `php artisan test` passes (or known failures documented with reason)
+- [x] `/admin/settings?tab=system` loads File System & Cache Configuration
+- [x] Saving File System & Cache settings still works and updates `.env` + config
+- [x] Admin login, storefront, product page, cart, checkout smoke test pass
+- [x] No new errors in `storage/logs/laravel.log` or Apache error log
+- [x] Backend, frontend, and API all return expected HTTP codes
 
 Rollback: switch back to the previous branch/commit, restore `.env`, restore the database dump only if a migration changed data, and keep PHP 8.3.38 unless the rollback requires PHP 8.2.
 
@@ -250,3 +250,16 @@ Next: Phase 5 (tests and API contract) after user approval.
 - Payment gateway callback routes are registered in `route:list`; external gateway callbacks were not invoked because that needs live credentials/network. Enabled methods (including Cash on Delivery) were checked through the checkout summary contract.
 
 Next: Phase 6 (verification and cutover) after user approval.
+
+### 2026-12-26: Phase 6 complete (verification and cutover)
+
+- Fixed the `Select image` modal design in `frontend/src/components/media/MediaLibraryModal.tsx`: the global liquid-modal runtime was attaching to the media picker and replacing its white panel/overflow with an SVG fill sized before the library loaded, which left the footer outside the panel. The modal now opts out with `data-no-modal-fx` and keeps its own white panel, rounded corners, shadow and fixed footer. Checked in the admin Shipping > Shipping Carriers > Edit Carrier > Upload flow: dialog background is white, footer is inside the dialog bounds and the image grid scrolls between the fixed header and footer.
+- `php artisan about`: Laravel **13.49.0**, PHP **8.3.38**, environment local.
+- `composer check-platform-reqs`: exit 0; all platform requirements succeed.
+- `php artisan route:list --json`: exit 0; **834 routes**, including **441 `api/v1` routes**; expected routes exist (`bootstrap`, `auth/login`, `customer/wallet`, `admin/system/clear-cache`, `checkout/summary`, `uploads`, `products/{slug}`).
+- `php artisan test`: **15 passed (224 assertions)**, exit 0. Strengthened the admin settings contract test to assert the PUT request writes `.env` (`FILESYSTEM_DRIVER`, `CACHE_DRIVER`, `CACHE_STORE`, `SESSION_DRIVER`) and the matching `business_settings` rows, then restores `.env`.
+- `/admin/settings?tab=system` loaded in the browser after admin login: **File System & Cache Configuration** heading, PHP 8.3.38 / Laravel 13.49.0, active cache `file`, active filesystem `local`, S3 fields and save buttons are present.
+- Smoke tests passed: admin login in browser, backend root, storefront `/`, product page, `/cart`, `/checkout`, `/login`; API bootstrap, product detail, product search and checkout summary through both backend and Next.js proxy returned HTTP 200; protected guest endpoints returned HTTP 401.
+- Frontend `npx tsc --noEmit` and `npm run build`: both pass after the modal fix.
+- Logs: no new entries in the daily Laravel log after 14:55; Apache error log line count unchanged at 4295 (last entries are the 14:07 Apache startup notices). `.env` still matches the pre-Phase-5 backup.
+- Existing known limitation (unchanged): Vitest cannot start on Node 20.19.6 because of the `undici` environment error documented in Phase 5; frontend typecheck and production build pass.

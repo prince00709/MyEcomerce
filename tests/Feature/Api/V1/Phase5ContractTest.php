@@ -148,6 +148,15 @@ class Phase5ContractTest extends TestCase
                 ])
                 ->assertOk()
                 ->assertJsonPath('success', true);
+
+            $envAfter = (string) file_get_contents($envPath);
+            $this->assertStringContainsString('FILESYSTEM_DRIVER="local"', $envAfter);
+            $this->assertStringContainsString('CACHE_DRIVER="file"', $envAfter);
+            $this->assertStringContainsString('CACHE_STORE="file"', $envAfter);
+            $this->assertStringContainsString('SESSION_DRIVER="file"', $envAfter);
+            $this->assertSame('local', \App\Models\BusinessSetting::where('type', 'FILESYSTEM_DRIVER')->value('value'));
+            $this->assertSame('file', \App\Models\BusinessSetting::where('type', 'CACHE_DRIVER')->value('value'));
+            $this->assertSame('file', \App\Models\BusinessSetting::where('type', 'SESSION_DRIVER')->value('value'));
         } finally {
             if ($originalEnv !== null) {
                 file_put_contents($envPath, $originalEnv);
