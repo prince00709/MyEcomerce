@@ -231,3 +231,22 @@ Next: Phase 4 (third-party package code fixes such as `intervention/image`) afte
 - Known remaining issues observed during checks (not caused by Phase 4): 11 API route actions reference missing controller methods (ProductController, StripeController, BkashController, KhaltiController, InstamojoController); unknown backend web routes return 500 because the custom error view references missing `frontend.layouts.app` (the Next.js frontend handles those pages).
 
 Next: Phase 5 (tests and API contract) after user approval.
+
+### 2026-12-26: Phase 5 complete (tests and API contract)
+
+- Fixed the last failing existing test: `/api/v1/customer/wallet` was missing from `routes/api_v1.php`. Added `CustomerController@wallet` returning `balance`, `balance_formatted` and recent `transactions` from the existing `users.balance` and `wallets` table in the standard `success` envelope.
+- Added `tests/Feature/Api/V1/Phase5ContractTest.php` with 4 focused tests using database transactions so test writes roll back:
+  - Register, login and Sanctum `/auth/me` contract (with the stateful frontend `Referer` header needed for Sanctum session login).
+  - Product detail, cart, checkout summary, validation and full order creation with Cash on Delivery.
+  - Admin settings GET/PUT (File System & Cache values) and `POST /api/v1/admin/system/clear-cache`, with `.env` backup/restore in a `finally` block.
+  - Local upload endpoint with a fake image (file deleted after the check) and customer wallet contract.
+- Test results:
+  - `php artisan test`: **15 passed (217 assertions)**, including all pre-existing tests.
+  - Verified no test leftovers: product stock unchanged, no `phase5-*` users/orders/uploads, `.env` identical to the backup `C:\\xampp8.2\\backups\\ecommerceNext_20261226\\.env.before-phase5`.
+  - Next.js proxy vs backend response top-level keys and `success` flag match for bootstrap, homepage, product search, categories, cart, checkout summary and guest wallet response.
+  - Frontend `npx tsc --noEmit`: pass.
+  - Frontend `npm run build`: pass (production build completed).
+  - Frontend `npm test` (Vitest): could not start tests because of a Node 20.19.6 / `undici` environment error (`Cannot read properties of undefined (reading 'bind')` at `node_modules/undici/lib/interceptor/decompress.js:78`) in both forks and threads pools. Frontend code was not changed in this upgrade.
+- Payment gateway callback routes are registered in `route:list`; external gateway callbacks were not invoked because that needs live credentials/network. Enabled methods (including Cash on Delivery) were checked through the checkout summary contract.
+
+Next: Phase 6 (verification and cutover) after user approval.

@@ -167,6 +167,7 @@ Route::middleware('auth:sanctum')->prefix('uploads')->group(function () {
 // Customer Dashboard APIs
 Route::middleware(['auth:sanctum', 'api_v1_role:customer,seller,admin,staff'])->prefix('customer')->group(function () {
     Route::get('/dashboard', [CustomerController::class, 'dashboard']);
+    Route::get('/wallet', [CustomerController::class, 'wallet']);
     Route::get('/orders', [CustomerController::class, 'orders']);
     Route::get('/orders/{id}', [CustomerController::class, 'orderDetail']);
     Route::post('/orders/{id}/cancel', [CustomerController::class, 'cancelOrder']);

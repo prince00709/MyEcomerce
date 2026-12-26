@@ -20,7 +20,9 @@ use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\Wishlist;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class CustomerController extends Controller
 {
@@ -86,6 +88,35 @@ class CustomerController extends Controller
             'recent_orders' => $recentOrders,
             'user' => (new UserResource($user))->resolve(),
         ], 'Customer dashboard retrieved');
+    }
+
+    public function wallet(Request $request)
+    {
+        $user = $request->user();
+        $balance = (float) ($user->balance ?? 0);
+
+        $transactions = Schema::hasTable('wallets')
+            ? DB::table('wallets')
+                ->where('user_id', $user->id)
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get()
+                ->map(fn ($w) => [
+                    'id' => $w->id,
+                    'amount' => (float) $w->amount,
+                    'amount_formatted' => single_price((float) $w->amount),
+                    'payment_method' => $w->payment_method,
+                    'payment_details' => $w->payment_details,
+                    'created_at' => $w->created_at,
+                ])
+                ->values()
+            : collect();
+
+        return $this->successResponse([
+            'balance' => $balance,
+            'balance_formatted' => single_price($balance),
+            'transactions' => $transactions,
+        ], 'Wallet retrieved');
     }
 
     public function orders(Request $request)
