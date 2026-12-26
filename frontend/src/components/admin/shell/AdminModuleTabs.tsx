@@ -2,6 +2,8 @@
 
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import {
   pillIsCurrent,
   type AdminNavMain,
@@ -31,6 +33,29 @@ export function AdminModuleTabs({
   isArabic: boolean;
 }) {
   const { module, main, pill: activePill } = context;
+  const qc = useQueryClient();
+
+  const prefetchHref = (href: string) => {
+    try {
+      const url = new URL(href, window.location.origin);
+      if (url.pathname === "/admin/orders") {
+        const p: Record<string, string | number> = { page: 1, per_page: 20 };
+        const source = url.searchParams.get("source");
+        if (source) p.source = source;
+        const payment = url.searchParams.get("payment_status");
+        if (payment) p.payment_status = payment;
+        const delivery = url.searchParams.get("delivery_status");
+        if (delivery) p.delivery_status = delivery;
+        void qc.prefetchQuery({
+          queryKey: ["admin-orders", p],
+          queryFn: async () => (await apiClient.get("/admin/orders", { params: p })).data,
+          staleTime: 20_000,
+        });
+      }
+    } catch {
+      // ignore malformed hrefs
+    }
+  };
 
   // Dashboard has no module tab strip
   if (module.id === "dashboard") return null;
@@ -153,6 +178,8 @@ export function AdminModuleTabs({
             <Link
               key={item.id}
               href={item.href}
+              onMouseEnter={() => prefetchHref(item.href)}
+              onFocus={() => prefetchHref(item.href)}
               ref={(node) => {
                 tabRefs.current[item.id] = node;
               }}

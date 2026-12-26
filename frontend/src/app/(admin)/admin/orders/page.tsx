@@ -70,6 +70,10 @@ interface PaginatedOrders {
   };
 }
 
+// Module-level snapshot so a remount after a module-tab URL change can render
+// the previous list instantly instead of flashing a full-page skeleton.
+let lastOrdersSnapshot: PaginatedOrders | null = null;
+
 const DELIVERY_STAGES = [
   { key: "pending", label: "Pending", badge: "bg-amber-400/90 text-slate-900", accent: "border-t-amber-500" },
   { key: "confirmed", label: "Confirmed", badge: "bg-sky-500 text-white", accent: "border-t-sky-500" },
@@ -133,10 +137,33 @@ export default function AdminOrdersPage() {
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["admin-orders", queryParams],
-    queryFn: async () =>
-      (await apiClient.get<PaginatedOrders>("/admin/orders", { params: queryParams })).data,
-    placeholderData: (prev) => prev,
+    queryFn: async () => {
+      const res = (await apiClient.get<PaginatedOrders>("/admin/orders", { params: queryParams })).data;
+      lastOrdersSnapshot = res;
+      return res;
+    },
+    placeholderData: (prev) => prev ?? lastOrdersSnapshot ?? undefined,
   });
+
+  const prefetchOrders = (opts: { source?: string; delivery?: string; payment?: string }) => {
+    const p: Record<string, string | number> = { page: 1, per_page: 20 };
+    const src = opts.source ?? sourceParam;
+    if (src) p.source = src;
+    if (opts.delivery) p.delivery_status = opts.delivery;
+    if (opts.payment) p.payment_status = opts.payment;
+    if (dateFrom) p.date_from = dateFrom;
+    if (dateTo) p.date_to = dateTo;
+    if (appliedSearch) p.search = appliedSearch;
+    void qc.prefetchQuery({
+      queryKey: ["admin-orders", p],
+      queryFn: async () => {
+        const res = (await apiClient.get<PaginatedOrders>("/admin/orders", { params: p })).data;
+        lastOrdersSnapshot = res;
+        return res;
+      },
+      staleTime: 20_000,
+    });
+  };
 
   const orders = data?.data || [];
   const pagination = data?.meta || { current_page: 1, last_page: 1, per_page: 20, total: 0 };
@@ -300,6 +327,11 @@ export default function AdminOrdersPage() {
                 ? "delivered"
                 : "all"
         }
+        onTabHover={(id) => {
+          if (id === "unpaid") prefetchOrders({ payment: "unpaid" });
+          else if (id === "all") prefetchOrders({});
+          else prefetchOrders({ delivery: id });
+        }}
         onTabChange={(id) => {
           if (id === "all") {
             setDeliveryFilter("");
@@ -352,6 +384,10 @@ export default function AdminOrdersPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <AdminSegmentedFilter
             value={paymentFilter || "all"}
+            onOptionHover={(next) => {
+              if (next === "paid" || next === "unpaid") prefetchOrders({ payment: next });
+              else prefetchOrders({});
+            }}
             onChange={(next) => {
               setPaymentFilter(next === "all" ? "" : next);
               setPage(1);
@@ -472,6 +508,7 @@ export default function AdminOrdersPage() {
       </form>
 
       {/* Views */}
+      <div className={`transition-opacity duration-150 ${isFetching && !isLoading ? "opacity-60" : ""}`}>
       {orders.length === 0 ? (
         <div className="admin-card rounded-2xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] p-12 text-center">
           <Package className="mx-auto h-10 w-10 text-[var(--admin-muted)]" />
@@ -482,7 +519,6 @@ export default function AdminOrdersPage() {
         </div>
       ) : viewMode === "list" ? (
         <AdminTableCard
-          className={isFetching ? "opacity-75" : ""}
           bulkBar={
             <AdminBulkBar count={selectedIds.length} onClear={() => setSelectedIds([])}>
               <button
@@ -867,6 +903,8 @@ export default function AdminOrdersPage() {
           })}
         </div>
       )}
+
+      </div>
 
       {/* Pagination */}
       {pagination.last_page > 1 && (

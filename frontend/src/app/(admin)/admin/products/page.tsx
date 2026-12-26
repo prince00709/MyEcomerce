@@ -163,46 +163,64 @@ export default function AdminProductsPage() {
 
   const flatCategories = useMemo(() => flattenCategories(categoriesRes), [categoriesRes]);
 
-  const effectivePublished =
-    quickTab === "published" ? "1" : quickTab === "draft" ? "0" : undefined;
-  const effectiveApproved =
-    quickTab === "pending" ? "0" : approval || undefined;
-  const effectiveStockStatus = quickTab === "low_stock" ? "low" : undefined;
+  const buildProductQuery = (tab: QuickTab, targetPage: number) => {
+    const published = tab === "published" ? "1" : tab === "draft" ? "0" : undefined;
+    const approved = tab === "pending" ? "0" : approval || undefined;
+    const stock = tab === "low_stock" ? "low" : undefined;
+    return {
+      key: [
+        "admin-products",
+        search,
+        addedBy,
+        wholesaleFilter,
+        sellerUserId,
+        categoryId,
+        sortBy,
+        approved,
+        published,
+        stock,
+        targetPage,
+        perPage,
+      ] as const,
+      params: {
+        search: search || undefined,
+        added_by: addedBy || undefined,
+        wholesale: wholesaleFilter || undefined,
+        user_id: sellerUserId || undefined,
+        category_id: categoryId || undefined,
+        sort_by: sortBy || undefined,
+        approved,
+        published,
+        stock_status: stock,
+        page: targetPage,
+        per_page: perPage,
+      },
+    };
+  };
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: [
-      "admin-products",
-      search,
-      addedBy,
-      wholesaleFilter,
-      sellerUserId,
-      categoryId,
-      sortBy,
-      effectiveApproved,
-      effectivePublished,
-      effectiveStockStatus,
-      page,
-      perPage,
-    ],
+  const productQuery = buildProductQuery(quickTab, page);
+
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+    queryKey: productQuery.key,
     queryFn: async () =>
       (
         await apiClient.get<ApiResponse<AdminProductRow[]>>("/admin/products", {
-          params: {
-            search: search || undefined,
-            added_by: addedBy || undefined,
-            wholesale: wholesaleFilter || undefined,
-            user_id: sellerUserId || undefined,
-            category_id: categoryId || undefined,
-            sort_by: sortBy || undefined,
-            approved: effectiveApproved,
-            published: effectivePublished,
-            stock_status: effectiveStockStatus,
-            page,
-            per_page: perPage,
-          },
+          params: productQuery.params,
         })
       ).data,
+    placeholderData: (prev) => prev,
   });
+
+  const prefetchQuickTab = (tab: string) => {
+    if (tab === quickTab) return;
+    const q = buildProductQuery(tab as QuickTab, 1);
+    void qc.prefetchQuery({
+      queryKey: q.key,
+      queryFn: async () =>
+        (await apiClient.get<ApiResponse<AdminProductRow[]>>("/admin/products", { params: q.params })).data,
+      staleTime: 30_000,
+    });
+  };
 
   const flagMutation = useMutation({
     mutationFn: async ({ id, patch }: { id: number; patch: Record<string, boolean> }) =>
@@ -423,6 +441,7 @@ export default function AdminProductsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-line)] pb-3">
           <AdminSegmentedFilter
             value={quickTab}
+            onOptionHover={prefetchQuickTab}
             onChange={(next) => {
               setQuickTab(next as QuickTab);
               setPage(1);
@@ -567,6 +586,7 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Loading Skeleton */}
+      <div className={`transition-opacity duration-150 ${isFetching && !isLoading ? "opacity-60" : ""}`}>
       {isLoading ? (
         <div className="space-y-2.5 rounded-2xl border border-[var(--sg-border)] bg-white p-4">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -1034,6 +1054,8 @@ export default function AdminProductsPage() {
           </table>
         </div>
       )}
+
+      </div>
 
       {/* Pagination & Per-Page Footer */}
       {meta && (

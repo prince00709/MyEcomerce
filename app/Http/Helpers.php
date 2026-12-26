@@ -205,9 +205,15 @@ if (!function_exists('verified_sellers_id')) {
 if (!function_exists('get_system_default_currency')) {
     function get_system_default_currency()
     {
-        return Cache::remember('system_default_currency', 86400, function () {
-            return Currency::findOrFail(get_setting('system_default_currency'));
-        });
+        // Request-scoped memo: price formatting calls this many times per row,
+        // and each Cache::remember() hit re-reads and unserializes the file cache.
+        static $currency = null;
+        if ($currency === null) {
+            $currency = Cache::remember('system_default_currency', 86400, function () {
+                return Currency::findOrFail(get_setting('system_default_currency'));
+            });
+        }
+        return $currency;
     }
 }
 
@@ -1513,17 +1519,27 @@ if (!function_exists('get_setting')) {
         // collection from the cache store on every call (get_setting is invoked
         // hundreds of times per page, e.g. via format_price/currency_symbol).
         static $settings = null;
+        static $byType = [];
+        static $byTypeLang = [];
         if ($settings === null) {
             $settings = Cache::remember('business_settings', 86400, function () {
                 return BusinessSetting::all();
             });
+            foreach ($settings as $row) {
+                if (!array_key_exists($row->type, $byType)) {
+                    $byType[$row->type] = $row;
+                }
+                $composite = $row->type . '|' . ($row->lang ?? '');
+                if (!array_key_exists($composite, $byTypeLang)) {
+                    $byTypeLang[$composite] = $row;
+                }
+            }
         }
 
         if ($lang == false) {
-            $setting = $settings->where('type', $key)->first();
+            $setting = $byType[$key] ?? null;
         } else {
-            $setting = $settings->where('type', $key)->where('lang', $lang)->first();
-            $setting = !$setting ? $settings->where('type', $key)->first() : $setting;
+            $setting = $byTypeLang[$key . '|' . $lang] ?? $byType[$key] ?? null;
         }
         return $setting == null ? $default : $setting->value;
     }

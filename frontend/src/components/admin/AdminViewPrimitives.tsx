@@ -81,6 +81,7 @@ export function AdminPageHeader({
   tabs,
   activeTab,
   onTabChange,
+  onTabHover,
 }: {
   title: string;
   subtitle?: string;
@@ -89,6 +90,7 @@ export function AdminPageHeader({
   tabs?: AdminHeaderTab[];
   activeTab?: string;
   onTabChange?: (id: string) => void;
+  onTabHover?: (id: string) => void;
 }) {
   return (
     <div className="admin-card admin-page-header rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-5 pt-4 pb-4">
@@ -115,6 +117,8 @@ export function AdminPageHeader({
               <button
                 key={tab.id}
                 type="button"
+                onMouseEnter={() => onTabHover?.(tab.id)}
+                onFocus={() => onTabHover?.(tab.id)}
                 onClick={() => onTabChange(tab.id)}
                 className={`admin-count-tab relative inline-flex items-center gap-2 pb-2 text-xs font-semibold cursor-pointer ${
                   active ? "is-active" : ""
@@ -206,10 +210,12 @@ export function AdminSegmentedFilter({
   options,
   value,
   onChange,
+  onOptionHover,
 }: {
   options: Array<{ id: string; label: string; count?: number }>;
   value: string;
   onChange: (id: string) => void;
+  onOptionHover?: (id: string) => void;
 }) {
   return (
     <div className="admin-seg-control inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-[var(--admin-line)] p-1">
@@ -219,6 +225,8 @@ export function AdminSegmentedFilter({
           <button
             key={opt.id}
             type="button"
+            onMouseEnter={() => onOptionHover?.(opt.id)}
+            onFocus={() => onOptionHover?.(opt.id)}
             onClick={() => onChange(opt.id)}
             className={`admin-seg-btn inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
               active ? "is-active" : ""
