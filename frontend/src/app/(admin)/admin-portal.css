@@ -538,18 +538,40 @@ html[data-admin-motion="off"] .admin-shell-content,
 }
 
 .admin-card {
+  position: relative;
+  isolation: isolate;
   background: var(--admin-card);
   border-radius: 20px;
   box-shadow: var(--admin-shadow);
-  transition: box-shadow 200ms var(--admin-ease);
 }
 
 .admin-card-dark {
+  position: relative;
+  isolation: isolate;
   background: var(--admin-dark);
   color: var(--admin-dark-ink, #fff);
   border-radius: 20px;
   box-shadow: var(--admin-shadow);
-  transition: box-shadow 200ms var(--admin-ease);
+}
+
+/* Hover shadow is painted on a pseudo-element and faded in with opacity,
+   so hovering never repaints a real box-shadow. */
+.admin-card::before,
+.admin-card-dark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  box-shadow: var(--admin-shadow-hover);
+  opacity: 0;
+  transition: opacity 200ms var(--admin-ease);
+}
+
+.admin-card:hover::before,
+.admin-card-dark:hover::before {
+  opacity: 1;
 }
 
 .admin-card > *,
@@ -559,7 +581,7 @@ html[data-admin-motion="off"] .admin-shell-content,
 
 .admin-card-dark:hover,
 .admin-card:hover {
-  box-shadow: var(--admin-shadow-hover);
+  box-shadow: var(--admin-shadow);
 }
 
 .admin-card:hover > *,
@@ -745,7 +767,6 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease;
-  will-change: transform;
 }
 
 .admin-portal main .admin-field-follow,
@@ -754,7 +775,6 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease;
-  will-change: transform;
   position: relative;
 }
 
@@ -1607,11 +1627,9 @@ html[data-admin-style="glass"] .admin-portal {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82), 0 18px 40px rgba(23, 23, 28, 0.12);
 }
 
-.admin-portal[data-admin-style="glass"] .admin-card,
-.admin-portal[data-admin-style="glass"] .admin-card-dark,
+/* Glass surfaces that stay blurred: rail, header controls, popovers, modals. */
 .admin-portal[data-admin-style="glass"] .admin-theme-panel,
 .admin-portal[data-admin-style="glass"] .admin-flyout,
-.admin-portal[data-admin-style="glass"] .bg-white,
 .admin-portal[data-admin-style="glass"] header input,
 .admin-portal[data-admin-style="glass"] header button:not(.admin-theme-swatch):not(.admin-accent-btn),
 .admin-portal[data-admin-style="glass"] .fixed.inset-0 > div:not(.absolute),
@@ -1619,6 +1637,23 @@ html[data-admin-style="glass"] .admin-portal {
   background: rgba(255, 255, 255, var(--admin-glass-alpha, 0.62)) !important;
   backdrop-filter: blur(30px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 18px 40px rgba(23, 23, 28, 0.14);
+  border-radius: 24px;
+}
+
+/* Static glass cards sit on the page background. A translucent gradient gives
+   the same glass look without a backdrop-filter on every card. */
+.admin-portal[data-admin-style="glass"] .admin-card,
+.admin-portal[data-admin-style="glass"] .admin-card-dark,
+.admin-portal[data-admin-style="glass"] .bg-white {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, calc(var(--admin-glass-alpha, 0.62) * 0.85 + 0.14)),
+    rgba(255, 255, 255, var(--admin-glass-alpha, 0.62))
+  ) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.72) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 18px 40px rgba(23, 23, 28, 0.14);
   border-radius: 24px;
@@ -2202,8 +2237,6 @@ html[data-admin-style="glass"] .admin-portal {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 18px 40px rgba(23, 23, 28, 0.2);
 }
 
-.admin-portal[data-admin-style="glass"] .admin-subpill,
-.admin-portal[data-admin-style="glass"] .admin-subpill-more,
 .admin-portal[data-admin-style="glass"] .admin-more-popover {
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
@@ -2638,7 +2671,6 @@ html[data-admin-style="glass"] .admin-portal {
 
 .admin-greeting-icon {
   animation: admin-icon-float 4.5s ease-in-out infinite;
-  will-change: transform;
 }
 
 .admin-greeting-name-shimmer {
@@ -2659,22 +2691,18 @@ html[data-admin-style="glass"] .admin-portal {
 
 .admin-hero-orb-1 {
   animation: admin-hero-orb-a 11s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .admin-hero-orb-2 {
   animation: admin-hero-orb-b 14s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .admin-hero-orb-3 {
   animation: admin-hero-orb-c 17s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .admin-hero-sheen {
   animation: admin-hero-sheen 9.5s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .admin-hero-grid {
@@ -2686,7 +2714,6 @@ html[data-admin-style="glass"] .admin-portal {
 
 .admin-hero-sparkle {
   animation: admin-sparkle-twinkle 3.6s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .admin-hero-kpi-card {
@@ -2776,7 +2803,6 @@ html[data-admin-style="glass"] .admin-portal {
   background: var(--admin-ink);
   transform-origin: center bottom;
   animation: admin-eq-bar 1.15s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .admin-portal[data-admin-style="glass"] .admin-eq-bar {
@@ -2792,7 +2818,6 @@ html[data-admin-style="glass"] .admin-portal {
 .admin-greeting-word {
   display: inline-block;
   animation: admin-greeting-wave 4.2s ease-in-out infinite;
-  will-change: transform;
 }
 
 .admin-topbar-meta {
@@ -2822,7 +2847,6 @@ html[data-admin-style="glass"] .admin-portal {
 
 .admin-hero-truck-track {
   animation: admin-truck-drive 16s linear infinite;
-  will-change: transform;
 }
 
 .admin-truck-wheel {
@@ -2835,7 +2859,6 @@ html[data-admin-style="glass"] .admin-portal {
 
 .admin-pulse-bar {
   animation: admin-pulse-bar-wave 2.8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2868,7 +2891,11 @@ html[data-admin-style="glass"] .admin-portal {
   stroke-width: 1;
   stroke-linejoin: round;
   stroke-linecap: round;
-  filter: drop-shadow(0 22px 40px rgba(15, 23, 42, 0.18));
+}
+
+.sg-liquid-modal {
+  border-radius: 20px;
+  box-shadow: 0 22px 40px rgba(15, 23, 42, 0.18);
 }
 
 .admin-portal[data-admin-mode="night"] .sg-liquid-modal-fill {
@@ -2904,7 +2931,6 @@ html[data-admin-style="glass"] .admin-portal {
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease;
-  will-change: transform;
 }
 
 .admin-portal [data-admin-modal] [data-modal-stretch].is-stretching {

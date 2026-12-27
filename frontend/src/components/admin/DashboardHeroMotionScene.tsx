@@ -78,7 +78,7 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
       className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 overflow-hidden${paused ? " admin-hero-paused" : ""}`}
     >
       {/* Compact Scene Toggle (Truck Skyline / Live Pulse Wave) */}
-      <div className="pointer-events-auto absolute end-4 bottom-2 z-20 inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-black/55 p-0.5 backdrop-blur-md">
+      <div className="pointer-events-auto absolute end-4 bottom-2 z-20 inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-black/70 p-0.5">
         <button
           type="button"
           onClick={() => setScene("truck")}

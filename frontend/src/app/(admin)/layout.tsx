@@ -23,25 +23,19 @@ const geistMono = Geist_Mono({
 });
 
 const ADMIN_GLASS_BLUR_CSS = `
+/* Only floating surfaces keep backdrop blur: rail, header, popovers, modals. */
 .admin-portal[data-admin-style="glass"] .admin-rail-glass,
-.admin-portal[data-admin-style="glass"] .admin-card,
-.admin-portal[data-admin-style="glass"] .admin-card-dark,
 .admin-portal[data-admin-style="glass"] .admin-theme-panel,
 .admin-portal[data-admin-style="glass"] .admin-flyout,
 .admin-portal[data-admin-style="glass"] .admin-module-tabs-bar,
 .admin-portal[data-admin-style="glass"] .admin-module-popover,
 .admin-select-popover,
-.admin-portal[data-admin-style="glass"] .bg-white,
 .admin-portal[data-admin-style="glass"] header input,
 .admin-portal[data-admin-style="glass"] header button,
 .admin-portal[data-admin-style="glass"] .fixed.inset-0 > div:not(.absolute),
 .admin-portal[data-admin-style="glass"] .fixed.inset-0 > aside {
   -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
   backdrop-filter: blur(30px) saturate(180%) !important;
-}
-.admin-portal[data-admin-style="glass"] .admin-module-subpill {
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
 }
 `;
 

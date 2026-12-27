@@ -533,7 +533,7 @@ export default function AdminDashboardPage() {
               initial={reduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.05 }}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-sm"
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/14 px-3 py-1 text-[11px] font-semibold text-white/90"
             >
               <span className="admin-live-dot" aria-hidden="true" />
               <Sparkles className="admin-hero-sparkle h-3.5 w-3.5" style={{ color: theme.accent }} />
@@ -595,7 +595,7 @@ export default function AdminDashboardPage() {
             transition={{ duration: 0.42, delay: 0.16 }}
             className="flex flex-col items-start gap-3 lg:items-end"
           >
-            <div className="relative inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/10 p-1 text-[11px] font-semibold backdrop-blur-sm">
+            <div className="relative inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/14 p-1 text-[11px] font-semibold">
               <button
                 type="button"
                 onClick={() => setDemoOverride("demo")}
@@ -630,7 +630,7 @@ export default function AdminDashboardPage() {
               </button>
             </div>
             <div className="grid grid-cols-3 gap-2 text-start">
-              <div className="admin-hero-kpi-card rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm">
+              <div className="admin-hero-kpi-card rounded-2xl bg-white/12 px-3 py-2">
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
                   {tr("Conversion")}
                 </div>
@@ -639,7 +639,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
               <div
-                className="admin-hero-kpi-card rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm"
+                className="admin-hero-kpi-card rounded-2xl bg-white/12 px-3 py-2"
                 style={{ animationDelay: "1.2s" }}
               >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
@@ -650,7 +650,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
               <div
-                className="admin-hero-kpi-card rounded-2xl bg-white/8 px-3 py-2 backdrop-blur-sm"
+                className="admin-hero-kpi-card rounded-2xl bg-white/12 px-3 py-2"
                 style={{ animationDelay: "2.4s" }}
               >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
