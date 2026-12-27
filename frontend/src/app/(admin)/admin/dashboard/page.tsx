@@ -321,6 +321,18 @@ export default function AdminDashboardPage() {
 
   const [range, setRange] = useState<"6m" | "12m">("12m");
   const [demoOverride, setDemoOverride] = useState<"auto" | "demo" | "live">("auto");
+  // Charts animate on first paint only. Later data/range changes snap in.
+  const [chartsAnimate, setChartsAnimate] = useState(true);
+  useEffect(() => {
+    if (reduceMotion) {
+      setChartsAnimate(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setChartsAnimate(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [reduceMotion]);
+  const chartAnim = !reduceMotion && chartsAnimate;
+  const categorySales = useMemo(() => DEMO_CATEGORY_SALES.map((category) => ({ ...category })), []);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-dashboard"],
@@ -506,18 +518,18 @@ export default function AdminDashboardPage() {
         <div aria-hidden="true" className="admin-hero-grid pointer-events-none absolute inset-0 opacity-60" />
         <div
           aria-hidden="true"
-          className="admin-hero-orb-1 pointer-events-none absolute -end-16 -top-20 h-64 w-64 rounded-full blur-3xl"
-          style={{ background: theme.accent }}
+          className="admin-hero-orb-1 pointer-events-none absolute -end-24 -top-28 h-80 w-80 rounded-full"
+          style={{ background: `radial-gradient(circle, ${theme.accent} 0%, color-mix(in srgb, ${theme.accent} 55%, transparent) 38%, transparent 70%)` }}
         />
         <div
           aria-hidden="true"
-          className="admin-hero-orb-2 pointer-events-none absolute -bottom-24 start-1/4 h-56 w-56 rounded-full blur-3xl"
-          style={{ background: "#6366f1" }}
+          className="admin-hero-orb-2 pointer-events-none absolute -bottom-32 start-1/4 h-72 w-72 rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(99,102,241,0.95) 0%, rgba(99,102,241,0.5) 38%, transparent 70%)" }}
         />
         <div
           aria-hidden="true"
-          className="admin-hero-orb-3 pointer-events-none absolute -top-12 start-1/2 h-44 w-44 rounded-full blur-3xl"
-          style={{ background: "#06b6d4" }}
+          className="admin-hero-orb-3 pointer-events-none absolute -top-20 start-1/2 h-60 w-60 rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(6,182,212,0.9) 0%, rgba(6,182,212,0.45) 38%, transparent 70%)" }}
         />
         <div
           aria-hidden="true"
@@ -772,7 +784,7 @@ export default function AdminDashboardPage() {
                   radius={[8, 8, 0, 0]}
                   maxBarSize={26}
                   cursor="pointer"
-                  isAnimationActive={!reduceMotion}
+                  isAnimationActive={chartAnim}
                 />
                 <Area
                   yAxisId="rev"
@@ -784,7 +796,7 @@ export default function AdminDashboardPage() {
                   fill="url(#dashRevGrad)"
                   cursor="pointer"
                   activeDot={{ r: 6, fill: theme.accent, stroke: theme.dark, strokeWidth: 2, cursor: "pointer" }}
-                  isAnimationActive={!reduceMotion}
+                  isAnimationActive={chartAnim}
                 />
               </ComposedChart>
             </ResponsiveContainer>
@@ -826,7 +838,7 @@ export default function AdminDashboardPage() {
                   outerRadius={84}
                   paddingAngle={3}
                   cursor="pointer"
-                  isAnimationActive={!reduceMotion}
+                  isAnimationActive={chartAnim}
                   onClick={(_, index) => {
                     const st = orderStatuses[index]?.status;
                     if (st) {
@@ -912,7 +924,7 @@ export default function AdminDashboardPage() {
           <div className="h-64 w-full cursor-pointer">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart key={currentLocale()}
-                data={DEMO_CATEGORY_SALES.map((category) => ({ ...category }))}
+                data={categorySales}
                 layout="vertical"
                 margin={{ top: 0, right: 16, left: 8, bottom: 0 }}
                 onClick={(state) => {
@@ -950,9 +962,9 @@ export default function AdminDashboardPage() {
                   radius={[0, 10, 10, 0]}
                   barSize={20}
                   cursor="pointer"
-                  isAnimationActive={!reduceMotion}
+                  isAnimationActive={chartAnim}
                 >
-                  {DEMO_CATEGORY_SALES.map((entry, idx) => (
+                  {categorySales.map((entry, idx) => (
                     <Cell
                       key={entry.name}
                       fill={idx === 0 ? theme.accent : theme.dark}
@@ -1041,7 +1053,7 @@ export default function AdminDashboardPage() {
                   fill="url(#dashVisitGrad)"
                   cursor="pointer"
                   activeDot={{ r: 5, cursor: "pointer" }}
-                  isAnimationActive={!reduceMotion}
+                  isAnimationActive={chartAnim}
                 />
                 <Area
                   yAxisId="q"
@@ -1053,7 +1065,7 @@ export default function AdminDashboardPage() {
                   fill="url(#dashQuoteGrad)"
                   cursor="pointer"
                   activeDot={{ r: 5, cursor: "pointer" }}
-                  isAnimationActive={!reduceMotion}
+                  isAnimationActive={chartAnim}
                 />
               </AreaChart>
             </ResponsiveContainer>

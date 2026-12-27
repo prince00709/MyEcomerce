@@ -213,13 +213,11 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
                 <stop offset="50%" stopColor={accent || "#818CF8"} stopOpacity="0.95" />
                 <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.35" />
               </linearGradient>
-              <filter id="pulseGlow" x="-40%" y="-40%" width="180%" height="180%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
+              <radialGradient id="pulseOrbGlow">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.55" />
+                <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+              </radialGradient>
             </defs>
 
             {/* Right-aligned pulsing histogram bars */}
@@ -256,12 +254,14 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
               strokeLinecap="round"
             />
 
-            {/* Traveling glowing orb along the pulse wave */}
-            <circle r="5.5" fill="#FFFFFF" filter="url(#pulseGlow)">
+            {/* Traveling glowing orb along the pulse wave (pre-blurred gradient glow) */}
+            <g>
+              <circle r="14" fill="url(#pulseOrbGlow)" />
+              <circle r="5" fill="#FFFFFF" />
               <animateMotion dur="7.5s" repeatCount="indefinite" rotate="auto">
                 <mpath href="#adminHeroPulsePath" />
               </animateMotion>
-            </circle>
+            </g>
           </svg>
         </div>
       )}
