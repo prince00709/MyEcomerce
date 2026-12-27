@@ -12,6 +12,11 @@ import {
   Globe,
   HardDrive,
   Info,
+  Database,
+  Search,
+  CheckCircle2,
+  ChevronRight,
+  AlertTriangle,
   Mail,
   Percent,
   Plus,
@@ -31,7 +36,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
 import { Button, Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
-import { ClearCacheOverlay } from "@/components/admin/ClearCacheOverlay";
+import { ClearCacheOverlay, type ClearCacheResult } from "@/components/admin/ClearCacheOverlay";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
@@ -41,6 +46,7 @@ type TabId =
   | "smtp"
   | "order-configuration"
   | "file-system"
+  | "database-migrations"
   | "social-logins"
   | "facebook"
   | "google"
@@ -104,6 +110,16 @@ const TAB_META: Record<
       { get title() { return tr("Backup First"); }, get body() { return tr("Existing uploaded files remain on their previous disk when you switch storage drivers."); } },
     ],
   },
+  "database-migrations": {
+    get title() { return tr("Database Migrations"); },
+    get subtitle() { return tr("Review database migration status and safely run pending updates."); },
+    guidelines: [
+      { get title() { return tr("Run in order"); }, get body() { return tr("Run pending migrations from the top of the list to preserve dependencies."); } },
+      { get title() { return tr("Take a backup"); }, get body() { return tr("Back up your database before applying schema updates."); } },
+      { get title() { return tr("Review changes"); }, get body() { return tr("Read each migration name and its code before you run it."); } },
+      { get title() { return tr("No rollback or reset"); }, get body() { return tr("This panel only runs pending updates. It does not roll back or reset the database."); } },
+    ],
+  },
   "social-logins": {
     get title() { return tr("Social Media Logins"); },
     get subtitle() { return tr("Enable OAuth sign-in providers so customers can register and log in with one click."); },
@@ -165,6 +181,58 @@ interface TaxRow {
   tax_status: number;
 }
 
+interface MigrationOperation {
+  action: "create_table" | "alter_table" | "data";
+  table: string;
+  columns?: string[];
+  indexes_only?: boolean;
+  key_column?: string | null;
+  key_value?: string | null;
+  present?: boolean | null;
+}
+
+interface MigrationTableStatus {
+  name: string;
+  exists: boolean;
+  columns: string[];
+  missing_columns: string[];
+}
+
+interface MigrationRow {
+  name: string;
+  title: string;
+  status: "ran" | "pending" | "skipped";
+  batch: number | null;
+  source: "application" | "package";
+  package: string | null;
+  file: string;
+  operations: MigrationOperation[];
+  tables: string[];
+  table_status: MigrationTableStatus[];
+  missing_tables: string[];
+  missing_columns: Array<{ table: string; column: string }>;
+  schema_state: "complete" | "missing" | "partial" | "unknown";
+  used_in_code: boolean;
+  used_by: string[];
+  required: boolean;
+  requirement: "required" | "optional" | "already_present" | "review" | "applied" | "skipped";
+}
+
+interface MigrationPayload {
+  summary: {
+    total: number;
+    ran: number;
+    pending: number;
+    skipped: number;
+    existing_schema: number;
+    needs_run: number;
+    required: number;
+    optional: number;
+    review: number;
+  };
+  migrations: MigrationRow[];
+}
+
 interface SettingsPayload {
   settings: Record<string, string>;
   currencies: CurrencyRow[];
@@ -187,6 +255,7 @@ const TABS: Array<{ id: TabId; label: string; icon: React.ComponentType<{ classN
   { id: "smtp", get label() { return tr("SMTP Settings"); }, icon: Mail },
   { id: "order-configuration", get label() { return tr("Order Configuration"); }, icon: ShoppingCart },
   { id: "file-system", get label() { return tr("File System & Cache"); }, icon: HardDrive },
+  { id: "database-migrations", get label() { return tr("Database Migrations"); }, icon: Database },
   { id: "social-logins", get label() { return tr("Social media Logins"); }, icon: Share2 },
   { id: "facebook", label: "Facebook", icon: Globe },
   { id: "google", label: "Google", icon: ShieldCheck },
@@ -266,6 +335,7 @@ function AdminSettingsHubInner() {
   const qc = useQueryClient();
   const { bootstrap } = useApp();
   const baseCurrencyCode = bootstrap?.site?.base_currency_code || "BDT";
+  const isAdmin = bootstrap?.user?.user_type === "admin";
 
   const rawTab = searchParams.get("tab");
   const rawTabParam = rawTab || "currency";
@@ -280,8 +350,24 @@ function AdminSettingsHubInner() {
 
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [cacheTask, setCacheTask] = useState<Promise<unknown> | null>(null);
+  const [cacheTask, setCacheTask] = useState<Promise<ClearCacheResult> | null>(null);
   const cacheMessageRef = useRef<string | null>(null);
+  const [migrationSearch, setMigrationSearch] = useState("");
+  const [migrationFilter, setMigrationFilter] = useState<"pending" | "all" | "applied">("pending");
+  const [runningMigrations, setRunningMigrations] = useState(false);
+  const {
+    data: migrationData,
+    isLoading: migrationsLoading,
+    isError: migrationsError,
+    error: migrationError,
+    refetch: refetchMigrations,
+  } = useQuery({
+    queryKey: ["admin-database-migrations"],
+    queryFn: async () =>
+      (await apiClient.get<ApiResponse<MigrationPayload>>("/admin/system/migrations")).data.data,
+    enabled: activeTab === "database-migrations" && isAdmin,
+    retry: false,
+  });
 
   // Currency form
   const [newCurr, setNewCurr] = useState({ name: "", symbol: "", code: "", exchange_rate: "1" });
@@ -420,13 +506,116 @@ function AdminSettingsHubInner() {
   };
 
   const appUrl = data?.system?.app_url || "http://localhost:3000";
+  const migrationRows = migrationData?.migrations || [];
+  const migrationSummary = migrationData?.summary;
+  const pendingMigrations = migrationRows.filter((migration) => migration.status === "pending");
+  const existingPendingCount = pendingMigrations.filter((migration) => migration.schema_state === "complete").length;
+  const changePendingCount = pendingMigrations.length - existingPendingCount;
+  const migrationQuery = migrationSearch.trim().toLowerCase();
+  const filteredMigrations = migrationRows.filter((migration) => {
+    const matchesFilter =
+      migrationFilter === "all"
+        ? true
+        : migrationFilter === "applied"
+          ? migration.status === "ran"
+          : migration.status === "pending";
+    const matchesSearch =
+      !migrationQuery ||
+      migration.name.toLowerCase().includes(migrationQuery) ||
+      migration.title.toLowerCase().includes(migrationQuery) ||
+      (migration.package || "").toLowerCase().includes(migrationQuery) ||
+      migration.tables.some((table) => table.toLowerCase().includes(migrationQuery));
+    return matchesFilter && matchesSearch;
+  });
+  useEffect(() => {
+    if (migrationData && migrationData.summary.pending === 0 && migrationFilter === "pending") {
+      setMigrationFilter("all");
+    }
+  }, [migrationData, migrationFilter]);
   const tabMeta = TAB_META[activeTab];
   const headerBadge =
     activeTab === "currency"
       ? data?.currencies?.length
       : activeTab === "tax"
         ? data?.taxes?.length
-        : undefined;
+        : activeTab === "database-migrations"
+          ? migrationSummary?.pending
+          : undefined;
+
+  const migrationImpact = (migration: MigrationRow) => {
+    const parts: string[] = [];
+    const created = migration.operations.filter((op) => op.action === "create_table").map((op) => op.table);
+    const altered = migration.operations
+      .filter((op) => op.action === "alter_table")
+      .map((op) => (op.columns?.length ? `${op.table} (${op.columns.join(", ")})` : op.table));
+    const dataTables = Array.from(new Set(migration.operations.filter((op) => op.action === "data").map((op) => op.table)));
+    if (created.length) parts.push(tr("Creates tables: {tables}", { tables: created.join(", ") }));
+    if (altered.length) parts.push(tr("Alters tables: {tables}", { tables: altered.join(", ") }));
+    if (dataTables.length) parts.push(tr("Updates data in: {tables}", { tables: dataTables.join(", ") }));
+    return parts.join(" · ") || tr("No table changes detected.");
+  };
+
+  const requirementMeta = (migration: MigrationRow): { label: string; style: React.CSSProperties; explanation: string } | null => {
+    if (migration.status !== "pending") return null;
+    if (migration.requirement === "already_present") {
+      return {
+        label: tr("Already in database"),
+        style: { background: "var(--admin-success-bg)", color: "var(--admin-success)", borderColor: "var(--admin-success-border)" },
+        explanation: tr("Tables and columns for this migration already exist. The safe run records it as migrated without running SQL."),
+      };
+    }
+    if (migration.requirement === "optional") {
+      return {
+        label: tr("Not required yet"),
+        style: { color: "var(--admin-muted)", borderColor: "var(--admin-line)" },
+        explanation: tr("This migration is not referenced by current project code. Run it only if you need this legacy feature."),
+      };
+    }
+    if (migration.requirement === "review") {
+      return {
+        label: tr("Review needed"),
+        style: { background: "var(--admin-danger-bg)", color: "var(--admin-danger)", borderColor: "var(--admin-danger-border)" },
+        explanation: tr("This migration could not be fully verified. Review its file before running the safe run."),
+      };
+    }
+    return {
+      label: tr("Required"),
+      style: { background: "var(--admin-warning-bg)", color: "var(--admin-warning)", borderColor: "var(--admin-warning-border)" },
+      explanation:
+        migration.schema_state === "partial"
+          ? tr("Some columns are missing on existing tables. The safe run adds only those missing columns.")
+          : tr("Required because the current database is missing part of this schema."),
+    };
+  };
+
+  const runAllPending = async () => {
+    if (runningMigrations || pendingMigrations.length === 0) return;
+    const ok = await confirmAction({
+      title: tr("Run all pending migrations?"),
+      text: tr("{change} migrations will change the database and may be irreversible. {existing} existing schemas will only be recorded as migrated without SQL. Confirm that you have a recent backup.", {
+        change: changePendingCount,
+        existing: existingPendingCount,
+      }),
+      confirmButtonText: tr("Run all pending"),
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
+    setRunningMigrations(true);
+    try {
+      const response = await apiClient.post("/admin/system/migrations/run", {
+        migrations: pendingMigrations.map((migration) => migration.name),
+        reconcile_existing: true,
+      });
+      await notifySuccess(response.data.message || tr("Selected migrations completed."));
+      await refetchMigrations();
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+      await refetchMigrations();
+    } finally {
+      setRunningMigrations(false);
+    }
+  };
 
   return (
     <div className="space-y-6 pb-12">
@@ -447,10 +636,17 @@ function AdminSettingsHubInner() {
               });
               if (!ok) return;
               cacheMessageRef.current = null;
-              setCacheTask((async () => {
-                const r = await apiClient.post("/admin/system/clear-cache");
-                cacheMessageRef.current = r.data?.message || tr("Cache cleared.");
-              })());
+              const task = (async (): Promise<ClearCacheResult> => {
+                const r = await apiClient.post<ApiResponse<{ freed_bytes: number | null }>>("/admin/system/clear-cache");
+                const result: ClearCacheResult = {
+                  freed_bytes: r.data?.data?.freed_bytes ?? null,
+                  message: r.data?.message || tr("Cache cleared."),
+                };
+                cacheMessageRef.current = result.message || null;
+                return result;
+              })();
+              void task.catch(() => undefined);
+              setCacheTask(task);
             }}
             className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -1553,7 +1749,260 @@ function AdminSettingsHubInner() {
             </Card>
           )}
 
-          {/* 5. FILE SYSTEM & CACHE CONFIGURATION */}
+          {/* 5. DATABASE MIGRATIONS */}
+          {activeTab === "database-migrations" && (
+            !isAdmin ? (
+              <Card className="admin-card border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+                <CardContent className="p-6 text-sm text-[var(--admin-muted)]">{tr("Only administrators can manage database migrations.")}</CardContent>
+              </Card>
+            ) : migrationsError ? (
+              <Card className="admin-card border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+                <CardContent className="p-6">
+                  <div role="alert" className="rounded-xl border p-4 text-sm" style={{ borderColor: "var(--admin-danger-border)", background: "var(--admin-danger-bg)", color: "var(--admin-ink)" }}>
+                    <p>{getApiErrorMessage(migrationError, tr("Could not load migration status."))}</p>
+                    <Button size="sm" variant="outline" className="mt-3" onClick={() => void refetchMigrations()}>{tr("Retry")}</Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : migrationsLoading && !migrationData ? (
+              <div className="h-64 animate-pulse rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)]" />
+            ) : (
+              <div className="space-y-5">
+                <Card className="admin-card overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+                  <CardHeader className="border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/50">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <CardTitle className="text-base font-bold text-[var(--admin-ink)]">{tr("Database Migration Status")}</CardTitle>
+                        <CardDescription className="mt-1 text-xs text-[var(--admin-muted)]">{tr("Review every project migration, its database impact, and pending work.")}</CardDescription>
+                      </div>
+                      <Button size="sm" variant="outline" disabled={migrationsLoading || runningMigrations} onClick={() => void refetchMigrations()}>
+                        <RefreshCw className={`h-4 w-4 ${migrationsLoading ? "animate-spin" : ""}`} />
+                        {tr("Refresh status")}
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-5 p-5">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                      {[
+                        { label: tr("Total migrations"), value: migrationSummary?.total ?? 0, tone: "var(--admin-dark)" },
+                        { label: tr("Applied"), value: migrationSummary?.ran ?? 0, tone: "var(--admin-success)" },
+                        { label: tr("Pending"), value: migrationSummary?.pending ?? 0, tone: "var(--admin-warning)" },
+                        { label: tr("Required"), value: migrationSummary?.required ?? 0, tone: "var(--admin-danger)" },
+                        { label: tr("Already in database"), value: migrationSummary?.existing_schema ?? 0, tone: "var(--admin-accent-strong)" },
+                      ].map((item) => (
+                        <div key={item.label} className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/60 px-3 py-3">
+                          <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--admin-muted)]">
+                            <span className="h-2 w-2 rounded-full" style={{ background: item.tone }} />
+                            {item.label}
+                          </div>
+                          <p className="mt-1.5 text-xl font-bold text-[var(--admin-ink)]">{item.value}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-xl border p-4 text-xs leading-relaxed" style={{ borderColor: "var(--admin-danger-border)", background: "var(--admin-danger-bg)", color: "var(--admin-ink)" }}>
+                      <p className="font-bold">{tr("Back up the database before running migrations.")}</p>
+                      <p className="mt-1">{tr("Migrations change database structure or data. Run them in order. Rollback and reset controls are not available here.")}</p>
+                    </div>
+
+                    {pendingMigrations.length > 0 ? (
+                      <div className="rounded-xl border p-4" style={{ borderColor: "var(--admin-warning-border)", background: "var(--admin-warning-bg)" }}>
+                        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                          <div className="flex items-start gap-3">
+                            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--admin-warning)" }} />
+                            <div>
+                              <p className="text-sm font-bold text-[var(--admin-ink)]">{tr("{count} pending migrations need attention.", { count: pendingMigrations.length })}</p>
+                              <p className="mt-1 text-xs leading-relaxed text-[var(--admin-ink)]">
+                                {tr("{change} migrations need database changes. {existing} already exist in the database and need only a history update.", {
+                                  change: changePendingCount,
+                                  existing: existingPendingCount,
+                                })}
+                              </p>
+                              {(migrationSummary?.optional || migrationSummary?.review) ? (
+                                <p className="mt-1 text-[11px] text-[var(--admin-ink)]">
+                                  {migrationSummary?.optional ? tr("{count} are not referenced by current code.", { count: migrationSummary.optional }) : ""}
+                                  {migrationSummary?.optional && migrationSummary?.review ? " " : ""}
+                                  {migrationSummary?.review ? tr("{count} need manual review.", { count: migrationSummary.review }) : ""}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                          <Button size="sm" disabled={runningMigrations} onClick={() => void runAllPending()} className="shrink-0">
+                            {runningMigrations ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+                            {runningMigrations ? tr("Running migrations...") : tr("Run all pending safely")}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 rounded-xl border p-4 text-sm font-semibold" style={{ background: "var(--admin-success-bg)", borderColor: "var(--admin-success-border)", color: "var(--admin-success)" }}>
+                        <CheckCircle2 className="h-5 w-5" />{tr("All migrations are applied.")}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className="admin-card overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+                  <CardHeader className="border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/50">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                      <div>
+                        <CardTitle className="text-base font-bold text-[var(--admin-ink)]">{tr("Migration list")}</CardTitle>
+                        <CardDescription className="mt-1 text-xs text-[var(--admin-muted)]">
+                          {tr("Showing {shown} of {total} migrations. Open any row for full details.", { shown: filteredMigrations.length, total: migrationRows.length })}
+                        </CardDescription>
+                      </div>
+                      <label className="relative block w-full lg:w-80">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
+                        <Input value={migrationSearch} onChange={(event) => setMigrationSearch(event.target.value)} placeholder={tr("Search migrations, tables or packages")} className="pl-9" />
+                      </label>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4 p-5">
+                    <div className="flex flex-wrap gap-2">
+                      {([
+                        ["pending", tr("Pending"), migrationSummary?.pending ?? 0],
+                        ["all", tr("All migrations"), migrationSummary?.total ?? 0],
+                        ["applied", tr("Applied"), migrationSummary?.ran ?? 0],
+                      ] as const).map(([id, label, count]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setMigrationFilter(id)}
+                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition"
+                          style={migrationFilter === id
+                            ? { background: "var(--admin-dark)", color: "var(--admin-dark-ink)", borderColor: "var(--admin-dark)" }
+                            : { background: "var(--admin-card)", color: "var(--admin-ink)", borderColor: "var(--admin-line)" }}
+                        >
+                          {label}<span className="opacity-70">({count})</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="overflow-hidden rounded-xl border border-[var(--admin-line)]">
+                      {filteredMigrations.length === 0 ? (
+                        <p className="p-6 text-center text-sm text-[var(--admin-muted)]">
+                          {migrationFilter === "pending" && !migrationQuery ? tr("No pending migrations.") : tr("No matching migrations.")}
+                        </p>
+                      ) : (
+                        <div className="max-h-[38rem] overflow-auto">
+                          {filteredMigrations.map((migration) => {
+                            const requirement = requirementMeta(migration);
+                            return (
+                              <details key={migration.name} className="group border-b border-[var(--admin-line)] last:border-b-0">
+                                <summary className="flex cursor-pointer list-none items-start gap-3 p-3.5 hover:bg-[var(--admin-accent-soft)] [&::-webkit-details-marker]:hidden">
+                                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[var(--admin-muted)] transition-transform group-open:rotate-90" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="text-xs font-bold text-[var(--admin-ink)]">{migration.title}</span>
+                                      <ShadcnBadge className="shrink-0" style={migration.status === "ran" ? { background: "var(--admin-success-bg)", color: "var(--admin-success)", borderColor: "var(--admin-success-border)" } : migration.status === "pending" ? { background: "var(--admin-warning-bg)", color: "var(--admin-warning)", borderColor: "var(--admin-warning-border)" } : { color: "var(--admin-muted)", borderColor: "var(--admin-line)" }}>
+                                        {migration.status === "ran" ? tr("Applied") : tr(migration.status === "skipped" ? "Skipped" : "Pending")}
+                                      </ShadcnBadge>
+                                      {requirement && (
+                                        <ShadcnBadge className="shrink-0" style={requirement.style}>{requirement.label}</ShadcnBadge>
+                                      )}
+                                      {migration.source === "package" && (
+                                        <ShadcnBadge className="shrink-0" style={{ color: "var(--admin-muted)", borderColor: "var(--admin-line)" }}>
+                                          {migration.package ? tr("Package: {package}", { package: migration.package }) : tr("Package")}
+                                        </ShadcnBadge>
+                                      )}
+                                    </div>
+                                    <p className="mt-1 break-all font-mono text-[11px] text-[var(--admin-muted)]">{migration.name}</p>
+                                    <p className="mt-1 text-[11px] text-[var(--admin-muted)]">{migrationImpact(migration)}</p>
+                                  </div>
+                                  <div className="hidden shrink-0 text-right sm:block">
+                                    {migration.status === "ran" ? (
+                                      <span className="text-[11px] text-[var(--admin-muted)]">{tr("Applied · batch {batch}", { batch: migration.batch ?? "-" })}</span>
+                                    ) : migration.status === "pending" ? (
+                                      <span className="text-[11px] text-[var(--admin-muted)]">{migration.schema_state === "complete" ? tr("Schema present") : tr("Needs changes")}</span>
+                                    ) : null}
+                                  </div>
+                                </summary>
+                                <div className="space-y-3 border-t border-[var(--admin-line)] bg-[var(--admin-bg)]/40 p-4">
+                                  <div className="grid gap-4 lg:grid-cols-2">
+                                    <div>
+                                      <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[var(--admin-muted)]">{tr("What this migration does")}</p>
+                                      {migration.operations.length === 0 ? (
+                                        <p className="text-[11px] text-[var(--admin-muted)]">{tr("No table changes detected.")}</p>
+                                      ) : (
+                                        <div className="space-y-1.5">
+                                          {migration.operations.map((op, index) => {
+                                            const missing = migration.missing_columns.filter((item) => item.table === op.table).map((item) => item.column);
+                                            return (
+                                              <div key={`${op.action}-${op.table}-${index}`} className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                                <span className="font-semibold text-[var(--admin-ink)]">
+                                                  {op.action === "create_table"
+                                                    ? tr("Creates table {table}", { table: op.table })
+                                                    : op.action === "alter_table"
+                                                      ? (op.indexes_only ? tr("Adds indexes or constraints to {table}", { table: op.table }) : tr("Adds columns to {table}", { table: op.table }))
+                                                      : tr("Updates data in {table}", { table: op.table })}
+                                                </span>
+                                                {op.columns && op.columns.length > 0 && <span className="text-[var(--admin-muted)]">: {op.columns.join(", ")}</span>}
+                                                {op.action === "data" && op.key_column && op.key_value && <span className="text-[var(--admin-muted)]">({op.key_column}: {op.key_value})</span>}
+                                                {op.action === "data" && (
+                                                  <span className="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold" style={op.present === true ? { background: "var(--admin-success-bg)", color: "var(--admin-success)", borderColor: "var(--admin-success-border)" } : op.present === false ? { background: "var(--admin-danger-bg)", color: "var(--admin-danger)", borderColor: "var(--admin-danger-border)" } : { color: "var(--admin-muted)", borderColor: "var(--admin-line)" }}>
+                                                    {op.present === true ? tr("Already present") : op.present === false ? tr("Missing") : tr("Manual review")}
+                                                  </span>
+                                                )}
+                                                {missing.length > 0 && <span className="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold" style={{ background: "var(--admin-danger-bg)", color: "var(--admin-danger)", borderColor: "var(--admin-danger-border)" }}>{tr("Missing columns")}: {missing.join(", ")}</span>}
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div>
+                                      <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[var(--admin-muted)]">{tr("Database verification")}</p>
+                                      {migration.table_status.length === 0 ? (
+                                        <p className="text-[11px] text-[var(--admin-muted)]">{tr("No table schema check is available for this migration.")}</p>
+                                      ) : (
+                                        <div className="space-y-2">
+                                          {migration.table_status.map((status) => (
+                                            <div key={status.name} className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-2.5">
+                                              <div className="flex flex-wrap items-center gap-2">
+                                                <span className="break-all font-mono text-[11px] font-bold text-[var(--admin-ink)]">{status.name}</span>
+                                                <ShadcnBadge className="shrink-0" style={status.exists ? { background: "var(--admin-success-bg)", color: "var(--admin-success)", borderColor: "var(--admin-success-border)" } : { background: "var(--admin-danger-bg)", color: "var(--admin-danger)", borderColor: "var(--admin-danger-border)" }}>
+                                                  {status.exists ? tr("Table exists") : tr("Table missing")}
+                                                </ShadcnBadge>
+                                              </div>
+                                              {status.columns.length > 0 && <p className="mt-1 break-all text-[11px] text-[var(--admin-muted)]">{tr("Columns")}: {status.columns.join(", ")}</p>}
+                                              {status.missing_columns.length > 0 && <p className="mt-1 break-all text-[11px] font-semibold" style={{ color: "var(--admin-danger)" }}>{tr("Missing columns")}: {status.missing_columns.join(", ")}</p>}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                      <div className="mt-2 text-[11px] text-[var(--admin-muted)]">
+                                        <span className="font-semibold" style={{ color: migration.used_in_code ? "var(--admin-success)" : "var(--admin-muted)" }}>
+                                          {migration.used_in_code ? tr("Referenced by current project code") : tr("Not referenced by current project code")}
+                                        </span>
+                                        {migration.used_by.length > 0 && (
+                                          <ul className="mt-1 space-y-0.5 break-all font-mono text-[10px]">
+                                            {migration.used_by.map((file) => <li key={file}>{file}</li>)}
+                                          </ul>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--admin-line)] pt-2 text-[11px] text-[var(--admin-muted)]">
+                                    <span>{tr("File")}: <span className="break-all font-mono">{migration.file}</span></span>
+                                    {migration.package && <span>{tr("Package")}: {migration.package}</span>}
+                                  </div>
+                                  {requirement && (
+                                    <p className="rounded-lg border px-3 py-2 text-[11px] leading-relaxed" style={{ borderColor: "var(--admin-line)", background: "var(--admin-card)", color: "var(--admin-ink)" }}>
+                                      {requirement.explanation}
+                                    </p>
+                                  )}
+                                </div>
+                              </details>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )
+          )}
+
           {activeTab === "file-system" && (
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-4">

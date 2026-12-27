@@ -7,10 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Bell, Plus, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
 import { AdminDashboardShell } from "@/components/admin/shell/AdminDashboardShell";
-import { ClearCacheOverlay } from "@/components/admin/ClearCacheOverlay";
+import { ClearCacheOverlay, type ClearCacheResult } from "@/components/admin/ClearCacheOverlay";
 import { buildAdminNavRegistry } from "@/config/admin-nav-registry";
 import { filterAdminNavByModules, isAdminPathAllowed } from "@/config/module-nav-filter";
 import { apiClient } from "@/lib/api-client";
+import { confirmAction } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
@@ -50,15 +51,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     (k?.pending_withdrawals || 0);
 
   const registry = useMemo(
-    () => filterAdminNavByModules(buildAdminNavRegistry(isArabic, k), modules),
-    [isArabic, k, modules, t],
+    () => filterAdminNavByModules(buildAdminNavRegistry(isArabic, k, bootstrap?.user?.user_type === "admin"), modules),
+    [isArabic, k, modules, t, bootstrap?.user?.user_type],
   );
 
-  const [cacheTask, setCacheTask] = useState<Promise<unknown> | null>(null);
+  const [cacheTask, setCacheTask] = useState<Promise<ClearCacheResult> | null>(null);
 
-  const handleClearCache = () => {
+  const handleClearCache = async () => {
     if (cacheTask) return;
-    setCacheTask(apiClient.post("/admin/system/clear-cache"));
+    const confirmed = await confirmAction({
+      title: tr("Clear application cache?"),
+      text: tr("This flushes cached config, routes, and views so new settings take effect."),
+      confirmButtonText: tr("Clear Cache"),
+    });
+    if (!confirmed) return;
+    const task = apiClient
+      .post<ApiResponse<{ freed_bytes: number | null }>>("/admin/system/clear-cache")
+      .then((response) => ({
+        freed_bytes: response.data?.data?.freed_bytes ?? null,
+        message: response.data?.message,
+      }));
+    void task.catch(() => undefined);
+    setCacheTask(task);
   };
 
   if (!isAdminPathAllowed(pathname, searchParams.toString(), modules)) {

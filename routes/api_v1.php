@@ -551,6 +551,8 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::post('/affiliates/{id}/status', [AdminExtendedController::class, 'updateAffiliateUser']);
 
     Route::post('/system/clear-cache', [AdminSettingsController::class, 'clearCache']);
+    Route::get('/system/migrations', [AdminSettingsController::class, 'migrationStatus']);
+    Route::post('/system/migrations/run', [AdminSettingsController::class, 'runMigrations'])->middleware('throttle:3,1');
 
     // Admin AI Management Suite
     Route::prefix('ai')->group(function () {

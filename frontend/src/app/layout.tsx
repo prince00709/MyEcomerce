@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { cookies } from "next/headers";
-import { Cairo, Hind_Siliguri, Plus_Jakarta_Sans, Tajawal } from "next/font/google";
+import { Cairo, Hind_Siliguri, Manrope, Plus_Jakarta_Sans, Tajawal } from "next/font/google";
 import { htmlLanguage, normalizeLocale } from "@/lib/i18n";
 import "./globals.css";
 import { AppProviders } from "@/providers/AppProviders";
@@ -15,6 +15,13 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-jakarta",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-manrope",
   display: "swap",
 });
 
@@ -127,7 +134,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={htmlLang}
       dir={isRtl ? "rtl" : "ltr"}
-      className={`${jakarta.variable} ${cairo.variable} ${tajawal.variable} ${hindSiliguri.variable}`}
+      className={`${jakarta.variable} ${manrope.variable} ${cairo.variable} ${tajawal.variable} ${hindSiliguri.variable}`}
       data-scroll-behavior="smooth"
       style={brandVars as React.CSSProperties}
       suppressHydrationWarning

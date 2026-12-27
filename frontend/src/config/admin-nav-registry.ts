@@ -84,7 +84,7 @@ export interface ResolvedNavContext {
 const ico = (Icon: React.ComponentType<{ className?: string }>) =>
   React.createElement(Icon, { className: "h-4 w-4" });
 
-export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): AdminNavModule[] {
+export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdmin = false): AdminNavModule[] {
   const pendingOrders = k?.pending_orders || 0;
   const pendingProducts = k?.pending_products || 0;
   const pendingSellers = k?.pending_sellers || 0;
@@ -432,6 +432,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis): Admi
           icon: ico(Server),
           children: [
             { id: "sys-status", href: "/admin/settings?tab=system", label: tr("File System & Cache Configuration"), group: 1 },
+            ...(isAdmin ? [{ id: "sys-migrations", href: "/admin/settings?tab=database-migrations", label: tr("Database Migrations"), group: 2 as const }] : []),
             { id: "sys-addons", href: "/admin/addons", label: tr("Addons Manager"), group: 2 },
           ],
         },
@@ -497,11 +498,12 @@ export function resolveNavContext(
     return { module: mod, main, pill };
   }
 
-  // Explicit /admin/settings?tab=system -> Settings / System
-  if (pathname === "/admin/settings" && tab === "system") {
+  // Explicit system settings tabs -> Settings / System
+  if (pathname === "/admin/settings" && ["system", "database-migrations"].includes(tab)) {
     const mod = findMod("settings");
     const main = findMain(mod, "system-main");
-    const pill = main.children.find((c) => c.id === "sys-status") || main.children[0] || null;
+    const pillId = tab === "database-migrations" ? "sys-migrations" : "sys-status";
+    const pill = main.children.find((c) => c.id === pillId) || main.children[0] || null;
     return { module: mod, main, pill };
   }
 

@@ -17,10 +17,13 @@ use App\Models\Page;
 use App\Models\Subscriber;
 use App\Models\Tax;
 use App\Models\User;
+use App\Services\DatabaseMigrationInspector;
 use App\Services\HomepageService;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -394,9 +397,169 @@ class AdminSettingsController extends Controller
 
     public function clearCache()
     {
+        $cachePath = storage_path('framework/cache/data');
+        $usesFileCache = config('cache.default', 'file') === 'file';
+        $before = $usesFileCache ? $this->cacheDirectorySize($cachePath) : null;
+
         Artisan::call('cache:clear');
         HomepageService::clearCache();
-        return $this->successResponse(null, translate('Application cache cleared successfully.'));
+
+        if ($usesFileCache) {
+            clearstatcache(true, $cachePath);
+        }
+        $after = $usesFileCache ? $this->cacheDirectorySize($cachePath) : null;
+        $freedBytes = $before !== null && $after !== null ? max(0, $before - $after) : null;
+
+        return $this->successResponse(
+            ['freed_bytes' => $freedBytes],
+            translate('Application cache cleared successfully.')
+        );
+    }
+
+    private function cacheDirectorySize(string $path): int
+    {
+        if (!is_dir($path)) {
+            return 0;
+        }
+
+        $bytes = 0;
+        try {
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($files as $file) {
+                if ($file->isFile()) {
+                    $bytes += $file->getSize();
+                }
+            }
+        } catch (\Throwable) {
+            return 0;
+        }
+
+        return $bytes;
+    }
+
+    public function migrationStatus(Request $request, Migrator $migrator, DatabaseMigrationInspector $inspector)
+    {
+        if ($request->user()?->user_type !== 'admin') {
+            return $this->errorResponse(translate('Database migration controls are restricted to administrators.'), 403);
+        }
+
+        if (!$migrator->repositoryExists()) {
+            return $this->errorResponse(translate('Migration table not found.'), 503);
+        }
+
+        return $this->successResponse($inspector->inspect($migrator));
+    }
+
+    public function runMigrations(Request $request, Migrator $migrator, DatabaseMigrationInspector $inspector)
+    {
+        if ($request->user()?->user_type !== 'admin') {
+            return $this->errorResponse(translate('Database migration controls are restricted to administrators.'), 403);
+        }
+
+        $validated = $request->validate([
+            'migrations' => ['required', 'array', 'min:1', 'max:500'],
+            'migrations.*' => ['required', 'string', 'distinct', 'regex:/^\\d{4}_\\d{2}_\\d{2}_[A-Za-z0-9_]+$/'],
+            'reconcile_existing' => ['sometimes', 'boolean'],
+        ]);
+        $selected = array_values($validated['migrations']);
+        $reconcileExisting = (bool) ($validated['reconcile_existing'] ?? false);
+        $files = $inspector->migrationFiles($migrator);
+        $unknown = array_values(array_diff($selected, array_keys($files)));
+
+        if ($unknown) {
+            return $this->errorResponse(translate('One or more selected migrations are not available.'), 422);
+        }
+
+        $lock = Cache::lock('admin:database-migrations', 600);
+        if (!$lock->get()) {
+            return $this->errorResponse(translate('Another migration is already running. Refresh the list and try again.'), 409);
+        }
+
+        try {
+            if (!$migrator->repositoryExists()) {
+                return $this->errorResponse(translate('Migration table not found.'), 503);
+            }
+
+            $inspected = $inspector->inspect($migrator);
+            $pending = array_values(array_filter($inspected['migrations'], fn ($migration) => $migration['status'] === 'pending'));
+            $pendingNames = array_column($pending, 'name');
+
+            // Run only the next migrations in order; do not allow dependency-skipping.
+            if (array_slice($pendingNames, 0, count($selected)) !== $selected) {
+                return $this->errorResponse(translate('Select pending migrations in order, starting with the first pending migration.'), 422);
+            }
+
+            $byName = [];
+            foreach ($pending as $migration) {
+                $byName[$migration['name']] = $migration;
+            }
+            $existingSelected = [];
+            foreach ($selected as $name) {
+                if (($byName[$name]['schema_state'] ?? null) === 'complete') {
+                    $existingSelected[] = $name;
+                }
+            }
+
+            if ($existingSelected !== [] && !$reconcileExisting) {
+                return $this->errorResponse(translate('Some selected migrations already exist in the database. Refresh the page to review and record them safely.'), 422);
+            }
+
+            $toRun = [];
+            $recorded = [];
+            $ranNow = [];
+            set_time_limit(300);
+            $migrator->usingConnection(config('database.default'), function () use ($selected, $byName, $files, $migrator, $inspector, &$toRun, &$recorded, &$ranNow) {
+                foreach ($selected as $name) {
+                    $meta = $byName[$name];
+                    $state = $meta['schema_state'] ?? 'unknown';
+                    if ($state === 'complete') {
+                        // Schema is already present. Only the migration history entry is missing.
+                        $recorded[] = $name;
+                        continue;
+                    }
+                    if ($state === 'partial') {
+                        // A partly applied alter migration: add only the missing columns safely.
+                        $inspector->repairMissingColumns($meta);
+                        $recorded[] = $name;
+                        continue;
+                    }
+                    $toRun[] = $name;
+                    $migrator->run([$files[$name]]);
+                }
+
+                if ($recorded !== []) {
+                    $batch = $migrator->getRepository()->getNextBatchNumber();
+                    foreach ($recorded as $name) {
+                        $migrator->getRepository()->log($name, $batch);
+                    }
+                }
+                $completed = array_flip($migrator->getRepository()->getRan());
+                $ranNow = array_values(array_filter($toRun, fn ($name) => isset($completed[$name])));
+            });
+
+            $message = $recorded !== [] && $ranNow === []
+                ? translate('Existing database schemas were recorded as migrated.')
+                : ($recorded !== []
+                    ? translate('Selected migrations ran and existing schemas were recorded as migrated.')
+                    : translate('Selected migrations completed.'));
+
+            return $this->successResponse([
+                'ran' => $ranNow,
+                'recorded' => $recorded,
+            ], $message);
+        } catch (\Throwable $exception) {
+            Log::error('Admin database migration failed.', [
+                'user_id' => $request->user()?->id,
+                'migrations' => $selected,
+                'exception' => $exception,
+            ]);
+
+            return $this->errorResponse(translate('Migration execution failed. Some changes may have applied. Check the server logs before retrying.'), 500);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function testSmtp(Request $request)
