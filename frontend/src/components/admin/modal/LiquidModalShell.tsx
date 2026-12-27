@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
@@ -123,6 +124,7 @@ export function LiquidModalShell({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
+  const wakeRef = useRef<() => void>(() => {});
   const samplesRef = useRef<Sample[]>([]);
   const [enabled, setEnabled] = useState(false);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -188,9 +190,6 @@ export function LiquidModalShell({
   }, [variant]);
 
   useEffect(() => {
-    let frame = 0;
-    let last = performance.now();
-
     const draw = () => {
       const s = state.current;
       const path = pathRef.current;
@@ -201,36 +200,81 @@ export function LiquidModalShell({
       );
     };
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.032, (now - last) / 1000);
-      last = now;
-      const s = state.current;
+    let unsubscribe: (() => void) | null = null;
+    const wake = () => {
+      if (unsubscribe) return;
+      unsubscribe = subscribeAdminFrame((dt) => {
+        const s = state.current;
 
-      const stretchForce = (s.targetStretch - s.stretch) * 170;
-      s.stretchVel += stretchForce * dt;
-      s.stretchVel *= Math.exp(-12 * dt);
-      s.stretch += s.stretchVel * dt;
+        const stretchForce = (s.targetStretch - s.stretch) * 170;
+        s.stretchVel += stretchForce * dt;
+        s.stretchVel *= Math.exp(-12 * dt);
+        s.stretch += s.stretchVel * dt;
 
-      if (s.stretch < 0.35 && s.targetStretch > 0) {
-        s.focusX = s.targetFocusX;
-        s.focusY = s.targetFocusY;
-        s.focusVelX = 0;
-        s.focusVelY = 0;
-      } else {
-        s.focusVelX += (s.targetFocusX - s.focusX) * 220 * dt;
-        s.focusVelX *= Math.exp(-16 * dt);
-        s.focusX += s.focusVelX * dt;
-        s.focusVelY += (s.targetFocusY - s.focusY) * 220 * dt;
-        s.focusVelY *= Math.exp(-16 * dt);
-        s.focusY += s.focusVelY * dt;
-      }
+        if (s.stretch < 0.35 && s.targetStretch > 0) {
+          s.focusX = s.targetFocusX;
+          s.focusY = s.targetFocusY;
+          s.focusVelX = 0;
+          s.focusVelY = 0;
+        } else {
+          s.focusVelX += (s.targetFocusX - s.focusX) * 220 * dt;
+          s.focusVelX *= Math.exp(-16 * dt);
+          s.focusX += s.focusVelX * dt;
+          s.focusVelY += (s.targetFocusY - s.focusY) * 220 * dt;
+          s.focusVelY *= Math.exp(-16 * dt);
+          s.focusY += s.focusVelY * dt;
+        }
 
-      draw();
-      frame = requestAnimationFrame(tick);
+        draw();
+
+        const engaged = enabled && active;
+        const settled = !engaged
+          ? Math.abs(s.stretch) < 0.05 && Math.abs(s.stretchVel) < 0.05
+          : Math.abs(s.targetStretch - s.stretch) < 0.05 &&
+            Math.abs(s.stretchVel) < 0.05 &&
+            Math.abs(s.targetFocusX - s.focusX) < 0.05 &&
+            Math.abs(s.targetFocusY - s.focusY) < 0.05 &&
+            Math.abs(s.focusVelX) < 0.05 &&
+            Math.abs(s.focusVelY) < 0.05;
+        if (settled) {
+          if (engaged) {
+            s.stretch = s.targetStretch;
+            s.focusX = s.targetFocusX;
+            s.focusY = s.targetFocusY;
+            s.focusVelX = 0;
+            s.focusVelY = 0;
+          } else {
+            s.stretch = 0;
+            s.stretchVel = 0;
+          }
+          draw();
+          unsubscribe = null;
+          return false;
+        }
+      });
     };
 
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    wakeRef.current = wake;
+    if (!enabled || !active) {
+      state.current.targetStretch = 0;
+      if (state.current.stretch < 0.05) {
+        state.current.stretch = 0;
+        state.current.stretchVel = 0;
+        draw();
+        return () => {
+          wakeRef.current = () => {};
+        };
+      }
+    }
+    wake();
+    return () => {
+      if (unsubscribe) {
+        const u = unsubscribe;
+        unsubscribe = null;
+        u();
+      }
+      wakeRef.current = () => {};
+    };
   }, [active, enabled]);
 
   useEffect(() => {
@@ -246,6 +290,7 @@ export function LiquidModalShell({
       const hit = closestOnRect(rect, event.clientX, event.clientY);
       if (hit.dist <= -22 || hit.dist >= INFLUENCE) {
         state.current.targetStretch = 0;
+        wakeRef.current();
         return;
       }
 
@@ -253,10 +298,12 @@ export function LiquidModalShell({
       state.current.targetStretch = MAX_STRETCH * proximity;
       state.current.targetFocusX = hit.x - rect.left + PAD;
       state.current.targetFocusY = hit.y - rect.top + PAD;
+      wakeRef.current();
     };
 
     const onLeave = () => {
       state.current.targetStretch = 0;
+      wakeRef.current();
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -265,6 +312,7 @@ export function LiquidModalShell({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerleave", onLeave);
       state.current.targetStretch = 0;
+      wakeRef.current();
     };
   }, [active, enabled]);
 

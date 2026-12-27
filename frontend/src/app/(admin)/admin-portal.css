@@ -2700,6 +2700,12 @@ html[data-admin-style="glass"] .admin-portal {
   background: rgba(255, 255, 255, 0.13);
 }
 
+/* Offscreen / hidden-tab pause for the dashboard hero scene. */
+.admin-hero-paused,
+.admin-hero-paused * {
+  animation-play-state: paused !important;
+}
+
 /* Top-left Header Motion Icon (4-Bar Equalizer) + Hero Truck & Pulse Wave */
 @keyframes admin-eq-bar {
   0%,

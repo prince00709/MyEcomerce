@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Activity, Truck } from "lucide-react";
 import { tr } from "@/lib/i18n";
 
@@ -40,9 +40,43 @@ const PULSE_BARS = [18, 28, 36, 26, 44, 52, 40, 34, 48, 56, 38, 26, 42, 50, 30];
 
 export function DashboardHeroMotionScene({ accent }: { accent: string }) {
   const [scene, setScene] = useState<"truck" | "pulse">("truck");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [paused, setPaused] = useState(false);
+
+  // Pause CSS/SMIL animations when the scene is offscreen or the tab is hidden.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    let visible = true;
+    const apply = () => setPaused(!visible || document.hidden);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? true;
+        apply();
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(el);
+    document.addEventListener("visibilitychange", apply);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", apply);
+    };
+  }, []);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    if (paused) svg.pauseAnimations?.();
+    else svg.unpauseAnimations?.();
+  }, [paused, scene]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 overflow-hidden">
+    <div
+      ref={rootRef}
+      className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 overflow-hidden${paused ? " admin-hero-paused" : ""}`}
+    >
       {/* Compact Scene Toggle (Truck Skyline / Live Pulse Wave) */}
       <div className="pointer-events-auto absolute end-4 bottom-2 z-20 inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-black/55 p-0.5 backdrop-blur-md">
         <button
@@ -167,6 +201,7 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
         <div className="relative h-full w-full">
           {/* Live Pulse Wave + Glowing Traveling Orb + Pulsing Bars */}
           <svg
+            ref={svgRef}
             viewBox="0 0 1200 68"
             preserveAspectRatio="none"
             className="h-full w-full"

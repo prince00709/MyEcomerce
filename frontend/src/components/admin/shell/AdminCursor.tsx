@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 const ARROW = "M4 2.5 L4 24.5 L10.2 18.6 L14.4 27.2 L18.2 25.4 L14 16.8 L22.5 16.8 Z";
 const HAND =
@@ -51,11 +52,24 @@ export function AdminCursor() {
       }
     };
 
+    let pendingX = 0;
+    let pendingY = 0;
+    let unsubscribe: (() => void) | null = null;
+
     const onMove = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       text = false;
       hover = Boolean(target?.closest("a, button, select, input:not([type='hidden']), textarea, [contenteditable='true'], [role='button'], [role='option'], [role='listbox'] *, [data-admin-dropdown] button, summary, label, .admin-menu-hit, .admin-tab, .cursor-pointer"));
-      paint(event.clientX, event.clientY);
+      pendingX = event.clientX;
+      pendingY = event.clientY;
+      if (unsubscribe) return;
+      unsubscribe = subscribeAdminFrame(() => {
+        paint(pendingX, pendingY);
+        const u = unsubscribe;
+        unsubscribe = null;
+        if (u) u();
+        return false;
+      });
     };
 
     const onDown = (event: PointerEvent) => {
@@ -72,6 +86,11 @@ export function AdminCursor() {
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown);
     return () => {
+      if (unsubscribe) {
+        const u = unsubscribe;
+        unsubscribe = null;
+        u();
+      }
       root.classList.remove("admin-cursor-on");
       document.body.classList.remove("admin-cursor-body");
       window.removeEventListener("admin-theme", syncAccent);

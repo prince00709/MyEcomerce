@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
@@ -69,6 +70,7 @@ export function LiquidSidebar({
   const wrapRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const drawRef = useRef<() => void>(() => {});
+  const wakeRef = useRef<() => void>(() => {});
   const [enabled, setEnabled] = useState(false);
   const isRtl = bulgeLeft;
   const enabledRef = useRef(false);
@@ -107,38 +109,66 @@ export function LiquidSidebar({
     setEnabled(!reduce && !coarse && !noHover);
   }, []);
 
+  // Shared rAF loop. It stops when the spring settles and wakes on pointer move.
   useEffect(() => {
-    let frame = 0;
-    let last = performance.now();
-
     if (!enabled) {
+      state.current.stretch = 0;
+      state.current.stretchVel = 0;
       drawRef.current();
+      wakeRef.current = () => {};
       return;
     }
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.032, (now - last) / 1000);
-      last = now;
-      const s = state.current;
-      const stiffness = 170;
-      const damping = 12;
-
-      const stretchForce = (s.targetStretch - s.stretch) * stiffness;
-      s.stretchVel += stretchForce * dt;
-      s.stretchVel *= Math.exp(-damping * dt);
-      s.stretch += s.stretchVel * dt;
-
-      const yForce = (s.targetY - s.focusY) * 220;
-      s.focusVel += yForce * dt;
-      s.focusVel *= Math.exp(-16 * dt);
-      s.focusY += s.focusVel * dt;
-
-      drawRef.current();
-      frame = requestAnimationFrame(tick);
+    let unsubscribe: (() => void) | null = null;
+    const stop = () => {
+      if (!unsubscribe) return;
+      const u = unsubscribe;
+      unsubscribe = null;
+      u();
     };
 
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const wake = () => {
+      if (unsubscribe) return;
+      unsubscribe = subscribeAdminFrame((dt) => {
+        const s = state.current;
+        const stiffness = 170;
+        const damping = 12;
+
+        const stretchForce = (s.targetStretch - s.stretch) * stiffness;
+        s.stretchVel += stretchForce * dt;
+        s.stretchVel *= Math.exp(-damping * dt);
+        s.stretch += s.stretchVel * dt;
+
+        const yForce = (s.targetY - s.focusY) * 220;
+        s.focusVel += yForce * dt;
+        s.focusVel *= Math.exp(-16 * dt);
+        s.focusY += s.focusVel * dt;
+
+        drawRef.current();
+
+        const settled =
+          Math.abs(s.targetStretch - s.stretch) < 0.05 &&
+          Math.abs(s.stretchVel) < 0.05 &&
+          Math.abs(s.targetY - s.focusY) < 0.05 &&
+          Math.abs(s.focusVel) < 0.05;
+        if (settled) {
+          s.stretch = s.targetStretch;
+          s.focusY = s.targetY;
+          s.stretchVel = 0;
+          s.focusVel = 0;
+          drawRef.current();
+          unsubscribe = null;
+          return false;
+        }
+      });
+    };
+
+    wakeRef.current = wake;
+    wake();
+    return () => {
+      stop();
+      wakeRef.current = () => {};
+    };
   }, [enabled, isRtl]);
 
   useLayoutEffect(() => {
@@ -169,17 +199,23 @@ export function LiquidSidebar({
       const rect = el.getBoundingClientRect();
       const dist = isRtl ? rect.left - event.clientX : event.clientX - rect.right;
       const insideY = event.clientY >= rect.top && event.clientY <= rect.bottom;
+      const s = state.current;
       if (insideY && dist > -18 && dist < INFLUENCE) {
         const proximity = 1 - Math.max(0, dist) / INFLUENCE;
-        state.current.targetStretch = MAX_STRETCH * proximity;
-        state.current.targetY = event.clientY - rect.top;
-      } else {
-        state.current.targetStretch = 0;
+        s.targetStretch = MAX_STRETCH * proximity;
+        s.targetY = event.clientY - rect.top;
+        wakeRef.current();
+      } else if (s.targetStretch !== 0) {
+        s.targetStretch = 0;
+        wakeRef.current();
       }
     };
 
     const onLeave = () => {
-      state.current.targetStretch = 0;
+      if (state.current.targetStretch !== 0) {
+        state.current.targetStretch = 0;
+        wakeRef.current();
+      }
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
