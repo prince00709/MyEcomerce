@@ -53,13 +53,18 @@ import {
 import {
   ACCENT_NAMES,
   ACCENT_PRESETS,
+  ADMIN_FX_MODES,
   SIDEBAR_NAMES,
   SIDEBAR_PRESETS,
   applyAccentVars,
+  applyFxTier,
   applyGlassAlphaVar,
   applySidebarVars,
   applySurfaceVars,
   contrastInk,
+  isAdminFx,
+  type AdminFx,
+  type AdminFxMode,
   type AdminMode,
   type AdminStyle,
 } from "@/config/admin-theme";
@@ -383,6 +388,8 @@ export function AdminDashboardShell({
   const [themeOpen, setThemeOpen] = useState(false);
   const [themePos, setThemePos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const [animationsOn, setAnimationsOn] = useState(true);
+  const [fxMode, setFxMode] = useState<AdminFxMode>("auto");
+  const [fx, setFx] = useState<AdminFx>("full");
   const [shellContentIn, setShellContentIn] = useState(true);
   const [prefsReady, setPrefsReady] = useState(false);
   const shellEntrancePlayed = useRef(false);
@@ -884,6 +891,19 @@ export function AdminDashboardShell({
     setTooltip(null);
   };
 
+  const chooseFxMode = (mode: AdminFxMode) => {
+    setFxMode(mode);
+    window.localStorage.setItem("admin-fx-mode", mode);
+    if (mode === "auto") {
+      window.localStorage.removeItem("admin-fx");
+      setFx("full");
+      applyFxTier("full");
+      return;
+    }
+    setFx(mode);
+    applyFxTier(mode);
+  };
+
   const chooseAnimations = (next: boolean) => {
     setAnimationsOn(next);
     window.localStorage.setItem("admin-motion", next ? "1" : "0");
@@ -902,6 +922,72 @@ export function AdminDashboardShell({
     portal?.setAttribute("data-rail-side", railEdge);
     document.documentElement.setAttribute("data-rail-side", railEdge);
   }, [animationsOn, railEdge, reduceMotion]);
+
+  // Animation quality tier. Default is full. If the first visit shows slow frames
+  // while animations run, step down once (full -> balanced -> lite). It never steps
+  // back up on its own, so the UI does not flip between tiers. Manual choice wins.
+  useEffect(() => {
+    const rawMode = window.localStorage.getItem("admin-fx-mode");
+    const mode: AdminFxMode =
+      rawMode === "full" || rawMode === "balanced" || rawMode === "lite" ? rawMode : "auto";
+    setFxMode(mode);
+
+    const storedRaw = window.localStorage.getItem("admin-fx");
+    const storedFx: AdminFx | null = isAdminFx(storedRaw) ? storedRaw : null;
+
+    if (mode !== "auto") {
+      setFx(mode);
+      applyFxTier(mode);
+      return;
+    }
+
+    const initial: AdminFx = storedFx === "balanced" || storedFx === "lite" ? storedFx : "full";
+    setFx(initial);
+    applyFxTier(initial);
+    if (storedFx || reduceMotion) return;
+
+    let cancelled = false;
+    const sampleFrameTime = (frames: number) =>
+      new Promise<number>((resolve) => {
+        let count = 0;
+        let last = performance.now();
+        let total = 0;
+        const tick = (now: number) => {
+          total += now - last;
+          last = now;
+          count += 1;
+          if (count >= frames) resolve(total / frames);
+          else window.requestAnimationFrame(tick);
+        };
+        window.requestAnimationFrame(tick);
+      });
+
+    const run = async () => {
+      await new Promise((r) => window.setTimeout(r, 700));
+      if (cancelled) return;
+      const first = await sampleFrameTime(80);
+      if (cancelled) return;
+      let next: AdminFx = "full";
+      if (first > 21) {
+        next = "balanced";
+        setFx(next);
+        applyFxTier(next);
+        await new Promise((r) => window.setTimeout(r, 900));
+        if (cancelled) return;
+        const second = await sampleFrameTime(80);
+        if (second > 26) {
+          next = "lite";
+          setFx(next);
+          applyFxTier(next);
+        }
+      }
+      window.localStorage.setItem("admin-fx", next);
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [reduceMotion]);
 
   useLayoutEffect(() => {
     if (!prefsReady || isBootstrapping || !user || !["admin", "staff"].includes(user.user_type)) return;
@@ -1425,7 +1511,7 @@ export function AdminDashboardShell({
       }`}
       data-rail-side={railEdge}
     >
-      <AdminCursor />
+      <AdminCursor nativeCursor={fx === "lite"} />
 
       <aside
         ref={asideRef}
@@ -1844,6 +1930,27 @@ export function AdminDashboardShell({
                       >
                         {animationsOn === option && <Check className="h-3.5 w-3.5" />}
                         {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between text-xs font-semibold text-[var(--admin-ink)]">
+                    <span>{tr("Animation quality")}</span>
+                    <span className="rounded-full bg-[var(--admin-accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--admin-accent-strong)]">
+                      {fx}
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-4 gap-2">
+                    {ADMIN_FX_MODES.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`admin-theme-mode cursor-pointer ${fxMode === option ? "is-selected" : ""}`}
+                        aria-pressed={fxMode === option}
+                        onClick={() => chooseFxMode(option)}
+                      >
+                        {fxMode === option && <Check className="h-3 w-3" />}
+                        {option === "auto" ? tr("Auto") : option === "full" ? tr("Full") : option === "balanced" ? tr("Balanced") : tr("Lite")}
                       </button>
                     ))}
                   </div>

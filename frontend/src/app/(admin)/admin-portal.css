@@ -3147,3 +3147,55 @@ html[data-admin-style="glass"] .admin-portal {
     animation: none;
   }
 }
+
+/* ===== Animation quality tiers =====
+   full: unchanged look. balanced: lighter blur radius (same layout/motion).
+   lite: blur off, fewer decorative particles, native cursor. */
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .admin-rail-glass,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .admin-theme-panel,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .admin-flyout,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .admin-module-tabs-bar,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .admin-module-popover,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .admin-more-popover,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] header input,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] header button,
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .fixed.inset-0 > div:not(.absolute),
+html[data-admin-fx="balanced"] .admin-portal[data-admin-style="glass"] .fixed.inset-0 > aside {
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+}
+
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .admin-rail-glass,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .admin-theme-panel,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .admin-flyout,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .admin-module-tabs-bar,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .admin-module-popover,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .admin-more-popover,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] header input,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] header button,
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .fixed.inset-0 > div:not(.absolute),
+html[data-admin-fx="lite"] .admin-portal[data-admin-style="glass"] .fixed.inset-0 > aside {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+}
+
+html[data-admin-fx="lite"] .admin-hero-orb-2,
+html[data-admin-fx="lite"] .admin-hero-orb-3,
+html[data-admin-fx="lite"] .admin-hero-sheen,
+html[data-admin-fx="lite"] .admin-hero-grid {
+  display: none;
+}
+
+html[data-admin-fx="lite"] .admin-skyline-win:nth-child(even) {
+  animation: none;
+}
+
+html[data-admin-fx="lite"] .admin-cursor-layer {
+  display: none !important;
+}
+
+html[data-admin-fx="lite"] .admin-portal.admin-cursor-on,
+html[data-admin-fx="lite"] .admin-portal.admin-cursor-on * {
+  cursor: auto !important;
+}

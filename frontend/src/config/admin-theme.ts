@@ -1,6 +1,21 @@
 export type AdminStyle = "light" | "solid" | "glass" | "night";
 export type AdminMode = "light" | "night";
 export type AdminSurface = "solid" | "glass";
+export type AdminFx = "full" | "balanced" | "lite";
+export type AdminFxMode = "auto" | AdminFx;
+export const ADMIN_FX_MODES: AdminFxMode[] = ["auto", "full", "balanced", "lite"];
+
+export function isAdminFx(value: unknown): value is AdminFx {
+  return value === "full" || value === "balanced" || value === "lite";
+}
+
+/** Apply the animation quality tier to <html> and the admin portal. */
+export function applyFxTier(fx: AdminFx) {
+  if (typeof document === "undefined") return;
+  document.documentElement.setAttribute("data-admin-fx", fx);
+  document.querySelector(".admin-portal")?.setAttribute("data-admin-fx", fx);
+  window.dispatchEvent(new Event("admin-theme"));
+}
 
 export const ACCENT_PRESETS = ["#D9F24B", "#7DD3FC", "#86EFAC", "#FBBF24", "#FB923C", "#C4B5FD", "#FFFFFF"] as const;
 export const ACCENT_NAMES: Record<string, string> = {
@@ -160,6 +175,11 @@ export const ADMIN_PREPAINT_SCRIPT = `
     if (mode !== 'night' && (0.2126*ec[0]+0.7152*ec[1]+0.0722*ec[2]) > 230) d.setAttribute('data-admin-accent-light', 'true');
     else d.removeAttribute('data-admin-accent-light');
     d.setAttribute('data-admin-motion', localStorage.getItem('admin-motion') === '0' ? 'off' : 'on');
+    var fxMode = localStorage.getItem('admin-fx-mode');
+    var fxRaw = localStorage.getItem('admin-fx');
+    var fx = (fxMode==='full'||fxMode==='balanced'||fxMode==='lite')
+      ? fxMode : ((fxRaw==='balanced'||fxRaw==='lite') ? fxRaw : 'full');
+    d.setAttribute('data-admin-fx', fx);
   } catch (e) {}
 })();
 `;

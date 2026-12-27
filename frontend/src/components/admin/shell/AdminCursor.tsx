@@ -8,7 +8,7 @@ const ARROW = "M4 2.5 L4 24.5 L10.2 18.6 L14.4 27.2 L18.2 25.4 L14 16.8 L22.5 16
 const HAND =
   "M11 3.2c1.2 0 2.1.9 2.1 2.1v6.1h.7V6.4c0-1.2.9-2.1 2.1-2.1s2.1.9 2.1 2.1v5.2h.6V8.2c0-1.1.9-2 2-2s2 .9 2 2v8.1c0 4.4-2.7 7.5-7.1 7.5h-1.7c-3.2 0-5.4-1.5-6.8-4.1L4.2 15c-.6-1.1-.2-2.4.9-3 1-.5 2.2-.2 2.9.7l1.2 1.7V5.3c0-1.2.9-2.1 2.1-2.1z";
 
-export function AdminCursor() {
+export function AdminCursor({ nativeCursor = false }: { nativeCursor?: boolean } = {}) {
   const arrowRef = useRef<HTMLDivElement>(null);
   const handRef = useRef<HTMLDivElement>(null);
   const rippleRef = useRef<HTMLDivElement>(null);
@@ -19,6 +19,7 @@ export function AdminCursor() {
   }, []);
 
   useEffect(() => {
+    if (nativeCursor) return;
     const fine = window.matchMedia("(pointer: fine)").matches;
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     const noHover = window.matchMedia("(hover: none)").matches;
@@ -97,7 +98,7 @@ export function AdminCursor() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
     };
-  }, [host]);
+  }, [host, nativeCursor]);
 
   const layer = (
     <div className="admin-cursor-layer" aria-hidden>
