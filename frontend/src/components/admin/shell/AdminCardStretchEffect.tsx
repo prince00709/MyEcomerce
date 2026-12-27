@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 const FOLLOW_SELECTOR =
-  '.admin-portal main .admin-card, .admin-portal main .admin-card-dark, .admin-portal main .admin-table-card, .admin-portal main .admin-follow, .admin-portal main .admin-field-follow, [role="dialog"] .admin-field-follow, [data-admin-modal] [data-modal-stretch], [data-sg-origin-modal] .admin-follow, [data-sg-origin-modal] .admin-field-follow';
+  '.admin-card, .admin-card-dark, .admin-table-card, .admin-follow, .admin-field-follow, [data-admin-modal] [data-modal-stretch], [data-sg-origin-modal] .admin-card, [data-sg-origin-modal] .admin-card-dark';
 
 const ACTION_TONES = ["view", "edit", "copy", "star", "delete", "success", "warn", "login"] as const;
 
@@ -23,34 +24,41 @@ function actionTone(el: HTMLElement): (typeof ACTION_TONES)[number] | null {
   return null;
 }
 
+/** Class-only action button pass. No layout reads (no gBCR / getComputedStyle). */
 function paintActionButtons(main: HTMLElement) {
   main.querySelectorAll<HTMLElement>("button, a").forEach((el) => {
     if (el.closest(".fixed, [role='dialog'], thead, .admin-seg-control, .admin-module-tabs-bar")) return;
     if (el.getAttribute("role") === "switch") return;
     if (el.classList.contains("admin-accent-btn") || el.classList.contains("admin-seg-btn")) return;
 
-    const clearAction = () => {
-      el.classList.remove("admin-action", "admin-action-label");
-      ACTION_TONES.forEach((name) => el.classList.remove(`admin-action-${name}`));
-    };
-
+    const hasActionClass =
+      el.classList.contains("admin-action") || el.classList.contains("admin-action-label");
     const tone = actionTone(el);
-    const rect = el.getBoundingClientRect();
+    if (!tone) {
+      if (hasActionClass) {
+        el.classList.remove("admin-action", "admin-action-label");
+        ACTION_TONES.forEach((name) => el.classList.remove(`admin-action-${name}`));
+      }
+      return;
+    }
+
     const text = (el.textContent || "").replace(/\s+/g, " ").trim();
     const iconOnly = text.length === 0;
     const inTable = Boolean(el.closest("table"));
-    const compact = rect.height > 0 && rect.height <= 40 && rect.width <= 140;
-    const rowAction = Boolean(tone) && (inTable || iconOnly) && (compact || el.className.includes("h-8") || el.className.includes("h-7")) && (iconOnly || text.length <= 18);
+    const cls = typeof el.className === "string" ? el.className : "";
+    const compactClass = /(^|\s)h-(7|8|9|10)(\s|$)/.test(cls);
+    const rowAction = (inTable || iconOnly) && (compactClass || iconOnly) && (iconOnly || text.length <= 18);
 
-    if (!rowAction || !tone) {
-      if (el.classList.contains("admin-action") || el.classList.contains("admin-action-label")) clearAction();
+    if (!rowAction) {
+      if (hasActionClass) {
+        el.classList.remove("admin-action", "admin-action-label");
+        ACTION_TONES.forEach((name) => el.classList.remove(`admin-action-${name}`));
+      }
       return;
     }
 
     ACTION_TONES.forEach((name) => el.classList.remove(`admin-action-${name}`));
     el.classList.add(iconOnly ? "admin-action" : "admin-action-label", `admin-action-${tone}`);
-    if (!iconOnly) el.classList.remove("admin-action");
-    else el.classList.remove("admin-action-label");
   });
 }
 
@@ -58,19 +66,10 @@ function isRedOrDestructive(el: HTMLElement): boolean {
   const text = (el.textContent || "").toLowerCase();
   if (/\b(delete|remove|destroy|ban|block|reject|trash)\b/.test(text)) return true;
   const cls = el.className?.toString() || "";
-  if (/bg-(red|rose)|admin-action-delete|danger/.test(cls)) return true;
-  const bg = getComputedStyle(el).backgroundColor;
-  const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-  if (match) {
-    const [, r, g, b] = match.map(Number);
-    if (r > 170 && g < 90 && b < 110) return true;
-  }
-  return false;
+  return /bg-(red|rose)|admin-action-delete|danger/.test(cls);
 }
 
-function paintCancelButtons() {
-  const portal = document.querySelector<HTMLElement>(".admin-portal");
-  if (!portal) return;
+function paintCancelButtons(portal: HTMLElement) {
   portal.querySelectorAll<HTMLElement>("button, a").forEach((el) => {
     if (el.closest(".admin-module-tabs-bar, .admin-seg-control, thead")) return;
     const text = (el.textContent || "").replace(/\s+/g, " ").trim();
@@ -101,8 +100,8 @@ function markFollowTargets(main: HTMLElement) {
     if (table.closest(".fixed")) return;
     let wrap: HTMLElement | null = table.parentElement;
     while (wrap && wrap !== main) {
-      const radius = parseFloat(getComputedStyle(wrap).borderRadius) || 0;
-      if (radius >= 12 && wrap.clientHeight >= 80) {
+      // class-based check instead of getComputedStyle
+      if (/(^|\s)(admin-card|rounded-2xl|rounded-\[20px\]|rounded-xl)(\s|$)/.test(wrap.className || "")) {
         wrap.classList.add("admin-follow", "admin-card");
         return;
       }
@@ -114,7 +113,6 @@ function markFollowTargets(main: HTMLElement) {
   main.querySelectorAll<HTMLElement>(".rounded-2xl, .rounded-xl").forEach((el) => {
     if (el.closest(".fixed, [role='dialog']")) return;
     if (el.matches("input, button, a, label, select")) return;
-    if (el.clientWidth < 120 || el.clientHeight < 56) return;
     el.classList.add("admin-follow");
   });
 
@@ -158,78 +156,87 @@ function markFieldTargets(main: HTMLElement) {
     scopes.push(dialog);
   });
 
-  const controls = new Set<HTMLElement>();
   scopes.forEach((scope) => {
     scope.querySelectorAll<HTMLElement>("input, select, textarea").forEach((ctrl) => {
       if (ctrl.closest(".swal2-container, .admin-select-popover, [data-no-field-fx]")) return;
-      controls.add(ctrl);
+      if (ctrl.classList.contains("admin-field-follow") || ctrl.closest(".admin-field-follow")) return;
+      if (ctrl instanceof HTMLInputElement) {
+        const type = (ctrl.type || "text").toLowerCase();
+        if (["hidden", "file", "button", "submit", "reset", "image"].includes(type)) return;
+      }
+      // Visibility check via offsetParent is cheaper than getComputedStyle.
+      if (ctrl.offsetParent === null) return;
+
+      let target: HTMLElement = ctrl;
+      const wrap = ctrl.closest<HTMLElement>(".rounded-xl, .rounded-2xl, .rounded-lg, .rounded-full, .rounded-3xl");
+      const wrapIsOurCard = wrap ? wrap.matches(".admin-card, .admin-card-dark, .admin-table-card, .admin-follow") : false;
+      if (wrap && !wrapIsOurCard) {
+        const fieldCount = wrap.querySelectorAll("input, select, textarea").length;
+        target = fieldCount <= 2 ? wrap : ctrl;
+      }
+      target.classList.add("admin-field-follow");
     });
   });
+}
 
-  controls.forEach((ctrl) => {
-    if (ctrl instanceof HTMLInputElement) {
-      const type = (ctrl.type || "text").toLowerCase();
-      if (["hidden", "file", "button", "submit", "reset", "image"].includes(type)) return;
-    }
-    if (ctrl.classList.contains("admin-field-follow") || ctrl.closest(".admin-field-follow")) return;
-    const cs = getComputedStyle(ctrl);
-    if (cs.display === "none" || cs.visibility === "hidden") return;
-
-    let target: HTMLElement = ctrl;
-    const wrap = ctrl.closest<HTMLElement>(".rounded-xl, .rounded-2xl, .rounded-lg, .rounded-full, .rounded-3xl");
-    const wrapIsOurCard = wrap ? wrap.matches(".admin-card, .admin-card-dark, .admin-table-card, .admin-follow") : false;
-    if (wrap && !wrapIsOurCard) {
-      const rect = wrap.getBoundingClientRect();
-      const fieldCount = wrap.querySelectorAll("input, select, textarea").length;
-      if (fieldCount <= 2 && rect.height > 0 && rect.height <= 160 && rect.width <= 780) {
-        target = wrap;
-      }
-    }
-
-    target.classList.add("admin-field-follow");
-  });
+function refreshPortal() {
+  const portal = document.querySelector<HTMLElement>(".admin-portal");
+  const main = portal?.querySelector<HTMLElement>("main");
+  if (!portal || !main) return;
+  markFollowTargets(main);
+  markFieldTargets(main);
+  paintActionButtons(main);
+  paintCancelButtons(portal);
 }
 
 /**
  * Pointer-follow stretch for admin cards and tables, plus one colorful
  * action-button treatment across admin pages.
+ *
+ * Performance notes:
+ * - One delegated pointer listener on .admin-portal (no per-element handlers).
+ * - Card rect is measured once on pointerenter and cached; scroll/resize invalidates it.
+ * - Pointer moves only write CSS custom properties, batched in a single rAF.
+ * - DOM decoration runs on route change and on debounced childList mutations of <main>.
  */
 export default function AdminCardStretchEffect() {
+  const pathname = usePathname();
+
+  // Re-decorate when the route changes. Runs after paint, once.
+  useEffect(() => {
+    const timer = window.setTimeout(refreshPortal, 80);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
+
+  // Observe only <main>, childList only, debounced. No body-wide attribute watching.
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const portal = document.querySelector<HTMLElement>(".admin-portal");
+    const main = portal?.querySelector<HTMLElement>("main");
+    if (!main) return;
 
-    const currentMain = () => document.querySelector<HTMLElement>(".admin-portal main");
-
-    let refreshTimer = 0;
-    const refresh = () => {
-      refreshTimer = 0;
-      const main = currentMain();
-      if (!main) return;
-      markFollowTargets(main);
-      markFieldTargets(main);
-      paintActionButtons(main);
-      paintCancelButtons();
+    let timer = 0;
+    const schedule = () => {
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+        refreshPortal();
+      }, 450);
     };
-    const scheduleRefresh = () => {
-      if (refreshTimer) return;
-      refreshTimer = window.setTimeout(refresh, 120);
+    const observer = new MutationObserver(schedule);
+    observer.observe(main, { childList: true, subtree: true });
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      observer.disconnect();
     };
+  }, []);
 
-    const observer = new MutationObserver(() => scheduleRefresh());
-
-    // Defer initial DOM decoration & observation slightly so nested <Suspense>
-    // routes finish React hydration cleanly with zero attribute mismatch warnings.
-    const initTimer = window.setTimeout(() => {
-      scheduleRefresh();
-      observer.observe(document.body, { childList: true, subtree: true });
-    }, 350);
-
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const coarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
-
+  // Typing pulse on admin inputs (delegated, passive).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const typingTimers = new WeakMap<HTMLElement, number>();
     const onInput = (e: Event) => {
-      if (reducedMotion) return;
       const target = e.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
       if (!target.closest(".admin-portal")) return;
@@ -239,11 +246,9 @@ export default function AdminCardStretchEffect() {
       ) {
         return;
       }
-
       const nextClass = target.classList.contains("is-typing-a") ? "is-typing-b" : "is-typing-a";
       target.classList.remove("is-typing-a", "is-typing-b");
       target.classList.add(nextClass);
-
       const prevTimer = typingTimers.get(target);
       if (prevTimer) window.clearTimeout(prevTimer);
       typingTimers.set(
@@ -255,149 +260,195 @@ export default function AdminCardStretchEffect() {
       );
     };
     document.addEventListener("input", onInput, { passive: true });
+    return () => document.removeEventListener("input", onInput);
+  }, []);
 
-    if (reducedMotion || coarsePointer) {
-      return () => {
-        window.clearTimeout(initTimer);
-        if (refreshTimer) window.clearTimeout(refreshTimer);
-        observer.disconnect();
-        document.removeEventListener("input", onInput);
-      };
-    }
+  // Delegated pointer handling. No document-wide listeners.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const portal = document.querySelector<HTMLElement>(".admin-portal");
+    if (!portal) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia?.("(pointer: coarse)").matches) return;
+
+    const main = portal.querySelector<HTMLElement>("main");
 
     let activeCard: HTMLElement | null = null;
+    let activeRect: DOMRect | null = null;
+    let rectStale = true;
     let rafId = 0;
-    let lastEvent: PointerEvent | null = null;
+    let lastX = 0;
+    let lastY = 0;
+    let hasPoint = false;
 
-    const resetCard = (card: HTMLElement | null) => {
-      if (!card) return;
-      card.classList.remove("is-stretching");
-      card.style.removeProperty("--card-tx");
-      card.style.removeProperty("--card-ty");
-      card.style.removeProperty("--card-sx");
-      card.style.removeProperty("--card-sy");
-      card.style.removeProperty("--card-rx");
-      card.style.removeProperty("--card-ry");
-      card.style.removeProperty("--card-mx");
-      card.style.removeProperty("--card-my");
+    const inScope = (card: HTMLElement) => {
+      if (main?.contains(card)) return true;
+      if (card.closest("[data-admin-modal]") && card.hasAttribute("data-modal-stretch")) return true;
+      if (card.closest("[data-sg-origin-modal]") && !card.hasAttribute("data-sg-modal-shell")) return true;
+      const dialog = card.closest<HTMLElement>('[role="dialog"]');
+      return Boolean(dialog && card.classList.contains("admin-field-follow"));
     };
 
-    const applyStretch = () => {
-      rafId = 0;
-      const e = lastEvent;
-      if (!e) return;
+    const resolveCard = (target: EventTarget | null): HTMLElement | null => {
+      if (!(target instanceof Element)) return null;
+      const found = target.closest<HTMLElement>(FOLLOW_SELECTOR);
+      if (!found || !portal.contains(found) || !inScope(found)) return null;
+      return found;
+    };
 
-      const target = e.target instanceof Element ? e.target : null;
-      const main = currentMain();
-      const portal = document.querySelector<HTMLElement>(".admin-portal");
-      const card = target?.closest<HTMLElement>(FOLLOW_SELECTOR);
-
-      if (card !== activeCard) {
-        resetCard(activeCard);
-        const dialog = card?.closest<HTMLElement>('[role="dialog"]') ?? null;
-        const inScope = Boolean(
-          card &&
-            (main?.contains(card) ||
-              Boolean(dialog && card.classList.contains("admin-field-follow")) ||
-              Boolean(card.closest("[data-admin-modal]") && card.hasAttribute("data-modal-stretch")) ||
-              Boolean(card.closest("[data-sg-origin-modal]") && !card.hasAttribute("data-sg-modal-shell")))
-        );
-        activeCard = inScope && card ? card : null;
-      }
-
+    const resetCard = () => {
       if (!activeCard) return;
+      activeCard.classList.remove("is-stretching");
+      activeCard.style.removeProperty("--card-tx");
+      activeCard.style.removeProperty("--card-ty");
+      activeCard.style.removeProperty("--card-sx");
+      activeCard.style.removeProperty("--card-sy");
+      activeCard.style.removeProperty("--card-rx");
+      activeCard.style.removeProperty("--card-ry");
+      activeCard.style.removeProperty("--card-mx");
+      activeCard.style.removeProperty("--card-my");
+      activeCard = null;
+      activeRect = null;
+    };
 
-      const rect = activeCard.getBoundingClientRect();
+    const setActive = (card: HTMLElement | null) => {
+      if (card === activeCard) return;
+      resetCard();
+      if (!card) return;
+      activeCard = card;
+      activeRect = card.getBoundingClientRect();
+      rectStale = false;
+    };
+
+    const apply = () => {
+      rafId = 0;
+      if (!activeCard || !activeRect || !hasPoint) return;
+      if (rectStale) {
+        activeRect = activeCard.getBoundingClientRect();
+        rectStale = false;
+      }
+      const rect = activeRect;
       const isField = activeCard.classList.contains("admin-field-follow");
       if (rect.width < (isField ? 28 : 40) || rect.height < (isField ? 24 : 40)) return;
 
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
-      const nx = Math.max(-1, Math.min(1, (px - 0.5) * 2));
-      const ny = Math.max(-1, Math.min(1, (py - 0.5) * 2));
+      const px = Math.max(0, Math.min(1, (lastX - rect.left) / rect.width));
+      const py = Math.max(0, Math.min(1, (lastY - rect.top) / rect.height));
+      const nx = (px - 0.5) * 2;
+      const ny = (py - 0.5) * 2;
 
-      // Scale elastic pointer-follow gently by surface size so ALL cards and
-      // tables visibly move with the cursor while massive scrollable tables
-      // (data-no-stretch or >30 rows) stay rock-steady without jitter.
       const noStretch =
         activeCard.hasAttribute("data-no-stretch") ||
         activeCard.querySelectorAll("tbody tr").length > 30;
       const isCompact = rect.width <= 560 && rect.height <= 360;
       const isVeryTall = rect.height > 640;
 
-      let tx = "0.00";
-      let ty = "0.00";
-      let sx = "1";
-      let sy = "1";
-      let rx = "0.00";
-      let ry = "0.00";
+      let tx = 0;
+      let ty = 0;
+      let sx = 1;
+      let sy = 1;
+      let rx = 0;
+      let ry = 0;
 
       if (noStretch) {
         // Keep cursor glow & border highlight only — zero 3D jitter on large scrollable tables
       } else if (isCompact) {
-        tx = (nx * 7).toFixed(2);
-        ty = (ny * 7).toFixed(2);
-        sx = (1 + (Math.abs(nx) * 0.02 - Math.abs(ny) * 0.008)).toFixed(4);
-        sy = (1 + (Math.abs(ny) * 0.02 - Math.abs(nx) * 0.008)).toFixed(4);
-        rx = (-ny * 2.4).toFixed(2);
-        ry = (nx * 2.4).toFixed(2);
+        tx = nx * 7;
+        ty = ny * 7;
+        sx = 1 + (Math.abs(nx) * 0.02 - Math.abs(ny) * 0.008);
+        sy = 1 + (Math.abs(ny) * 0.02 - Math.abs(nx) * 0.008);
+        rx = -ny * 2.4;
+        ry = nx * 2.4;
       } else if (isVeryTall) {
-        tx = (nx * 4.0).toFixed(2);
-        ty = (ny * 3.0).toFixed(2);
-        rx = (-ny * 0.35).toFixed(2);
-        ry = (nx * 0.45).toFixed(2);
+        tx = nx * 4.0;
+        ty = ny * 3.0;
+        rx = -ny * 0.35;
+        ry = nx * 0.45;
       } else {
-        tx = (nx * 5.5).toFixed(2);
-        ty = (ny * 4.5).toFixed(2);
-        sx = (1 + (Math.abs(nx) * 0.006 - Math.abs(ny) * 0.003)).toFixed(4);
-        sy = (1 + (Math.abs(ny) * 0.006 - Math.abs(nx) * 0.003)).toFixed(4);
-        rx = (-ny * 1.1).toFixed(2);
-        ry = (nx * 1.1).toFixed(2);
+        tx = nx * 5.5;
+        ty = ny * 4.5;
+        sx = 1 + (Math.abs(nx) * 0.006 - Math.abs(ny) * 0.003);
+        sy = 1 + (Math.abs(ny) * 0.006 - Math.abs(nx) * 0.003);
+        rx = -ny * 1.1;
+        ry = nx * 1.1;
       }
 
+      const style = activeCard.style;
       activeCard.classList.add("is-stretching");
-      activeCard.style.setProperty("--card-tx", `${tx}px`);
-      activeCard.style.setProperty("--card-ty", `${ty}px`);
-      activeCard.style.setProperty("--card-sx", sx);
-      activeCard.style.setProperty("--card-sy", sy);
-      activeCard.style.setProperty("--card-rx", `${rx}deg`);
-      activeCard.style.setProperty("--card-ry", `${ry}deg`);
-      activeCard.style.setProperty("--card-mx", `${(px * 100).toFixed(1)}%`);
-      activeCard.style.setProperty("--card-my", `${(py * 100).toFixed(1)}%`);
+      style.setProperty("--card-tx", `${tx.toFixed(2)}px`);
+      style.setProperty("--card-ty", `${ty.toFixed(2)}px`);
+      style.setProperty("--card-sx", sx.toFixed(4));
+      style.setProperty("--card-sy", sy.toFixed(4));
+      style.setProperty("--card-rx", `${rx.toFixed(2)}deg`);
+      style.setProperty("--card-ry", `${ry.toFixed(2)}deg`);
+      style.setProperty("--card-mx", `${(px * 100).toFixed(1)}%`);
+      style.setProperty("--card-my", `${(py * 100).toFixed(1)}%`);
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+    const onOver = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      lastEvent = e;
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(applyStretch);
-      }
+      const card = resolveCard(e.target);
+      setActive(card);
     };
 
-    const onLeaveWindow = () => {
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      hasPoint = true;
+      if (!activeCard) return;
+      // Pointer may have moved into a different card without a pointerover (fast moves / overlays).
+      if (!(e.target instanceof Element) || !activeCard.contains(e.target)) {
+        const card = resolveCard(e.target);
+        if (card !== activeCard) setActive(card);
+        if (!activeCard) return;
+      }
+      if (!rafId) rafId = window.requestAnimationFrame(apply);
+    };
+
+    const onOut = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const to = e.relatedTarget;
+      if (to instanceof Node && activeCard?.contains(to)) return;
+      if (to instanceof Node && portal.contains(to)) {
+        const next = resolveCard(to);
+        if (next) {
+          setActive(next);
+          return;
+        }
+      }
+      resetCard();
+    };
+
+    const onScrollOrResize = () => {
+      rectStale = true;
+    };
+
+    const onLeavePortal = () => {
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      lastEvent = null;
-      resetCard(activeCard);
-      activeCard = null;
+      resetCard();
     };
 
-    document.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("blur", onLeaveWindow);
-    document.addEventListener("mouseleave", onLeaveWindow);
+    portal.addEventListener("pointerover", onOver, { passive: true });
+    portal.addEventListener("pointermove", onMove, { passive: true });
+    portal.addEventListener("pointerout", onOut, { passive: true });
+    portal.addEventListener("pointerleave", onLeavePortal);
+    window.addEventListener("scroll", onScrollOrResize, { passive: true, capture: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+    window.addEventListener("blur", onLeavePortal);
 
     return () => {
-      window.clearTimeout(initTimer);
-      if (refreshTimer) window.clearTimeout(refreshTimer);
-      observer.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
-      resetCard(activeCard);
-      document.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("blur", onLeaveWindow);
-      document.removeEventListener("mouseleave", onLeaveWindow);
-      document.removeEventListener("input", onInput);
+      resetCard();
+      portal.removeEventListener("pointerover", onOver);
+      portal.removeEventListener("pointermove", onMove);
+      portal.removeEventListener("pointerout", onOut);
+      portal.removeEventListener("pointerleave", onLeavePortal);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+      window.removeEventListener("blur", onLeavePortal);
     };
   }, []);
 
