@@ -1,23 +1,30 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Award,
-  Car,
   ChevronRight,
   Layers,
+  Loader2,
   Mail,
   MapPin,
   Quote,
+  Search,
+  Send,
   ShieldCheck,
   Sparkles,
   Star,
+  Store,
+  Tag,
   Truck,
   Wrench,
   Zap,
 } from "lucide-react";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { notifyError, notifySuccess } from "@/lib/alert";
 import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { ProductCard3DDemo } from "@/components/product/ProductCard3DDemo";
 import {
@@ -27,8 +34,6 @@ import {
 import { ShopByCategorySection } from "@/components/storefront/ShopByCategorySection";
 import {
   AnimatedSectionHeader,
-  CategoryClipSection,
-  CategoryRippleTile,
   CoordinatedPillarItem,
   CurtainClipReveal,
   DepthBlurTestimonialItem,
@@ -43,8 +48,6 @@ import {
 } from "@/components/storefront/HomepageScrollChoreography";
 import {
   DEMO_BRANDS,
-  DEMO_GARAGES,
-  DEMO_TESTIMONIALS,
   toDemoCategories,
   toDemoProductCards,
 } from "@/lib/homepage-demo-data";
@@ -80,16 +83,20 @@ function extractSectionsData(
   const byKey = new Map<string, HomepageSectionEntry>();
   sections.forEach((s) => byKey.set(s.key, s));
 
+  const hpSettings = (bootstrap?.website?.homepage_settings || {}) as Record<string, unknown>;
+  const featuredLimit = Number(hpSettings.featured_products_limit) || 12;
+  const bestSellingLimit = Number(hpSettings.best_selling_limit) || 8;
+
   const heroSection = byKey.get("hero");
   const heroSlides = ((heroSection?.data as { slides?: HeroSlide[] } | undefined)?.slides || []) as HeroSlide[];
   const leadSlide: HeroSlide = heroSlides[0] || {
-    badge: tr("Genuine OEM & OES Auto Parts"),
-    title: tr("Saudi Arabia's Dedicated Auto Parts Marketplace"),
-    desc: tr("Direct wholesale & retail spare parts with verified vehicle fitment and fast KSA delivery."),
+    badge: tr("CURATED MULTI-VENDOR MARKETPLACE"),
+    title: tr("Discover Electronics, Fashion & Everyday Essentials"),
+    desc: tr("Shop verified brands and independent sellers with fast tracked delivery and secure checkout."),
     cta1_label: tr("Shop Catalog"),
     cta1_url: "/search",
-    cta2_label: tr("Request RFQ"),
-    cta2_url: "/rfq",
+    cta2_label: tr("Browse Categories"),
+    cta2_url: "/categories",
   };
 
   const rawCategories = (
@@ -100,17 +107,17 @@ function extractSectionsData(
 
   const rawFeatured = (
     ((byKey.get("featured_products")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
-  ).slice(0, 12);
+  ).slice(0, featuredLimit);
 
   const rawBestSelling = (
     ((byKey.get("best_selling")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
-  ).slice(0, 10);
+  ).slice(0, bestSellingLimit);
 
   const rawNewArrivals = (
     ((byKey.get("new_arrivals")?.data as { products?: ProductCardItem[] } | undefined)?.products) ||
     ((byKey.get("wholesale_deals")?.data as { products?: ProductCardItem[] } | undefined)?.products) ||
     []
-  ).slice(0, 10);
+  ).slice(0, featuredLimit);
 
   const rawBrands = (bootstrap?.brands || []).slice(0, 12);
 
@@ -120,19 +127,26 @@ function extractSectionsData(
   const bestSelling = rawBestSelling.length > 0 ? rawBestSelling : isPreview ? demoProducts.slice(2, 8) : [];
   const newArrivals = rawNewArrivals.length > 0 ? rawNewArrivals : isPreview ? demoProducts.slice(0, 6) : [];
   const brands = rawBrands.length > 0 ? rawBrands : isPreview ? DEMO_BRANDS : [];
+  const testimonials = (
+    ((byKey.get("testimonials")?.data as {
+      testimonials?: Array<{ id: number; author_name: string; company?: string; role?: string; quote: string; rating?: number }>;
+    } | undefined)?.testimonials) || []
+  );
 
-  return { leadSlide, categories, featuredProducts, bestSelling, newArrivals, brands };
+  return { leadSlide, categories, featuredProducts, bestSelling, newArrivals, brands, testimonials, hpSettings };
 }
 
-function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
+/**
+ * PRESERVED FOR ACTIVE `metro` HOMEPAGE ONLY (Quality Rule 10: metro must not visibly change).
+ */
+function StorefrontSharedLowerSections({ isArabic: _isArabic }: { isArabic: boolean }) {
   return (
     <div className="sg-container mt-10 space-y-8 overflow-x-clip">
-      {/* 7. Dual Promotional Banners: Opposing Split-Screen Convergence */}
       <SplitConvergenceBanners
         leftCard={
           <Link
             href="/flash-deals"
-            className="rounded-2xl bg-gradient-to-r from-[var(--sg-red)] to-[#991B1B] p-6 text-white flex items-center justify-between gap-4 hover:opacity-95 transition h-full"
+            className="flex h-full items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[var(--sg-red)] to-[#991B1B] p-6 text-white transition hover:opacity-95"
           >
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-white/80">
@@ -151,7 +165,7 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
         rightCard={
           <Link
             href="/search"
-            className="rounded-2xl bg-[#111111] p-6 text-white flex items-center justify-between gap-4 hover:bg-slate-900 transition h-full"
+            className="flex h-full items-center justify-between gap-4 rounded-2xl bg-[#111111] p-6 text-white transition hover:bg-slate-900"
           >
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">
@@ -171,7 +185,6 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
         }
       />
 
-      {/* 8. Why Shop with MarketHub: Coordinated 3-Pillar Lift */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -228,7 +241,6 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
         </div>
       </section>
 
-      {/* 9. Testimonials: Soft Depth-Blur Focus Reveal */}
       <section>
         <div className="mb-4 flex items-center gap-2">
           <Quote className="h-4 w-4 text-[var(--sg-red)]" />
@@ -280,9 +292,8 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
         </div>
       </section>
 
-      {/* 10. Newsletter Band: Cinematic Vertical Curtain Reveal into Footer */}
       <CurtainClipReveal>
-        <section className="rounded-2xl bg-[#111111] p-6 text-white flex flex-wrap items-center justify-between gap-4">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#111111] p-6 text-white">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--sg-red)]">
               <Mail className="h-5 w-5 text-white" />
@@ -308,19 +319,162 @@ function StorefrontSharedLowerSections({ isArabic }: { isArabic: boolean }) {
   );
 }
 
-function PreviewNoticeBar({ template, isArabic }: { template: string; isArabic: boolean }) {
+/**
+ * MODERN LOWER BAND FOR REDESIGNED TEMPLATES (`classic`, `minima`, `megamart`, `reclassic`):
+ * Uses real DB testimonials only (zero invented quotes) and live newsletter subscription.
+ */
+function ModernCommerceLowerSections({
+  hpSettings,
+  testimonials,
+}: {
+  hpSettings: Record<string, unknown>;
+  testimonials: Array<{ id: number; author_name: string; company?: string; role?: string; quote: string; rating?: number }>;
+}) {
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubmitting(true);
+    try {
+      const res = await apiClient.post("/newsletter/subscribe", { email: email.trim() });
+      await notifySuccess(tr("Subscribed"), res.data?.message || tr("You are now subscribed."));
+      setEmail("");
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <div className="bg-slate-950 text-white border-b border-white/10">
+    <div className="sg-container mt-12 space-y-10">
+      {hpSettings.show_promo_banners !== false && (
+        <div className="grid gap-5 md:grid-cols-2">
+          <Link
+            href={(typeof hpSettings.home_banner1_link === "string" && hpSettings.home_banner1_link) || "/flash-deals"}
+            className="group flex items-center justify-between gap-4 rounded-3xl bg-slate-950 p-7 text-white transition hover:bg-slate-900"
+          >
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+                <Tag className="h-3.5 w-3.5" />
+                {tr("Seasonal Deals")}
+              </span>
+              <h3 className="mt-1.5 text-xl font-black tracking-tight">
+                {tr("Explore Limited-Time Flash Drops")}
+              </h3>
+              <p className="mt-1 text-xs text-slate-300">
+                {tr("Curated offers across electronics, fashion, home & lifestyle.")}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-950 transition group-hover:scale-[1.02]">
+              {tr("Shop Deals")}
+            </span>
+          </Link>
+
+          <Link
+            href={(typeof hpSettings.home_banner2_link === "string" && hpSettings.home_banner2_link) || "/seller/register"}
+            className="group flex items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-7 text-slate-950 transition hover:border-slate-950"
+          >
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+                <Store className="h-3.5 w-3.5" />
+                {tr("Marketplace Sellers")}
+              </span>
+              <h3 className="mt-1.5 text-xl font-black tracking-tight">
+                {tr("Sell to Shoppers Nationwide")}
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                {tr("Launch your verified storefront with integrated courier shipping and payouts.")}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-extrabold text-white transition group-hover:bg-slate-800">
+              {tr("Join Now")}
+            </span>
+          </Link>
+        </div>
+      )}
+
+      {hpSettings.show_testimonials !== false && testimonials.length > 0 && (
+        <section>
+          <div className="mb-5 flex items-center gap-2">
+            <Quote className="h-4 w-4 text-slate-900" />
+            <h2 className="text-lg font-black tracking-tight text-slate-950">
+              {tr("What Our Customers Say")}
+            </h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {testimonials.map((t) => (
+              <div key={t.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="flex gap-0.5 text-amber-400">
+                  {Array.from({ length: Math.min(5, Math.max(1, t.rating || 5)) }).map((_, s) => (
+                    <Star key={s} className="h-3.5 w-3.5 fill-amber-400" />
+                  ))}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-slate-600">&ldquo;{t.quote}&rdquo;</p>
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-extrabold text-slate-950">{t.author_name}</p>
+                  {(t.role || t.company) && (
+                    <p className="text-[11px] text-slate-500">{[t.role, t.company].filter(Boolean).join(" · ")}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {hpSettings.show_newsletter !== false && (
+        <section className="flex flex-col items-start justify-between gap-5 rounded-3xl bg-slate-950 p-7 text-white lg:flex-row lg:items-center">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-white">
+              <Mail className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-base font-black">{tr("Subscribe for Exclusive Deals & New Arrivals")}</h3>
+              <p className="text-xs text-slate-300">
+                {tr("Weekly flash drops, new brand launches, and curated member offers.")}
+              </p>
+            </div>
+          </div>
+          <form onSubmit={handleSubscribe} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={tr("Enter your email address")}
+              className="h-11 flex-1 rounded-xl border border-white/15 bg-white/10 px-4 text-xs text-white placeholder:text-white/50 focus:border-white/40 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-xs font-extrabold text-slate-950 transition hover:bg-slate-100 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+            >
+              {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+              {tr("Subscribe")}
+            </button>
+          </form>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function PreviewNoticeBar({ template }: { template: string; isArabic: boolean }) {
+  return (
+    <div className="border-b border-white/10 bg-slate-950 text-white">
       <div className="sg-container flex flex-wrap items-center justify-between gap-3 py-2 text-xs">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-[#E31824]" />
+          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
           <span className="font-bold">
             {tr("Live Template Preview: {template}", { template: template.toUpperCase() })}
           </span>
         </div>
         <Link
           href="/admin/website/select-homepage"
-          className="rounded-lg bg-[#E31824] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#B9121C]"
+          className="rounded-lg bg-white px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-slate-100"
         >
           {tr("Back to Select Homepage")}
         </Link>
@@ -337,43 +491,40 @@ export function DynamicHomepageTemplate({
   isPreview = false,
   showPreviewBar = false,
 }: TemplateProps) {
-  const { leadSlide, categories, featuredProducts, bestSelling, newArrivals, brands } = extractSectionsData(
-    sections,
-    bootstrap,
-    isArabic,
-    isPreview
-  );
+  const router = useRouter();
+  const [quickQuery, setQuickQuery] = useState("");
+  const { leadSlide, categories, featuredProducts, bestSelling, newArrivals, brands, testimonials, hpSettings } =
+    extractSectionsData(sections, bootstrap, isArabic, isPreview);
 
   const trustItems = [
-    { icon: ShieldCheck, title: tr("100% Genuine OEM"), sub: tr("Verified authenticity") },
-    { icon: Truck, title: tr("Express KSA Delivery"), sub: tr("Riyadh, Jeddah & Dammam") },
-    { icon: Wrench, title: tr("B2B Workshop Pricing"), sub: tr("Tiered wholesale & RFQ") },
-    { icon: Award, title: tr("Verified Sellers"), sub: tr("Live stock availability") },
+    { icon: ShieldCheck, title: tr("Authentic Marketplace"), sub: tr("Vetted brands & sellers") },
+    { icon: Truck, title: tr("Fast Tracked Delivery"), sub: tr("Nationwide & global shipping") },
+    { icon: Store, title: tr("Retail & Bulk Ready"), sub: tr("Tiered pricing & RFQ desk") },
+    { icon: Award, title: tr("Encrypted Checkout"), sub: tr("bKash, Nagad, cards & PayPal") },
   ];
 
   // ===========================================================================
-  // TEMPLATE 4: MEGAMART (Left Sidebar + Center Hero + Right Deal Card)
+  // TEMPLATE 4: MEGAMART SUPERSTORE
   // ===========================================================================
   if (template === "megamart") {
     const dealProduct = featuredProducts[0] || bestSelling[0];
     return (
       <div className="bg-slate-100 pb-16" data-homepage-layout="megamart">
         {showPreviewBar && <PreviewNoticeBar template="megamart" isArabic={isArabic} />}
-        <div className="sg-container pt-6 space-y-8">
-          {/* 3-Pane Marketplace Hero */}
+        <div className="sg-container space-y-8 pt-6">
           <div className="grid gap-4 lg:grid-cols-12">
             {/* Left Categories Sidebar */}
-            <aside className="hidden lg:flex lg:col-span-3 flex-col rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-              <div className="bg-[#1D4ED8] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
-                <Layers className="h-4 w-4" />
-                {tr("All Categories")}
+            <aside className="hidden flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-3 lg:flex">
+              <div className="flex items-center gap-2 bg-slate-950 px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-white">
+                <Layers className="h-4 w-4 text-amber-400" />
+                {tr("Shop Departments")}
               </div>
-              <div className="divide-y divide-slate-100 flex-1">
+              <div className="flex-1 divide-y divide-slate-100">
                 {categories.slice(0, 8).map((cat) => (
                   <Link
                     key={cat.id}
                     href={`/category/${cat.slug}`}
-                    className="flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#1D4ED8] transition"
+                    className="flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-950"
                   >
                     <span className="truncate">{cat.name}</span>
                     <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
@@ -382,40 +533,40 @@ export function DynamicHomepageTemplate({
               </div>
             </aside>
 
-            {/* Center Wide Hero */}
-            <div className="lg:col-span-6 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-slate-900 p-8 text-white flex flex-col justify-between min-h-[340px] shadow-sm">
-              <div className="space-y-3 max-w-lg">
+            {/* Center Campaign Hero */}
+            <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-8 text-white shadow-sm lg:col-span-6">
+              <div className="max-w-lg space-y-3">
                 <span className="inline-flex rounded-full bg-amber-400 px-3 py-1 text-[11px] font-black uppercase text-slate-950">
-                  {leadSlide.badge || tr("MEGAMART MARKETPLACE")}
+                  {leadSlide.badge || tr("MEGAMART SUPERSTORE")}
                 </span>
-                <h1 className="text-2xl sm:text-3xl font-black leading-tight">{leadSlide.title}</h1>
-                <p className="text-sm text-blue-100/90">{leadSlide.desc}</p>
+                <h1 className="text-2xl font-black leading-tight sm:text-3xl">{leadSlide.title}</h1>
+                <p className="text-sm text-slate-300">{leadSlide.desc}</p>
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href={leadSlide.cta1_url || "/search"}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 py-2.5 text-sm font-bold text-white hover:opacity-95"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-slate-950 transition hover:bg-slate-100 active:scale-[0.97]"
                 >
-                  {leadSlide.cta1_label || (tr("Shop Now"))}
+                  {leadSlide.cta1_label || tr("Shop Now")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  href="/rfq"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/25"
+                  href="/flash-deals"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/25"
                 >
-                  {tr("Request B2B Quote")}
+                  {tr("Today's Deals")}
                 </Link>
               </div>
             </div>
 
             {/* Right Spotlight Deal Card */}
-            <div className="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-4 flex flex-col justify-between shadow-xs">
-              <div className="flex items-center justify-between mb-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-extrabold text-[var(--sg-red)]">
+            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-600">
                   <Zap className="h-3 w-3" />
                   {tr("Deal of the Day")}
                 </span>
-                <Link href="/flash-deals" className="text-[11px] font-bold text-[#1D4ED8] hover:underline">
+                <Link href="/flash-deals" className="text-[11px] font-bold text-slate-900 hover:underline">
                   {tr("View All")}
                 </Link>
               </div>
@@ -429,15 +580,12 @@ export function DynamicHomepageTemplate({
             </div>
           </div>
 
-          {/* High-Volume Featured Block */}
           {featuredProducts.length > 0 && (
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
               <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-lg font-black text-slate-900">
-                  {tr("Marketplace Featured Parts")}
-                </h2>
-                <Link href="/search" className="text-xs font-bold text-[#1D4ED8] hover:underline">
-                  {tr("View All Parts")}
+                <h2 className="text-lg font-black text-slate-950">{tr("Featured Marketplace Products")}</h2>
+                <Link href="/search" className="text-xs font-bold text-slate-900 hover:underline">
+                  {tr("View All Products")}
                 </Link>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -448,14 +596,11 @@ export function DynamicHomepageTemplate({
             </section>
           )}
 
-          {/* Best Selling Block */}
-          {bestSelling.length > 0 && (
+          {hpSettings.show_best_selling !== false && bestSelling.length > 0 && (
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
               <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-lg font-black text-slate-900">
-                  {tr("Best Selling Parts")}
-                </h2>
-                <Link href="/search?sort=best_selling" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
+                <h2 className="text-lg font-black text-slate-950">{tr("Best Sellers")}</h2>
+                <Link href="/search?sort_by=best-selling" className="text-xs font-bold text-slate-900 hover:underline">
                   {tr("See More")}
                 </Link>
               </div>
@@ -467,13 +612,13 @@ export function DynamicHomepageTemplate({
             </section>
           )}
         </div>
-        <StorefrontSharedLowerSections isArabic={isArabic} />
+        <ModernCommerceLowerSections hpSettings={hpSettings} testimonials={testimonials} />
       </div>
     );
   }
 
   // ===========================================================================
-  // TEMPLATE 2: METRO (Bento Asymmetric Hero + Sharp 5-Col High-Density Grid)
+  // TEMPLATE 2: METRO — ACTIVE HOMEPAGE (STRICTLY PRESERVED UNCHANGED!)
   // ===========================================================================
   if (template === "metro") {
     return (
@@ -481,7 +626,6 @@ export function DynamicHomepageTemplate({
         <ScrollProgressHairline />
         {showPreviewBar && <PreviewNoticeBar template="metro" isArabic={isArabic} />}
         <div className="sg-container pt-6 space-y-10">
-          {/* 1. Bento 3-Col Image & Video Hero with Scrubbed Parallax & Masked Word Reveal */}
           <HeroParallaxStage
             leftBgImage="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1600&q=85"
             leftBgAlt={tr("MarketHub Curated Marketplace")}
@@ -492,9 +636,7 @@ export function DynamicHomepageTemplate({
                     {tr("BANGLADESH & GLOBAL MARKETPLACE")}
                   </span>
                   <MaskedWordReveal
-                    text={
-                      tr("Discover Electronics, Fashion & Everyday Essentials")
-                    }
+                    text={tr("Discover Electronics, Fashion & Everyday Essentials")}
                     className="text-3xl sm:text-5xl font-black leading-[1.08] tracking-tight"
                   />
                   <p className="text-sm sm:text-base text-zinc-200/90 max-w-lg">
@@ -520,7 +662,6 @@ export function DynamicHomepageTemplate({
             }
             rightContent={
               <>
-                {/* Top: Cinematic Video Showcase Card */}
                 <Link
                   href="/flash-deals"
                   className="group relative overflow-hidden rounded-3xl bg-zinc-900 p-6 text-white flex flex-col justify-between min-h-[180px]"
@@ -553,11 +694,11 @@ export function DynamicHomepageTemplate({
                   </div>
                 </Link>
 
-                {/* Bottom: Editorial Image Promo Card */}
                 <Link
                   href="/categories"
                   className="group relative overflow-hidden rounded-3xl bg-zinc-900 p-6 text-white flex flex-col justify-between min-h-[180px]"
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80"
                     alt={tr("New Season Fashion & Home")}
@@ -580,12 +721,10 @@ export function DynamicHomepageTemplate({
             }
           />
 
-          {/* 2. Shop by Category: Interactive Same-Page Animated Category-Wise Product Showcase */}
           {categories.length > 0 && (
             <ShopByCategorySection categories={categories} isArabic={isArabic} />
           )}
 
-          {/* 3. Featured Products: Animated Header Line Draw + Diagonal Wave Stagger */}
           {featuredProducts.length > 0 && (
             <section>
               <AnimatedSectionHeader
@@ -606,7 +745,6 @@ export function DynamicHomepageTemplate({
             </section>
           )}
 
-          {/* 4. Trending & Best Sellers: Scroll-Linked Horizontal Momentum Drift */}
           {featuredProducts.length > 5 && (
             <ScrubbedDriftSection>
               <AnimatedSectionHeader
@@ -625,7 +763,6 @@ export function DynamicHomepageTemplate({
             </ScrubbedDriftSection>
           )}
 
-          {/* 5. New Arrivals: 3D Perspective Unfold */}
           {featuredProducts.length > 10 && (
             <section>
               <AnimatedSectionHeader
@@ -647,12 +784,10 @@ export function DynamicHomepageTemplate({
           )}
         </div>
 
-        {/* Cinematic Sticky Z-Space Fly-Toward-You Section */}
         <div className="mt-12">
           <FlyTowardsYouSection />
         </div>
 
-        {/* 6. 3D Product Showcase: Scroll-Scrubbed Stage Elevation */}
         <ShowcaseStageElevation className="mt-0">
           <ProductCard3DDemo
             catalogProducts={[...featuredProducts, ...bestSelling, ...newArrivals]}
@@ -662,7 +797,6 @@ export function DynamicHomepageTemplate({
           />
         </ShowcaseStageElevation>
 
-        {/* Cinematic Sticky Page-Turn Editorial Deck */}
         <PageTurnDeckSection />
 
         <StorefrontSharedLowerSections isArabic={isArabic} />
@@ -671,47 +805,48 @@ export function DynamicHomepageTemplate({
   }
 
   // ===========================================================================
-  // TEMPLATE 3: MINIMA (Editorial Clean Light Surface + 3-Col Showcase)
+  // TEMPLATE 3: MINIMA EDITORIAL
   // ===========================================================================
   if (template === "minima") {
     return (
       <div className="bg-white pb-20" data-homepage-layout="minima">
         {showPreviewBar && <PreviewNoticeBar template="minima" isArabic={isArabic} />}
-        <div className="sg-container pt-10 space-y-16">
-          {/* Editorial Centered Hero */}
-          <section className="rounded-3xl border border-slate-200/80 bg-slate-50 px-6 py-16 text-center">
-            <span className="inline-flex rounded-full bg-red-50 px-3.5 py-1 text-xs font-bold text-[var(--sg-red)]">
-              {leadSlide.badge || tr("ecomerceNext EDITORIAL")}
+        <div className="sg-container space-y-16 pt-10">
+          <section className="rounded-3xl border border-slate-200/80 bg-[#F9F9F7] px-6 py-16 text-center sm:py-20">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-bold text-slate-700">
+              <Sparkles className="h-3.5 w-3.5 text-slate-900" />
+              {leadSlide.badge || tr("Curated Editorial Storefront")}
             </span>
-            <h1 className="mx-auto mt-4 max-w-2xl text-3xl sm:text-5xl font-black tracking-tight text-slate-950">
+            <h1 className="mx-auto mt-5 max-w-2xl text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
               {leadSlide.title}
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-sm sm:text-base text-slate-600">{leadSlide.desc}</p>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+              {leadSlide.desc}
+            </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={leadSlide.cta1_url || "/search"}
-                className="rounded-full bg-slate-950 px-7 py-3 text-sm font-bold text-white hover:bg-slate-800"
+                className="rounded-full bg-slate-950 px-7 py-3 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-[0.97]"
               >
-                {leadSlide.cta1_label || (tr("Explore Catalog"))}
+                {leadSlide.cta1_label || tr("Explore Catalog")}
               </Link>
               <Link
                 href="/categories"
-                className="rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
+                className="rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-bold text-slate-900 transition hover:border-slate-950"
               >
-                {tr("Browse Categories")}
+                {tr("Browse Departments")}
               </Link>
             </div>
           </section>
 
-          {/* Airy 3-Column Curated Products */}
           {featuredProducts.length > 0 && (
             <section>
               <div className="mb-8 text-center">
-                <h2 className="text-2xl font-black text-slate-950">
-                  {tr("Curated OEM Selection")}
+                <h2 className="text-2xl font-black tracking-tight text-slate-950">
+                  {tr("Curated Marketplace Selection")}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  {tr("Precision-matched parts with verified availability")}
+                  {tr("Thoughtfully selected products with real-time stock and fast delivery")}
                 </p>
               </div>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -722,18 +857,17 @@ export function DynamicHomepageTemplate({
             </section>
           )}
 
-          {/* Clean Brands Strip */}
-          {brands.length > 0 && (
+          {hpSettings.show_top_brands !== false && brands.length > 0 && (
             <section className="border-y border-slate-100 py-10">
               <p className="mb-6 text-center text-xs font-bold uppercase tracking-widest text-slate-400">
-                {tr("Trusted Automotive Brands")}
+                {tr("Featured Marketplace Brands")}
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-4">
-                {brands.slice(0, 8).map((b) => (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {brands.slice(0, 10).map((b) => (
                   <Link
                     key={b.id}
                     href={`/brand/${b.slug}`}
-                    className="rounded-full border border-slate-200 px-5 py-2 text-xs font-bold text-slate-700 hover:border-slate-900 hover:text-slate-950 transition"
+                    className="rounded-full border border-slate-200 px-5 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-950 hover:text-slate-950"
                   >
                     {b.name}
                   </Link>
@@ -742,77 +876,93 @@ export function DynamicHomepageTemplate({
             </section>
           )}
         </div>
-        <StorefrontSharedLowerSections isArabic={isArabic} />
+        <ModernCommerceLowerSections hpSettings={hpSettings} testimonials={testimonials} />
       </div>
     );
   }
 
   // ===========================================================================
-  // TEMPLATE 1 (CLASSIC) & TEMPLATE 5 (RE-CLASSIC)
+  // TEMPLATE 1 (CLASSIC RETAIL) & TEMPLATE 5 (RE-CLASSIC BOLD)
   // ===========================================================================
   const isReclassic = template === "reclassic";
   return (
     <div className={isReclassic ? "bg-white pb-16" : "bg-slate-50 pb-16"} data-homepage-layout={template}>
       {showPreviewBar && <PreviewNoticeBar template={template} isArabic={isArabic} />}
 
-      {/* Hero Band */}
-      <section className={isReclassic ? "bg-[#111111] text-white py-10" : "pt-6"}>
+      <section className={isReclassic ? "bg-slate-950 py-12 text-white" : "pt-6"}>
         <div className="sg-container">
           <div
-            className={`grid gap-6 lg:grid-cols-12 items-center ${
+            className={`grid items-center gap-6 lg:grid-cols-12 ${
               isReclassic
                 ? ""
-                : "rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-8 sm:p-10 text-white shadow-sm"
+                : "rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 p-8 text-white shadow-sm sm:p-10"
             }`}
           >
-            <div className={isReclassic ? "lg:col-span-7 space-y-4" : "lg:col-span-8 space-y-4"}>
-              <span className="inline-flex rounded-full bg-[var(--sg-red)] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
-                {leadSlide.badge || (isReclassic ? tr("RE-CLASSIC AUTOMOTIVE") : tr("CLASSIC STOREFRONT"))}
+            <div className={isReclassic ? "space-y-4 lg:col-span-7" : "space-y-4 lg:col-span-8"}>
+              <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-amber-300">
+                {leadSlide.badge || (isReclassic ? tr("RE-CLASSIC BOLD COMMERCE") : tr("CLASSIC RETAIL MARKETPLACE"))}
               </span>
-              <h1 className="text-2xl sm:text-4xl font-black leading-tight">{leadSlide.title}</h1>
-              <p className="max-w-xl text-sm text-white/75">{leadSlide.desc}</p>
+              <h1 className="text-2xl font-black leading-tight sm:text-4xl">{leadSlide.title}</h1>
+              <p className="max-w-xl text-sm text-slate-300">{leadSlide.desc}</p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link
                   href={leadSlide.cta1_url || "/search"}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--sg-red-dark)]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-slate-950 transition hover:bg-slate-100 active:scale-[0.97]"
                 >
-                  {leadSlide.cta1_label || (tr("Shop Now"))}
+                  {leadSlide.cta1_label || tr("Shop Now")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href={leadSlide.cta2_url || "/categories"}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/20"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/20"
                 >
-                  {leadSlide.cta2_label || (tr("Browse Categories"))}
+                  {leadSlide.cta2_label || tr("Browse Categories")}
                 </Link>
               </div>
             </div>
 
             {isReclassic && (
-              <div className="lg:col-span-5 rounded-2xl bg-white p-6 text-slate-900 shadow-xl">
-                <div className="flex items-center gap-2 mb-3">
-                  <Car className="h-5 w-5 text-[var(--sg-red)]" />
+              <div className="rounded-2xl bg-white p-6 text-slate-900 shadow-2xl lg:col-span-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <Search className="h-5 w-5 text-slate-950" />
                   <h2 className="text-sm font-black uppercase tracking-wide">
-                    {tr("Quick Vehicle Fitment")}
+                    {tr("Instant Catalog & Deal Finder")}
                   </h2>
                 </div>
-                <p className="text-xs text-slate-500 mb-4">
-                  {tr("Match genuine parts to your exact make, model, and year or search by OEM part number.")}
+                <p className="mb-4 text-xs text-slate-500">
+                  {tr("Jump directly to verified products, flash offers, or submit a bulk inquiry.")}
                 </p>
-                <div className="grid gap-2.5">
-                  <Link
-                    href="/search"
-                    className="w-full rounded-xl bg-[var(--sg-red)] py-2.5 text-center text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)]"
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    router.push(
+                      quickQuery.trim()
+                        ? `/search?keyword=${encodeURIComponent(quickQuery.trim())}`
+                        : "/search"
+                    );
+                  }}
+                  className="space-y-2.5"
+                >
+                  <input
+                    type="text"
+                    value={quickQuery}
+                    onChange={(e) => setQuickQuery(e.target.value)}
+                    placeholder={tr("Search products, brands, or SKU...")}
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-medium text-slate-900 focus:border-slate-950 focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-slate-950 py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-slate-800 active:scale-[0.98] cursor-pointer"
                   >
-                    {tr("Launch Vehicle Part Finder")}
-                  </Link>
+                    {tr("Search Storefront")}
+                  </button>
                   <Link
-                    href="/rfq"
-                    className="w-full rounded-xl border border-slate-200 py-2.5 text-center text-xs font-extrabold text-slate-800 hover:bg-slate-50"
+                    href="/flash-deals"
+                    className="block w-full rounded-xl border border-slate-200 py-2.5 text-center text-xs font-extrabold text-slate-800 transition hover:bg-slate-50"
                   >
-                    {tr("Submit B2B RFQ")}
+                    {tr("Browse Flash Deals")}
                   </Link>
-                </div>
+                </form>
               </div>
             )}
           </div>
@@ -820,39 +970,38 @@ export function DynamicHomepageTemplate({
       </section>
 
       {/* 4-Pillar Trust Strip */}
-      <section className={isReclassic ? "bg-[var(--sg-red)] text-white py-4" : "sg-container mt-6"}>
-        <div className={isReclassic ? "sg-container grid gap-4 sm:grid-cols-2 lg:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
-          {trustItems.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={idx}
-                className={
-                  isReclassic
-                    ? "flex items-center gap-3"
-                    : "flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
-                }
-              >
-                <Icon className={`h-5 w-5 shrink-0 ${isReclassic ? "text-white" : "text-[var(--sg-red)]"}`} />
-                <div>
-                  <p className={`text-xs font-extrabold ${isReclassic ? "text-white" : "text-slate-900"}`}>{item.title}</p>
-                  <p className={`text-[11px] ${isReclassic ? "text-white/80" : "text-slate-500"}`}>{item.sub}</p>
+      {hpSettings.show_trust_bar !== false && (
+        <section className={isReclassic ? "bg-indigo-600 py-4 text-white" : "sg-container mt-6"}>
+          <div className={isReclassic ? "sg-container grid gap-4 sm:grid-cols-2 lg:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
+            {trustItems.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={idx}
+                  className={
+                    isReclassic
+                      ? "flex items-center gap-3"
+                      : "flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+                  }
+                >
+                  <Icon className={`h-5 w-5 shrink-0 ${isReclassic ? "text-white" : "text-slate-950"}`} />
+                  <div>
+                    <p className={`text-xs font-extrabold ${isReclassic ? "text-white" : "text-slate-900"}`}>{item.title}</p>
+                    <p className={`text-[11px] ${isReclassic ? "text-white/80" : "text-slate-500"}`}>{item.sub}</p>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="sg-container mt-8 space-y-8">
-        {/* Categories */}
-        {categories.length > 0 && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        {hpSettings.show_featured_categories !== false && categories.length > 0 && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-black text-slate-900">
-                {tr("Shop by Category")}
-              </h2>
-              <Link href="/categories" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
+              <h2 className="text-base font-black text-slate-950">{tr("Shop by Category")}</h2>
+              <Link href="/categories" className="text-xs font-bold text-slate-900 hover:underline">
                 {tr("All Categories")}
               </Link>
             </div>
@@ -861,23 +1010,28 @@ export function DynamicHomepageTemplate({
                 <Link
                   key={cat.id}
                   href={`/category/${cat.slug}`}
-                  className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-center transition hover:border-[var(--sg-red)] hover:bg-white"
+                  className="group flex flex-col items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-4 text-center transition hover:border-slate-950 hover:bg-white"
                 >
-                  <p className="text-xs font-bold text-slate-900 truncate">{cat.name}</p>
+                  {(cat.icon || cat.banner) && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={cat.icon || cat.banner || ""}
+                      alt={cat.name}
+                      className="h-10 w-10 rounded-lg object-cover"
+                    />
+                  )}
+                  <p className="w-full truncate text-xs font-bold text-slate-900">{cat.name}</p>
                 </Link>
               ))}
             </div>
           </section>
         )}
 
-        {/* Featured Products */}
         {featuredProducts.length > 0 && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
             <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-black text-slate-900">
-                {tr("Featured Products")}
-              </h2>
-              <Link href="/search" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
+              <h2 className="text-base font-black text-slate-950">{tr("Featured Products")}</h2>
+              <Link href="/search" className="text-xs font-bold text-slate-900 hover:underline">
                 {tr("View All")}
               </Link>
             </div>
@@ -889,26 +1043,24 @@ export function DynamicHomepageTemplate({
           </section>
         )}
 
-        {/* Best Selling / New Arrivals */}
-        {(bestSelling.length > 0 || newArrivals.length > 0) && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        {hpSettings.show_best_selling !== false && (bestSelling.length > 0 || newArrivals.length > 0) && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
             <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-black text-slate-900">
-                {tr("Best Selling Parts")}
-              </h2>
-              <Link href="/search" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
+              <h2 className="text-base font-black text-slate-950">{tr("Best Selling Products")}</h2>
+              <Link href="/search?sort_by=best-selling" className="text-xs font-bold text-slate-900 hover:underline">
                 {tr("See More")}
               </Link>
             </div>
-              <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                {(bestSelling.length > 0 ? bestSelling : newArrivals).slice(0, 8).map((p) => (
-                  <EcomerceNextProductCard key={p.id} product={p} />
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-        <StorefrontSharedLowerSections isArabic={isArabic} />
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {(bestSelling.length > 0 ? bestSelling : newArrivals).slice(0, 8).map((p) => (
+                <EcomerceNextProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
-    );
+
+      <ModernCommerceLowerSections hpSettings={hpSettings} testimonials={testimonials} />
+    </div>
+  );
 }

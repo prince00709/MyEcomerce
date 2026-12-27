@@ -49,10 +49,9 @@ export default async function HomePage({
     contactPoint: [
       {
         "@type": "ContactPoint",
-        telephone: bootstrap?.site?.contact_phone || "+966 11 510 8420",
-        contactType: "sales",
-        areaServed: "SA",
-        availableLanguage: ["Arabic", "English"],
+        telephone: bootstrap?.site?.contact_phone || "+880 1700-000000",
+        contactType: "customer service",
+        availableLanguage: ["English", "Bengali", "Arabic"],
       },
     ],
   };

@@ -1,28 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { tr } from "@/lib/i18n";
 
 export type AuthPreviewDirection = "ltr" | "rtl";
-
-const AUTH_TEMPLATE_FILES: Record<string, string> = {
-  boxed: "auth-boxed.png",
-  free: "auth-free.png",
-  focused: "auth-focused.png",
-};
-
-export function resolveAuthScreenshot(
-  layout: string,
-  direction: AuthPreviewDirection = "ltr"
-): string {
-  const file = AUTH_TEMPLATE_FILES[layout] || "auth-boxed.png";
-  return `/images/auth-templates/${direction}/${file}?v=3`;
-}
+type AuthPreviewRoute = "/login" | "/register" | "/forgot-password";
 
 /**
- * Centered static full-page authentication layout screenshot rendered inside each
- * `/admin/website/auth-layout` card with smooth hover-to-scroll.
+ * Instant, zero-network architectural miniature for the 3 Authentication layouts.
+ * Clicking View opens the full interactive live auth iframe on demand.
  */
 export function AuthLayoutThumbnail({
   layout,
@@ -33,105 +20,176 @@ export function AuthLayoutThumbnail({
   direction?: AuthPreviewDirection;
   alt?: string;
 }) {
-  const primarySrc = resolveAuthScreenshot(layout, direction);
-  const fallbackSrc = resolveAuthScreenshot(layout, "ltr");
-  const [src, setSrc] = useState(primarySrc);
+  const isRtl = direction === "rtl";
 
-  React.useEffect(() => {
-    setSrc(primarySrc);
-  }, [primarySrc]);
+  const formMock = (
+    <div className="flex w-full flex-col justify-center gap-2 rounded-xl border border-slate-200/80 bg-white p-3 shadow-2xs">
+      <div className="mx-auto h-2.5 w-20 rounded bg-slate-900" />
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-0.5">
+        <span className="h-3 rounded bg-white shadow-2xs" />
+        <span className="h-3 rounded" />
+        <span className="h-3 rounded" />
+      </div>
+      <div className="h-4 w-full rounded-md border border-slate-200 bg-slate-50" />
+      <div className="h-4 w-full rounded-md border border-slate-200 bg-slate-50" />
+      <div className="h-4.5 w-full rounded-md bg-slate-950" />
+    </div>
+  );
+
+  const artworkMock = (
+    <div
+      className="flex h-full flex-col justify-between rounded-xl p-3 text-white"
+      style={{
+        background:
+          "radial-gradient(circle at 20% 20%, rgba(99,102,241,0.5), transparent 55%), linear-gradient(145deg, #070B14 0%, #0F172A 60%, #172554 100%)",
+      }}
+    >
+      <span className="h-2 w-12 rounded bg-white/30" />
+      <div className="space-y-1.5">
+        <div className="h-2.5 w-4/5 rounded bg-white/90" />
+        <div className="h-1.5 w-3/5 rounded bg-white/50" />
+        <div className="h-4 w-full rounded-lg bg-white/10" />
+      </div>
+    </div>
+  );
 
   return (
-    <div className="relative flex h-full w-full items-start justify-center overflow-hidden bg-slate-100 select-none">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={alt || tr("{layout} authentication layout preview ({direction})", { layout: layout, direction: direction.toUpperCase() })}
-        loading="lazy"
-        onError={() => {
-          if (src !== fallbackSrc) setSrc(fallbackSrc);
-        }}
-        className="mx-auto block w-full h-auto object-top object-center transition-transform duration-[4500ms] ease-in-out group-hover:-translate-y-[45%]"
-      />
+    <div
+      dir={isRtl ? "rtl" : "ltr"}
+      aria-label={alt || `${layout} auth layout miniature`}
+      className="flex h-full w-full items-center justify-center bg-slate-100 p-4 select-none"
+    >
+      {layout === "free" ? (
+        <div className="grid h-full w-full grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="h-full p-2">{artworkMock}</div>
+          <div className="flex items-center justify-center p-3">{formMock}</div>
+        </div>
+      ) : layout === "focused" ? (
+        <div
+          className="flex h-full w-full items-center justify-center rounded-2xl border border-slate-200/80 p-5"
+          style={{
+            background:
+              "radial-gradient(circle at 20% 20%, rgba(99,102,241,0.14), transparent 50%), #F8FAFC",
+          }}
+        >
+          <div className="w-3/4 max-w-[190px]">{formMock}</div>
+        </div>
+      ) : (
+        <div className="grid h-5/6 w-11/12 grid-cols-2 gap-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+          {artworkMock}
+          <div className="flex items-center justify-center p-1">{formMock}</div>
+        </div>
+      )}
     </div>
   );
 }
 
 /**
- * Full-page high-resolution authentication layout screenshot viewer rendered inside the View modal.
- * Includes dynamic LTR / RTL switcher and Fit Width / Full Width toggle.
+ * Interactive full-size authentication layout inspector with route & viewport switchers.
  */
 export function AuthLayoutPreview({
   layout,
   direction,
   onDirectionChange,
-  isArabic,
 }: {
   layout: string;
   direction: AuthPreviewDirection;
   onDirectionChange: (dir: AuthPreviewDirection) => void;
-  isArabic: boolean;
+  isArabic?: boolean;
 }) {
-  const [fullWidth, setFullWidth] = useState(false);
-  const primarySrc = resolveAuthScreenshot(layout, direction);
-  const fallbackSrc = resolveAuthScreenshot(layout, "ltr");
-  const [src, setSrc] = useState(primarySrc);
+  const [route, setRoute] = useState<AuthPreviewRoute>("/login");
+  const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const iframeSrc = `${route}?preview_auth=${encodeURIComponent(layout)}&embed=1&dir=${direction}`;
 
-  React.useEffect(() => {
-    setSrc(primarySrc);
-  }, [primarySrc]);
+  const widthClass =
+    viewport === "mobile" ? "w-[390px]" : viewport === "tablet" ? "w-[768px]" : "w-full";
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2">
-        <span className="text-xs font-bold text-slate-700">
-          {tr("Full-Page Auth Preview — Includes live Storefront Header, Auth Layout & Footer")}
-        </span>
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 py-2.5">
+        <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] p-0.5">
+          {(
+            [
+              { href: "/login" as const, label: tr("Sign In") },
+              { href: "/register" as const, label: tr("Register") },
+              { href: "/forgot-password" as const, label: tr("Forgot Password") },
+            ]
+          ).map((r) => (
+            <button
+              key={r.href}
+              type="button"
+              onClick={() => setRoute(r.href)}
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                route === r.href
+                  ? "bg-[var(--admin-card)] text-[var(--admin-accent-strong)] shadow-2xs"
+                  : "text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
+              }`}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
 
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] p-0.5">
+            {(
+              [
+                { id: "desktop" as const, icon: Monitor },
+                { id: "tablet" as const, icon: Tablet },
+                { id: "mobile" as const, icon: Smartphone },
+              ]
+            ).map((vp) => {
+              const Icon = vp.icon;
+              return (
+                <button
+                  key={vp.id}
+                  type="button"
+                  onClick={() => setViewport(vp.id)}
+                  className={`rounded-md p-1.5 transition cursor-pointer ${
+                    viewport === vp.id
+                      ? "bg-[var(--admin-card)] text-[var(--admin-accent-strong)] shadow-2xs"
+                      : "text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] p-0.5">
             <button
               type="button"
               onClick={() => onDirectionChange("ltr")}
               className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                 direction === "ltr"
-                  ? "bg-white text-[#E31824] shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-[var(--admin-card)] text-[var(--admin-accent-strong)] shadow-2xs"
+                  : "text-[var(--admin-muted)]"
               }`}
             >
-              {tr("LTR (EN)")}</button>
+              LTR
+            </button>
             <button
               type="button"
               onClick={() => onDirectionChange("rtl")}
               className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                 direction === "rtl"
-                  ? "bg-white text-[#E31824] shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-[var(--admin-card)] text-[var(--admin-accent-strong)] shadow-2xs"
+                  : "text-[var(--admin-muted)]"
               }`}
             >
-              {tr("RTL (AR)")}</button>
+              RTL
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setFullWidth((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-slate-400 cursor-pointer"
-          >
-            {fullWidth ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            <span>{fullWidth ? tr("Fit Width") : tr("Full Width")}</span>
-          </button>
         </div>
       </div>
 
-      <div className="w-full overflow-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src}
-          alt={tr("{layout} authentication layout full preview ({direction})", { layout: layout, direction: direction.toUpperCase() })}
-          onError={() => {
-            if (src !== fallbackSrc) setSrc(fallbackSrc);
-          }}
-          className={fullWidth ? "mx-auto block max-w-none" : "mx-auto block w-full h-auto"}
+      <div className="flex w-full justify-center overflow-x-auto rounded-2xl border border-[var(--admin-line)] bg-slate-900/5 p-3">
+        <iframe
+          key={`${route}-${layout}-${direction}-${viewport}`}
+          title={`${layout} auth live preview`}
+          src={iframeSrc}
+          className={`${widthClass} h-[66vh] max-w-full rounded-xl border border-[var(--admin-line)] bg-white shadow-lg transition-[width] duration-200`}
         />
       </div>
     </div>

@@ -449,6 +449,8 @@ function AdminSettingsHubInner() {
     queryKey: ["admin-settings"],
     queryFn: async () =>
       (await apiClient.get<ApiResponse<SettingsPayload>>("/admin/settings")).data.data,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   useEffect(() => {

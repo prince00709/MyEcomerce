@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Services;
+
+class CmsHtmlSanitizer
+{
+    private const ALLOWED_TAGS = [
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'p', 'br', 'hr', 'blockquote', 'pre', 'code',
+        'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+        'strong', 'b', 'em', 'i', 'u', 's', 'small', 'mark', 'sub', 'sup',
+        'a', 'span', 'div', 'section', 'article', 'header', 'aside',
+        'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+        'img', 'figure', 'figcaption',
+    ];
+
+    private const ALLOWED_ATTRS = [
+        'a' => ['href', 'title', 'target', 'rel'],
+        'img' => ['src', 'alt', 'title', 'width', 'height'],
+        '*' => ['id', 'class', 'dir', 'lang'],
+    ];
+
+    /**
+     * Sanitize untrusted/CMS HTML while preserving safe semantic formatting.
+     */
+    public static function clean(?string $html): string
+    {
+        $raw = (string) ($html ?? '');
+        if (trim($raw) === '') {
+            return '';
+        }
+
+        // Strip dangerous container elements along with their inner payloads first.
+        $raw = preg_replace('#<(script|style|iframe|object|embed|applet|form|input|button|textarea|select|meta|link|base)\b[^>]*>.*?</\1>#is', '', $raw) ?? $raw;
+        $raw = preg_replace('#<(script|style|iframe|object|embed|applet|form|input|button|textarea|select|meta|link|base)\b[^>]*/?>#is', '', $raw) ?? $raw;
+
+        $doc = new \DOMDocument('1.0', 'UTF-8');
+        $prevErrors = libxml_use_internal_errors(true);
+        $wrapped = '<?xml encoding="UTF-8"><div id="__cms_root__">' . $raw . '</div>';
+        $doc->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevErrors);
+
+        $root = $doc->getElementById('__cms_root__');
+        if (!$root) {
+            return e(strip_tags($raw));
+        }
+
+        self::sanitizeNode($root);
+
+        $output = '';
+        foreach ($root->childNodes as $child) {
+            $output .= $doc->saveHTML($child);
+        }
+
+        return trim($output);
+    }
+
+    private static function sanitizeNode(\DOMNode $node): void
+    {
+        $children = [];
+        foreach ($node->childNodes as $child) {
+            $children[] = $child;
+        }
+
+        foreach ($children as $child) {
+            if ($child instanceof \DOMComment) {
+                $node->removeChild($child);
+                continue;
+            }
+            if (!($child instanceof \DOMElement)) {
+                continue;
+            }
+
+            $tag = strtolower($child->tagName);
+            if (!in_array($tag, self::ALLOWED_TAGS, true)) {
+                // Unwrap unknown elements to preserve text while dropping unsafe tags
+                while ($child->firstChild) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+                $node->removeChild($child);
+                continue;
+            }
+
+            $allowedForTag = array_merge(
+                self::ALLOWED_ATTRS['*'],
+                self::ALLOWED_ATTRS[$tag] ?? []
+            );
+
+            $attrNames = [];
+            foreach ($child->attributes as $attr) {
+                $attrNames[] = $attr->name;
+            }
+
+            foreach ($attrNames as $name) {
+                $lower = strtolower($name);
+                if (str_starts_with($lower, 'on') || !in_array($lower, $allowedForTag, true)) {
+                    $child->removeAttribute($name);
+                    continue;
+                }
+
+                $val = trim($child->getAttribute($name));
+                if ($lower === 'href' || $lower === 'src') {
+                    if (!self::isSafeUrl($val, $lower === 'src')) {
+                        $child->removeAttribute($name);
+                    }
+                } elseif ($lower === 'target') {
+                    if ($val === '_blank') {
+                        $child->setAttribute('rel', 'noopener noreferrer');
+                    } else {
+                        $child->removeAttribute('target');
+                    }
+                }
+            }
+
+            self::sanitizeNode($child);
+        }
+    }
+
+    private static function isSafeUrl(string $url, bool $isImage): bool
+    {
+        if ($url === '') {
+            return false;
+        }
+        if (str_starts_with($url, '/') || str_starts_with($url, '#')) {
+            return !str_starts_with($url, '//');
+        }
+        $normalized = strtolower(preg_replace('/[\x00-\x20]+/', '', $url) ?? '');
+        if (str_starts_with($normalized, 'https://') || str_starts_with($normalized, 'http://')) {
+            return true;
+        }
+        if (!$isImage && (str_starts_with($normalized, 'mailto:') || str_starts_with($normalized, 'tel:'))) {
+            return true;
+        }
+        return false;
+    }
+}

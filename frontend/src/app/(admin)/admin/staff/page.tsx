@@ -119,6 +119,8 @@ function AdminStaffInner() {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-staff"],
     queryFn: async () => (await apiClient.get<ApiResponse<StaffPayload>>("/admin/staff")).data.data,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   const staff = data?.staff || EMPTY_STAFF;

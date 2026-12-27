@@ -439,7 +439,7 @@ export function CatalogExplorer({
     meta?.active_brand?.name ||
     (keyword
       ? tr("Search Results for \"{keyword}\"", { keyword: keyword })
-      : tr("Auto Parts Catalog"));
+      : tr("Marketplace Catalog"));
 
   // Active filter chips for quick removal
   const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];

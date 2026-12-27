@@ -413,6 +413,18 @@ export function AdminShippingLocationsTab({
       await notifyError(tr("Name is required."));
       return;
     }
+    if (level === "states" && !Number(formCountryId)) {
+      await notifyError(tr("Please select an activated country first."));
+      return;
+    }
+    if (level === "cities" && !Number(formStateId)) {
+      await notifyError(tr("Please select a division / state first."));
+      return;
+    }
+    if (level === "areas" && !Number(formCityId)) {
+      await notifyError(tr("Please select a district / city first."));
+      return;
+    }
     const entityLabel =
       level === "states" ? "Division / State" : level === "cities" ? "City / District" : "Area / Thana";
     const ok = await confirmAction({

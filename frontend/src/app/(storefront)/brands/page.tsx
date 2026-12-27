@@ -73,10 +73,10 @@ export default function BrandsPage() {
                 {tr("{brands} Verified Brands • {totalParts} Parts in Stock", { brands: brands.length, totalParts: totalParts })}
               </span>
               <h1 className="mt-2 text-2xl font-black text-[var(--sg-black)] sm:text-3xl">
-                {tr("Shop by Auto Parts Brand")}
+                {tr("Shop by Brand")}
               </h1>
               <p className="mt-1 text-sm text-[var(--sg-muted)]">
-                {tr("Browse genuine OEM and Tier-1 aftermarket manufacturers stocked across Riyadh, Jeddah & Dammam.")}
+                {tr("Browse verified brands and official distributors across electronics, fashion, home, and lifestyle.")}
               </p>
             </div>
             <div className="relative w-full md:w-72">
@@ -164,7 +164,7 @@ export default function BrandsPage() {
                           {brand.name}
                         </span>
                         <span className="mt-1 rounded bg-[var(--sg-red)]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[var(--sg-red)]">
-                          {tr("OEM / OES")}</span>
+                          {tr("Verified Brand")}</span>
                       </div>
                     )}
                   </div>

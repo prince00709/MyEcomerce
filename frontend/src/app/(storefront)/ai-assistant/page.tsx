@@ -15,13 +15,13 @@ export default function StorefrontAiAssistantPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-[11px] font-bold text-[#E31824]">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>{tr("Saudi Arabia Automotive AI Assistant")}</span>
+            <span>{tr("AI Shopping Assistant")}</span>
           </div>
           <h1 className="mt-2 text-xl font-extrabold text-[#111111] sm:text-2xl">
-            {tr("ecomerceNext AI Spare Parts & Garage Assistant")}
+            {tr("ecomerceNext AI Shopping & Product Assistant")}
           </h1>
           <p className="mt-1 text-xs text-[#666D7A]">
-            {tr("Describe symptoms, enter VIN/OEM numbers, or upload part photos to discover real ecomerceNext parts, verified fitment, and certified workshops.")}
+            {tr("Ask about products, compare features, check prices, or upload product photos to discover verified items across our marketplace.")}
           </p>
         </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { baseCurrencySymbol } from "@/lib/currency";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,7 +18,6 @@ import {
   Phone,
   Plus,
   RotateCcw,
-  Save,
   Share2,
   ShieldCheck,
   Trash2,
@@ -27,21 +25,25 @@ import {
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { ImagePickButton } from "@/components/media/ImagePickButton";
-import { WebsiteToggleRow } from "@/components/admin/website/WebsiteSetupPrimitives";
+import {
+  WebsiteSaveBar,
+  WebsiteSectionCard,
+  WebsiteToggleRow,
+} from "@/components/admin/website/WebsiteSetupPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
-import { tr } from "@/lib/i18n";
-import { localizePair } from "@/lib/i18n";
+import { tr, localizePair } from "@/lib/i18n";
 import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 type FooterTemplateId =
   | "classic_dark"
   | "modern_newsletter"
   | "compact_minimal"
-  | "enterprise_b2b";
+  | "enterprise_b2b"
+  | "napa_pro";
 
 interface FooterTemplateOption {
   id: FooterTemplateId;
@@ -109,44 +111,44 @@ const DEFAULT_FORM: FooterSettingsForm = {
   footer_bg_color: "#111111",
   footer_text_color: "#CBD5E1",
   footer_heading_color: "#FFFFFF",
-  footer_accent_color: "#E31824",
+  footer_accent_color: "#0B1B7A",
 };
 
 const FOOTER_COLOR_PRESETS = [
   {
-    get name() { return tr("ecomerceNext Obsidian"); },
+    get name() { return tr("Obsidian Commerce"); },
     footer_bg_color: "#111111",
     footer_text_color: "#CBD5E1",
     footer_heading_color: "#FFFFFF",
-    footer_accent_color: "#E31824",
+    footer_accent_color: "#38BDF8",
   },
   {
-    get name() { return tr("Deep Navy"); },
-    footer_bg_color: "#0B1F3A",
+    get name() { return tr("Royal Navy & Gold"); },
+    footer_bg_color: "#0B1B7A",
     footer_text_color: "#CBD5E1",
     footer_heading_color: "#FFFFFF",
-    footer_accent_color: "#F59E0B",
+    footer_accent_color: "#F6BE13",
   },
   {
     get name() { return tr("Charcoal Slate"); },
     footer_bg_color: "#1E293B",
     footer_text_color: "#E2E8F0",
     footer_heading_color: "#FFFFFF",
-    footer_accent_color: "#38BDF8",
+    footer_accent_color: "#818CF8",
   },
   {
-    get name() { return tr("Clean Light"); },
+    get name() { return tr("Editorial Light"); },
     footer_bg_color: "#F8FAFC",
     footer_text_color: "#475569",
     footer_heading_color: "#0F172A",
-    footer_accent_color: "#E31824",
+    footer_accent_color: "#0B1B7A",
   },
   {
-    get name() { return tr("Motorsport Red"); },
-    footer_bg_color: "#7F1D1D",
-    footer_text_color: "#FEE2E2",
+    get name() { return tr("Emerald Dark"); },
+    footer_bg_color: "#064E3B",
+    footer_text_color: "#D1FAE5",
     footer_heading_color: "#FFFFFF",
-    footer_accent_color: "#FACC15",
+    footer_accent_color: "#34D399",
   },
 ];
 
@@ -169,7 +171,101 @@ function LiveFooterRender({
   const bg = form.footer_bg_color || "#111111";
   const text = form.footer_text_color || "#CBD5E1";
   const heading = form.footer_heading_color || "#FFFFFF";
-  const accent = form.footer_accent_color || "#E31824";
+  const accent = form.footer_accent_color || "#0B1B7A";
+
+  if (template === "napa_pro") {
+    return (
+      <div dir={previewDir} className="select-none bg-white text-slate-700 transition-colors">
+        {form.show_newsletter && (
+          <div className="flex flex-wrap items-center justify-between gap-4 bg-[#F6BE13] px-6 py-4 text-[#0B1B7A]">
+            <div>
+              <p className="text-sm font-black">
+                {previewIsAr ? "اشترك للحصول على العروض الحصرية" : tr("Join the Marketplace Dispatch")}
+              </p>
+              <p className="text-[11px] font-semibold opacity-85">
+                {previewIsAr
+                  ? "أحدث المنتجات والعروض الموسمية مباشرة إلى بريدك."
+                  : tr("Weekly member drops, flash sales, and verified brand launches.")}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-white px-3 py-1.5 text-[11px] text-slate-400">
+                you@example.com
+              </span>
+              <span className="rounded-lg bg-[#0B1B7A] px-3.5 py-1.5 text-[11px] font-extrabold text-white">
+                {previewIsAr ? "اشتراك" : tr("Subscribe")}
+              </span>
+            </div>
+          </div>
+        )}
+        <div className="grid gap-6 px-6 py-7 md:grid-cols-12">
+          <div className="space-y-2.5 md:col-span-4">
+            <span className="inline-flex items-center rounded-lg bg-[#0B1B7A] px-2.5 py-1 text-xs font-black text-white">
+              {previewLogo ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={previewLogo}
+                  alt={tr("Footer Logo")}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== defaultWhiteLogo) e.currentTarget.src = defaultWhiteLogo;
+                  }}
+                  className="h-6 w-auto object-contain"
+                />
+              ) : (
+                "ecomerceNext"
+              )}
+            </span>
+            <p className="text-xs leading-relaxed text-slate-600">
+              {previewIsAr
+                ? form.about_ar || "متجر إلكتروني حديث متعدد البائعين للإلكترونيات والأزياء والمنزل والجمال."
+                : form.about_en || tr("Modern multi-vendor marketplace connecting shoppers with verified brands and sellers.")}
+            </p>
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#0B1B7A]">
+              {previewIsAr ? "تسوق" : tr("Shop")}
+            </h4>
+            <ul className="space-y-1 text-xs text-slate-600">
+              <li>{previewIsAr ? "جميع الأقسام" : tr("All Categories")}</li>
+              <li>{previewIsAr ? "العروض السريعة" : tr("Flash Deals")}</li>
+              <li>{previewIsAr ? "أشهر الماركات" : tr("Top Brands")}</li>
+            </ul>
+          </div>
+          <div className="space-y-2 md:col-span-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#0B1B7A]">
+              {previewIsAr ? "السياسات" : tr("Policies")}
+            </h4>
+            <ul className="space-y-1 text-xs text-slate-600">
+              <li>{previewIsAr ? "سياسة الإرجاع" : tr("Return Policy")}</li>
+              <li>{previewIsAr ? "سياسة الخصوصية" : tr("Privacy Policy")}</li>
+              <li>{previewIsAr ? "الشروط والأحكام" : tr("Terms & Conditions")}</li>
+            </ul>
+          </div>
+          <div className="space-y-1.5 text-xs md:col-span-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#0B1B7A]">
+              {previewIsAr ? "الدعم" : tr("Customer Care")}
+            </h4>
+            <p dir="ltr" className="font-semibold text-slate-700">{form.contact_phone || "+880 1700-000000"}</p>
+            <p dir="ltr" className="text-slate-500">{form.contact_email || "support@ecomercenext.com"}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3 text-[11px] text-slate-500">
+          <span>{form.copyright_text || tr("© ecomerceNext. All rights reserved.")}</span>
+          <div className="flex items-center gap-2 text-[10px] font-bold text-[#0B1B7A]">
+            <span>bKash</span>
+            <span>·</span>
+            <span>Nagad</span>
+            <span>·</span>
+            <span>SSLCommerz</span>
+            <span>·</span>
+            <span>Visa</span>
+            <span>·</span>
+            <span>Mastercard</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (template === "compact_minimal") {
     return (
@@ -191,29 +287,31 @@ function LiveFooterRender({
             />
             {form.cr_number && (
               <span className="rounded border border-current/20 px-2 py-0.5 text-[10px] font-bold">
-                {tr("CR:")}{" "}{form.cr_number}
+                {tr("Reg:")} {form.cr_number}
               </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[11px] font-bold">
             <span>{previewIsAr ? "جميع الأقسام" : tr("All Categories")}</span>
-            <span>{previewIsAr ? "طلب تسعير" : tr("Request RFQ")}</span>
+            <span>{previewIsAr ? "طلب تسعير" : tr("Bulk RFQ")}</span>
             <span>{previewIsAr ? "تتبع الطلب" : tr("Track Order")}</span>
             <span>{previewIsAr ? "اتصل بنا" : tr("Contact Us")}</span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-extrabold" style={{ color: heading }} dir="ltr">
             <Phone className="h-3.5 w-3.5" style={{ color: accent }} />
-            {form.contact_phone || "+966 11 510 8420"}
+            {form.contact_phone || "+880 1700-000000"}
           </span>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-80">
-          <span>{form.copyright_text || tr("© 2026 ecomerceNext. All rights reserved.")}</span>
+          <span>{form.copyright_text || tr("© ecomerceNext. All rights reserved.")}</span>
           <div className="flex items-center gap-1.5 text-[10px] font-bold">
-            <span>mada</span>
-            <span>•</span>
+            <span>bKash</span>
+            <span>·</span>
+            <span>SSLCommerz</span>
+            <span>·</span>
             <span>VISA</span>
-            <span>•</span>
-            <span>{baseCurrencySymbol()}</span>
+            <span>·</span>
+            <span>Stripe</span>
           </div>
         </div>
       </div>
@@ -230,26 +328,26 @@ function LiveFooterRender({
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-current/15 bg-white/5 p-4">
           <div>
             <span style={{ color: accent }} className="text-[10px] font-extrabold uppercase tracking-wider">
-              {previewIsAr ? "عروض الجملة والقطع الأصلية" : tr("WHOLESALE & OEM ALERTS")}
+              {previewIsAr ? "عروض حصرية ونشرة المتجر" : tr("NEWSLETTER & EXCLUSIVE OFFERS")}
             </span>
             <p className="text-sm font-black" style={{ color: heading }}>
               {previewIsAr
-                ? "اشترك للحصول على أحدث عروض قطع الغيار للورش والشركات"
-                : tr("Get Weekly OEM Stock & Wholesale Pricing Updates")}
+                ? "اشترك للحصول على أحدث المنتجات والعروض الموسمية"
+                : tr("Get Early Access to Flash Drops & Verified Brand Launches")}
             </p>
           </div>
           <span
             style={{ backgroundColor: accent }}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold text-white"
           >
-            <span>{previewIsAr ? "سجّل حساب أعمال B2B" : tr("Register B2B Account")}</span>
+            <span>{previewIsAr ? "اشترك الآن" : tr("Subscribe Now")}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </div>
       )}
 
       <div className="grid gap-6 md:grid-cols-12">
-        <div className="md:col-span-5 space-y-3">
+        <div className="space-y-3 md:col-span-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewLogo}
@@ -261,24 +359,24 @@ function LiveFooterRender({
           />
           <p className="text-xs leading-relaxed opacity-80">
             {previewIsAr
-              ? form.about_ar || "منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال."
-              : form.about_en || tr("ecomerceNext — Saudi Arabia's dedicated B2B & retail automotive spare parts marketplace.")}
+              ? form.about_ar || "إيكوميرس نكست هو متجر إلكتروني حديث متعدد البائعين للإلكترونيات والأزياء والمنزل والجمال."
+              : form.about_en || tr("ecomerceNext — Modern multi-vendor marketplace connecting shoppers with verified brands and fast delivery.")}
           </p>
           <div className="flex flex-wrap gap-2 text-[10px] font-bold">
             {form.cr_number && (
               <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
-                {tr("CR:")}{" "}{form.cr_number}
+                {tr("Reg:")} {form.cr_number}
               </span>
             )}
             {form.vat_number && (
               <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
-                {tr("VAT:")}{" "}{form.vat_number}
+                {tr("VAT:")} {form.vat_number}
               </span>
             )}
           </div>
         </div>
 
-        <div className="md:col-span-3 space-y-2">
+        <div className="space-y-2 md:col-span-3">
           <h4 className="text-xs font-black uppercase tracking-wider" style={{ color: heading }}>
             {previewIsAr ? form.widget_one_title_ar || "روابط سريعة" : form.widget_one_title_en || tr("Quick Links")}
           </h4>
@@ -287,8 +385,8 @@ function LiveFooterRender({
               ? form.widget_one_links.slice(0, 5)
               : [
                   { label_en: "All Categories", label_ar: "جميع الأقسام", url: "/categories" },
-                  { label_en: "B2B RFQ", label_ar: "طلب تسعير B2B", url: "/rfq" },
-                  { label_en: "Track Order", label_ar: "تتبع الطلب", url: "/track-your-order" },
+                  { label_en: "Track Your Order", label_ar: "تتبع الطلب", url: "/track-your-order" },
+                  { label_en: "Become a Seller", label_ar: "انضم كبائع", url: "/seller/register" },
                 ]
             ).map((l, idx) => (
               <li key={idx}>{previewIsAr ? l.label_ar || l.label_en : l.label_en}</li>
@@ -297,7 +395,7 @@ function LiveFooterRender({
         </div>
 
         <div
-          className={`md:col-span-4 space-y-2 text-xs ${
+          className={`space-y-2 text-xs md:col-span-4 ${
             template === "enterprise_b2b" ? "rounded-xl border border-current/20 bg-white/5 p-4" : ""
           }`}
         >
@@ -307,11 +405,11 @@ function LiveFooterRender({
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold text-white"
             >
               <ShieldCheck className="h-3 w-3" />
-              {previewIsAr ? "دعم الورش والأساطيل" : tr("B2B FLEET DESK")}
+              {previewIsAr ? "دعم العملاء والأعمال" : tr("CUSTOMER & WHOLESALE DESK")}
             </span>
           )}
           <h4 className="text-xs font-black uppercase tracking-wider" style={{ color: heading }}>
-            {previewIsAr ? "تواصل معنا" : tr("KSA Wholesale Desk")}
+            {previewIsAr ? "تواصل معنا" : tr("Customer Support")}
           </h4>
           {form.contact_address && (
             <p className="flex items-start gap-2 opacity-85">
@@ -335,12 +433,13 @@ function LiveFooterRender({
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-current/15 pt-4 text-[11px] opacity-80">
-        <span>{form.copyright_text || tr("© 2026 ecomerceNext. All rights reserved.")}</span>
+        <span>{form.copyright_text || tr("© ecomerceNext. All rights reserved.")}</span>
         <div className="flex items-center gap-2 text-[10px] font-bold">
-          <span>mada</span>
-          <span>{tr("Apple Pay")}</span>
+          <span>bKash</span>
+          <span>Nagad</span>
+          <span>SSLCommerz</span>
           <span>VISA</span>
-          <span>{baseCurrencySymbol()}</span>
+          <span>Mastercard</span>
         </div>
       </div>
     </div>
@@ -348,7 +447,7 @@ function LiveFooterRender({
 }
 
 export default function FooterSettingsPage() {
-  const { isArabic, bootstrap } = useApp();
+  const { bootstrap } = useApp();
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState<FooterSettingsForm>(DEFAULT_FORM);
@@ -360,6 +459,7 @@ export default function FooterSettingsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-website-footer"],
+    staleTime: 60_000,
     queryFn: async () =>
       (
         await apiClient.get<
@@ -394,11 +494,11 @@ export default function FooterSettingsPage() {
         youtube_link: s.youtube_link || "",
         linkedin_link: s.linkedin_link || "",
         copyright_text: s.copyright_text || "",
-        footer_template: s.footer_template || "classic_dark",
+        footer_template: (s.footer_template || "classic_dark") as FooterTemplateId,
         footer_bg_color: s.footer_bg_color || "#111111",
         footer_text_color: s.footer_text_color || "#CBD5E1",
         footer_heading_color: s.footer_heading_color || "#FFFFFF",
-        footer_accent_color: s.footer_accent_color || "#E31824",
+        footer_accent_color: s.footer_accent_color || "#0B1B7A",
       };
       setForm(merged);
       setSavedSnapshot(merged);
@@ -433,14 +533,30 @@ export default function FooterSettingsPage() {
     }));
   };
 
-  const removeLink = (idx: number) => {
+  const removeLink = async (idx: number, label: string) => {
+    const ok = await confirmAction({
+      title: tr("Remove footer link?"),
+      text: tr('"{label}" will be removed from the Quick Links column.', { label }),
+      confirmButtonText: tr("Remove"),
+      danger: true,
+    });
+    if (!ok) return;
     setForm((prev) => ({
       ...prev,
       widget_one_links: prev.widget_one_links.filter((_, i) => i !== idx),
     }));
   };
 
-  const handleSave = async (overrideTemplate?: FooterTemplateId) => {
+  const handleSave = async (overrideTemplate?: FooterTemplateId, skipConfirm = false) => {
+    if (!skipConfirm && overrideTemplate && overrideTemplate !== savedSnapshot.footer_template) {
+      const ok = await confirmAction({
+        title: tr("Apply this footer template?"),
+        text: tr("Your storefront footer will immediately switch to this layout."),
+        confirmButtonText: tr("Apply Template"),
+      });
+      if (!ok) return;
+    }
+
     const payload: FooterSettingsForm = overrideTemplate
       ? { ...form, footer_template: overrideTemplate }
       : form;
@@ -451,12 +567,42 @@ export default function FooterSettingsPage() {
       setSavedSnapshot(payload);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-footer"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(tr("Footer settings saved successfully."));
+      await notifySuccess(
+        tr("Footer settings saved"),
+        tr("Your live storefront footer template, colors, and contact links are updated.")
+      );
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleResetColors = async () => {
+    const ok = await confirmAction({
+      title: tr("Reset footer colors?"),
+      text: tr("Footer background, text, heading, and accent colors will return to defaults."),
+      confirmButtonText: tr("Reset Colors"),
+    });
+    if (!ok) return;
+    setForm((prev) => ({
+      ...prev,
+      footer_bg_color: DEFAULT_FORM.footer_bg_color,
+      footer_text_color: DEFAULT_FORM.footer_text_color,
+      footer_heading_color: DEFAULT_FORM.footer_heading_color,
+      footer_accent_color: DEFAULT_FORM.footer_accent_color,
+    }));
+  };
+
+  const handleDiscard = async () => {
+    const ok = await confirmAction({
+      title: tr("Discard unsaved footer changes?"),
+      text: tr("All unsaved changes will be reverted to the last saved configuration."),
+      confirmButtonText: tr("Discard"),
+      danger: true,
+    });
+    if (!ok) return;
+    setForm(savedSnapshot);
   };
 
   if (isLoading) return <TableSkeleton rows={6} />;
@@ -476,15 +622,13 @@ export default function FooterSettingsPage() {
     <div className="space-y-6 pb-24">
       <AdminPageHeader
         title={tr("Website Footer & Template Studio")}
-        subtitle={
-          tr("Select a footer template, customize background & font colors, upload your logo, and preview live in LTR/RTL.")
-        }
+        subtitle={tr("Select from 5 modern footer templates, customize palette tokens, edit quick links, and preview live in LTR/RTL.")}
         badge={form.footer_template.replace(/_/g, " ")}
         actions={
           <Link
             href={`/?preview_footer=${form.footer_template}`}
             target="_blank"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-[#E31824]"
+            className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition active:scale-[0.97]"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             {tr("Open Storefront")}
@@ -494,32 +638,38 @@ export default function FooterSettingsPage() {
       <ContentTranslationsPanel embedded prefix="settings:website_footer_settings:,setting:" />
 
       {/* LIVE INTERACTIVE FOOTER PREVIEW */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+      <div className="admin-card overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            <span className="text-xs font-black text-slate-900">{tr("Live Footer Preview")}</span>
-            <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+            <span className="text-xs font-black text-[var(--admin-ink)]">{tr("Live Footer Preview")}</span>
+            <span className="rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--admin-muted)]">
               {form.footer_template}
             </span>
           </div>
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
+          <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setPreviewDir("ltr")}
-              className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                previewDir === "ltr" ? "bg-slate-950 text-white" : "text-slate-500"
+              className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                previewDir === "ltr"
+                  ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                  : "text-[var(--admin-muted)]"
               }`}
             >
-              {tr("LTR (EN)")}</button>
+              {tr("LTR (EN)")}
+            </button>
             <button
               type="button"
               onClick={() => setPreviewDir("rtl")}
-              className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                previewDir === "rtl" ? "bg-slate-950 text-white" : "text-slate-500"
+              className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                previewDir === "rtl"
+                  ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                  : "text-[var(--admin-muted)]"
               }`}
             >
-              {tr("RTL (AR)")}</button>
+              {tr("RTL (AR)")}
+            </button>
           </div>
         </div>
 
@@ -533,12 +683,16 @@ export default function FooterSettingsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-2 shadow-2xs">
         {(
           [
             { id: "templates", label: tr("Templates & Colors"), icon: LayoutTemplate },
             { id: "brand", label: tr("Logo & Contact"), icon: Building2 },
-            { id: "links", label: tr("Quick Links ({widget_one_links})", { widget_one_links: form.widget_one_links.length }), icon: Link2 },
+            {
+              id: "links",
+              label: tr("Quick Links ({widget_one_links})", { widget_one_links: form.widget_one_links.length }),
+              icon: Link2,
+            },
             { id: "social", label: tr("Social & Newsletter"), icon: Share2 },
           ] as const
         ).map((t) => {
@@ -549,8 +703,10 @@ export default function FooterSettingsPage() {
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-                active ? "bg-slate-950 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition active:scale-[0.98] cursor-pointer ${
+                active
+                  ? "admin-accent-btn shadow-xs"
+                  : "text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)]"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -563,32 +719,30 @@ export default function FooterSettingsPage() {
       {/* TAB 1: TEMPLATES & COLORS */}
       {activeTab === "templates" && (
         <div className="space-y-6">
-          {/* Footer Template Cards (like /admin/website/select-homepage) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <h2 className="text-sm font-black text-slate-950">
-                {tr("Select Footer Template")}
-              </h2>
-              <span className="text-xs text-slate-500">
-                {tr("Click any card to preview live above, or View for full-size modal inspection")}</span>
-            </div>
-
+          <WebsiteSectionCard
+            title={tr("Select Footer Template")}
+            description={tr("Click any template card to preview live above, inspect full-width in View, or apply immediately.")}
+            icon={<LayoutTemplate className="h-4 w-4" />}
+          >
             <div className="grid gap-5 md:grid-cols-2">
               {templates.map((tpl) => {
                 const isSelected = form.footer_template === tpl.id;
                 const isApplied = savedSnapshot.footer_template === tpl.id;
+                const tplRec = tpl as unknown as Record<string, unknown>;
+                const tplName = localizePair(tpl.name, tpl.name_ar, tplRec["name_bd"]);
+                const tplDesc = localizePair(tpl.description, tpl.description_ar, tplRec["description_bd"]);
+
                 return (
                   <div
                     key={tpl.id}
                     onClick={() => setForm((prev) => ({ ...prev, footer_template: tpl.id }))}
-                    className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition-all cursor-pointer ${
+                    className={`admin-card flex flex-col overflow-hidden rounded-2xl border-2 bg-[var(--admin-card)] transition-all duration-200 cursor-pointer ${
                       isSelected
-                        ? "border-[#E31824] ring-2 ring-[#E31824]/20 shadow-md"
-                        : "border-slate-200 hover:border-slate-300 hover:shadow-md"
+                        ? "border-[var(--admin-accent-strong)] shadow-md"
+                        : "border-[var(--admin-line)] hover:border-[var(--admin-ink)]/30 hover:shadow-md"
                     }`}
                   >
-                    {/* Live Mini Scaled Footer Preview */}
-                    <div className="relative h-44 overflow-hidden border-b border-slate-200 bg-slate-950">
+                    <div className="relative h-44 overflow-hidden border-b border-[var(--admin-line)] bg-slate-950">
                       <div className="pointer-events-none origin-top-left scale-[0.55] w-[182%]">
                         <LiveFooterRender
                           template={tpl.id}
@@ -607,23 +761,19 @@ export default function FooterSettingsPage() {
                         )}
                         {isApplied && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
-                            <CheckCircle2 className="h-3 w-3" /> {tr("Active")}</span>
+                            <CheckCircle2 className="h-3 w-3" /> {tr("Active")}
+                          </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Card Details + Actions */}
                     <div className="flex flex-1 flex-col justify-between p-4">
                       <div>
-                        <h3 className="text-sm font-black text-slate-950">
-                          {localizePair(tpl.name, tpl.name_ar, (tpl as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
-                        </h3>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                          {localizePair(tpl.description, tpl.description_ar, (tpl as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
-                        </p>
+                        <h3 className="text-sm font-black text-[var(--admin-ink)]">{tplName}</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--admin-muted)]">{tplDesc}</p>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--admin-line)] pt-3">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
@@ -631,18 +781,20 @@ export default function FooterSettingsPage() {
                               e.stopPropagation();
                               setViewingTemplate(tpl);
                             }}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-slate-900 cursor-pointer"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] px-2.5 text-xs font-bold text-[var(--admin-ink)] hover:border-[var(--admin-ink)] active:scale-[0.97] cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            {tr("View")}</button>
+                            {tr("View")}
+                          </button>
                           <Link
                             href={`/?preview_footer=${tpl.id}`}
                             target="_blank"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 text-xs font-bold text-[var(--admin-ink)] hover:border-[var(--admin-accent-strong)]"
                           >
                             <ExternalLink className="h-3 w-3" />
-                            {tr("Live")}</Link>
+                            {tr("Live")}
+                          </Link>
                         </div>
 
                         <button
@@ -652,10 +804,10 @@ export default function FooterSettingsPage() {
                             e.stopPropagation();
                             void handleSave(tpl.id);
                           }}
-                          className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-extrabold transition cursor-pointer ${
+                          className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-extrabold transition active:scale-[0.97] cursor-pointer ${
                             isApplied
-                              ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "bg-slate-950 text-white hover:bg-[#E31824]"
+                              ? "border border-emerald-500/30 bg-emerald-500/12 text-emerald-700"
+                              : "admin-accent-btn"
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -667,117 +819,107 @@ export default function FooterSettingsPage() {
                 );
               })}
             </div>
-          </div>
+          </WebsiteSectionCard>
 
-          {/* Dynamic Footer Color & Font Color Controls */}
-          <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <Palette className="h-4 w-4 text-[#E31824]" />
-                <div>
-                  <h3 className="text-sm font-black text-slate-950">
-                    {tr("Footer Background & Font Colors")}
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    {tr("Customize background, body font, heading font, and accent colors dynamically.")}</p>
-                </div>
-              </div>
+          <WebsiteSectionCard
+            title={tr("Footer Surface & Typography Colors")}
+            description={tr("Customize background, body text, heading, and accent colors dynamically.")}
+            icon={<Palette className="h-4 w-4" />}
+            actions={
               <button
                 type="button"
-                onClick={() =>
-                  setForm((prev) => ({
-                    ...prev,
-                    footer_bg_color: DEFAULT_FORM.footer_bg_color,
-                    footer_text_color: DEFAULT_FORM.footer_text_color,
-                    footer_heading_color: DEFAULT_FORM.footer_heading_color,
-                    footer_accent_color: DEFAULT_FORM.footer_accent_color,
-                  }))
-                }
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                onClick={() => void handleResetColors()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-xs font-bold text-[var(--admin-ink)] hover:border-[var(--admin-ink)] active:scale-[0.97] cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
-                {tr("Reset Colors")}</button>
-            </div>
+                {tr("Reset Colors")}
+              </button>
+            }
+          >
+            <div className="space-y-5">
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                {FOOTER_COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        footer_bg_color: preset.footer_bg_color,
+                        footer_text_color: preset.footer_text_color,
+                        footer_heading_color: preset.footer_heading_color,
+                        footer_accent_color: preset.footer_accent_color,
+                      }))
+                    }
+                    className="flex flex-col gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3 text-left transition hover:border-[var(--admin-accent-strong)] hover:bg-[var(--admin-card)] active:scale-[0.98] cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-5 w-5 rounded-full border border-black/15" style={{ backgroundColor: preset.footer_bg_color }} />
+                      <span className="h-5 w-5 rounded-full border border-black/15" style={{ backgroundColor: preset.footer_heading_color }} />
+                      <span className="h-5 w-5 rounded-full border border-black/15" style={{ backgroundColor: preset.footer_accent_color }} />
+                    </div>
+                    <span className="text-xs font-extrabold text-[var(--admin-ink)]">{preset.name}</span>
+                  </button>
+                ))}
+              </div>
 
-            {/* Quick Presets */}
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-              {FOOTER_COLOR_PRESETS.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      footer_bg_color: preset.footer_bg_color,
-                      footer_text_color: preset.footer_text_color,
-                      footer_heading_color: preset.footer_heading_color,
-                      footer_accent_color: preset.footer_accent_color,
-                    }))
-                  }
-                  className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-left transition hover:border-[#E31824] hover:bg-white cursor-pointer"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-5 w-5 rounded-full border border-slate-300" style={{ backgroundColor: preset.footer_bg_color }} />
-                    <span className="h-5 w-5 rounded-full border border-slate-300" style={{ backgroundColor: preset.footer_heading_color }} />
-                    <span className="h-5 w-5 rounded-full border border-slate-300" style={{ backgroundColor: preset.footer_accent_color }} />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  { key: "footer_bg_color" as const, label: tr("Footer Background") },
+                  { key: "footer_text_color" as const, label: tr("Body Font Color") },
+                  { key: "footer_heading_color" as const, label: tr("Heading Font Color") },
+                  { key: "footer_accent_color" as const, label: tr("Accent / Icon Color") },
+                ].map((c) => (
+                  <div key={c.key} className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3.5">
+                    <label className="mb-2 block text-xs font-extrabold text-[var(--admin-ink)]">{c.label}</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={form[c.key]}
+                        onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
+                        className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5"
+                      />
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={form[c.key]}
+                        onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
+                        className="w-full rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-1.5 font-mono text-xs font-bold uppercase text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                      />
+                    </div>
                   </div>
-                  <span className="text-xs font-extrabold text-slate-900">{preset.name}</span>
-                </button>
-              ))}
+                ))}
+              </div>
             </div>
-
-            {/* Individual Pickers */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { key: "footer_bg_color" as const, label: tr("Footer Background") },
-                { key: "footer_text_color" as const, label: tr("Body Font Color") },
-                { key: "footer_heading_color" as const, label: tr("Heading Font Color") },
-                { key: "footer_accent_color" as const, label: tr("Accent / Icon Color") },
-              ].map((c) => (
-                <div key={c.key} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5">
-                  <label className="mb-2 block text-xs font-extrabold text-slate-900">{c.label}</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={form[c.key]}
-                      onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
-                      className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
-                    />
-                    <input
-                      type="text"
-                      dir="ltr"
-                      value={form[c.key]}
-                      onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold uppercase"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          </WebsiteSectionCard>
         </div>
       )}
 
       {/* TAB 2: BRAND & CONTACT */}
       {activeTab === "brand" && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-5">
+        <WebsiteSectionCard
+          title={tr("Brand Identity & Contact Details")}
+          description={tr("Configure your footer logo, store summary, business registration details, and customer care contact channels.")}
+          icon={<Building2 className="h-4 w-4" />}
+        >
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+            <div className="space-y-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-bold text-slate-700">{tr("Footer Logo")}</label>
+                <label className="text-xs font-bold text-[var(--admin-ink)]">{tr("Footer Logo")}</label>
                 <div className="flex items-center gap-1.5">
                   <ImagePickButton
                     label={form.footer_logo ? tr("Change Logo") : tr("Upload Logo")}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer"
+                    className="admin-accent-btn inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold active:scale-[0.97] cursor-pointer"
                     onSelect={(file) => setForm((prev) => ({ ...prev, footer_logo: file.url }))}
                   />
                   {form.footer_logo && (
                     <button
                       type="button"
                       onClick={() => setForm({ ...form, footer_logo: "" })}
-                      className="inline-flex h-7 items-center rounded-lg border border-red-200 bg-red-50 px-2 text-[11px] font-bold text-red-600 cursor-pointer"
+                      className="inline-flex h-7 items-center rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 text-[11px] font-bold text-rose-600 cursor-pointer"
                     >
-                      {tr("Clear")}</button>
+                      {tr("Clear")}
+                    </button>
                   )}
                 </div>
               </div>
@@ -803,258 +945,249 @@ export default function FooterSettingsPage() {
                 placeholder={tr("Leave blank to use default white logo")}
                 value={form.footer_logo}
                 onChange={(e) => setForm({ ...form, footer_logo: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:border-[#E31824] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 text-xs text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Copyright Text")}</label>
+              <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("Copyright Notice")}</label>
               <input
                 type="text"
                 value={form.copyright_text}
                 onChange={(e) => setForm({ ...form, copyright_text: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("About Description (EN)")}</label>
+              <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("About Store (English)")}</label>
               <textarea
                 rows={3}
                 value={form.about_en}
                 onChange={(e) => setForm({ ...form, about_en: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("About Description (AR)")}</label>
+              <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("About Store (Arabic)")}</label>
               <textarea
                 rows={3}
                 dir="rtl"
                 value={form.about_ar}
                 onChange={(e) => setForm({ ...form, about_ar: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Contact Address")}</label>
+              <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("Store Address")}</label>
               <input
                 type="text"
                 value={form.contact_address}
                 onChange={(e) => setForm({ ...form, contact_address: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Phone")}</label>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("Support Phone")}</label>
                 <input
                   type="text"
                   dir="ltr"
                   value={form.contact_phone}
                   onChange={(e) => setForm({ ...form, contact_phone: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Email")}</label>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("Support Email")}</label>
                 <input
                   type="email"
                   dir="ltr"
                   value={form.contact_email}
                   onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("KSA Commercial Registration (CR)")}</label>
+              <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">
+                {tr("Business Registration / Trade License No.")}
+              </label>
               <input
                 type="text"
                 dir="ltr"
                 value={form.cr_number}
                 onChange={(e) => setForm({ ...form, cr_number: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("KSA VAT Registration Number")}</label>
+              <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">
+                {tr("Tax / VAT Registration Number")}
+              </label>
               <input
                 type="text"
                 dir="ltr"
                 value={form.vat_number}
                 onChange={(e) => setForm({ ...form, vat_number: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
               />
             </div>
           </div>
-        </div>
+        </WebsiteSectionCard>
       )}
 
       {/* TAB 3: QUICK LINKS WIDGET */}
       {activeTab === "links" && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h3 className="text-sm font-black text-slate-950">{tr("Footer Quick Links Column")}</h3>
-              <p className="text-xs text-slate-500">{tr("Add bilingual links shown in the footer navigation column.")}</p>
-            </div>
+        <WebsiteSectionCard
+          title={tr("Footer Quick Links Column")}
+          description={tr("Manage bilingual navigation links shown in the Quick Links footer column.")}
+          icon={<Link2 className="h-4 w-4" />}
+          actions={
             <button
               type="button"
               onClick={addLink}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-[#E31824] cursor-pointer"
+              className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold active:scale-[0.97] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              {tr("Add Link")}</button>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Widget Title (EN)")}</label>
-              <input
-                type="text"
-                value={form.widget_one_title_en}
-                onChange={(e) => setForm({ ...form, widget_one_title_en: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
-              />
+              {tr("Add Link")}
+            </button>
+          }
+        >
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("Column Heading (EN)")}</label>
+                <input
+                  type="text"
+                  value={form.widget_one_title_en}
+                  onChange={(e) => setForm({ ...form, widget_one_title_en: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("Column Heading (AR)")}</label>
+                <input
+                  type="text"
+                  dir="rtl"
+                  value={form.widget_one_title_ar}
+                  onChange={(e) => setForm({ ...form, widget_one_title_ar: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                />
+              </div>
             </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Widget Title (AR)")}</label>
-              <input
-                type="text"
-                dir="rtl"
-                value={form.widget_one_title_ar}
-                onChange={(e) => setForm({ ...form, widget_one_title_ar: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
-              />
-            </div>
-          </div>
 
-          <div className="space-y-2.5">
-            {form.widget_one_links.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-xs text-slate-500">
-                {tr("No custom links yet — click")}{" "}<strong>{tr("Add Link")}</strong> {tr("to create one.")}</div>
-            ) : (
-              form.widget_one_links.map((link, idx) => (
-                <div
-                  key={idx}
-                  className="grid gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3 md:grid-cols-12"
-                >
-                  <input
-                    type="text"
-                    placeholder={tr("Label (EN)")}
-                    value={link.label_en}
-                    onChange={(e) => updateLink(idx, "label_en", e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs md:col-span-4 focus:border-[#E31824] focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    dir="rtl"
-                    placeholder="العنوان (AR)"
-                    value={link.label_ar}
-                    onChange={(e) => updateLink(idx, "label_ar", e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs md:col-span-3 focus:border-[#E31824] focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    dir="ltr"
-                    placeholder="/url"
-                    value={link.url}
-                    onChange={(e) => updateLink(idx, "url", e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs md:col-span-4 focus:border-[#E31824] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeLink(idx)}
-                    className="flex items-center justify-center rounded-lg border border-red-200 bg-red-50 py-2 text-red-600 hover:bg-red-100 md:col-span-1 cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+            <div className="space-y-2.5">
+              {form.widget_one_links.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[var(--admin-line)] bg-[var(--admin-bg)]/50 p-6 text-center text-xs text-[var(--admin-muted)]">
+                  {tr("No custom links yet — click Add Link to create one.")}
                 </div>
-              ))
-            )}
+              ) : (
+                form.widget_one_links.map((link, idx) => (
+                  <div
+                    key={idx}
+                    className="grid gap-2.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3 md:grid-cols-12"
+                  >
+                    <input
+                      type="text"
+                      placeholder={tr("Label (EN)")}
+                      value={link.label_en}
+                      onChange={(e) => updateLink(idx, "label_en", e.target.value)}
+                      className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 py-2 text-xs text-[var(--admin-ink)] md:col-span-4 focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      dir="rtl"
+                      placeholder="العنوان (AR)"
+                      value={link.label_ar}
+                      onChange={(e) => updateLink(idx, "label_ar", e.target.value)}
+                      className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 py-2 text-xs text-[var(--admin-ink)] md:col-span-3 focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      placeholder="/return-policy"
+                      value={link.url}
+                      onChange={(e) => updateLink(idx, "url", e.target.value)}
+                      className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 py-2 font-mono text-xs text-[var(--admin-ink)] md:col-span-4 focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void removeLink(idx, link.label_en || link.url)}
+                      className="flex items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 py-2 text-rose-600 transition hover:bg-rose-500/20 active:scale-[0.97] md:col-span-1 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        </WebsiteSectionCard>
       )}
 
       {/* TAB 4: SOCIAL & NEWSLETTER */}
       {activeTab === "social" && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-          <div className="grid gap-3 md:grid-cols-2">
-            <WebsiteToggleRow
-              label={tr("Show Social Media Links")}
-              checked={form.show_social_links}
-              onChange={(v) => setForm({ ...form, show_social_links: v })}
-            />
-            <WebsiteToggleRow
-              label={tr("Show Newsletter Subscription")}
-              checked={form.show_newsletter}
-              onChange={(v) => setForm({ ...form, show_newsletter: v })}
-            />
-          </div>
+        <WebsiteSectionCard
+          title={tr("Social Profiles & Newsletter")}
+          description={tr("Toggle storefront social links and the live email newsletter signup bar.")}
+          icon={<Share2 className="h-4 w-4" />}
+        >
+          <div className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-2">
+              <WebsiteToggleRow
+                label={tr("Show Social Media Links")}
+                description={tr("Display active brand social icons in the footer")}
+                checked={form.show_social_links}
+                onChange={(v) => setForm({ ...form, show_social_links: v })}
+              />
+              <WebsiteToggleRow
+                label={tr("Show Newsletter Subscription")}
+                description={tr("Show interactive email subscription signup band")}
+                checked={form.show_newsletter}
+                onChange={(v) => setForm({ ...form, show_newsletter: v })}
+              />
+            </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {[
-              { key: "facebook_link" as const, label: tr("Facebook URL") },
-              { key: "twitter_link" as const, label: tr("X / Twitter URL") },
-              { key: "instagram_link" as const, label: tr("Instagram URL") },
-              { key: "youtube_link" as const, label: tr("YouTube URL") },
-              { key: "linkedin_link" as const, label: tr("LinkedIn URL") },
-            ].map((s) => (
-              <div key={s.key}>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">{s.label}</label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  placeholder="https://..."
-                  value={form[s.key]}
-                  onChange={(e) => setForm({ ...form, [s.key]: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
-                />
-              </div>
-            ))}
+            <div className="grid gap-4 md:grid-cols-2">
+              {[
+                { key: "facebook_link" as const, label: tr("Facebook URL") },
+                { key: "twitter_link" as const, label: tr("X / Twitter URL") },
+                { key: "instagram_link" as const, label: tr("Instagram URL") },
+                { key: "youtube_link" as const, label: tr("YouTube URL") },
+                { key: "linkedin_link" as const, label: tr("LinkedIn URL") },
+              ].map((s) => (
+                <div key={s.key}>
+                  <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{s.label}</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder="https://..."
+                    value={form[s.key]}
+                    onChange={(e) => setForm({ ...form, [s.key]: e.target.value })}
+                    className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </WebsiteSectionCard>
       )}
 
-      {/* Sticky Save Bar */}
-      <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-5 py-3.5 shadow-lg backdrop-blur-md">
-        <div className="flex items-center gap-2.5 text-xs">
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              isDirty ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
-            }`}
-          />
-          <span className="font-bold text-slate-700">
-            {isDirty
-              ? tr("You have unsaved footer changes")
-              : tr("Footer settings are up to date")}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {isDirty && (
-            <button
-              type="button"
-              onClick={() => setForm(savedSnapshot)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {tr("Reset")}</button>
-          )}
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleSave()}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#E31824] px-5 text-xs font-extrabold text-white shadow-sm hover:bg-[#B9121C] disabled:opacity-60 cursor-pointer"
-          >
-            <Save className="h-4 w-4" />
-            {saving ? tr("Saving...") : tr("Save Footer Settings")}
-          </button>
-        </div>
-      </div>
+      <WebsiteSaveBar
+        saving={saving}
+        dirty={isDirty}
+        onSave={() => void handleSave(undefined, true)}
+        onReset={() => void handleDiscard()}
+        label={tr("Save Footer Settings")}
+        hint={
+          isDirty
+            ? tr("You have unsaved footer template or content changes.")
+            : tr("Footer settings are saved and synced with the storefront.")
+        }
+      />
 
       {/* FOOTER TEMPLATE VIEW MODAL */}
       {viewingTemplate && (
@@ -1063,67 +1196,84 @@ export default function FooterSettingsPage() {
           onClick={() => setViewingTemplate(null)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/80 px-5 py-3.5">
               <div>
-                <h3 className="text-base font-black text-slate-950">
-                  {localizePair(viewingTemplate.name, viewingTemplate.name_ar, (viewingTemplate as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
+                <h3 className="text-base font-black text-[var(--admin-ink)]">
+                  {localizePair(
+                    viewingTemplate.name,
+                    viewingTemplate.name_ar,
+                    (viewingTemplate as unknown as Record<string, unknown>)["name_bd"]
+                  )}
                 </h3>
-                <p className="text-xs text-slate-500">
-                  {localizePair(viewingTemplate.description, viewingTemplate.description_ar, (viewingTemplate as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
+                <p className="text-xs text-[var(--admin-muted)]">
+                  {localizePair(
+                    viewingTemplate.description,
+                    viewingTemplate.description_ar,
+                    (viewingTemplate as unknown as Record<string, unknown>)["description_bd"]
+                  )}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
+                <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5 text-[11px] font-bold">
                   <button
                     type="button"
                     onClick={() => setPreviewDir("ltr")}
                     className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                      previewDir === "ltr" ? "bg-slate-950 text-white" : "text-slate-500"
+                      previewDir === "ltr"
+                        ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                        : "text-[var(--admin-muted)]"
                     }`}
                   >
-                    {tr("LTR (EN)")}</button>
+                    {tr("LTR (EN)")}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPreviewDir("rtl")}
                     className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                      previewDir === "rtl" ? "bg-slate-950 text-white" : "text-slate-500"
+                      previewDir === "rtl"
+                        ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                        : "text-[var(--admin-muted)]"
                     }`}
                   >
-                    {tr("RTL (AR)")}</button>
+                    {tr("RTL (AR)")}
+                  </button>
                 </div>
                 <Link
                   href={`/?preview_footer=${viewingTemplate.id}`}
                   target="_blank"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#E31824] hover:text-[#E31824]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-bold text-[var(--admin-ink)] hover:border-[var(--admin-accent-strong)]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  {tr("Live Storefront")}</Link>
+                  {tr("Live Storefront")}
+                </Link>
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => {
-                    void handleSave(viewingTemplate.id);
+                    const id = viewingTemplate.id;
                     setViewingTemplate(null);
+                    void handleSave(id);
                   }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#E31824] px-3.5 text-xs font-extrabold text-white hover:bg-[#B9121C] cursor-pointer"
+                  className="admin-accent-btn inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold active:scale-[0.97] cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  {tr("Apply Template")}</button>
+                  {tr("Apply Template")}
+                </button>
                 <button
                   type="button"
                   onClick={() => setViewingTemplate(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="overflow-auto bg-slate-100 p-5">
-              <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-lg">
+            <div className="overflow-auto bg-[var(--admin-bg)] p-5">
+              <div className="overflow-hidden rounded-2xl border border-[var(--admin-line)] shadow-lg">
                 <LiveFooterRender
                   template={viewingTemplate.id}
                   form={form}

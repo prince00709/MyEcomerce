@@ -4,43 +4,25 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Award,
-  BatteryCharging,
-  Car,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Cog,
-  Droplets,
   FileSpreadsheet,
   FileText,
+  Grid,
   Sparkles,
-  Wind,
-  Wrench,
+  Tag,
 } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
 import { AiContextualTrigger } from "@/components/ai/AiContextualTrigger";
-import { useAppStore } from "@/stores/useAppStore";
 import type { BrandItem, CategoryItem } from "@/types";
 import { tr } from "@/lib/i18n";
 import { localizePair } from "@/lib/i18n";
 
-function getPillarIcon(slug: string) {
-  switch (slug) {
-    case "car-parts":
-      return <Cog className="h-4 w-4 shrink-0" />;
-    case "engine-oils":
-      return <Droplets className="h-4 w-4 shrink-0" />;
-    case "batteries":
-      return <BatteryCharging className="h-4 w-4 shrink-0" />;
-    case "wipers":
-      return <Wind className="h-4 w-4 shrink-0" />;
-    case "maintenance-accessories":
-      return <Sparkles className="h-4 w-4 shrink-0" />;
-    case "tools-accessories":
-      return <Wrench className="h-4 w-4 shrink-0" />;
-    default:
-      return <Cog className="h-4 w-4 shrink-0" />;
-  }
+function getPillarIcon(index: number) {
+  if (index === 0) return <Grid className="h-4 w-4 shrink-0" />;
+  if (index % 2 === 1) return <Sparkles className="h-4 w-4 shrink-0" />;
+  return <Tag className="h-4 w-4 shrink-0" />;
 }
 
 export function MegaMenuBar({
@@ -51,17 +33,15 @@ export function MegaMenuBar({
   brands?: BrandItem[];
 }) {
   const { bootstrap, isArabic, t, isFeatureEnabled } = useApp();
-  const selectedVehicle = useAppStore((s) => s.selectedVehicle);
 
   const menuCfg = bootstrap?.website?.header_mega_menu_config;
   const customLinks =
     menuCfg?.show_custom_links !== false
-      ? (bootstrap?.website?.header_menu || []).filter((item) => item.enabled !== false)
+      ? (bootstrap?.website?.header_menu || []).filter((item) => item.enabled !== false && item.url !== "/garages")
       : [];
   const showShopByBrand = menuCfg?.show_shop_by_brand !== false;
   const showQuickOrder = menuCfg?.show_quick_order !== false && isFeatureEnabled("bulk_ordering");
   const showRfq = menuCfg?.show_rfq !== false && isFeatureEnabled("rfq");
-  const showSelectVehicle = menuCfg?.show_select_vehicle !== false;
   const megaDisabledIds = new Set(menuCfg?.mega_menu_disabled_category_ids || []);
 
   const [activePillarIndex, setActivePillarIndex] = useState<number | null>(null);
@@ -189,13 +169,8 @@ export function MegaMenuBar({
             >
             {categories.map((pillar, idx) => {
               const isOpen = activePillarIndex === idx;
-              const isPrimaryPill = idx === 0 || pillar.slug === "car-parts";
-              const displayName =
-                pillar.slug === "tools-accessories"
-                  ? tr("Tools & Workshop")
-                  : pillar.slug === "maintenance-accessories"
-                    ? tr("Maintenance")
-                    : pillar.name;
+              const isPrimaryPill = idx === 0;
+              const displayName = pillar.name;
               return (
                 <div
                   key={pillar.id}
@@ -223,7 +198,7 @@ export function MegaMenuBar({
                     }`}
                   >
                     <span className={isPrimaryPill ? "text-white" : "text-[var(--sg-red)]"}>
-                      {getPillarIcon(pillar.slug)}
+                      {getPillarIcon(idx)}
                     </span>
                     <span>{displayName}</span>
                     {!megaDisabledIds.has(pillar.id) && (pillar.children?.length || 0) > 0 && (
@@ -371,7 +346,7 @@ export function MegaMenuBar({
                           />
                         ) : (
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/80 text-[var(--sg-red)]">
-                            <Cog className="h-3.5 w-3.5" />
+                            <Grid className="h-3.5 w-3.5" />
                           </span>
                         )}
                         <span className="truncate">{sub.name}</span>

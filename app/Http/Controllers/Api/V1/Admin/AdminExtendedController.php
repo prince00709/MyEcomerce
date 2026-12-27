@@ -54,12 +54,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class AdminExtendedController extends Controller
 {
     use ApiResponseTrait;
+
+    protected function clearCommerceSettingsCache(): void
+    {
+        Cache::forget('business_settings');
+        Cache::forget('addons');
+        Cache::forget('api_v1_bootstrap_currencies_v2');
+        Cache::forget('api_v1_bootstrap_languages');
+        HomepageService::clearCache();
+    }
 
     /* =====================================================================
      * PRODUCT DETAIL, FULL EDIT & COMPATIBILITY TOGGLE
@@ -967,6 +977,25 @@ class AdminExtendedController extends Controller
             ],
         ];
 
+        $maskProviderSecrets = static function (array $providers): array {
+            $secretFields = [
+                'PATHAO_CLIENT_SECRET',
+                'STEADFAST_API_KEY',
+                'STEADFAST_SECRET_KEY',
+                'REDX_API_TOKEN',
+                'DHL_API_KEY',
+            ];
+            foreach ($providers as &$provider) {
+                foreach (($provider['credentials'] ?? []) as $field => $val) {
+                    if (in_array($field, $secretFields, true) && trim((string) $val) !== '') {
+                        $provider['credentials'][$field] = '********';
+                    }
+                }
+            }
+            return $providers;
+        };
+        $ksaProviders = $maskProviderSecrets($ksaProviders);
+
         $carriers = Carrier::with(['carrier_ranges.carrier_range_prices'])
             ->orderBy('name')
             ->get()
@@ -1042,7 +1071,7 @@ class AdminExtendedController extends Controller
         ]);
         $key = 'shipping_provider_' . $validated['provider'] . '_active';
         $this->upsertSetting($key, $validated['active'] ? '1' : '0');
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
 
         return $this->successResponse([
             'provider' => $validated['provider'],
@@ -1066,9 +1095,22 @@ class AdminExtendedController extends Controller
             'local_ksa' => ['LOCAL_KSA_DELIVERY_LABEL'],
         ];
 
+        $secretFields = [
+            'PATHAO_CLIENT_SECRET',
+            'STEADFAST_API_KEY',
+            'STEADFAST_SECRET_KEY',
+            'REDX_API_TOKEN',
+            'DHL_API_KEY',
+        ];
+
         foreach ($allowedByProvider[$validated['provider']] as $field) {
             if (array_key_exists($field, $validated['credentials'])) {
-                $this->upsertSetting($field, trim((string) ($validated['credentials'][$field] ?? '')));
+                $incoming = trim((string) ($validated['credentials'][$field] ?? ''));
+                // Preserve existing stored credentials when masked or left blank.
+                if (in_array($field, $secretFields, true) && ($incoming === '' || $incoming === '********')) {
+                    continue;
+                }
+                $this->upsertSetting($field, $incoming);
             }
         }
 
@@ -1076,7 +1118,7 @@ class AdminExtendedController extends Controller
             $this->upsertSetting('shipping_provider_' . $validated['provider'] . '_sandbox', !empty($validated['sandbox']) ? '1' : '0');
         }
 
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
 
         return $this->successResponse([
             'provider' => $validated['provider'],
@@ -1089,7 +1131,7 @@ class AdminExtendedController extends Controller
             'shipping_type' => ['required', 'in:product_wise_shipping,flat_rate,seller_wise_shipping,area_wise_shipping,carrier_wise_shipping'],
         ]);
         $this->upsertSetting('shipping_type', $validated['shipping_type']);
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
 
         return $this->successResponse($validated, translate('Shipping strategy updated.'));
     }
@@ -1154,7 +1196,7 @@ class AdminExtendedController extends Controller
             $this->upsertSetting('checkout_field_postal_code', $postalVal ? '1' : '0');
         }
 
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
 
         return $this->successResponse($validated, translate('Shipping configuration saved.'));
     }
@@ -1164,7 +1206,7 @@ class AdminExtendedController extends Controller
         $zone = Zone::findOrFail($id);
         $zone->status = $zone->status ? 0 : 1;
         $zone->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(['id' => $zone->id, 'status' => (int) $zone->status], translate('Zone status updated.'));
     }
 
@@ -1173,7 +1215,7 @@ class AdminExtendedController extends Controller
         $carrier = Carrier::findOrFail($id);
         $carrier->status = $carrier->status ? 0 : 1;
         $carrier->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(['id' => $carrier->id, 'status' => (int) $carrier->status], translate('Carrier status updated.'));
     }
 
@@ -1182,15 +1224,16 @@ class AdminExtendedController extends Controller
         $country = Country::findOrFail($id);
         $country->status = $country->status ? 0 : 1;
         $country->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($country, translate('Country status updated.'));
     }
 
     public function storeCountry(Request $request)
     {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code', '')))]);
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'code' => ['required', 'string', 'min:2', 'max:5'],
+            'name' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'size:2', 'alpha', Rule::unique('countries', 'code')],
             'status' => ['nullable', 'boolean'],
         ]);
         $country = Country::create([
@@ -1198,16 +1241,17 @@ class AdminExtendedController extends Controller
             'code' => strtoupper(trim($validated['code'])),
             'status' => array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1,
         ]);
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($country, translate('Country added.'), 201);
     }
 
     public function updateCountry(Request $request, int $id)
     {
         $country = Country::findOrFail($id);
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code', '')))]);
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'code' => ['required', 'string', 'min:2', 'max:5'],
+            'name' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'size:2', 'alpha', Rule::unique('countries', 'code')->ignore($country->id)],
             'status' => ['nullable', 'boolean'],
         ]);
         $country->name = trim($validated['name']);
@@ -1216,7 +1260,7 @@ class AdminExtendedController extends Controller
             $country->status = $validated['status'] ? 1 : 0;
         }
         $country->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($country, translate('Country updated.'));
     }
 
@@ -1229,7 +1273,7 @@ class AdminExtendedController extends Controller
         ]);
         $status = $validated['status'] ? 1 : 0;
         $affected = Country::whereIn('id', $validated['ids'])->update(['status' => $status]);
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(
             ['updated' => $affected, 'status' => $status],
             translate($status ? 'Selected countries activated.' : 'Selected countries deactivated.')
@@ -1302,7 +1346,7 @@ class AdminExtendedController extends Controller
             return $carrier->load('carrier_ranges.carrier_range_prices');
         });
 
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($carrier, translate('Carrier created.'), 201);
     }
 
@@ -1342,7 +1386,7 @@ class AdminExtendedController extends Controller
             return $carrier->load('carrier_ranges.carrier_range_prices');
         });
 
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($carrier, translate('Carrier updated.'));
     }
 
@@ -1352,7 +1396,7 @@ class AdminExtendedController extends Controller
         $carrier->carrier_ranges()->delete();
         $carrier->carrier_range_prices()->delete();
         $carrier->delete();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(null, translate('Carrier deleted.'));
     }
 
@@ -1360,7 +1404,7 @@ class AdminExtendedController extends Controller
     {
         $validated = $request->validate(['name' => ['required', 'string', 'max:191']]);
         $zone = Zone::create(['name' => trim($validated['name']), 'status' => 1]);
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($zone, translate('Shipping zone created.'), 201);
     }
 
@@ -1376,14 +1420,19 @@ class AdminExtendedController extends Controller
             $zone->status = $validated['status'] ? 1 : 0;
         }
         $zone->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($zone, translate('Shipping zone updated.'));
     }
 
     public function deleteZone(int $id)
     {
-        Zone::findOrFail($id)->delete();
-        Cache::flush();
+        $zone = Zone::findOrFail($id);
+        DB::transaction(function () use ($zone) {
+            CarrierRangePrice::where('zone_id', $zone->id)->delete();
+            Country::where('zone_id', $zone->id)->update(['zone_id' => 0]);
+            $zone->delete();
+        });
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(null, translate('Zone deleted.'));
     }
 
@@ -1404,7 +1453,7 @@ class AdminExtendedController extends Controller
         $point->cash_on_pickup_status = array_key_exists('cash_on_pickup_status', $validated) ? ($validated['cash_on_pickup_status'] ? 1 : 0) : 1;
         $point->staff_id = $request->user()->id;
         $point->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($point, translate('Pickup point created.'), 201);
     }
 
@@ -1428,7 +1477,7 @@ class AdminExtendedController extends Controller
             $point->cash_on_pickup_status = $validated['cash_on_pickup_status'] ? 1 : 0;
         }
         $point->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($point, translate('Pickup point updated.'));
     }
 
@@ -1437,7 +1486,7 @@ class AdminExtendedController extends Controller
         $point = PickupPoint::findOrFail($id);
         $point->pick_up_status = $point->pick_up_status ? 0 : 1;
         $point->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(
             ['id' => $point->id, 'pick_up_status' => (int) $point->pick_up_status],
             translate('Pickup point status updated.')
@@ -1447,7 +1496,7 @@ class AdminExtendedController extends Controller
     public function deletePickupPoint(int $id)
     {
         PickupPoint::findOrFail($id)->delete();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(null, translate('Pickup point deleted.'));
     }
 
@@ -1473,8 +1522,8 @@ class AdminExtendedController extends Controller
     public function paymentsOverview()
     {
         $gatewayKeys = [
-            'cash_payment', 'stripe_payment', 'paypal_payment',
-            'myfatoorah', 'tap_payment', 'bank_transfer_payment', 'paytm_payment', 'offline_payment',
+            'sslcommerz_payment', 'bkash', 'nagad', 'bank_transfer_payment',
+            'cash_payment', 'stripe_payment', 'paypal_payment', 'offline_payment',
         ];
         $gateways = BusinessSetting::whereIn('type', $gatewayKeys)->pluck('value', 'type');
 
@@ -1670,7 +1719,7 @@ class AdminExtendedController extends Controller
             PaymentMethod::where('name', $target['pm'])->update(['active' => $validated['active'] ? 1 : 0]);
         }
 
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
 
         return $this->successResponse([
             'key' => $validated['key'],
@@ -1717,7 +1766,7 @@ class AdminExtendedController extends Controller
             $this->upsertSetting($sandboxMap[$validated['key']], !empty($validated['sandbox']) ? '1' : '0');
         }
 
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
 
         return $this->successResponse([
             'key' => $validated['key'],
@@ -1739,7 +1788,7 @@ class AdminExtendedController extends Controller
             'exchange_rate' => $validated['exchange_rate'],
             'status' => 1,
         ]);
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($currency, translate('Currency added.'), 201);
     }
 
@@ -1748,7 +1797,7 @@ class AdminExtendedController extends Controller
         $currency = Currency::findOrFail($id);
         $currency->status = $currency->status ? 0 : 1;
         $currency->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($currency, translate('Currency status updated.'));
     }
 
@@ -1761,7 +1810,7 @@ class AdminExtendedController extends Controller
         ]);
         $status = $validated['status'] ? 1 : 0;
         Currency::whereIn('id', $validated['ids'])->update(['status' => $status]);
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse(
             ['updated' => count($validated['ids']), 'status' => $status],
             $status ? translate('Selected currencies activated.') : translate('Selected currencies deactivated.')
@@ -2419,7 +2468,7 @@ class AdminExtendedController extends Controller
         $addon = Addon::findOrFail($id);
         $addon->activated = $addon->activated ? 0 : 1;
         $addon->save();
-        Cache::flush();
+        $this->clearCommerceSettingsCache();
         return $this->successResponse($addon, translate('Addon activation status updated.'));
     }
 

@@ -48,10 +48,10 @@ export default function SellerRegisterPage() {
               <span>{tr("Verified Vendor Network")}</span>
             </div>
             <h1 className="text-3xl font-black tracking-tight text-[var(--sg-black)]">
-              {tr("Sell Auto Parts Across Saudi Arabia")}
+              {tr("Sell on ecomerceNext Marketplace")}
             </h1>
             <p className="text-sm leading-relaxed text-[var(--sg-muted)]">
-              {tr("Reach verified workshops, commercial fleets, and retail buyers across Riyadh, Jeddah, and Dammam with centralized inventory, OEM fitment matching, and automated payouts.")}
+              {tr("Reach verified shoppers and wholesale buyers with centralized inventory, multi-channel fulfillment, and automated payouts.")}
             </p>
             <div className="space-y-3 rounded-2xl border border-[var(--sg-border)] bg-white p-5">
               {[
@@ -83,7 +83,7 @@ export default function SellerRegisterPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold">{tr("Shop / Company Name *")}</label>
-                  <Input required value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} placeholder={tr("Riyadh Genuine Parts Co.")} />
+                  <Input required value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} placeholder={tr("Your Store Name")} />
                 </div>
               </div>
 
@@ -94,13 +94,13 @@ export default function SellerRegisterPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold">{tr("Phone Number")}</label>
-                  <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={tr("+966 5X XXX XXXX")} />
+                  <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={tr("+880 1XXX-XXXXXX")} />
                 </div>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-bold">{tr("Shop / Warehouse Address *")}</label>
-                <Textarea required rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={tr("Old Industrial Area, Riyadh, Saudi Arabia")} />
+                <Textarea required rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={tr("Street address, City, Country")} />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

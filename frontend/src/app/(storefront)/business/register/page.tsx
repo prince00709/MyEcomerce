@@ -24,8 +24,8 @@ export default function B2BRegisterPage() {
     company_name: "",
     commercial_registration_no: "",
     vat_number: "",
-    business_type: "workshop",
-    city: "Riyadh",
+    business_type: "retailer",
+    city: "Dhaka",
     address: "",
   });
 
@@ -63,7 +63,7 @@ export default function B2BRegisterPage() {
             <span>{tr("ecomerceNext B2B PROGRAM")}</span>
           </div>
           <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
-            {tr("Register a B2B Wholesale / Workshop Account")}
+            {tr("Register a B2B Wholesale Account")}
           </h1>
           <p className="mt-2 text-sm text-white/70">
             {tr("Access wholesale tier pricing, ZATCA-ready tax invoices, bulk SKU ordering, and dedicated account support.")}
@@ -85,14 +85,14 @@ export default function B2BRegisterPage() {
         <form onSubmit={handleSubmit} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 shadow-xs sm:p-8 space-y-5">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold">{tr("Company / Workshop Name *")}</label>
+              <label className="mb-1 block text-xs font-bold">{tr("Company / Business Name *")}</label>
               <Input required value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold">{tr("Business Type *")}</label>
               <Select value={form.business_type} onChange={(e) => setForm({ ...form, business_type: e.target.value })}>
-                <option value="workshop">{tr("Workshop / Service Center")}</option>
-                <option value="retailer">{tr("Auto Parts Retailer")}</option>
+                <option value="retailer">{tr("Retail Store / Reseller")}</option>
+                <option value="corporate">{tr("Corporate / Enterprise Buyer")}</option>
                 <option value="wholesaler">{tr("Wholesaler")}</option>
                 <option value="distributor">{tr("Distributor")}</option>
                 <option value="fleet">{tr("Fleet Operator")}</option>
@@ -111,8 +111,8 @@ export default function B2BRegisterPage() {
               <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold">{tr("Phone (KSA) *")}</label>
-              <Input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={tr("+966 5X XXX XXXX")} dir="ltr" />
+              <label className="mb-1 block text-xs font-bold">{tr("Business Phone *")}</label>
+              <Input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={tr("+880 1XXX-XXXXXX")} dir="ltr" />
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold">{tr("Business Email *")}</label>

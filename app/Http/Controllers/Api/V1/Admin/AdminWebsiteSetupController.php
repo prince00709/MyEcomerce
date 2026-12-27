@@ -7,6 +7,7 @@ use App\Http\Traits\ApiResponseTrait;
 use App\Models\BusinessSetting;
 use App\Models\Page;
 use App\Models\PageTranslation;
+use App\Services\CmsHtmlSanitizer;
 use App\Services\HomepageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -104,76 +105,76 @@ class AdminWebsiteSetupController extends Controller
             'homepage_select' => $selected,
             'options' => [
                 [
+                    'id' => 'metro',
+                    'name' => 'Metro — Bento & 3D Showcase',
+                    'name_ar' => 'مترو — عرض شبكي وثلاثي الأبعاد',
+                    'badge' => 'Active Flagship',
+                    'preview_image' => '/images/homepage-templates/home-metro.png',
+                    'description' => 'Editorial bento hero, interactive category showcase, 3D product stage, and dynamic multi-vendor storefront grids.',
+                    'description_ar' => 'تصميم شبكي عصري مع عرض ثلاثي الأبعاد للمنتجات وأقسام تفاعلية للمتجر متعدد البائعين.',
+                ],
+                [
                     'id' => 'ecomercenext_default',
-                    'name' => 'ecomerceNext (Default)',
-                    'name_ar' => 'إيكوميرس نكست للسيارات (الافتراضي)',
-                    'badge' => 'Recommended',
+                    'name' => 'Commerce Flagship (Default)',
+                    'name_ar' => 'واجهة التجارة المتكاملة (الافتراضي)',
+                    'badge' => 'Full Marketplace',
                     'preview_image' => '/images/homepage-templates/ecomercenext-default.png',
-                    'description' => 'Full B2B & retail automotive spare parts layout with Vehicle Finder, OEM brands, and multi-seller offers.',
-                    'description_ar' => 'تصميم متكامل لقطع غيار السيارات مع محدد المركبات والماركات الأصلية وعروض الموردين.',
+                    'description' => 'Complete multi-vendor storefront with split editorial hero, instant smart search, flash deals, top brands, and wholesale CTA.',
+                    'description_ar' => 'تصميم متكامل لمتجر متعدد البائعين مع بحث ذكي فوري وعروض سريعة وأشهر الماركات.',
                 ],
                 [
                     'id' => 'ecomercenext_motion',
-                    'name' => 'ecomerceNext — Motion Pro',
-                    'name_ar' => 'إيكوميرس نكست للسيارات — موشن برو',
+                    'name' => 'Kinetic Studio — Motion Pro',
+                    'name_ar' => 'استوديو الحركة — موشن برو',
                     'badge' => 'Motion Pro',
                     'preview_image' => '/images/homepage-templates/ltr/ecomercenext-motion.png',
-                    'description' => 'Modern Framer Motion automotive showcase with scroll-linked parallax hero, interactive product tabs, OEM brand marquee, and lazy-load skeletons.',
-                    'description_ar' => 'تصميم حديث بتأثيرات Framer Motion وهيرو متفاعل وتبويبات منتجات متحركة وشريط ماركات وتحميل كسول سلس.',
+                    'description' => 'Cinematic video/image hero showcase with scroll-linked progress, tabbed product collections, brand marquee, and smooth Framer Motion transitions.',
+                    'description_ar' => 'عرض حديث بتأثيرات حركة سلسة وهيرو فيديو أو صورة وتبويبات منتجات وشريط ماركات.',
                 ],
                 [
                     'id' => 'napa_pro',
-                    'name' => 'NAPA Pro — Royal Blue & Gold',
-                    'name_ar' => 'نابا برو — الأزرق الملكي والذهبي',
-                    'badge' => 'New • Blue & Gold',
+                    'name' => 'Royal Commerce Pro — Navy & Gold',
+                    'name_ar' => 'رويال كوميرس برو — الأزرق والذهبي',
+                    'badge' => 'Department Store',
                     'preview_image' => '/images/homepage-templates/ltr/napa-pro.png',
-                    'description' => 'High-trust automotive parts layout inspired by NAPA Auto Parts: Royal Navy (#0B1B7A) & Gold (#F6BE13) palette, floating vehicle finder, 5-column Shop by Part Type grid, chevron split banner, brand strip, and gold newsletter band.',
-                    'description_ar' => 'تصميم احترافي لقطع الغيار باللون الأزرق الملكي والذهبي مع محدد مركبات عائم وشبكة أقسام من 5 أعمدة وشريط ماركات ونشرة بريدية ذهبية.',
+                    'description' => 'High-contrast department marketplace in Royal Navy & Gold with quick department finder, 5-column Shop by Department directory, and promo strip.',
+                    'description_ar' => 'متجر أقسام عالي التباين بالأزرق الملكي والذهبي مع دليل أقسام من 5 أعمدة وشريط عروض.',
                 ],
                 [
                     'id' => 'classic',
-                    'name' => 'Homepage 1 - Classic',
-                    'name_ar' => 'الصفحة الرئيسية 1 - كلاسيك',
+                    'name' => 'Classic Retail',
+                    'name_ar' => 'كلاسيك ريتيل',
                     'badge' => 'Balanced',
                     'preview_image' => '/images/homepage-templates/home-classic.png',
-                    'description' => 'Traditional e-commerce storefront with prominent hero banner, category strips, and featured product grids.',
-                    'description_ar' => 'متجر تقليدي متوازن مع بانر رئيسي وشريط أقسام وشبكة منتجات مميزة.',
-                ],
-                [
-                    'id' => 'metro',
-                    'name' => 'Homepage 2 - Metro',
-                    'name_ar' => 'الصفحة الرئيسية 2 - مترو',
-                    'badge' => 'Modern Grid',
-                    'preview_image' => '/images/homepage-templates/home-metro.png',
-                    'description' => 'High-density tile-based metro layout ideal for large spare parts catalogs and quick category browsing.',
-                    'description_ar' => 'تصميم شبكي عصري عالي الكثافة مثالي لكتالوجات قطع الغيار الكبيرة.',
+                    'description' => 'Timeless e-commerce storefront with prominent hero slider, buyer-protection strip, category cards, and balanced product grids.',
+                    'description_ar' => 'متجر إلكتروني متوازن مع سلايدر رئيسي وشارات ثقة وشبكة منتجات منظمة.',
                 ],
                 [
                     'id' => 'minima',
-                    'name' => 'Homepage 3 - Minima',
-                    'name_ar' => 'الصفحة الرئيسية 3 - مينيما',
-                    'badge' => 'Clean',
+                    'name' => 'Minima Editorial',
+                    'name_ar' => 'مينيما التحريري',
+                    'badge' => 'Minimalist',
                     'preview_image' => '/images/homepage-templates/home-minima.png',
-                    'description' => 'Minimalist editorial layout with generous whitespace, crisp typography, and focused product showcases.',
-                    'description_ar' => 'تصميم بسيط وهادئ بمساحات مريحة وعرض مركّز للمنتجات.',
+                    'description' => 'Calm luxury editorial layout with generous whitespace, crisp typography, asymmetric lookbook hero, and curated 3-column showcase.',
+                    'description_ar' => 'تصميم هادئ وراقٍ بمساحات مريحة وخطوط واضحة وعرض منتقى للمنتجات.',
                 ],
                 [
                     'id' => 'megamart',
-                    'name' => 'Homepage 4 - Megamart',
-                    'name_ar' => 'الصفحة الرئيسية 4 - ميغامارت',
+                    'name' => 'Megamart Superstore',
+                    'name_ar' => 'ميغامارت سوبرستور',
                     'badge' => 'High Volume',
                     'preview_image' => '/images/homepage-templates/home-megamart.png',
-                    'description' => 'Marketplace powerhouse with flash deals, promotional banners, and multi-column category blocks.',
-                    'description_ar' => 'واجهة سوق ضخم مع عروض سريعة وبانرات ترويجية وكتل أقسام متعددة الأعمدة.',
+                    'description' => 'High-volume multi-vendor superstore with left department sidebar, center campaign hero, Deal-of-the-Day spotlight, and multi-tier banners.',
+                    'description_ar' => 'واجهة سوق شامل مع قائمة أقسام جانبية وصفقة اليوم وبانرات ترويجية متعددة المستويات.',
                 ],
                 [
                     'id' => 'reclassic',
-                    'name' => 'Homepage 5 - Re-Classic',
-                    'name_ar' => 'الصفحة الرئيسية 5 - ري كلاسيك',
-                    'badge' => 'Refreshed',
+                    'name' => 'Re-Classic Bold',
+                    'name_ar' => 'ري كلاسيك الجريء',
+                    'badge' => 'High Contrast',
                     'preview_image' => '/images/homepage-templates/home-reclassic.png',
-                    'description' => 'Refreshed classic layout with bold contrast headers, trust badges, and streamlined B2B calls-to-action.',
-                    'description_ar' => 'نسخة محدثة من الكلاسيك مع تباين واضح وشارات ثقة ودعوات إجراءات B2B.',
+                    'description' => 'Refreshed classic commerce layout with bold dark hero, instant deal finder panel, vibrant trust bar, and curated multi-vendor drops.',
+                    'description_ar' => 'نسخة حديثة وجريئة مع هيرو داكن ولوحة اكتشاف العروض وشريط ثقة بارز.',
                 ],
             ],
         ]);
@@ -224,47 +225,47 @@ class AdminWebsiteSetupController extends Controller
                 ],
                 [
                     'id' => 'mega_bar',
-                    'name' => 'Header 3 - Dark Automotive Bar',
-                    'name_ar' => 'الهيدر 3 - شريط السيارات الداكن',
+                    'name' => 'Header 3 — Obsidian Contrast Bar',
+                    'name_ar' => 'الهيدر 3 — شريط داكن عالي التباين',
                     'badge' => 'High Contrast',
                     'preview_image' => '/images/header-templates/ltr/header-mega-bar.png',
-                    'description' => 'Bold dark-surface navigation bar with red accent highlights and prominent B2B quick-order & RFQ links.',
-                    'description_ar' => 'شريط تنقل داكن بتباين عالٍ ولمسات حمراء مع روابط سريعة لطلبات الجملة و RFQ.',
+                    'description' => 'Bold dark-surface navigation bar with crisp accent highlights and direct quick-order & B2B RFQ access.',
+                    'description_ar' => 'شريط تنقل داكن بتباين عالٍ ولمسات لونية أنيقة مع روابط سريعة للطلبات.',
                 ],
                 [
                     'id' => 'split_search',
-                    'name' => 'Header 4 - Split Search & Helpline',
-                    'name_ar' => 'الهيدر 4 - بحث مقسم وخط مساعدة',
-                    'badge' => 'B2B Focus',
+                    'name' => 'Header 4 — Split Search & Support',
+                    'name_ar' => 'الهيدر 4 — بحث مقسم وخط دعم',
+                    'badge' => 'Commerce Focus',
                     'preview_image' => '/images/header-templates/ltr/header-split-search.png',
-                    'description' => 'Centered search bar with dedicated KSA support helpline badge and direct category dropdown.',
-                    'description_ar' => 'بحث مركزي مع شارة خط المساعدة المباشر وقائمة أقسام منسدلة.',
+                    'description' => 'Centered smart search bar with customer helpline badge and structured department navigation.',
+                    'description_ar' => 'بحث ذكي مركزي مع شارة خط المساعدة وقائمة أقسام منظمة.',
                 ],
                 [
                     'id' => 'centered_brand',
-                    'name' => 'Header 5 - Centered Editorial Brand',
-                    'name_ar' => 'الهيدر 5 - شعار مركزي أنيق',
+                    'name' => 'Header 5 — Centered Editorial Brand',
+                    'name_ar' => 'الهيدر 5 — شعار مركزي أنيق',
                     'badge' => 'Editorial',
                     'preview_image' => '/images/header-templates/ltr/header-centered-brand.png',
-                    'description' => 'Symmetrical luxury layout with centered brand logo, left quick-nav, right account & cart, and centered search & category strip.',
+                    'description' => 'Symmetrical boutique layout with centered brand logo, left quick-nav, right account & cart, and centered search & category strip.',
                     'description_ar' => 'تصميم متناسق بشعار مركزي وروابط سريعة يساراً وأيقونات الحساب والسلة يميناً مع شريط بحث وأقسام متمركز.',
                 ],
                 [
                     'id' => 'glass_floating',
-                    'name' => 'Header 6 - Floating Glass Pill Bar',
-                    'name_ar' => 'الهيدر 6 - شريط زجاجي عائم',
+                    'name' => 'Header 6 — Floating Glass Pill Bar',
+                    'name_ar' => 'الهيدر 6 — شريط زجاجي عائم',
                     'badge' => 'Modern Glass',
                     'preview_image' => '/images/header-templates/ltr/header-glass-floating.png',
-                    'description' => 'Modern floating frosted-glass capsule header over a soft light-gradient backdrop with pill search and clean B2B links.',
-                    'description_ar' => 'شريط علوي زجاجي عائم فوق خلفية متدرجة ناعمة مع بحث دائري وروابط سريعة للأعمال.',
+                    'description' => 'Modern floating frosted-glass capsule header inspired by the admin panel aesthetic with pill search and smooth motion.',
+                    'description_ar' => 'شريط علوي زجاجي عائم عصري مع بحث دائري وحركات سلسة.',
                 ],
                 [
                     'id' => 'napa_pro',
-                    'name' => 'Header 7 — NAPA Pro Blue & Gold',
-                    'name_ar' => 'الهيدر 7 — نابا برو الأزرق والذهبي',
-                    'badge' => 'New • Blue & Gold',
+                    'name' => 'Header 7 — Royal Navy & Gold Commerce',
+                    'name_ar' => 'الهيدر 7 — الأزرق الملكي والذهبي',
+                    'badge' => 'Department Pro',
                     'preview_image' => '/images/header-templates/ltr/header-napa-pro.png',
-                    'description' => 'Deep Royal Navy (#0B1B7A) header with centered white search bar, gold search CTA, and full-width NAPA Gold (#F6BE13) category navigation bar.',
+                    'description' => 'Deep Royal Navy (#0B1B7A) header with centered white search bar, gold search CTA, and full-width gold department navigation bar.',
                     'description_ar' => 'هيدر أزرق ملكي مع شريط بحث أبيض مركزي وزر ذهبي وشريط أقسام ذهبي كامل العرض.',
                 ],
             ],
@@ -299,30 +300,36 @@ class AdminWebsiteSetupController extends Controller
     {
         $defaults = [
             'show_hero_slider' => true,
-            'show_vehicle_finder' => true,
+            'show_vehicle_finder' => false,
             'show_featured_categories' => true,
             'show_flash_deals' => true,
             'show_best_selling' => true,
+            'show_new_arrivals' => true,
             'show_top_brands' => true,
             'show_promo_banners' => true,
             'show_b2b_banner' => true,
+            'show_trust_bar' => true,
+            'show_testimonials' => true,
+            'show_newsletter' => true,
             'featured_products_limit' => 12,
             'best_selling_limit' => 8,
+            'product_grid_density' => 'balanced',
+            'motion_intensity' => 'standard',
             'home_banner1_image' => '',
             'home_banner1_link' => '/search',
             'home_banner2_image' => '',
             'home_banner2_link' => '/flash-deals',
-            'motion_hero_media_type' => 'video',
+            'motion_hero_media_type' => 'image',
             'motion_hero_video_url' => '',
             'motion_hero_image_url' => '',
             'motion_hero_show_search' => true,
-            'motion_hero_badge' => '',
-            'motion_hero_title' => '',
-            'motion_hero_subtitle' => '',
-            'home_meta_title_en' => get_setting('meta_title', 'ecomerceNext — Genuine OEM & OES Parts'),
-            'home_meta_title_ar' => 'إيكوميرس نكست لقطع غيار السيارات — قطع أصلية ومعتمدة',
-            'home_meta_description_en' => get_setting('meta_description', 'Shop genuine automotive spare parts across Saudi Arabia with fast delivery and B2B wholesale pricing.'),
-            'home_meta_description_ar' => 'تسوق قطع غيار السيارات الأصلية في المملكة العربية السعودية مع توصيل سريع وأسعار جملة للأعمال.',
+            'motion_hero_badge' => 'CURATED MULTI-VENDOR MARKETPLACE',
+            'motion_hero_title' => 'Discover Electronics, Fashion & Everyday Essentials',
+            'motion_hero_subtitle' => 'Shop verified brands and independent sellers with fast nationwide and international delivery.',
+            'home_meta_title_en' => get_setting('meta_title', 'ecomerceNext — Modern Multi-Vendor Online Marketplace'),
+            'home_meta_title_ar' => 'إيكوميرس نكست — متجر إلكتروني حديث متعدد البائعين',
+            'home_meta_description_en' => get_setting('meta_description', 'Shop verified electronics, fashion, home & living, beauty, and lifestyle brands with fast delivery and secure checkout.'),
+            'home_meta_description_ar' => 'تسوق الإلكترونيات والأزياء والمنزل والجمال من بائعين موثوقين مع توصيل سريع ودفع آمن.',
             'home_slides' => [],
             'todays_deal_large_banner' => '',
             'todays_deal_small_banner' => '',
@@ -331,16 +338,18 @@ class AdminWebsiteSetupController extends Controller
             'banner_level_1' => [],
             'banner_level_2' => [],
             'banner_level_3' => [],
-            'coupon_bg_color' => '#E31824',
-            'coupon_title' => 'Unlock Exclusive B2B & OEM Coupons',
-            'coupon_subtitle' => 'Save up to 20% on bulk brake pads, filters, and engine oil orders.',
+            'coupon_bg_color' => '#111827',
+            'coupon_title' => 'Unlock Exclusive Member & Seasonal Vouchers',
+            'coupon_subtitle' => 'Apply verified store coupons at checkout for extra savings across top categories.',
         ];
 
         $saved = $this->getJsonSetting('website_homepage_settings', []);
+        $merged = array_merge($defaults, $saved);
+        $merged['show_vehicle_finder'] = false;
 
         return $this->successResponse([
-            'settings' => array_merge($defaults, $saved),
-            'homepage_select' => get_setting('homepage_select', 'ecomercenext_default'),
+            'settings' => $merged,
+            'homepage_select' => get_setting('homepage_select', 'metro'),
         ]);
     }
 
@@ -349,15 +358,21 @@ class AdminWebsiteSetupController extends Controller
         $validated = $request->validate([
             'settings' => ['required', 'array'],
             'settings.show_hero_slider' => ['boolean'],
-            'settings.show_vehicle_finder' => ['boolean'],
+            'settings.show_vehicle_finder' => ['nullable', 'boolean'],
             'settings.show_featured_categories' => ['boolean'],
             'settings.show_flash_deals' => ['boolean'],
             'settings.show_best_selling' => ['boolean'],
+            'settings.show_new_arrivals' => ['nullable', 'boolean'],
             'settings.show_top_brands' => ['boolean'],
             'settings.show_promo_banners' => ['boolean'],
             'settings.show_b2b_banner' => ['boolean'],
+            'settings.show_trust_bar' => ['nullable', 'boolean'],
+            'settings.show_testimonials' => ['nullable', 'boolean'],
+            'settings.show_newsletter' => ['nullable', 'boolean'],
             'settings.featured_products_limit' => ['integer', 'min:4', 'max:24'],
             'settings.best_selling_limit' => ['integer', 'min:4', 'max:24'],
+            'settings.product_grid_density' => ['nullable', 'string', 'in:compact,balanced,editorial'],
+            'settings.motion_intensity' => ['nullable', 'string', 'in:subtle,standard,reduced'],
             'settings.home_banner1_image' => ['nullable', 'string', 'max:500'],
             'settings.home_banner1_link' => ['nullable', 'string', 'max:500'],
             'settings.home_banner2_image' => ['nullable', 'string', 'max:500'],
@@ -395,12 +410,15 @@ class AdminWebsiteSetupController extends Controller
             'settings.coupon_subtitle' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $settingsToSave = $validated['settings'];
+        $settingsToSave['show_vehicle_finder'] = false;
+
         $this->saveSettingsMap([
-            'website_homepage_settings' => $validated['settings'],
+            'website_homepage_settings' => $settingsToSave,
         ]);
 
         return $this->successResponse([
-            'settings' => $validated['settings'],
+            'settings' => $settingsToSave,
         ], translate('Homepage settings saved successfully.'));
     }
 
@@ -427,9 +445,9 @@ class AdminWebsiteSetupController extends Controller
                 ],
                 [
                     'id' => 'free',
-                    'name' => 'Authentication Layout 2 - Split Free',
-                    'name_ar' => 'تخطيط المصادقة 2 - منقسم حر',
-                    'description' => 'Full-height 50/50 split screen pairing a full-bleed automotive banner with the form.',
+                    'name' => 'Authentication Layout 2 — Split Showcase',
+                    'name_ar' => 'تخطيط المصادقة 2 — منقسم حر',
+                    'description' => 'Full-height 50/50 split screen pairing a full-bleed brand artwork canvas with a modern animated sign-in form.',
                     'description_ar' => 'شاشة منقسمة بالكامل تجمع بين صورة بصرية عريضة ونموذج تسجيل الدخول.',
                 ],
                 [
@@ -483,24 +501,28 @@ class AdminWebsiteSetupController extends Controller
             'show_currency_switcher' => (bool) get_setting('show_currency_switcher', '1'),
             'header_sticky' => (bool) get_setting('header_stikcy', '1'),
             'topbar_banner_enabled' => true,
-            'topbar_banner_text_en' => 'Free delivery across Riyadh on qualifying orders',
-            'topbar_banner_text_ar' => 'توصيل مجاني داخل الرياض للطلبات فوق 500 ريال',
+            'topbar_banner_text_en' => 'Fast nationwide & international shipping on curated marketplace collections',
+            'topbar_banner_text_ar' => 'شحن سريع محلي ودولي لمجموعات المتجر المختارة',
             'topbar_banner_link' => '/search',
-            'helpline_number' => (string) (get_setting('helpline_number', get_setting('contact_phone', '+966 11 510 8420')) ?? '+966 11 510 8420'),
+            'helpline_number' => (string) (get_setting('helpline_number', get_setting('contact_phone', '+880 1700-000000')) ?? '+880 1700-000000'),
             'show_wishlist_icon' => true,
             'show_compare_icon' => true,
-            'show_vehicle_selector' => true,
+            'show_vehicle_selector' => false,
+            'search_placeholder' => 'Search products, brands, or categories...',
+            'popular_searches' => ['Headphones', 'Smart Watch', 'Sneakers', 'Coffee Maker', 'Skincare'],
             'header_bg_color' => '#FFFFFF',
             'header_text_color' => '#0F172A',
-            'header_accent_color' => '#E31824',
+            'header_accent_color' => '#111827',
             'topbar_bg_color' => '#111111',
             'topbar_text_color' => '#FFFFFF',
         ];
 
         $saved = $this->getJsonSetting('website_header_settings', []);
+        $merged = array_merge($defaults, $saved);
+        $merged['show_vehicle_selector'] = false;
 
         return $this->successResponse([
-            'settings' => array_merge($defaults, $saved),
+            'settings' => $merged,
             'header_element' => get_setting('header_element', 'classic'),
         ]);
     }
@@ -520,7 +542,10 @@ class AdminWebsiteSetupController extends Controller
             'settings.helpline_number' => ['nullable', 'string', 'max:100'],
             'settings.show_wishlist_icon' => ['boolean'],
             'settings.show_compare_icon' => ['boolean'],
-            'settings.show_vehicle_selector' => ['boolean'],
+            'settings.show_vehicle_selector' => ['nullable', 'boolean'],
+            'settings.search_placeholder' => ['nullable', 'string', 'max:160'],
+            'settings.popular_searches' => ['nullable', 'array', 'max:10'],
+            'settings.popular_searches.*' => ['string', 'max:60'],
             'settings.header_bg_color' => ['nullable', 'string', 'max:32'],
             'settings.header_text_color' => ['nullable', 'string', 'max:32'],
             'settings.header_accent_color' => ['nullable', 'string', 'max:32'],
@@ -529,6 +554,7 @@ class AdminWebsiteSetupController extends Controller
         ]);
 
         $s = $validated['settings'];
+        $s['show_vehicle_selector'] = false;
         $this->saveSettingsMap([
             'website_header_settings' => $s,
             'header_logo' => $s['header_logo'] ?? '',
@@ -549,13 +575,16 @@ class AdminWebsiteSetupController extends Controller
     public function getHeaderMenu()
     {
         $defaultMenu = [
-            ['id' => 'flash-deals', 'label_en' => 'Flash Deals', 'label_ar' => 'العروض السريعة', 'url' => '/flash-deals', 'badge' => 'Hot', 'new_tab' => false, 'enabled' => false],
-            ['id' => 'garages', 'label_en' => 'Garages', 'label_ar' => 'الورش', 'url' => '/garages', 'badge' => '', 'new_tab' => false, 'enabled' => false],
+            ['id' => 'flash-deals', 'label_en' => 'Flash Deals', 'label_ar' => 'العروض السريعة', 'url' => '/flash-deals', 'badge' => 'Hot', 'new_tab' => false, 'enabled' => true],
+            ['id' => 'brands', 'label_en' => 'Brands', 'label_ar' => 'الماركات', 'url' => '/brands', 'badge' => '', 'new_tab' => false, 'enabled' => true],
             ['id' => 'blogs', 'label_en' => 'Blog', 'label_ar' => 'المدونة', 'url' => '/blogs', 'badge' => '', 'new_tab' => false, 'enabled' => false],
-            ['id' => 'contact', 'label_en' => 'Contact', 'label_ar' => 'اتصل بنا', 'url' => '/contact', 'badge' => '', 'new_tab' => false, 'enabled' => false],
+            ['id' => 'contact', 'label_en' => 'Contact', 'label_ar' => 'اتصل بنا', 'url' => '/contact-us', 'badge' => '', 'new_tab' => false, 'enabled' => false],
         ];
 
-        $items = $this->getJsonSetting('header_menu_items', $defaultMenu);
+        $items = array_values(array_filter(
+            $this->getJsonSetting('header_menu_items', $defaultMenu),
+            fn ($item) => is_array($item) && strtolower((string) ($item['url'] ?? '')) !== '/garages' && strtolower((string) ($item['id'] ?? '')) !== 'garages'
+        ));
 
         $counts = \Illuminate\Support\Facades\DB::table('product_categories')
             ->join('products', 'products.id', '=', 'product_categories.product_id')
@@ -613,12 +642,13 @@ class AdminWebsiteSetupController extends Controller
             'show_shop_by_brand' => true,
             'show_quick_order' => true,
             'show_rfq' => true,
-            'show_select_vehicle' => true,
+            'show_select_vehicle' => false,
             'show_custom_links' => true,
         ];
 
         $savedConfig = $this->getJsonSetting('header_mega_menu_config', []);
         $config = array_merge($defaultConfig, is_array($savedConfig) ? $savedConfig : []);
+        $config['show_select_vehicle'] = false;
 
         $pages = Page::orderBy('id')
             ->get(['id', 'title', 'slug'])
@@ -705,20 +735,20 @@ class AdminWebsiteSetupController extends Controller
     {
         $defaults = [
             'footer_logo' => get_setting('footer_logo', ''),
-            'about_en' => "ecomerceNext is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
-            'about_ar' => 'منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
-            'contact_address' => get_setting('contact_address', 'Al-Sulay Industrial District, Riyadh, Saudi Arabia'),
-            'contact_phone' => get_setting('contact_phone', '+966 11 510 8420'),
-            'contact_email' => get_setting('contact_email', 'sales@ecomercenext.com'),
-            'cr_number' => '1010849201',
-            'vat_number' => '310482910400003',
+            'about_en' => 'ecomerceNext is a modern multi-vendor online marketplace connecting shoppers with verified electronics, fashion, home & living, beauty, and lifestyle brands.',
+            'about_ar' => 'إيكوميرس نكست هو متجر إلكتروني حديث متعدد البائعين يجمع أبرز العلامات التجارية في الإلكترونيات والأزياء والمنزل والجمال مع شحن سريع ودفع آمن.',
+            'contact_address' => get_setting('contact_address', 'House 42, Road 11, Banani, Dhaka 1213, Bangladesh'),
+            'contact_phone' => get_setting('contact_phone', '+880 1700-000000'),
+            'contact_email' => get_setting('contact_email', 'support@ecomercenext.com'),
+            'cr_number' => '',
+            'vat_number' => '',
             'widget_one_title_en' => 'Quick Links',
             'widget_one_title_ar' => 'روابط سريعة',
             'widget_one_links' => [
                 ['label_en' => 'Track Your Order', 'label_ar' => 'تتبع طلبك', 'url' => '/track-your-order'],
                 ['label_en' => 'Request a Quote (RFQ)', 'label_ar' => 'طلب تسعير RFQ', 'url' => '/rfq'],
-                ['label_en' => 'Become a Seller', 'label_ar' => 'انضم كمورد', 'url' => '/seller/register'],
-                ['label_en' => 'Contact Us', 'label_ar' => 'تواصل معنا', 'url' => '/contact'],
+                ['label_en' => 'Become a Seller', 'label_ar' => 'انضم كبائع', 'url' => '/seller/register'],
+                ['label_en' => 'Contact Us', 'label_ar' => 'تواصل معنا', 'url' => '/contact-us'],
             ],
             'show_social_links' => true,
             'facebook_link' => get_setting('facebook_link', ''),
@@ -732,7 +762,7 @@ class AdminWebsiteSetupController extends Controller
             'footer_bg_color' => '#111111',
             'footer_text_color' => '#CBD5E1',
             'footer_heading_color' => '#FFFFFF',
-            'footer_accent_color' => '#E31824',
+            'footer_accent_color' => '#0B1B7A',
         ];
 
         $saved = $this->getJsonSetting('website_footer_settings', []);
@@ -742,42 +772,42 @@ class AdminWebsiteSetupController extends Controller
             'templates' => [
                 [
                     'id' => 'classic_dark',
-                    'name' => 'Footer 1 — Classic Automotive',
-                    'name_ar' => 'تذييل 1 — كلاسيك للسيارات',
+                    'name' => 'Footer 1 — Obsidian Marketplace',
+                    'name_ar' => 'تذييل 1 — المتجر الداكن الكلاسيكي',
                     'badge' => 'Default',
-                    'description' => '4-column automotive footer with logo, KSA CR/VAT badges, categories, B2B links, and wholesale desk.',
-                    'description_ar' => 'تذييل من 4 أعمدة مع الشعار وشارات السجل والضريبة والأقسام وروابط الأعمال.',
+                    'description' => 'Refined 4-column dark commerce footer with brand overview, department links, customer policies, and support details.',
+                    'description_ar' => 'تذييل داكن أنيق من 4 أعمدة يضم نبذة المتجر والأقسام وسياسات العملاء وبيانات التواصل.',
                 ],
                 [
                     'id' => 'modern_newsletter',
                     'name' => 'Footer 2 — Newsletter Spotlight',
                     'name_ar' => 'تذييل 2 — شريط النشرة البريدية',
                     'badge' => 'High Conversion',
-                    'description' => 'Elevated newsletter & wholesale CTA bar above a clean 4-column directory.',
-                    'description_ar' => 'شريط اشتراك بارز في الأعلى متبوع بأعمدة منظمة للروابط والتواصل.',
+                    'description' => 'Interactive newsletter subscription showcase above a crisp multi-column storefront directory.',
+                    'description_ar' => 'شريط اشتراك تفاعلي في الأعلى متبوع بأعمدة منظمة للروابط والتواصل.',
                 ],
                 [
                     'id' => 'compact_minimal',
                     'name' => 'Footer 3 — Compact Minimal',
                     'name_ar' => 'تذييل 3 — مدمج وبسيط',
                     'badge' => 'Clean',
-                    'description' => 'Streamlined single-band footer with logo, inline navigation links, and copyright bar.',
-                    'description_ar' => 'تذييل مدمج من صف واحد للشعار والروابط السريعة وحقوق النشر.',
+                    'description' => 'Streamlined single-band modern footer with logo, inline navigation links, payment badges, and copyright.',
+                    'description_ar' => 'تذييل مدمج من صف واحد للشعار والروابط السريعة ووسائل الدفع وحقوق النشر.',
                 ],
                 [
                     'id' => 'enterprise_b2b',
-                    'name' => 'Footer 4 — Enterprise B2B Desk',
-                    'name_ar' => 'تذييل 4 — مكتب أعمال B2B',
-                    'badge' => 'B2B Pro',
-                    'description' => 'Highlights a dedicated KSA Wholesale & Fleet Support card alongside full category links.',
-                    'description_ar' => 'يبرز بطاقة دعم الجملة والأساطيل بجانب جميع الروابط والأقسام.',
+                    'name' => 'Footer 4 — Wholesale & Support Hub',
+                    'name_ar' => 'تذييل 4 — مركز الجملة والدعم',
+                    'badge' => 'Commerce Pro',
+                    'description' => 'Highlights a dedicated Customer & Wholesale Support card alongside full category and policy links.',
+                    'description_ar' => 'يبرز بطاقة دعم العملاء والأعمال بجانب جميع الروابط والأقسام والسياسات.',
                 ],
                 [
                     'id' => 'napa_pro',
-                    'name' => 'Footer 5 — NAPA Pro Gold & White',
-                    'name_ar' => 'تذييل 5 — نابا برو الذهبي والأبيض',
-                    'badge' => 'New • Blue & Gold',
-                    'description' => 'Signature NAPA Gold (#F6BE13) newsletter band above a crisp white multi-column directory with Royal Navy (#0B1B7A) headings.',
+                    'name' => 'Footer 5 — Royal Navy & Gold Light',
+                    'name_ar' => 'تذييل 5 — الأزرق الملكي والذهبي الفاتح',
+                    'badge' => 'Light • Navy & Gold',
+                    'description' => 'Warm Gold (#F6BE13) newsletter band above a crisp white 5-column directory with Royal Navy (#0B1B7A) headings.',
                     'description_ar' => 'شريط اشتراك ذهبي بارز فوق تذييل أبيض منظم بعناوين زرقاء ملكية.',
                 ],
             ],
@@ -844,7 +874,7 @@ class AdminWebsiteSetupController extends Controller
         return $this->successResponse([
             'settings' => array_merge([
                 'website_name' => (string) (get_setting('website_name', 'ecomerceNext') ?? 'ecomerceNext'),
-                'site_motto' => (string) (get_setting('site_motto', 'Genuine Auto Parts Across Saudi Arabia') ?? ''),
+                'site_motto' => (string) (get_setting('site_motto', 'Modern Multi-Vendor Online Marketplace') ?? ''),
                 'site_icon' => (string) (get_setting('site_icon', '') ?: '/images/ecomercenext-logo.png'),
                 'system_logo_white' => (string) (get_setting('system_logo_white', '') ?: '/images/ecomercenext-logo-white.png'),
                 'system_logo_black' => (string) (get_setting('system_logo_black', '') ?: '/images/ecomercenext-logo.png'),
@@ -869,10 +899,10 @@ class AdminWebsiteSetupController extends Controller
                 'meta_keywords' => (string) (get_setting('meta_keywords', '') ?? ''),
                 'meta_image' => (string) (get_setting('meta_image', '') ?? ''),
                 'show_cookies_agreement' => (bool) get_setting('show_cookies_agreement', '0'),
-                'cookies_agreement_text' => (string) (get_setting('cookies_agreement_text', 'We use cookies to improve your browsing experience and provide personalized vehicle fitment recommendations.') ?? ''),
+                'cookies_agreement_text' => (string) (get_setting('cookies_agreement_text', 'We use cookies to improve your browsing experience, remember cart preferences, and personalize storefront recommendations.') ?? ''),
                 'show_website_popup' => (bool) get_setting('show_website_popup', '0'),
-                'website_popup_title' => 'Welcome to ecomerceNext B2B',
-                'website_popup_content' => (string) (get_setting('website_popup_content', 'Register your workshop or business account to unlock wholesale tiered pricing.') ?? ''),
+                'website_popup_title' => 'Welcome to ecomerceNext',
+                'website_popup_content' => (string) (get_setting('website_popup_content', 'Sign up for early access to flash deals, new brand arrivals, and wholesale pricing.') ?? ''),
                 'custom_css' => '',
                 'add_to_cart_style' => '3d-raised',
                 'add_to_cart_color' => '#C9321F',
@@ -1035,15 +1065,18 @@ class AdminWebsiteSetupController extends Controller
             ->map(function (Page $page) {
                 $ar = $page->page_translations->firstWhere('lang', 'sa')
                     ?: $page->page_translations->firstWhere('lang', 'ar');
+                $bd = $page->page_translations->firstWhere('lang', 'bd');
 
                 return [
                     'id' => $page->id,
                     'type' => $page->type,
                     'title' => $page->title,
                     'title_ar' => $ar?->title ?? '',
+                    'title_bd' => $bd?->title ?? '',
                     'slug' => $page->slug,
                     'content' => $page->content ?? '',
                     'content_ar' => $ar?->content ?? '',
+                    'content_bd' => $bd?->content ?? '',
                     'meta_title' => $page->meta_title ?? '',
                     'meta_description' => $page->meta_description ?? '',
                     'keywords' => $page->keywords ?? '',
@@ -1079,26 +1112,32 @@ class AdminWebsiteSetupController extends Controller
             $slug = $baseSlug . '-' . $counter++;
         }
 
+        $cleanContent = CmsHtmlSanitizer::clean($validated['content'] ?? '');
+        $cleanContentAr = CmsHtmlSanitizer::clean($validated['content_ar'] ?? '');
+
         $page = new Page();
         $page->type = 'custom_page';
         $page->title = $validated['title'];
         $page->slug = $slug;
-        $page->content = $validated['content'] ?? '';
+        $page->content = $cleanContent;
         $page->meta_title = $validated['meta_title'] ?? $validated['title'];
         $page->meta_description = $validated['meta_description'] ?? '';
         $page->keywords = $validated['keywords'] ?? '';
         $page->save();
 
-        if (!empty($validated['title_ar']) || !empty($validated['content_ar'])) {
+        if (!empty($validated['title_ar']) || $cleanContentAr !== '') {
             PageTranslation::updateOrCreate(
                 ['page_id' => $page->id, 'lang' => 'sa'],
                 [
                     'title' => $validated['title_ar'] ?: $page->title,
-                    'content' => $validated['content_ar'] ?: $page->content,
+                    'content' => $cleanContentAr ?: $page->content,
                 ]
             );
         }
 
+        if (array_key_exists('content_bd', $validated)) {
+            $validated['content_bd'] = CmsHtmlSanitizer::clean($validated['content_bd']);
+        }
         $this->saveBanglaPage($page, $validated);
         $this->clearWebsiteCaches();
 
@@ -1122,6 +1161,11 @@ class AdminWebsiteSetupController extends Controller
             'keywords' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $cleanContent = CmsHtmlSanitizer::clean($validated['content'] ?? '');
+        $cleanContentAr = array_key_exists('content_ar', $validated)
+            ? CmsHtmlSanitizer::clean($validated['content_ar'])
+            : '';
+
         $page->title = $validated['title'];
         if ($page->type === 'custom_page' && !empty($validated['slug'])) {
             $newSlug = Str::slug($validated['slug']);
@@ -1129,7 +1173,7 @@ class AdminWebsiteSetupController extends Controller
                 $page->slug = $newSlug;
             }
         }
-        $page->content = $validated['content'] ?? '';
+        $page->content = $cleanContent;
         $page->meta_title = $validated['meta_title'] ?? $page->title;
         $page->meta_description = $validated['meta_description'] ?? '';
         $page->keywords = $validated['keywords'] ?? '';
@@ -1145,11 +1189,14 @@ class AdminWebsiteSetupController extends Controller
                 ['page_id' => $page->id, 'lang' => 'sa'],
                 [
                     'title' => $validated['title_ar'] ?: $page->title,
-                    'content' => $validated['content_ar'] ?: $page->content,
+                    'content' => $cleanContentAr ?: $page->content,
                 ]
             );
         }
 
+        if (array_key_exists('content_bd', $validated)) {
+            $validated['content_bd'] = CmsHtmlSanitizer::clean($validated['content_bd']);
+        }
         $this->saveBanglaPage($page, $validated);
         $this->clearWebsiteCaches();
 

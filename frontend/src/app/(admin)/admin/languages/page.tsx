@@ -104,12 +104,16 @@ function AdminLanguageManagement() {
   const languagesQuery = useQuery({
     queryKey: ["admin-languages"],
     queryFn: async () => (await apiClient.get<ApiResponse<LangRow[]>>("/admin/languages")).data.data || [],
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
   const languages = languagesQuery.data || [];
 
   const settingsQuery = useQuery({
     queryKey: ["admin-settings-languages"],
     queryFn: async () => (await apiClient.get<ApiResponse<SettingsLite>>("/admin/settings")).data.data,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
     retry: false,
   });
 

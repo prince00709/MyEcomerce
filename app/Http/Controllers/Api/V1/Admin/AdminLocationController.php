@@ -17,6 +17,12 @@ class AdminLocationController extends Controller
 {
     use ApiResponseTrait;
 
+    protected function clearLocationCaches(): void
+    {
+        Cache::forget('business_settings');
+        Cache::forget('api_v1_shipping_locations_summary');
+    }
+
     /**
      * Summary of active countries with state, city, and area counts.
      */
@@ -129,7 +135,7 @@ class AdminLocationController extends Controller
             'country_id' => (int) $validated['country_id'],
             'status' => array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1,
         ]);
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse($state, translate('Division / State created.'), 201);
     }
 
@@ -149,7 +155,7 @@ class AdminLocationController extends Controller
             $state->status = $validated['status'] ? 1 : 0;
         }
         $state->save();
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse($state, translate('Division / State updated.'));
     }
 
@@ -158,7 +164,7 @@ class AdminLocationController extends Controller
         $state = State::findOrFail($id);
         $state->status = $state->status ? 0 : 1;
         $state->save();
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(['id' => $state->id, 'status' => (int) $state->status], translate('Status updated.'));
     }
 
@@ -171,7 +177,7 @@ class AdminLocationController extends Controller
         ]);
         $status = $validated['status'] ? 1 : 0;
         $affected = State::whereIn('id', $validated['ids'])->update(['status' => $status]);
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(
             ['updated' => $affected, 'status' => $status],
             translate($status ? 'Selected divisions/states activated.' : 'Selected divisions/states deactivated.')
@@ -249,7 +255,7 @@ class AdminLocationController extends Controller
             'cost' => round((float) ($validated['cost'] ?? 0), 2),
             'status' => array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1,
         ]);
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse($city, translate('City / District created.'), 201);
     }
 
@@ -275,7 +281,7 @@ class AdminLocationController extends Controller
             $city->status = $validated['status'] ? 1 : 0;
         }
         $city->save();
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse($city, translate('City / District updated.'));
     }
 
@@ -284,7 +290,7 @@ class AdminLocationController extends Controller
         $city = City::findOrFail($id);
         $city->status = $city->status ? 0 : 1;
         $city->save();
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(['id' => $city->id, 'status' => (int) $city->status], translate('City status updated.'));
     }
 
@@ -307,7 +313,7 @@ class AdminLocationController extends Controller
             return $this->errorResponse(translate('Provide a status or delivery cost to update.'), 422);
         }
         $affected = City::whereIn('id', $validated['ids'])->update($updates);
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(['updated' => $affected], translate('Selected cities updated.'));
     }
 
@@ -318,7 +324,10 @@ class AdminLocationController extends Controller
     public function areas(Request $request)
     {
         if (!Schema::hasTable('areas')) {
-            return $this->successResponse([]);
+            return $this->successResponse([
+                'data' => [],
+                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 30, 'total' => 0],
+            ]);
         }
         $perPage = min(100, max(10, (int) $request->input('per_page', 30)));
         $activeCountryIds = Country::where('status', 1)->pluck('id')->all();
@@ -379,7 +388,7 @@ class AdminLocationController extends Controller
             'cost' => round((float) ($validated['cost'] ?? 0), 2),
             'status' => array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1,
         ]);
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse($area, translate('Area created.'), 201);
     }
 
@@ -403,7 +412,7 @@ class AdminLocationController extends Controller
             $area->status = $validated['status'] ? 1 : 0;
         }
         $area->save();
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse($area, translate('Area updated.'));
     }
 
@@ -412,14 +421,14 @@ class AdminLocationController extends Controller
         $area = Area::findOrFail($id);
         $area->status = $area->status ? 0 : 1;
         $area->save();
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(['id' => $area->id, 'status' => (int) $area->status], translate('Area status updated.'));
     }
 
     public function deleteArea(int $id)
     {
         Area::findOrFail($id)->delete();
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(null, translate('Area deleted.'));
     }
 
@@ -442,7 +451,7 @@ class AdminLocationController extends Controller
             return $this->errorResponse(translate('Provide a status or delivery cost to update.'), 422);
         }
         $affected = Area::whereIn('id', $validated['ids'])->update($updates);
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(['updated' => $affected], translate('Selected areas updated.'));
     }
 
@@ -547,7 +556,7 @@ class AdminLocationController extends Controller
             }
         }
 
-        Cache::flush();
+        $this->clearLocationCaches();
         return $this->successResponse(
             ['created' => $created],
             $created > 0

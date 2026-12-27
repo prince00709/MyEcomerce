@@ -13,6 +13,7 @@ use App\Models\FlashDeal;
 use App\Models\Page;
 use App\Models\Shop;
 use App\Models\Subscriber;
+use App\Services\CmsHtmlSanitizer;
 use App\Services\HomepageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -65,7 +66,7 @@ class HomepageController extends Controller
                         'cta1_url' => $slide['cta1_url'] ?? '/search',
                         'cta2_label' => $isAr ? ($slide['cta2_label_ar'] ?? $slide['cta2_label_en'] ?? '') : ($slide['cta2_label_en'] ?? $slide['cta2_label_ar'] ?? ''),
                         'cta2_url' => $slide['cta2_url'] ?? '/categories',
-                        'image' => !empty($slide['image']) ? uploaded_asset($slide['image']) : static_asset('uploads/all/ecomercenext/hero-1.jpg'),
+                        'image' => !empty($slide['image']) ? uploaded_asset($slide['image']) : null,
                     ];
                 })->values();
 
@@ -222,11 +223,12 @@ class HomepageController extends Controller
             'type' => $page->type,
             'slug' => $page->slug,
             'title' => $page->getTranslation('title'),
-            'content' => $page->getTranslation('content'),
+            'content' => CmsHtmlSanitizer::clean($page->getTranslation('content')),
             'meta_title' => $page->meta_title ?: $page->getTranslation('title'),
             'meta_description' => $page->meta_description,
             'keywords' => $page->keywords,
             'meta_image' => resolve_media_setting_url($page->meta_image),
+            'updated_at' => optional($page->updated_at)->toIso8601String(),
         ], 'Page retrieved successfully');
     }
 

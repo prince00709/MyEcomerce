@@ -6,6 +6,17 @@ const SHALLOW_PATHS = new Set([
   "/admin/wholesale-products/all",
   "/admin/wholesale-products/in-house",
   "/admin/wholesale-products/seller",
+  "/admin/settings",
+  "/admin/payments",
+  "/admin/shipping",
+  "/admin/staff",
+  "/admin/addons",
+  "/admin/marketing",
+  "/admin/reports",
+  "/admin/sellers",
+  "/admin/support",
+  "/admin/blogs",
+  "/admin/ecomercenext/b2b",
 ]);
 
 export function isPlainTabClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -16,7 +27,26 @@ export function isPlainTabClick(event: MouseEvent<HTMLAnchorElement>) {
   return !event.currentTarget.hasAttribute("download");
 }
 
-/** Update filter tabs on the current listing page without a server navigation. */
+/** Programmatically update query-string tab on the current shallow admin path without a server navigation. */
+export function pushShallowAdminHref(href: string): boolean {
+  if (typeof window === "undefined") return false;
+  const url = new URL(href, window.location.origin);
+  if (
+    url.origin !== window.location.origin ||
+    url.pathname !== window.location.pathname ||
+    !SHALLOW_PATHS.has(url.pathname)
+  ) {
+    return false;
+  }
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (next !== current) {
+    window.history.pushState(null, "", next);
+  }
+  return true;
+}
+
+/** Update filter/section tabs on the current page without a server navigation. */
 export function navigateAdminTab(event: MouseEvent<HTMLAnchorElement>, href: string): boolean {
   if (!isPlainTabClick(event)) return false;
   const url = new URL(href, window.location.origin);
@@ -29,10 +59,6 @@ export function navigateAdminTab(event: MouseEvent<HTMLAnchorElement>, href: str
   }
 
   event.preventDefault();
-  const next = `${url.pathname}${url.search}${url.hash}`;
-  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  if (next !== current) {
-    window.history.pushState(null, "", next);
-  }
+  pushShallowAdminHref(href);
   return true;
 }

@@ -315,6 +315,8 @@ export interface WebsiteConfigPayload {
     show_wishlist_icon?: boolean;
     show_compare_icon?: boolean;
     show_vehicle_selector?: boolean;
+    search_placeholder?: string;
+    popular_searches?: string[];
     header_bg_color?: string;
     header_text_color?: string;
     header_accent_color?: string;

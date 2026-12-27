@@ -4,21 +4,31 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  CheckCircle2,
   ExternalLink,
   LayoutTemplate,
   Megaphone,
+  Monitor,
   Navigation,
   Palette,
+  Plus,
   RotateCcw,
-  Save,
+  Search,
+  Smartphone,
   Trash2,
+  AlertTriangle,
+  X,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { ImagePickButton } from "@/components/media/ImagePickButton";
-import { WebsiteToggleRow } from "@/components/admin/website/WebsiteSetupPrimitives";
+import {
+  WebsiteSaveBar,
+  WebsiteSectionCard,
+  WebsiteToggleRow,
+} from "@/components/admin/website/WebsiteSetupPrimitives";
 import { StorefrontHeader } from "@/components/layout/StorefrontHeader";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
@@ -38,6 +48,8 @@ interface HeaderSettingsForm {
   show_wishlist_icon: boolean;
   show_compare_icon: boolean;
   show_vehicle_selector: boolean;
+  search_placeholder: string;
+  popular_searches: string[];
   header_bg_color: string;
   header_text_color: string;
   header_accent_color: string;
@@ -51,67 +63,96 @@ const DEFAULT_FORM: HeaderSettingsForm = {
   show_currency_switcher: true,
   header_sticky: true,
   topbar_banner_enabled: true,
-  topbar_banner_text_en: "Free delivery across Riyadh on qualifying orders",
-  topbar_banner_text_ar: "توصيل مجاني داخل الرياض للطلبات فوق 500 ريال",
+  topbar_banner_text_en: "Fast nationwide & international shipping on curated marketplace collections",
+  topbar_banner_text_ar: "شحن سريع محلي ودولي لمجموعات المتجر المختارة",
   topbar_banner_link: "/search",
-  helpline_number: "+966 11 510 8420",
+  helpline_number: "+880 1700-000000",
   show_wishlist_icon: true,
   show_compare_icon: true,
-  show_vehicle_selector: true,
+  show_vehicle_selector: false,
+  search_placeholder: "Search products, brands, or categories...",
+  popular_searches: ["Headphones", "Smart Watch", "Sneakers", "Coffee Maker", "Skincare"],
   header_bg_color: "#FFFFFF",
   header_text_color: "#0F172A",
-  header_accent_color: "#E31824",
+  header_accent_color: "#111827",
   topbar_bg_color: "#111111",
   topbar_text_color: "#FFFFFF",
 };
 
 const COLOR_PRESETS = [
   {
-    get name() { return tr("ecomerceNext Classic"); },
+    get name() { return tr("Pure Editorial"); },
     header_bg_color: "#FFFFFF",
     header_text_color: "#0F172A",
-    header_accent_color: "#E31824",
+    header_accent_color: "#111827",
     topbar_bg_color: "#111111",
     topbar_text_color: "#FFFFFF",
   },
   {
-    get name() { return tr("Midnight Dark"); },
+    get name() { return tr("Obsidian Minimal"); },
     header_bg_color: "#0F172A",
     header_text_color: "#F8FAFC",
-    header_accent_color: "#E31824",
-    topbar_bg_color: "#E31824",
-    topbar_text_color: "#FFFFFF",
+    header_accent_color: "#38BDF8",
+    topbar_bg_color: "#020617",
+    topbar_text_color: "#E2E8F0",
   },
   {
-    get name() { return tr("Deep Navy Pro"); },
-    header_bg_color: "#0B1F3A",
+    get name() { return tr("Royal Navy & Gold"); },
+    header_bg_color: "#0B1B7A",
     header_text_color: "#F8FAFC",
-    header_accent_color: "#F59E0B",
-    topbar_bg_color: "#061325",
+    header_accent_color: "#F6BE13",
+    topbar_bg_color: "#071152",
     topbar_text_color: "#E2E8F0",
   },
   {
     get name() { return tr("Warm Ivory"); },
     header_bg_color: "#FAF9F6",
     header_text_color: "#18181B",
-    header_accent_color: "#DC2626",
+    header_accent_color: "#E11D48",
     topbar_bg_color: "#18181B",
     topbar_text_color: "#FAFAFA",
   },
   {
-    get name() { return tr("Motorsport Red"); },
-    header_bg_color: "#B9121C",
-    header_text_color: "#FFFFFF",
-    header_accent_color: "#111111",
-    topbar_bg_color: "#111111",
-    topbar_text_color: "#FFFFFF",
+    get name() { return tr("Emerald Commerce"); },
+    header_bg_color: "#064E3B",
+    header_text_color: "#ECFDF5",
+    header_accent_color: "#34D399",
+    topbar_bg_color: "#022C22",
+    topbar_text_color: "#D1FAE5",
   },
 ];
 
-type TabKey = "colors" | "branding" | "controls";
+type TabKey = "colors" | "branding" | "search" | "controls";
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  const clean = hex.replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function relativeLuminance(rgb: [number, number, number]): number {
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(bgHex: string, fgHex: string): number | null {
+  const bg = hexToRgb(bgHex);
+  const fg = hexToRgb(fgHex);
+  if (!bg || !fg) return null;
+  const l1 = relativeLuminance(bg);
+  const l2 = relativeLuminance(fg);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
 
 export default function HeaderSettingsPage() {
-  const { isArabic, bootstrap } = useApp();
+  const { bootstrap } = useApp();
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState<HeaderSettingsForm>(DEFAULT_FORM);
@@ -119,14 +160,17 @@ export default function HeaderSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("colors");
   const [previewDir, setPreviewDir] = useState<"ltr" | "rtl">("ltr");
+  const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">("desktop");
+  const [newTag, setNewTag] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-website-header"],
+    staleTime: 60_000,
     queryFn: async () =>
       (
         await apiClient.get<
           ApiResponse<{
-            settings: HeaderSettingsForm;
+            settings: Partial<HeaderSettingsForm>;
             header_element: string;
           }>
         >("/admin/website/header")
@@ -135,6 +179,7 @@ export default function HeaderSettingsPage() {
 
   const { data: selectHeaderData } = useQuery({
     queryKey: ["admin-website-select-header"],
+    staleTime: 60_000,
     queryFn: async () =>
       (
         await apiClient.get<
@@ -148,19 +193,26 @@ export default function HeaderSettingsPage() {
 
   useEffect(() => {
     if (data?.settings) {
+      const s = data.settings;
       const merged: HeaderSettingsForm = {
         ...DEFAULT_FORM,
-        ...data.settings,
-        header_logo: data.settings.header_logo || "",
-        topbar_banner_text_en: data.settings.topbar_banner_text_en || "",
-        topbar_banner_text_ar: data.settings.topbar_banner_text_ar || "",
-        topbar_banner_link: data.settings.topbar_banner_link || "/search",
-        helpline_number: data.settings.helpline_number || "+966 11 510 8420",
-        header_bg_color: data.settings.header_bg_color || "#FFFFFF",
-        header_text_color: data.settings.header_text_color || "#0F172A",
-        header_accent_color: data.settings.header_accent_color || "#E31824",
-        topbar_bg_color: data.settings.topbar_bg_color || "#111111",
-        topbar_text_color: data.settings.topbar_text_color || "#FFFFFF",
+        ...s,
+        header_logo: s.header_logo || "",
+        topbar_banner_text_en: s.topbar_banner_text_en || "",
+        topbar_banner_text_ar: s.topbar_banner_text_ar || "",
+        topbar_banner_link: s.topbar_banner_link || "/search",
+        helpline_number: s.helpline_number || DEFAULT_FORM.helpline_number,
+        show_vehicle_selector: false,
+        search_placeholder: s.search_placeholder || DEFAULT_FORM.search_placeholder,
+        popular_searches:
+          Array.isArray(s.popular_searches) && s.popular_searches.length > 0
+            ? s.popular_searches
+            : DEFAULT_FORM.popular_searches,
+        header_bg_color: s.header_bg_color || "#FFFFFF",
+        header_text_color: s.header_text_color || "#0F172A",
+        header_accent_color: s.header_accent_color || "#111827",
+        topbar_bg_color: s.topbar_bg_color || "#111111",
+        topbar_text_color: s.topbar_text_color || "#FFFFFF",
       };
       setForm(merged);
       setSavedSnapshot(merged);
@@ -172,19 +224,83 @@ export default function HeaderSettingsPage() {
     [form, savedSnapshot]
   );
 
+  const headerContrast = useMemo(
+    () => contrastRatio(form.header_bg_color, form.header_text_color),
+    [form.header_bg_color, form.header_text_color]
+  );
+
+  const topbarContrast = useMemo(
+    () => contrastRatio(form.topbar_bg_color, form.topbar_text_color),
+    [form.topbar_bg_color, form.topbar_text_color]
+  );
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      await apiClient.put("/admin/website/header", { settings: form });
-      setSavedSnapshot(form);
+      const payload = { ...form, show_vehicle_selector: false };
+      await apiClient.put("/admin/website/header", { settings: payload });
+      setForm(payload);
+      setSavedSnapshot(payload);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-header"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(tr("Header settings saved successfully."));
+      await notifySuccess(
+        tr("Header settings saved"),
+        tr("Your storefront header branding, colors, and discovery controls are live.")
+      );
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleResetColors = async () => {
+    const ok = await confirmAction({
+      title: tr("Reset header colors?"),
+      text: tr("Header and topbar colors will return to the Pure Editorial palette."),
+      confirmButtonText: tr("Reset Colors"),
+    });
+    if (!ok) return;
+    setForm((prev) => ({
+      ...prev,
+      header_bg_color: DEFAULT_FORM.header_bg_color,
+      header_text_color: DEFAULT_FORM.header_text_color,
+      header_accent_color: DEFAULT_FORM.header_accent_color,
+      topbar_bg_color: DEFAULT_FORM.topbar_bg_color,
+      topbar_text_color: DEFAULT_FORM.topbar_text_color,
+    }));
+  };
+
+  const handleDiscard = async () => {
+    const ok = await confirmAction({
+      title: tr("Discard unsaved header changes?"),
+      text: tr("All unsaved edits on this page will be reverted."),
+      confirmButtonText: tr("Discard"),
+      danger: true,
+    });
+    if (!ok) return;
+    setForm(savedSnapshot);
+  };
+
+  const addPopularSearch = () => {
+    const cleaned = newTag.trim();
+    if (!cleaned || form.popular_searches.length >= 10) return;
+    if (form.popular_searches.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
+      setNewTag("");
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      popular_searches: [...prev.popular_searches, cleaned],
+    }));
+    setNewTag("");
+  };
+
+  const removePopularSearch = (tag: string) => {
+    setForm((prev) => ({
+      ...prev,
+      popular_searches: prev.popular_searches.filter((t) => t !== tag),
+    }));
   };
 
   if (isLoading) return <TableSkeleton rows={6} />;
@@ -217,16 +333,14 @@ export default function HeaderSettingsPage() {
   return (
     <div className="space-y-6 pb-24">
       <AdminPageHeader
-        title={tr("Header Settings & Color Studio")}
-        subtitle={
-          tr("Customize header colors, topbar announcement, logo, and quick controls with an instant live preview.")
-        }
+        title={tr("Header Settings & Studio")}
+        subtitle={tr("Customize live header colors, contrast, branding, top announcement bar, and search discovery tags.")}
         badge={activeHeaderOption?.name || activeHeaderLayout}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/admin/website/select-header"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:border-slate-900 hover:text-slate-950"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-ink)]"
             >
               <LayoutTemplate className="h-3.5 w-3.5" />
               {tr("Switch Header Layout")}
@@ -234,7 +348,7 @@ export default function HeaderSettingsPage() {
             <Link
               href={`/?preview_header=${activeHeaderLayout}`}
               target="_blank"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 text-xs font-bold text-white hover:bg-[#E31824]"
+              className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition active:scale-[0.97]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {tr("Open Storefront")}
@@ -245,47 +359,95 @@ export default function HeaderSettingsPage() {
       <ContentTranslationsPanel embedded prefix="settings:website_header_settings:" />
 
       {/* REAL LIVE SELECTED HEADER PREVIEW */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+      <div className="admin-card overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/70 px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            <span className="text-xs font-black text-slate-900">
-              {tr("Real Selected Header Preview")}</span>
-            <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-              {activeHeaderOption?.name || activeHeaderLayout} • {form.header_sticky ? tr("Sticky") : tr("Static")}
+            <span className="text-xs font-black text-[var(--admin-ink)]">
+              {tr("Live Storefront Header Preview")}
             </span>
+            <span className="rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--admin-muted)]">
+              {activeHeaderOption?.name || activeHeaderLayout} · {form.header_sticky ? tr("Sticky") : tr("Static")}
+            </span>
+            {headerContrast !== null && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                  headerContrast >= 4.5
+                    ? "bg-emerald-500/12 text-emerald-700"
+                    : "bg-amber-500/15 text-amber-700"
+                }`}
+              >
+                {headerContrast >= 4.5 ? (
+                  <CheckCircle2 className="h-3 w-3" />
+                ) : (
+                  <AlertTriangle className="h-3 w-3" />
+                )}
+                {tr("Contrast")} {headerContrast.toFixed(1)}:1 {headerContrast >= 7 ? "AAA" : headerContrast >= 4.5 ? "AA" : tr("Low")}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/admin/website/select-header"
-              className="text-[11px] font-bold text-[#E31824] hover:underline"
-            >
-              {tr("Change Layout →")}</Link>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setPreviewViewport("desktop")}
+                title={tr("Desktop width")}
+                className={`rounded-md p-1.5 transition cursor-pointer ${
+                  previewViewport === "desktop"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
+                }`}
+              >
+                <Monitor className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewViewport("mobile")}
+                title={tr("Mobile width")}
+                className={`rounded-md p-1.5 transition cursor-pointer ${
+                  previewViewport === "mobile"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5 text-[11px] font-bold">
               <button
                 type="button"
                 onClick={() => setPreviewDir("ltr")}
-                className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                  previewDir === "ltr" ? "bg-slate-950 text-white" : "text-slate-500"
+                className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                  previewDir === "ltr"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
                 }`}
               >
-                {tr("LTR (EN)")}</button>
+                {tr("LTR (EN)")}
+              </button>
               <button
                 type="button"
                 onClick={() => setPreviewDir("rtl")}
-                className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                  previewDir === "rtl" ? "bg-slate-950 text-white" : "text-slate-500"
+                className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                  previewDir === "rtl"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
                 }`}
               >
-                {tr("RTL (AR)")}</button>
+                {tr("RTL (AR)")}
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Actual Live StorefrontHeader Component */}
-        <div dir={previewDir} className="overflow-x-auto bg-slate-50/40">
-          <div className="pointer-events-none min-w-[1180px] select-none">
+        <div dir={previewDir} className="overflow-x-auto bg-[var(--admin-bg)]/40 p-2">
+          <div
+            className={`pointer-events-none mx-auto select-none overflow-hidden rounded-xl border border-[var(--admin-line)] bg-white shadow-xs transition-[width] duration-200 ${
+              previewViewport === "mobile" ? "w-[390px]" : "min-w-[1140px]"
+            }`}
+          >
             <StorefrontHeader
               previewOverride={{
                 header_element: activeHeaderLayout,
@@ -299,7 +461,7 @@ export default function HeaderSettingsPage() {
                 show_currency_switcher: form.show_currency_switcher,
                 show_wishlist_icon: form.show_wishlist_icon,
                 show_compare_icon: form.show_compare_icon,
-                show_vehicle_selector: form.show_vehicle_selector,
+                show_vehicle_selector: false,
                 header_bg_color: form.header_bg_color,
                 header_text_color: form.header_text_color,
                 header_accent_color: form.header_accent_color,
@@ -312,12 +474,13 @@ export default function HeaderSettingsPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
+      {/* Section Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-2 shadow-2xs">
         {(
           [
             { id: "colors", label: tr("Header Colors"), icon: Palette },
             { id: "branding", label: tr("Branding & Topbar"), icon: Megaphone },
+            { id: "search", label: tr("Search & Popular Tags"), icon: Search },
             { id: "controls", label: tr("Controls & Visibility"), icon: Navigation },
           ] as const
         ).map((t) => {
@@ -328,8 +491,10 @@ export default function HeaderSettingsPage() {
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-                active ? "bg-slate-950 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition active:scale-[0.98] cursor-pointer ${
+                active
+                  ? "admin-accent-btn shadow-xs"
+                  : "text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)]"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -339,276 +504,348 @@ export default function HeaderSettingsPage() {
         })}
       </div>
 
-      {/* TAB 1: HEADER COLORS */}
+      {/* TAB 1: COLORS */}
       {activeTab === "colors" && (
-        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h3 className="text-sm font-black text-slate-950">
-                {tr("Dynamic Header & Topbar Color Palette")}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {tr("Pick a preset or fine-tune individual colors — watch the live header preview above update instantly.")}</p>
-            </div>
+        <WebsiteSectionCard
+          title={tr("Dynamic Header & Topbar Palette")}
+          description={tr("Apply a curated commerce palette or fine-tune individual hex tokens with real-time WCAG readability checks.")}
+          icon={<Palette className="h-4 w-4" />}
+          actions={
             <button
               type="button"
-              onClick={() =>
-                setForm((prev) => ({
-                  ...prev,
-                  header_bg_color: DEFAULT_FORM.header_bg_color,
-                  header_text_color: DEFAULT_FORM.header_text_color,
-                  header_accent_color: DEFAULT_FORM.header_accent_color,
-                  topbar_bg_color: DEFAULT_FORM.topbar_bg_color,
-                  topbar_text_color: DEFAULT_FORM.topbar_text_color,
-                }))
-              }
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              onClick={() => void handleResetColors()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-ink)] active:scale-[0.97] cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              {tr("Reset Colors")}</button>
-          </div>
+              {tr("Reset Colors")}
+            </button>
+          }
+        >
+          <div className="space-y-5">
+            <div>
+              <p className="mb-2.5 text-xs font-bold text-[var(--admin-ink)]">{tr("Quick Color Presets")}</p>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                {COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        header_bg_color: preset.header_bg_color,
+                        header_text_color: preset.header_text_color,
+                        header_accent_color: preset.header_accent_color,
+                        topbar_bg_color: preset.topbar_bg_color,
+                        topbar_text_color: preset.topbar_text_color,
+                      }))
+                    }
+                    className="flex flex-col gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3 text-left transition hover:border-[var(--admin-accent-strong)] hover:bg-[var(--admin-card)] active:scale-[0.98] cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-5 w-5 rounded-full border border-black/15" style={{ backgroundColor: preset.header_bg_color }} />
+                      <span className="h-5 w-5 rounded-full border border-black/15" style={{ backgroundColor: preset.topbar_bg_color }} />
+                      <span className="h-5 w-5 rounded-full border border-black/15" style={{ backgroundColor: preset.header_accent_color }} />
+                    </div>
+                    <span className="text-xs font-extrabold text-[var(--admin-ink)]">{preset.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-          {/* One-Click Color Presets */}
-          <div>
-            <p className="mb-2 text-xs font-bold text-slate-700">{tr("Quick Color Presets")}</p>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-              {COLOR_PRESETS.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      header_bg_color: preset.header_bg_color,
-                      header_text_color: preset.header_text_color,
-                      header_accent_color: preset.header_accent_color,
-                      topbar_bg_color: preset.topbar_bg_color,
-                      topbar_text_color: preset.topbar_text_color,
-                    }))
-                  }
-                  className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-left transition hover:border-[#E31824] hover:bg-white cursor-pointer"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-5 w-5 rounded-full border border-slate-300" style={{ backgroundColor: preset.header_bg_color }} />
-                    <span className="h-5 w-5 rounded-full border border-slate-300" style={{ backgroundColor: preset.topbar_bg_color }} />
-                    <span className="h-5 w-5 rounded-full border border-slate-300" style={{ backgroundColor: preset.header_accent_color }} />
+            {topbarContrast !== null && topbarContrast < 4.5 && (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-800">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                {tr("Topbar contrast ratio is {ratio}:1 — aim for at least 4.5:1 so announcement text remains crisp.", {
+                  ratio: topbarContrast.toFixed(1),
+                })}
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                { key: "header_bg_color" as const, label: tr("Header Background"), hint: tr("Main navigation bar surface") },
+                { key: "header_text_color" as const, label: tr("Header Text & Icons"), hint: tr("Links, icons, and nav labels") },
+                { key: "header_accent_color" as const, label: tr("Header Accent / CTA"), hint: tr("Search CTA, badges, and active highlights") },
+                { key: "topbar_bg_color" as const, label: tr("Topbar Background"), hint: tr("Announcement strip surface") },
+                { key: "topbar_text_color" as const, label: tr("Topbar Text"), hint: tr("Announcement and support number text") },
+              ].map((item) => (
+                <div key={item.key} className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3.5">
+                  <label className="block text-xs font-extrabold text-[var(--admin-ink)]">{item.label}</label>
+                  <p className="mb-2.5 text-[11px] text-[var(--admin-muted)]">{item.hint}</p>
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      type="color"
+                      value={form[item.key]}
+                      onChange={(e) => setForm({ ...form, [item.key]: e.target.value })}
+                      className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5"
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={form[item.key]}
+                      onChange={(e) => setForm({ ...form, [item.key]: e.target.value })}
+                      className="w-full rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 py-2 font-mono text-xs font-bold uppercase text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                    />
                   </div>
-                  <span className="text-xs font-extrabold text-slate-900">{preset.name}</span>
-                </button>
+                </div>
               ))}
             </div>
           </div>
-
-          {/* Individual Color Pickers */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { key: "header_bg_color" as const, label: tr("Header Background Color"), hint: tr("Main navigation bar surface") },
-              { key: "header_text_color" as const, label: tr("Header Text & Icons Color"), hint: tr("Links, icons & nav labels") },
-              { key: "header_accent_color" as const, label: tr("Header Accent / CTA Color"), hint: tr("Search button, badges & highlights") },
-              { key: "topbar_bg_color" as const, label: tr("Topbar Background Color"), hint: tr("Top announcement strip surface") },
-              { key: "topbar_text_color" as const, label: tr("Topbar Text Color"), hint: tr("Announcement & helpline text") },
-            ].map((item) => (
-              <div key={item.key} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5">
-                <label className="block text-xs font-extrabold text-slate-900">{item.label}</label>
-                <p className="mb-2.5 text-[11px] text-slate-500">{item.hint}</p>
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="color"
-                    value={form[item.key]}
-                    onChange={(e) => setForm({ ...form, [item.key]: e.target.value })}
-                    className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
-                  />
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={form[item.key]}
-                    onChange={(e) => setForm({ ...form, [item.key]: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs font-bold uppercase text-slate-800 focus:border-[#E31824] focus:outline-none"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        </WebsiteSectionCard>
       )}
 
       {/* TAB 2: BRANDING & TOPBAR */}
       {activeTab === "branding" && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <h3 className="text-sm font-black text-slate-950">{tr("Header Logo & Helpline")}</h3>
-            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-700">{tr("Header Logo")}</span>
-                <div className="flex items-center gap-1.5">
-                  <ImagePickButton
-                    label={form.header_logo ? tr("Change Logo") : tr("Upload Logo")}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[11px] font-bold text-white hover:bg-[#E31824] cursor-pointer"
-                    onSelect={(file) => setForm((prev) => ({ ...prev, header_logo: file.url }))}
-                  />
-                  {form.header_logo && (
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, header_logo: "" })}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 text-[11px] font-bold text-red-600 hover:bg-red-100 cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3" /> {tr("Reset")}</button>
-                  )}
+          <WebsiteSectionCard
+            title={tr("Header Logo & Support Line")}
+            description={tr("Upload a custom header logo or leave blank to inherit your Appearance brand logo.")}
+            icon={<LayoutTemplate className="h-4 w-4" />}
+          >
+            <div className="space-y-4">
+              <div className="space-y-2.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[var(--admin-ink)]">{tr("Header Logo")}</span>
+                  <div className="flex items-center gap-1.5">
+                    <ImagePickButton
+                      label={form.header_logo ? tr("Change Logo") : tr("Upload Logo")}
+                      className="admin-accent-btn inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold active:scale-[0.97] cursor-pointer"
+                      onSelect={(file) => setForm((prev) => ({ ...prev, header_logo: file.url }))}
+                    />
+                    {form.header_logo && (
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, header_logo: "" })}
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 text-[11px] font-bold text-rose-600 hover:bg-rose-500/20 cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" /> {tr("Clear")}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {/* Visible Header Logo Preview on Live Header Background */}
-              <div
-                style={{ backgroundColor: effectiveHeaderBg }}
-                className="flex h-20 w-full items-center justify-center rounded-xl border border-slate-200 px-4 transition-colors"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewLogo}
-                  alt={tr("Header Logo Preview")}
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (img.src !== defaultHeaderLogo) img.src = defaultHeaderLogo;
-                  }}
-                  className="max-h-12 w-auto max-w-[220px] object-contain"
+                <div
+                  style={{ backgroundColor: effectiveHeaderBg }}
+                  className="flex h-20 w-full items-center justify-center rounded-xl border border-[var(--admin-line)] px-4 transition-colors"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewLogo}
+                    alt={tr("Header Logo Preview")}
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.src !== defaultHeaderLogo) img.src = defaultHeaderLogo;
+                    }}
+                    className="max-h-12 w-auto max-w-[220px] object-contain"
+                  />
+                </div>
+
+                <input
+                  type="text"
+                  placeholder={tr("Leave blank to use default storefront logo")}
+                  value={form.header_logo}
+                  onChange={(e) => setForm({ ...form, header_logo: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 text-xs text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
                 />
               </div>
 
-              <input
-                type="text"
-                placeholder={tr("Leave blank to use default ecomerceNext logo")}
-                value={form.header_logo}
-                onChange={(e) => setForm({ ...form, header_logo: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:border-[#E31824] focus:outline-none"
-              />
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">
+                  {tr("Customer Helpline Number")}
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="+880 1700-000000"
+                  value={form.helpline_number}
+                  onChange={(e) => setForm({ ...form, helpline_number: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                />
+              </div>
             </div>
+          </WebsiteSectionCard>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Helpline Number")}</label>
-              <input
-                type="text"
-                dir="ltr"
-                value={form.helpline_number}
-                onChange={(e) => setForm({ ...form, helpline_number: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#E31824] focus:outline-none"
+          <WebsiteSectionCard
+            title={tr("Top Announcement Bar")}
+            description={tr("Highlight active promotions, shipping offers, or seasonal drops above the main navigation.")}
+            icon={<Megaphone className="h-4 w-4" />}
+          >
+            <div className="space-y-4">
+              <WebsiteToggleRow
+                label={tr("Enable Topbar Announcement")}
+                description={tr("Display the top utility banner across storefront pages")}
+                checked={form.topbar_banner_enabled}
+                onChange={(v) => setForm({ ...form, topbar_banner_enabled: v })}
               />
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">
+                  {tr("Announcement Text (English)")}
+                </label>
+                <input
+                  type="text"
+                  value={form.topbar_banner_text_en}
+                  onChange={(e) => setForm({ ...form, topbar_banner_text_en: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">
+                  {tr("Announcement Text (Arabic)")}
+                </label>
+                <input
+                  type="text"
+                  dir="rtl"
+                  value={form.topbar_banner_text_ar}
+                  onChange={(e) => setForm({ ...form, topbar_banner_text_ar: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">
+                  {tr("Announcement Link")}
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="/flash-deals or /search"
+                  value={form.topbar_banner_link}
+                  onChange={(e) => setForm({ ...form, topbar_banner_link: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2 font-mono text-xs text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                />
+              </div>
             </div>
-          </div>
-
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <h3 className="text-sm font-black text-slate-950">{tr("Top Announcement Bar")}</h3>
-            <WebsiteToggleRow
-              label={tr("Enable Topbar Banner")}
-              checked={form.topbar_banner_enabled}
-              onChange={(v) => setForm({ ...form, topbar_banner_enabled: v })}
-            />
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Banner Text (English)")}</label>
-              <input
-                type="text"
-                value={form.topbar_banner_text_en}
-                onChange={(e) => setForm({ ...form, topbar_banner_text_en: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Banner Text (Arabic)")}</label>
-              <input
-                type="text"
-                dir="rtl"
-                value={form.topbar_banner_text_ar}
-                onChange={(e) => setForm({ ...form, topbar_banner_text_ar: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("Banner Link")}</label>
-              <input
-                type="text"
-                value={form.topbar_banner_link}
-                onChange={(e) => setForm({ ...form, topbar_banner_link: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-[#E31824] focus:outline-none"
-              />
-            </div>
-          </div>
+          </WebsiteSectionCard>
         </div>
       )}
 
-      {/* TAB 3: CONTROLS & VISIBILITY */}
+      {/* TAB 3: SEARCH & POPULAR TAGS */}
+      {activeTab === "search" && (
+        <WebsiteSectionCard
+          title={tr("Smart Search & Discovery Suggestions")}
+          description={tr("Customize the search input prompt and trending search chips displayed when shoppers focus the search bar.")}
+          icon={<Search className="h-4 w-4" />}
+        >
+          <div className="space-y-5">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">
+                {tr("Search Bar Placeholder")}
+              </label>
+              <input
+                type="text"
+                value={form.search_placeholder}
+                onChange={(e) => setForm({ ...form, search_placeholder: e.target.value })}
+                placeholder={tr("Search products, brands, or categories...")}
+                className="w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <label className="text-xs font-bold text-[var(--admin-ink)]">
+                  {tr("Popular Search Chips")} ({form.popular_searches.length}/10)
+                </label>
+              </div>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {form.popular_searches.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 py-1 text-xs font-bold text-[var(--admin-ink)]"
+                  >
+                    {tag}
+                    <button
+                      type="button"
+                      onClick={() => removePopularSearch(tag)}
+                      aria-label={`Remove ${tag}`}
+                      className="rounded-full p-0.5 text-[var(--admin-muted)] transition hover:bg-rose-500/15 hover:text-rose-600 cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={newTag}
+                  onChange={(e) => setNewTag(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addPopularSearch();
+                    }
+                  }}
+                  placeholder={tr("Add a trending search term (e.g. Wireless Earbuds)")}
+                  className="h-10 min-w-[240px] flex-1 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 text-xs font-medium text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={!newTag.trim() || form.popular_searches.length >= 10}
+                  onClick={addPopularSearch}
+                  className="admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold active:scale-[0.97] disabled:opacity-40 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {tr("Add Tag")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </WebsiteSectionCard>
+      )}
+
+      {/* TAB 4: CONTROLS & VISIBILITY */}
       {activeTab === "controls" && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <h3 className="mb-4 text-sm font-black text-slate-950">{tr("Header Controls & Visibility")}</h3>
+        <WebsiteSectionCard
+          title={tr("Header Controls & Utility Visibility")}
+          description={tr("Toggle sticky scrolling and optional header action buttons.")}
+          icon={<Navigation className="h-4 w-4" />}
+        >
           <div className="grid gap-3 md:grid-cols-2">
             <WebsiteToggleRow
               label={tr("Enable Sticky Header")}
-              description={tr("Keep navigation pinned at top on scroll")}
+              description={tr("Keep main navigation accessible as shoppers scroll down")}
               checked={form.header_sticky}
               onChange={(v) => setForm({ ...form, header_sticky: v })}
             />
             <WebsiteToggleRow
               label={tr("Show Language Switcher")}
-              description={tr("Allow customers to switch EN / AR")}
+              description={tr("Allow shoppers to switch storefront languages")}
               checked={form.show_language_switcher}
               onChange={(v) => setForm({ ...form, show_language_switcher: v })}
             />
             <WebsiteToggleRow
               label={tr("Show Currency Switcher")}
-              description={tr("Display currency dropdown in header")}
+              description={tr("Display live currency conversion selector in header")}
               checked={form.show_currency_switcher}
               onChange={(v) => setForm({ ...form, show_currency_switcher: v })}
             />
             <WebsiteToggleRow
-              label={tr("Show Wishlist Icon")}
-              description={tr("Display wishlist counter shortcut")}
+              label={tr("Show Wishlist Shortcut")}
+              description={tr("Display saved wishlist counter in the header actions")}
               checked={form.show_wishlist_icon}
               onChange={(v) => setForm({ ...form, show_wishlist_icon: v })}
             />
             <WebsiteToggleRow
-              label={tr("Show Compare Icon")}
-              description={tr("Display product comparison shortcut")}
+              label={tr("Show Compare Shortcut")}
+              description={tr("Display side-by-side product comparison shortcut")}
               checked={form.show_compare_icon}
               onChange={(v) => setForm({ ...form, show_compare_icon: v })}
             />
           </div>
-        </div>
+        </WebsiteSectionCard>
       )}
 
-      {/* Sticky Save Bar */}
-      <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-5 py-3.5 shadow-lg backdrop-blur-md">
-        <div className="flex items-center gap-2.5 text-xs">
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              isDirty ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
-            }`}
-          />
-          <span className="font-bold text-slate-700">
-            {isDirty
-              ? tr("You have unsaved header changes")
-              : tr("Header settings are up to date")}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {isDirty && (
-            <button
-              type="button"
-              onClick={() => setForm(savedSnapshot)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {tr("Reset")}</button>
-          )}
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleSave}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#E31824] px-5 text-xs font-extrabold text-white shadow-sm hover:bg-[#B9121C] disabled:opacity-60 cursor-pointer"
-          >
-            <Save className="h-4 w-4" />
-            {saving ? tr("Saving...") : tr("Save Header Settings")}
-          </button>
-        </div>
-      </div>
+      <WebsiteSaveBar
+        saving={saving}
+        dirty={isDirty}
+        onSave={() => void handleSave()}
+        onReset={() => void handleDiscard()}
+        label={tr("Save Header Settings")}
+        hint={
+          isDirty
+            ? tr("You have unsaved header settings changes.")
+            : tr("Header settings are saved and synced with the storefront.")
+        }
+      />
     </div>
   );
 }

@@ -1,45 +1,19 @@
 "use client";
 
 import React, { useState } from "react";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { tr } from "@/lib/i18n";
 
 export type PreviewDirection = "ltr" | "rtl";
-
-const TEMPLATE_FILES: Record<string, string> = {
-  ecomercenext_default: "ecomercenext-default.png",
-  ecomercenext_motion: "ecomercenext-motion.png",
-  napa_pro: "napa-pro.png",
-  classic: "home-classic.png",
-  metro: "home-metro.png",
-  minima: "home-minima.png",
-  megamart: "home-megamart.png",
-  reclassic: "home-reclassic.png",
-};
-
-export function resolveTemplateScreenshot(
-  template: string,
-  direction: PreviewDirection = "ltr",
-  fallbackPreviewImage?: string
-): string {
-  const file = TEMPLATE_FILES[template];
-  if (file) {
-    return `/images/homepage-templates/${direction}/${file}?v=3`;
-  }
-  if (fallbackPreviewImage && fallbackPreviewImage.endsWith(".png")) {
-    return `${fallbackPreviewImage}?v=2`;
-  }
-  return `/images/homepage-templates/${direction}/ecomercenext-default.png?v=2`;
-}
+type ViewportSize = "desktop" | "tablet" | "mobile";
 
 /**
- * Centered static full-page website screenshot rendered inside each
- * `/admin/website/select-homepage` card with smooth hover-to-scroll.
+ * Instant, zero-network architectural UI miniature for each of the 8 homepage layouts.
+ * Prevents spawning 8 simultaneous SSR iframes on grid load while keeping View modal 100% live.
  */
 export function HomepageTemplateThumbnail({
   template,
   direction = "ltr",
-  previewImage,
   alt,
 }: {
   template: string;
@@ -47,128 +21,337 @@ export function HomepageTemplateThumbnail({
   previewImage?: string;
   alt?: string;
 }) {
-  const primarySrc = resolveTemplateScreenshot(template, direction, previewImage);
-  const fallbackSrc = `/images/homepage-templates/${TEMPLATE_FILES[template] || "ecomercenext-default.png"}`;
-  const [src, setSrc] = useState(primarySrc);
+  const isRtl = direction === "rtl";
 
-  React.useEffect(() => {
-    setSrc(primarySrc);
-  }, [primarySrc]);
+  const themes: Record<
+    string,
+    { bg: string; heroBg: string; accent: string; pill: string; cardBg: string; darkHero: boolean; style: string }
+  > = {
+    metro: {
+      bg: "#FFFFFF",
+      heroBg: "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
+      accent: "#FBBF24",
+      pill: "BENTO + 3D",
+      cardBg: "#F4F4F5",
+      darkHero: true,
+      style: "bento",
+    },
+    ecomercenext_default: {
+      bg: "#FFFFFF",
+      heroBg: "linear-gradient(125deg, #020617 0%, #0F172A 60%, #1E293B 100%)",
+      accent: "#6366F1",
+      pill: "FLAGSHIP",
+      cardBg: "#F1F5F9",
+      darkHero: true,
+      style: "split",
+    },
+    ecomercenext_motion: {
+      bg: "#FFFFFF",
+      heroBg: "linear-gradient(120deg, #F8FAFC 0%, #EEF2FF 55%, #E0E7FF 100%)",
+      accent: "#4F46E5",
+      pill: "MOTION PRO",
+      cardBg: "#F8FAFC",
+      darkHero: false,
+      style: "kinetic",
+    },
+    napa_pro: {
+      bg: "#FFFFFF",
+      heroBg: "linear-gradient(120deg, #070B19 0%, #0B1B7A 100%)",
+      accent: "#F6BE13",
+      pill: "NAVY & GOLD",
+      cardBg: "#F6F7FB",
+      darkHero: true,
+      style: "department",
+    },
+    classic: {
+      bg: "#F8FAFC",
+      heroBg: "linear-gradient(120deg, #0F172A 0%, #1E293B 100%)",
+      accent: "#0F172A",
+      pill: "CLASSIC",
+      cardBg: "#FFFFFF",
+      darkHero: true,
+      style: "classic",
+    },
+    minima: {
+      bg: "#FFFFFF",
+      heroBg: "#F9F9F7",
+      accent: "#18181B",
+      pill: "EDITORIAL",
+      cardBg: "#F4F4F5",
+      darkHero: false,
+      style: "minima",
+    },
+    megamart: {
+      bg: "#F1F5F9",
+      heroBg: "linear-gradient(135deg, #0F172A 0%, #312E81 100%)",
+      accent: "#F59E0B",
+      pill: "SUPERSTORE",
+      cardBg: "#FFFFFF",
+      darkHero: true,
+      style: "megamart",
+    },
+    reclassic: {
+      bg: "#FFFFFF",
+      heroBg: "linear-gradient(135deg, #09090B 0%, #1E1B4B 100%)",
+      accent: "#4F46E5",
+      pill: "HIGH CONTRAST",
+      cardBg: "#F8FAFC",
+      darkHero: true,
+      style: "reclassic",
+    },
+  };
+
+  const t = themes[template] || themes.ecomercenext_default;
 
   return (
-    <div className="relative flex h-full w-full items-start justify-center overflow-hidden bg-slate-100 select-none">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={alt || tr("{template} homepage template preview ({direction})", { template: template, direction: direction.toUpperCase() })}
-        loading="lazy"
-        onError={() => {
-          if (src !== fallbackSrc) setSrc(fallbackSrc);
-        }}
-        className="mx-auto block w-full h-auto object-top object-center transition-transform duration-[5500ms] ease-in-out group-hover:-translate-y-[65%]"
-      />
+    <div
+      dir={isRtl ? "rtl" : "ltr"}
+      aria-label={alt || `${template} layout miniature`}
+      style={{ backgroundColor: t.bg }}
+      className="flex h-full w-full flex-col gap-2 overflow-hidden p-3 select-none"
+    >
+      {/* Mini Storefront Topbar */}
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 shadow-2xs">
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.accent }} />
+          <span className="h-2 w-12 rounded bg-slate-800" />
+        </div>
+        <div className="h-2 w-24 rounded-full bg-slate-200" />
+        <div className="flex items-center gap-1">
+          <span className="h-2 w-4 rounded bg-slate-300" />
+          <span className="h-2.5 w-6 rounded bg-slate-900" />
+        </div>
+      </div>
+
+      {/* Layout-Specific Hero Miniature */}
+      {t.style === "bento" ? (
+        <div className="grid flex-1 grid-cols-12 gap-2">
+          <div
+            style={{ background: t.heroBg }}
+            className="col-span-8 flex flex-col justify-between rounded-xl p-3 text-white"
+          >
+            <span
+              className="w-fit rounded-full px-2 py-0.5 text-[8px] font-black text-zinc-950"
+              style={{ backgroundColor: t.accent }}
+            >
+              {t.pill}
+            </span>
+            <div className="space-y-1.5">
+              <div className="h-2.5 w-3/4 rounded bg-white/90" />
+              <div className="h-2 w-1/2 rounded bg-white/50" />
+              <div className="flex gap-1.5 pt-1">
+                <span className="h-3.5 w-14 rounded-full" style={{ backgroundColor: t.accent }} />
+                <span className="h-3.5 w-12 rounded-full bg-white/20" />
+              </div>
+            </div>
+          </div>
+          <div className="col-span-4 flex flex-col gap-2">
+            <div className="flex-1 rounded-xl bg-rose-950/90 p-2">
+              <div className="h-1.5 w-10 rounded bg-rose-400" />
+              <div className="mt-2 h-2 w-full rounded bg-white/75" />
+            </div>
+            <div className="flex-1 rounded-xl bg-zinc-900 p-2">
+              <div className="h-1.5 w-10 rounded bg-amber-400" />
+              <div className="mt-2 h-2 w-full rounded bg-white/75" />
+            </div>
+          </div>
+        </div>
+      ) : t.style === "megamart" ? (
+        <div className="grid flex-1 grid-cols-12 gap-2">
+          <div className="col-span-3 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2">
+            <div className="h-2 w-full rounded bg-slate-900" />
+            <div className="h-1.5 w-4/5 rounded bg-slate-200" />
+            <div className="h-1.5 w-3/4 rounded bg-slate-200" />
+            <div className="h-1.5 w-5/6 rounded bg-slate-200" />
+            <div className="h-1.5 w-2/3 rounded bg-slate-200" />
+          </div>
+          <div
+            style={{ background: t.heroBg }}
+            className="col-span-6 flex flex-col justify-between rounded-xl p-3 text-white"
+          >
+            <span className="w-fit rounded-full bg-amber-400 px-2 py-0.5 text-[8px] font-black text-slate-950">
+              {t.pill}
+            </span>
+            <div className="space-y-1.5">
+              <div className="h-2.5 w-4/5 rounded bg-white/90" />
+              <div className="h-2 w-3/5 rounded bg-white/50" />
+              <span className="mt-1 inline-block h-3.5 w-14 rounded-md bg-white" />
+            </div>
+          </div>
+          <div className="col-span-3 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-2">
+            <span className="h-2 w-10 rounded-full bg-rose-500/80" />
+            <div className="my-1.5 flex-1 rounded-lg bg-slate-100" />
+            <div className="h-2 w-full rounded bg-slate-800" />
+          </div>
+        </div>
+      ) : t.style === "minima" ? (
+        <div
+          style={{ background: t.heroBg }}
+          className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 p-4 text-center"
+        >
+          <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[8px] font-bold text-slate-700">
+            {t.pill}
+          </span>
+          <div className="h-3 w-3/5 rounded bg-slate-900" />
+          <div className="h-2 w-2/5 rounded bg-slate-400" />
+          <div className="flex gap-1.5 pt-1">
+            <span className="h-3.5 w-14 rounded-full bg-slate-950" />
+            <span className="h-3.5 w-14 rounded-full border border-slate-300 bg-white" />
+          </div>
+        </div>
+      ) : (
+        <div
+          style={{ background: t.heroBg }}
+          className={`grid flex-1 grid-cols-12 items-center gap-2 rounded-xl p-3 ${
+            t.darkHero ? "text-white" : "border border-slate-200/80 text-slate-900"
+          }`}
+        >
+          <div className="col-span-7 space-y-1.5">
+            <span
+              className="inline-block rounded-full px-2 py-0.5 text-[8px] font-black"
+              style={{
+                backgroundColor: t.accent,
+                color: t.accent === "#F6BE13" || t.accent === "#FBBF24" ? "#081259" : "#FFFFFF",
+              }}
+            >
+              {t.pill}
+            </span>
+            <div className={`h-2.5 w-4/5 rounded ${t.darkHero ? "bg-white/90" : "bg-slate-900"}`} />
+            <div className={`h-2 w-3/5 rounded ${t.darkHero ? "bg-white/50" : "bg-slate-500"}`} />
+            <div className="flex gap-1.5 pt-1">
+              <span
+                className="h-3.5 w-14 rounded-md"
+                style={{ backgroundColor: t.darkHero ? "#FFFFFF" : "#0F172A" }}
+              />
+              <span
+                className={`h-3.5 w-12 rounded-md ${t.darkHero ? "bg-white/20" : "bg-slate-300"}`}
+              />
+            </div>
+          </div>
+          <div className="col-span-5 rounded-xl border border-white/20 bg-white/90 p-2 shadow-xs">
+            <div className="h-2 w-3/4 rounded bg-slate-800" />
+            <div className="mt-1.5 h-3.5 w-full rounded bg-slate-200" />
+            <div className="mt-1.5 grid grid-cols-2 gap-1">
+              <div className="h-4 rounded bg-slate-100" />
+              <div className="h-4 rounded bg-slate-100" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mini Product Row */}
+      <div className="grid grid-cols-4 gap-1.5">
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            style={{ backgroundColor: t.cardBg }}
+            className="rounded-lg border border-slate-200/70 p-1.5"
+          >
+            <div className="h-8 rounded bg-slate-200/80" />
+            <div className="mt-1.5 h-1.5 w-4/5 rounded bg-slate-700/70" />
+            <div className="mt-1 h-1.5 w-1/2 rounded" style={{ backgroundColor: t.accent }} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 /**
- * Centered full-page high-resolution static screenshot viewer rendered inside the View modal.
- * Includes dynamic LTR / RTL switcher and Fit Width / Full Width toggle.
+ * Interactive full-size live homepage preview modal body with Desktop / Tablet / Mobile
+ * viewport switcher and LTR / RTL direction toggle (single iframe loaded on demand).
  */
 export function HomepageTemplatePreview({
   template,
   direction,
   onDirectionChange,
-  previewImage,
-  isArabic,
 }: {
   template: string;
   direction: PreviewDirection;
   onDirectionChange: (dir: PreviewDirection) => void;
   previewImage?: string;
-  isArabic: boolean;
+  isArabic?: boolean;
 }) {
-  const [fullWidth, setFullWidth] = useState(false);
-  const primarySrc = resolveTemplateScreenshot(template, direction, previewImage);
-  const fallbackSrc = `/images/homepage-templates/${TEMPLATE_FILES[template] || "ecomercenext-default.png"}`;
-  const [src, setSrc] = useState(primarySrc);
+  const [viewport, setViewport] = useState<ViewportSize>("desktop");
+  const iframeSrc = `/?preview_homepage=${encodeURIComponent(template)}&embed=1&dir=${direction}`;
 
-  React.useEffect(() => {
-    setSrc(primarySrc);
-  }, [primarySrc]);
+  const widthClass =
+    viewport === "mobile"
+      ? "w-[390px]"
+      : viewport === "tablet"
+        ? "w-[768px]"
+        : "w-full";
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2">
-        <span className="text-xs font-bold text-slate-700">
-          {tr("Full-Page Template Preview — Scroll to inspect all homepage sections")}
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 py-2.5">
+        <span className="text-xs font-bold text-[var(--admin-ink)]">
+          {tr("Live Storefront Preview — Scroll inside frame to inspect every section")}
         </span>
 
-        <div className="flex items-center gap-2">
-          {/* LTR / RTL Switcher */}
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] p-0.5">
+            {(
+              [
+                { id: "desktop", label: tr("Desktop"), icon: Monitor },
+                { id: "tablet", label: tr("Tablet"), icon: Tablet },
+                { id: "mobile", label: tr("Mobile"), icon: Smartphone },
+              ] as const
+            ).map((vp) => {
+              const Icon = vp.icon;
+              const active = viewport === vp.id;
+              return (
+                <button
+                  key={vp.id}
+                  type="button"
+                  onClick={() => setViewport(vp.id)}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                    active
+                      ? "bg-[var(--admin-card)] text-[var(--admin-accent-strong)] shadow-2xs"
+                      : "text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{vp.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] p-0.5">
             <button
               type="button"
               onClick={() => onDirectionChange("ltr")}
               className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                 direction === "ltr"
-                  ? "bg-white text-[#E31824] shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-[var(--admin-card)] text-[var(--admin-accent-strong)] shadow-2xs"
+                  : "text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
               }`}
             >
-              {tr("LTR (EN)")}</button>
+              LTR
+            </button>
             <button
               type="button"
               onClick={() => onDirectionChange("rtl")}
               className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                 direction === "rtl"
-                  ? "bg-white text-[#E31824] shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-[var(--admin-card)] text-[var(--admin-accent-strong)] shadow-2xs"
+                  : "text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
               }`}
             >
-              {tr("RTL (AR)")}</button>
+              RTL
+            </button>
           </div>
-
-          {/* Fit / Full Width Toggle */}
-          <button
-            type="button"
-            onClick={() => setFullWidth((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
-          >
-            {fullWidth ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            {fullWidth
-              ? tr("Fit Width")
-              : tr("Full Width")}
-          </button>
         </div>
       </div>
 
-      {/* Centered Browser Frame */}
-      <div
-        className={`mx-auto w-full ${
-          fullWidth ? "max-w-full" : "max-w-[920px]"
-        } overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-xl transition-all duration-200`}
-      >
-        <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100 px-3.5 py-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-          <div className="ml-2 flex-1 rounded-md bg-white px-3 py-0.5 text-center font-mono text-[10px] text-slate-500 truncate">
-            {tr("{template} • {direction} Preview", { template: template, direction: direction.toUpperCase() })}
-          </div>
-        </div>
-
-        <div className="flex justify-center bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={tr("{template} full-page template preview ({direction})", { template: template, direction: direction.toUpperCase() })}
-            onError={() => {
-              if (src !== fallbackSrc) setSrc(fallbackSrc);
-            }}
-            className="mx-auto block w-full h-auto object-center"
-          />
-        </div>
+      <div className="flex w-full justify-center overflow-x-auto rounded-2xl border border-[var(--admin-line)] bg-slate-900/5 p-3">
+        <iframe
+          key={`${template}-${direction}-${viewport}`}
+          title={`${template} live storefront preview`}
+          src={iframeSrc}
+          className={`${widthClass} h-[68vh] max-w-full rounded-xl border border-[var(--admin-line)] bg-white shadow-lg transition-[width] duration-200`}
+        />
       </div>
     </div>
   );

@@ -5,33 +5,30 @@ import { baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import {
   ArrowLeft,
   ArrowRight,
   Award,
   Building2,
-  Car,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Grid,
+  Loader2,
   Mail,
-  MapPin,
   QrCode,
   Search,
   Send,
   ShieldCheck,
+  Sparkles,
   Star,
+  Store,
+  Tag,
   Truck,
-  Wrench,
-  X,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
-import { useAppStore } from "@/stores/useAppStore";
 import { toArabicDigits } from "@/lib/utils";
 import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { DynamicHomepageTemplate } from "@/components/storefront/HomepageTemplateLayouts";
@@ -39,16 +36,17 @@ import { EcomerceNextMotionHomepage } from "@/components/storefront/EcomerceNext
 import { NapaProHomepage } from "@/components/storefront/NapaProHomepage";
 import { HomepageSkeleton } from "@/components/skeletons";
 import { LazyRevealSection } from "@/components/ui/LazyRevealSection";
-import { AiContextualTrigger } from "@/components/ai/AiContextualTrigger";
 import type { ApiResponse, HomepageSectionEntry, ProductCardItem } from "@/types";
 import { tr } from "@/lib/i18n";
 
 const ALT_TEMPLATES = new Set(["classic", "metro", "minima", "megamart", "reclassic"]);
 
+type HomepageSettingsMap = Record<string, unknown>;
+
 export function HomepageRenderer({
   initialSections,
   initialLocale = "sa",
-  initialHomepageSelect = "ecomercenext_default",
+  initialHomepageSelect = "metro",
   previewHomepage,
   isEmbeddedPreview = false,
 }: {
@@ -87,18 +85,39 @@ export function HomepageRenderer({
       : null) ||
     bootstrap?.website?.homepage_select ||
     initialHomepageSelect ||
-    "ecomercenext_default";
+    "metro";
 
-  const hpSettings = (bootstrap?.website?.homepage_settings || {}) as Record<string, boolean | undefined>;
+  const hpSettings = (bootstrap?.website?.homepage_settings || {}) as HomepageSettingsMap;
 
   const visibleSections = sections.filter((section) => {
+    if (
+      section.key === "vehicle_finder" ||
+      section.key === "vehicle_manufacturers" ||
+      section.key === "featured_garages"
+    ) {
+      return false;
+    }
     if (section.key === "hero" && hpSettings.show_hero_slider === false) return false;
-    if (section.key === "vehicle_finder" || section.key === "vehicle_manufacturers") return false;
     if (section.key === "categories" && hpSettings.show_featured_categories === false) return false;
-    if (section.key === "flash_deals" && hpSettings.show_flash_deals === false) return false;
+    if (
+      (section.key === "flash_deals" || section.key === "wholesale_deals") &&
+      hpSettings.show_flash_deals === false
+    ) {
+      return false;
+    }
     if (section.key === "best_selling" && hpSettings.show_best_selling === false) return false;
-    if (section.key === "brands" && hpSettings.show_top_brands === false) return false;
+    if (section.key === "new_arrivals" && hpSettings.show_new_arrivals === false) return false;
+    if (
+      (section.key === "brands" || section.key === "parts_manufacturers") &&
+      hpSettings.show_top_brands === false
+    ) {
+      return false;
+    }
     if (section.key === "promo_banners" && hpSettings.show_promo_banners === false) return false;
+    if (section.key === "b2b_cta" && hpSettings.show_b2b_banner === false) return false;
+    if (section.key === "why_ecomercenext" && hpSettings.show_trust_bar === false) return false;
+    if (section.key === "testimonials" && hpSettings.show_testimonials === false) return false;
+    if (section.key === "newsletter" && hpSettings.show_newsletter === false) return false;
     return true;
   });
 
@@ -136,42 +155,67 @@ export function HomepageRenderer({
     );
   }
 
+  // Flagship Default Template: ecomercenext_default (Modern Multi-Vendor Commerce)
+  const featuredLimit = Number(hpSettings.featured_products_limit) || 12;
+  const bestSellingLimit = Number(hpSettings.best_selling_limit) || 8;
+  const gridDensity =
+    hpSettings.product_grid_density === "compact" || hpSettings.product_grid_density === "editorial"
+      ? hpSettings.product_grid_density
+      : "balanced";
+
   return (
     <div className="bg-white" data-homepage-layout={activeTemplate}>
+      {Boolean(previewHomepage) && !isEmbeddedPreview && (
+        <div className="border-b border-white/10 bg-slate-950 text-white">
+          <div className="sg-container flex flex-wrap items-center justify-between gap-3 py-2 text-xs">
+            <span className="inline-flex items-center gap-2 font-bold">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              {tr("Live Template Preview: COMMERCE FLAGSHIP")}
+            </span>
+            <Link
+              href="/admin/website/select-homepage"
+              className="rounded-lg bg-white px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-slate-100"
+            >
+              {tr("Back to Select Homepage")}
+            </Link>
+          </div>
+        </div>
+      )}
+
       {visibleSections.map((section, idx) => {
         const renderSection = () => {
           switch (section.key) {
             case "hero":
-              return <HeroSection section={section} isArabic={isArabic} />;
-            case "vehicle_finder":
-              return <VehicleFinderSection section={section} isArabic={isArabic} />;
+              return <HeroSection section={section} isArabic={isArabic} hpSettings={hpSettings} />;
             case "categories":
               return <CategoriesSection section={section} isArabic={isArabic} />;
-            case "vehicle_manufacturers":
-              return <VehicleManufacturersSection section={section} isArabic={isArabic} />;
             case "featured_products":
             case "best_selling":
             case "new_arrivals":
             case "ask_for_price_products":
-              return <ProductShowcaseSection section={section} />;
+              return (
+                <ProductShowcaseSection
+                  section={section}
+                  limit={section.key === "best_selling" ? bestSellingLimit : featuredLimit}
+                  density={gridDensity}
+                />
+              );
             case "wholesale_deals":
-              return <WholesaleDealsSection section={section} isArabic={isArabic} />;
+              return <FlashAndWholesaleDealsSection section={section} />;
             case "parts_manufacturers":
-              return <PartsManufacturersSection section={section} isArabic={isArabic} />;
+              return <TopBrandsSection section={section} isArabic={isArabic} />;
             case "why_ecomercenext":
-              return <WhyEcomerceNextSection section={section} isArabic={isArabic} />;
-            case "featured_garages":
-              return <FeaturedGaragesSection section={section} isArabic={isArabic} />;
+              return <WhyMarketplaceSection section={section} isArabic={isArabic} />;
             case "authenticity_verify":
-              return <AuthenticityVerifySection section={section} isArabic={isArabic} />;
+              return <AuthenticityVerifySection section={section} />;
             case "b2b_cta":
-              return <B2BCtaSection section={section} isArabic={isArabic} />;
+              return <WholesaleAndSellerCtaSection section={section} hpSettings={hpSettings} />;
             case "testimonials":
-              return <TestimonialsSection section={section} isArabic={isArabic} />;
+              return <TestimonialsSection section={section} />;
             case "partners":
               return <PartnersSection section={section} />;
             case "newsletter":
-              return <NewsletterSection section={section} isArabic={isArabic} />;
+              return <NewsletterSection section={section} />;
             default:
               return null;
           }
@@ -194,27 +238,54 @@ export function HomepageRenderer({
   );
 }
 
-/* 1. HERO SECTION (Matches resources/views/frontend/ecomercenext/sections/hero.blade.php) */
-function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
+/* 1. EDITORIAL SPLIT COMMERCE HERO */
+function HeroSection({
+  section,
+  isArabic,
+  hpSettings,
+}: {
+  section: HomepageSectionEntry;
+  isArabic: boolean;
+  hpSettings: HomepageSettingsMap;
+}) {
   const router = useRouter();
   const { t } = useApp();
+
+  const customSlides = Array.isArray(hpSettings.home_slides)
+    ? (hpSettings.home_slides as Array<{ image?: string; link?: string; title?: string }>).filter(
+        (s) => s && (s.image || s.title)
+      )
+    : [];
+
+  const apiSlides = Array.isArray(section.data?.slides) ? section.data.slides : [];
   const slides =
-    section.data?.slides?.length > 0
-      ? section.data.slides
-      : [
-          {
-            badge: tr("GENUINE OEM & AFTERMARKET AUTO PARTS"),
-            title: tr("Genuine Auto Parts Delivered Fast Across Saudi Arabia"),
-            desc: tr("Shop verified electronics, fashion, home & living, beauty, and lifestyle brands with fast delivery across Bangladesh and worldwide."),
-            cta1_label: tr("Shop Car Parts"),
-            cta1_url: "/search",
+    apiSlides.length > 0
+      ? apiSlides
+      : customSlides.length > 0
+        ? customSlides.map((s) => ({
+            badge: tr("CURATED MULTI-VENDOR MARKETPLACE"),
+            title: s.title || tr("Discover Electronics, Fashion & Everyday Essentials"),
+            desc: tr("Shop authentic brands and verified independent sellers with fast tracked delivery."),
+            cta1_label: tr("Explore Catalog"),
+            cta1_url: s.link || "/search",
             cta2_label: tr("Browse Categories"),
             cta2_url: "/categories",
-            image: "http://localhost/ecommerceNext/public/uploads/all/ecomercenext/hero-1.jpg",
-          },
-        ];
+            image: s.image || "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1600&q=80",
+          }))
+        : [
+            {
+              badge: tr("CURATED MULTI-VENDOR MARKETPLACE"),
+              title: tr("Discover Electronics, Fashion & Everyday Essentials"),
+              desc: tr("Shop authentic brands and verified independent sellers with fast tracked delivery and secure checkout."),
+              cta1_label: tr("Explore Catalog"),
+              cta1_url: "/search",
+              cta2_label: tr("Browse Categories"),
+              cta2_url: "/categories",
+              image: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1600&q=80",
+            },
+          ];
 
-  const stats = section.data?.stats || { parts_count: 97, makes_count: 10, brands_count: 12 };
+  const stats = section.data?.stats || { parts_count: 100, brands_count: 25 };
   const [slideIdx, setSlideIdx] = useState(0);
   const [quickQuery, setQuickQuery] = useState("");
 
@@ -228,39 +299,44 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
   const DirArrow = isArabic ? ArrowLeft : ArrowRight;
 
   return (
-    <section className="relative overflow-hidden bg-[#111111] text-white">
+    <section className="relative overflow-hidden bg-slate-950 text-white">
       <div className="absolute inset-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={slide.image}
+          src={slide.image || "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1600&q=80"}
           alt={slide.title}
           className="h-full w-full object-cover opacity-35 transition-opacity duration-500"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#111111]/95 via-[#111111]/80 to-[#111111]/65" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 20% 20%, rgba(99,102,241,0.32), transparent 50%), linear-gradient(105deg, rgba(2,6,23,0.94) 0%, rgba(15,23,42,0.84) 55%, rgba(15,23,42,0.65) 100%)",
+          }}
+        />
       </div>
 
       <div className="sg-container relative z-10 py-14 lg:py-20">
         <div className="grid items-center gap-10 lg:grid-cols-12">
-          {/* Left Hero Copy */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="space-y-5 lg:col-span-7">
             {slide.badge && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--sg-red)]/40 bg-[var(--sg-red)]/15 px-3.5 py-1.5 text-xs font-bold text-[#ff737c]">
-                <Award className="h-4 w-4 text-[var(--sg-red)]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white/90 backdrop-blur-md">
+                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                 <span>{slide.badge}</span>
               </div>
             )}
 
-            <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="text-3xl font-black leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">
               {slide.title}
             </h1>
 
-            <p className="max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">{slide.desc}</p>
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">{slide.desc}</p>
 
             <div className="flex flex-wrap gap-3 pt-1">
               {slide.cta1_label && (
                 <Link
                   href={slide.cta1_url || "/search"}
-                  className="inline-flex h-12 items-center gap-2 rounded-xl bg-[var(--sg-red)] px-6 text-sm font-bold text-white shadow-lg shadow-[var(--sg-red)]/25 transition hover:bg-[var(--sg-red-dark)]"
+                  className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-slate-100 active:scale-[0.98]"
                 >
                   <span>{slide.cta1_label}</span>
                   <DirArrow className="h-4 w-4" />
@@ -268,45 +344,43 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
               )}
               {slide.cta2_label && (
                 <Link
-                  href={slide.cta2_url || "/business/register"}
-                  className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/5 px-6 text-sm font-bold text-white transition hover:bg-white/15"
+                  href={slide.cta2_url || "/categories"}
+                  className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 text-sm font-bold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
                 >
-                  <Building2 className="h-4 w-4" />
+                  <Grid className="h-4 w-4" />
                   <span>{slide.cta2_label}</span>
                 </Link>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-6 max-w-lg">
+            <div className="grid max-w-lg grid-cols-3 gap-4 border-t border-white/15 pt-6">
               <div>
-                <div className="text-xl font-extrabold text-white sm:text-2xl">
+                <div className="text-xl font-black text-white sm:text-2xl">
                   {toArabicDigits("100%", isArabic)}
                 </div>
-                <div className="text-xs text-white/65">{t("Genuine Parts", "قطع أصلية")}</div>
+                <div className="text-xs text-slate-400">{t("Authentic Brands", "ماركات أصلية")}</div>
               </div>
               <div>
-                <div className="text-xl font-extrabold text-white sm:text-2xl">
-                  {toArabicDigits(`${stats.makes_count}+`, isArabic)}
+                <div className="text-xl font-black text-white sm:text-2xl">
+                  {toArabicDigits(`${stats.brands_count || 20}+`, isArabic)}
                 </div>
-                <div className="text-xs text-white/65">{tr("Vehicle Makes")}</div>
+                <div className="text-xs text-slate-400">{tr("Verified Brands")}</div>
               </div>
               <div>
-                <div className="text-xl font-extrabold text-white sm:text-2xl">
-                  {tr("Same-Day")}
-                </div>
-                <div className="text-xs text-white/65">{t("Same-Day Dispatch", "شحن فوري")}</div>
+                <div className="text-xl font-black text-white sm:text-2xl">{tr("Express")}</div>
+                <div className="text-xs text-slate-400">{t("Fast Delivery", "توصيل سريع")}</div>
               </div>
             </div>
           </div>
 
-          {/* Right Instant OEM / SKU Lookup Panel */}
+          {/* Right Instant Catalog Search Panel */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-white/15 bg-[#181A1F]/90 p-6 shadow-2xl backdrop-blur-md">
-              <h2 className="text-lg font-extrabold text-white">
-                {t("Instant OEM / SKU Lookup", "بحث فوري برقم OEM أو SKU")}
+            <div className="rounded-3xl border border-white/15 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-xl">
+              <h2 className="text-lg font-black text-white">
+                {t("Instant Catalog Search", "بحث فوري في المتجر")}
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-white/65">
-                {tr("Enter an OEM reference, SKU, or part name to jump straight to live stock & live pricing.")}
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                {tr("Search by product name, brand, or SKU to view live stock and multi-vendor pricing.")}
               </p>
 
               <form
@@ -324,14 +398,13 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
                   type="text"
                   value={quickQuery}
                   onChange={(e) => setQuickQuery(e.target.value)}
-                  placeholder={tr("e.g. 04465-33471 / 90915-YZZD4")}
-                  dir="ltr"
-                  className="h-11 flex-1 rounded-xl border border-white/15 bg-white/10 px-3.5 text-sm text-white placeholder:text-white/45 focus:border-[var(--sg-red)] focus:outline-none"
+                  placeholder={tr("Search headphones, sneakers, skincare...")}
+                  className="h-11 flex-1 rounded-xl border border-white/15 bg-white/10 px-3.5 text-sm text-white placeholder:text-white/45 focus:border-white/50 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  aria-label={tr("Lookup OEM")}
-                  className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--sg-red)] text-white hover:bg-[var(--sg-red-dark)] cursor-pointer"
+                  aria-label={tr("Search catalog")}
+                  className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-slate-950 transition hover:bg-slate-100 active:scale-[0.97] cursor-pointer"
                 >
                   <Search className="h-4 w-4" />
                 </button>
@@ -339,19 +412,19 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
 
               <div className="mt-4 grid grid-cols-2 gap-2.5">
                 {[
-                  { href: "/category/service", icon: Wrench, label: tr("Service Parts") },
+                  { href: "/flash-deals", icon: Tag, label: tr("Flash Deals") },
                   { href: "/categories", icon: Grid, label: t("All Categories", "جميع الأقسام") },
-                  { href: "/brands", icon: Award, label: tr("Shop by Brand") },
-                  { href: "/categories", icon: Car, label: tr("Shop Categories") },
+                  { href: "/brands", icon: Award, label: tr("Top Brands") },
+                  { href: "/sellers", icon: Store, label: tr("Verified Sellers") },
                 ].map((tile) => {
                   const Icon = tile.icon;
                   return (
                     <Link
                       key={tile.href}
                       href={tile.href}
-                      className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs font-semibold text-white/90 transition hover:border-[var(--sg-red)] hover:bg-[var(--sg-red)]/15"
+                      className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/[0.06] px-3 py-3 text-xs font-semibold text-white/90 transition hover:border-white/35 hover:bg-white/12"
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-[var(--sg-red)]" />
+                      <Icon className="h-4 w-4 shrink-0 text-amber-300" />
                       <span className="truncate">{tile.label}</span>
                     </Link>
                   );
@@ -361,7 +434,6 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
           </div>
         </div>
 
-        {/* Slide Indicators */}
         {slides.length > 1 && (
           <div className="mt-8 flex items-center justify-center gap-2">
             {slides.map((_: unknown, idx: number) => (
@@ -371,7 +443,7 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
                 onClick={() => setSlideIdx(idx)}
                 aria-label={tr("Slide {idx}", { idx: idx + 1 })}
                 className={`h-2 rounded-full transition-all cursor-pointer ${
-                  idx === slideIdx ? "w-8 bg-[var(--sg-red)]" : "w-2 bg-white/30 hover:bg-white/60"
+                  idx === slideIdx ? "w-8 bg-white" : "w-2 bg-white/30 hover:bg-white/60"
                 }`}
               />
             ))}
@@ -382,286 +454,7 @@ function HeroSection({ section, isArabic }: { section: HomepageSectionEntry; isA
   );
 }
 
-/* 2. VEHICLE FITMENT SELECTOR (Cascading Make -> Model -> Year -> Engine) */
-function VehicleFinderSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
-  const router = useRouter();
-  const { t } = useApp();
-  const selectedVehicle = useAppStore((s) => s.selectedVehicle);
-  const setSelectedVehicle = useAppStore((s) => s.setSelectedVehicle);
-
-  const makes: Array<{ id: number; name: string }> = section.data?.vehicle_makes || [];
-  const [makeId, setMakeId] = useState<string>(selectedVehicle?.make_id ? String(selectedVehicle.make_id) : "");
-  const [modelId, setModelId] = useState<string>(selectedVehicle?.model_id ? String(selectedVehicle.model_id) : "");
-  const [year, setYear] = useState<string>(selectedVehicle?.year ? String(selectedVehicle.year) : "");
-  const [engineId, setEngineId] = useState<string>(selectedVehicle?.engine_id ? String(selectedVehicle.engine_id) : "");
-
-  const [models, setModels] = useState<Array<{ id: number; name: string }>>([]);
-  const [years, setYears] = useState<number[]>([]);
-  const [engines, setEngines] = useState<Array<{ id: number; name: string }>>([]);
-  const [finderMode, setFinderMode] = useState<"vehicle" | "vin">("vehicle");
-  const [vinInput, setVinInput] = useState("");
-  const [vinLoading, setVinLoading] = useState(false);
-
-  const handleVinDecode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = vinInput.trim().toUpperCase();
-    if (cleaned.length !== 17) {
-      notify.error(tr("Please enter a valid 17-character VIN."));
-      return;
-    }
-    setVinLoading(true);
-    try {
-      const res = await apiClient.post<ApiResponse<{ make_id?: number; year?: number; make_name?: string }>>(
-        "/vehicles/decode-vin",
-        { vin: cleaned }
-      );
-      const decoded = res.data.data;
-      const params = new URLSearchParams();
-      if (decoded?.make_id) params.set("make", String(decoded.make_id));
-      if (decoded?.year) params.set("year", String(decoded.year));
-      params.set("vin", cleaned);
-      notify.success(
-        tr("VIN decoded{make_name}", { make_name: decoded?.make_name ? ` (${decoded.make_name})` : "" })
-      );
-      router.push(`/search?${params.toString()}`);
-    } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Could not decode VIN")));
-    } finally {
-      setVinLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!makeId) {
-      setModels([]);
-      setModelId("");
-      return;
-    }
-    apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>(`/vehicles/makes/${makeId}/models`).then((r) => {
-      if (r.data.success) setModels(r.data.data);
-    });
-  }, [makeId]);
-
-  useEffect(() => {
-    if (!modelId) {
-      setYears([]);
-      setEngines([]);
-      setYear("");
-      setEngineId("");
-      return;
-    }
-    Promise.all([
-      apiClient.get<ApiResponse<{ years: number[] }>>(`/vehicles/models/${modelId}/years`),
-      apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>(`/vehicles/models/${modelId}/engines`),
-    ]).then(([yr, eng]) => {
-      if (yr.data.success) setYears(yr.data.data.years || []);
-      if (eng.data.success) setEngines(eng.data.data || []);
-    });
-  }, [modelId]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    if (makeId) {
-      params.set("make", makeId);
-      if (modelId) params.set("model", modelId);
-      if (year) params.set("year", year);
-      if (engineId) params.set("engine", engineId);
-
-      try {
-        const res = await apiClient.post("/vehicles/select", {
-          make: Number(makeId),
-          model: modelId ? Number(modelId) : null,
-          year: year ? Number(year) : null,
-          engine: engineId ? Number(engineId) : null,
-        });
-        if (res.data.success) setSelectedVehicle(res.data.data);
-      } catch {
-        // non-blocking
-      }
-    }
-    router.push(`/search?${params.toString()}`);
-  };
-
-  const handleClear = async () => {
-    setMakeId("");
-    setModelId("");
-    setYear("");
-    setEngineId("");
-    setSelectedVehicle(null);
-    await apiClient.post("/vehicles/select", { clear: true }).catch(() => {});
-  };
-
-  return (
-    <section id="sg-section-vehicle_finder" className="py-8 bg-white">
-      <div className="sg-container">
-        <div className="rounded-2xl bg-[#111111] p-6 shadow-xl sm:p-7">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-red)]">
-                <Car className="h-4 w-4" />
-                {tr("VEHICLE FITMENT FINDER")}
-              </div>
-              <h2 className="mt-1 text-lg font-extrabold text-white sm:text-xl">
-                {section.title || (tr("Shop Parts Guaranteed to Fit Your Vehicle"))}
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl border border-white/15 bg-white/5 p-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setFinderMode("vehicle")}
-                  className={`rounded-lg px-3 py-1.5 font-bold transition cursor-pointer ${
-                    finderMode === "vehicle" ? "bg-[var(--sg-red)] text-white" : "text-white/70 hover:text-white"
-                  }`}
-                >
-                  {tr("By Vehicle")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFinderMode("vin")}
-                  className={`rounded-lg px-3 py-1.5 font-bold transition cursor-pointer ${
-                    finderMode === "vin" ? "bg-[var(--sg-red)] text-white" : "text-white/70 hover:text-white"
-                  }`}
-                >
-                  {tr("By 17-Char VIN")}
-                </button>
-              </div>
-              <Link
-                href="/customer/garage"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90 hover:bg-white/10"
-              >
-                <Car className="h-3.5 w-3.5 text-[var(--sg-red)]" />
-                {tr("My Garage")}
-              </Link>
-            </div>
-          </div>
-
-          {finderMode === "vin" ? (
-            <form onSubmit={handleVinDecode} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-              <input
-                type="text"
-                maxLength={17}
-                value={vinInput}
-                onChange={(e) => setVinInput(e.target.value.toUpperCase())}
-                placeholder={tr("Enter 17-character VIN (e.g. JTDKARFU5J3051234)")}
-                className="h-11 rounded-xl border border-white/15 bg-white px-4 font-mono text-sm font-bold text-slate-900 sm:col-span-3"
-              />
-              <button
-                type="submit"
-                disabled={vinLoading}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 text-sm font-extrabold text-white hover:bg-[var(--sg-red-dark)] disabled:opacity-60 cursor-pointer"
-              >
-                <Search className="h-4 w-4" />
-                {vinLoading
-                  ? tr("Decoding...")
-                  : tr("Decode VIN")}
-              </button>
-            </form>
-          ) : (
-          <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
-            <div>
-              <label className="mb-1 block text-[11px] font-bold text-white/70">{t("Make", "الشركة المصنعة")}</label>
-              <SearchableSelect
-                variant="dark"
-                value={makeId}
-                onChange={(val) => {
-                  setMakeId(val);
-                  setModelId("");
-                  setYear("");
-                  setEngineId("");
-                }}
-                options={makes.map((m) => ({ value: String(m.id), label: m.name }))}
-                placeholder={t("Select Make", "اختر المصنّع")}
-                searchPlaceholder={t("Search make...", "ابحث عن المصنّع...")}
-                emptyText={t("No makes found", "لا توجد نتائج")}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold text-white/70">{t("Model", "الموديل")}</label>
-              <SearchableSelect
-                variant="dark"
-                value={modelId}
-                disabled={!makeId}
-                onChange={(val) => {
-                  setModelId(val);
-                  setYear("");
-                  setEngineId("");
-                }}
-                options={models.map((m) => ({ value: String(m.id), label: m.name }))}
-                placeholder={t("Select Model", "اختر الموديل")}
-                searchPlaceholder={t("Search model...", "ابحث عن الموديل...")}
-                emptyText={t("No models found", "لا توجد موديلات")}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold text-white/70">{t("Year", "سنة الصنع")}</label>
-              <SearchableSelect
-                variant="dark"
-                value={year}
-                disabled={!modelId}
-                onChange={(val) => setYear(val)}
-                options={years.map((y) => ({ value: String(y), label: String(y) }))}
-                placeholder={t("Select Year", "اختر السنة")}
-                searchPlaceholder={t("Search year...", "ابحث عن السنة...")}
-                emptyText={t("No years found", "لا توجد سنوات")}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-bold text-white/70">{t("Engine", "المحرك")}</label>
-              <SearchableSelect
-                variant="dark"
-                value={engineId}
-                disabled={!modelId}
-                onChange={(val) => setEngineId(val)}
-                options={engines.map((e) => ({ value: String(e.id), label: e.name }))}
-                placeholder={t("Any Engine", "جميع المحركات")}
-                searchPlaceholder={t("Search engine...", "ابحث عن المحرك...")}
-                emptyText={t("No engines found", "لا توجد محركات")}
-              />
-            </div>
-
-            <div className="flex items-end">
-              <button
-                type="submit"
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--sg-red)] px-4 text-sm font-bold text-white shadow-md hover:bg-[var(--sg-red-dark)] transition cursor-pointer"
-              >
-                <Search className="h-4 w-4" />
-                <span>{t("Find Compatible Parts", "ابحث عن القطع")}</span>
-              </button>
-            </div>
-          </form>
-          )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-            <p className="text-xs text-white/75">
-              {tr("Not sure which part you need? Describe a symptom, enter an OEM code, or upload a part photo.")}
-            </p>
-            <AiContextualTrigger
-              labelEn="Ask AI Parts Assistant"
-              labelAr="اسأل مساعد قطع الغيار الذكي"
-              className="!border-white/25 !bg-white/10 hover:!border-[#E31824] hover:!bg-[#E31824]"
-              context={{
-                entrySource: "homepage_vehicle_finder",
-                vehicle: {
-                  make_id: makeId ? Number(makeId) : null,
-                  model_id: modelId ? Number(modelId) : null,
-                  year: year ? Number(year) : null,
-                  engine_id: engineId ? Number(engineId) : null,
-                  vin: vinInput || null,
-                },
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* 3. CATEGORIES GRID */
+/* 2. CATEGORIES GRID */
 function CategoriesSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
   const { t } = useApp();
   const categories = section.data?.categories || [];
@@ -669,18 +462,18 @@ function CategoriesSection({ section, isArabic }: { section: HomepageSectionEntr
   const DirChevron = isArabic ? ChevronLeft : ChevronRight;
 
   return (
-    <section className="bg-[var(--sg-surface)] py-12">
+    <section className="bg-slate-50/70 py-12">
       <div className="sg-container">
         <div className="mb-7 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (tr("Shop by Category"))}
+            <h2 className="text-2xl font-black tracking-tight text-slate-950">
+              {section.title || tr("Shop by Category")}
             </h2>
-            {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
+            {section.subtitle && <p className="mt-1 text-sm text-slate-500">{section.subtitle}</p>}
           </div>
           <Link
             href="/categories"
-            className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--sg-red)] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-900 hover:underline"
           >
             <span>{t("View All", "عرض الكل")}</span>
             <DirChevron className="h-4 w-4" />
@@ -688,107 +481,89 @@ function CategoriesSection({ section, isArabic }: { section: HomepageSectionEntr
         </div>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {categories.map((cat: { id: number; name: string; slug: string; banner?: string; icon?: string; products_count?: number }) => (
-            <Link
-              key={cat.id}
-              href={`/category/${cat.slug}`}
-              className="group overflow-hidden rounded-xl border border-[var(--sg-border)] bg-white transition hover:-translate-y-0.5 hover:border-[var(--sg-red)] hover:shadow-md"
-            >
-              <div className="aspect-[16/10] overflow-hidden bg-[var(--sg-surface)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={cat.banner || cat.icon || "http://localhost/ecommerceNext/public/assets/img/placeholder.jpg"}
-                  alt={cat.name}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2 p-3.5">
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-bold text-[var(--sg-ink)] group-hover:text-[var(--sg-red)]">
-                    {cat.name}
-                  </h3>
-                  <p className="text-xs text-[var(--sg-muted)]">
-                    {toArabicDigits(Math.max(1, cat.products_count || 1), isArabic)} {t("Parts", "قطعة")}
-                  </p>
+          {categories.map(
+            (cat: {
+              id: number;
+              name: string;
+              slug: string;
+              banner?: string;
+              icon?: string;
+              products_count?: number;
+            }) => (
+              <Link
+                key={cat.id}
+                href={`/category/${cat.slug}`}
+                className="group overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-slate-900 hover:shadow-md"
+              >
+                <div className="aspect-[16/10] overflow-hidden bg-slate-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={cat.banner || cat.icon || "/images/ecomercenext-logo.png"}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
                 </div>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--sg-surface)] text-[var(--sg-ink)] group-hover:bg-[var(--sg-red)] group-hover:text-white transition">
-                  <DirChevron className="h-4 w-4" />
-                </span>
-              </div>
-            </Link>
-          ))}
+                <div className="flex items-center justify-between gap-2 p-3.5">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-extrabold text-slate-900">{cat.name}</h3>
+                    <p className="text-xs text-slate-500">
+                      {toArabicDigits(Math.max(1, cat.products_count || 1), isArabic)} {t("Items", "منتج")}
+                    </p>
+                  </div>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition group-hover:bg-slate-950 group-hover:text-white">
+                    <DirChevron className="h-4 w-4" />
+                  </span>
+                </div>
+              </Link>
+            )
+          )}
         </div>
       </div>
     </section>
   );
 }
 
-/* 4. VEHICLE MANUFACTURERS */
-function VehicleManufacturersSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
-  const makes = section.data?.makes || [];
-  if (makes.length === 0) return null;
-
-  return (
-    <section className="bg-white py-12">
-      <div className="sg-container">
-        <div className="mb-7">
-          <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {section.title || (tr("Shop by Vehicle Manufacturer"))}
-          </h2>
-          {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-          {makes.map((m: { id: number; name: string; logo?: string; parts_count?: number }) => (
-            <Link
-              key={m.id}
-              href={`/search?make=${m.id}`}
-              className="flex flex-col items-center justify-center rounded-xl border border-[var(--sg-border)] bg-white p-4 text-center transition hover:border-[var(--sg-red)] hover:shadow-sm"
-            >
-              {m.logo ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={m.logo} alt={m.name} className="h-10 w-auto object-contain mb-2" />
-              ) : (
-                <Car className="mb-2 h-8 w-8 text-[var(--sg-red)]" />
-              )}
-              <span className="text-sm font-bold text-[var(--sg-ink)]">{m.name}</span>
-              <span className="mt-0.5 text-[11px] text-[var(--sg-muted)]">
-                {toArabicDigits(m.parts_count || 0, isArabic)} {tr("compatible parts")}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* 5, 7, 8. PRODUCT SHOWCASE SECTIONS (Featured, Best Selling, New Arrivals) */
-function ProductShowcaseSection({ section }: { section: HomepageSectionEntry }) {
+/* 3. PRODUCT SHOWCASE SECTIONS */
+function ProductShowcaseSection({
+  section,
+  limit,
+  density,
+}: {
+  section: HomepageSectionEntry;
+  limit: number;
+  density: "compact" | "balanced" | "editorial";
+}) {
   const { t } = useApp();
-  const products: ProductCardItem[] = section.data?.products || [];
+  const products: ProductCardItem[] = (section.data?.products || []).slice(0, limit);
   if (products.length === 0) return null;
   const isAlternateBg = section.key === "best_selling";
   const sortParam = section.key === "best_selling" ? "best-selling" : "newest";
 
+  const gridClass =
+    density === "compact"
+      ? "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      : density === "editorial"
+        ? "grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+        : "grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4";
+
   return (
-    <section className={`py-12 ${isAlternateBg ? "bg-[var(--sg-surface)]" : "bg-white"}`}>
+    <section className={`py-12 ${isAlternateBg ? "bg-slate-50/70" : "bg-white"}`}>
       <div className="sg-container">
         <div className="mb-7 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">{section.title}</h2>
-            {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
+            <h2 className="text-2xl font-black tracking-tight text-slate-950">{section.title}</h2>
+            {section.subtitle && <p className="mt-1 text-sm text-slate-500">{section.subtitle}</p>}
           </div>
           <Link
             href={`/search?sort_by=${sortParam}`}
-            className="text-xs font-extrabold text-[var(--sg-red)] hover:underline"
+            className="text-xs font-extrabold text-slate-900 hover:underline"
           >
             {t("View All", "عرض الكل")}
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={`grid ${gridClass}`}>
           {products.map((product) => (
             <EcomerceNextProductCard key={product.id} product={product} />
           ))}
@@ -798,22 +573,29 @@ function ProductShowcaseSection({ section }: { section: HomepageSectionEntry }) 
   );
 }
 
-/* 6. WHOLESALE / FLASH DEALS */
-function WholesaleDealsSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
+/* 4. FLASH & WHOLESALE DEALS */
+function FlashAndWholesaleDealsSection({ section }: { section: HomepageSectionEntry }) {
   const products: ProductCardItem[] = section.data?.products || [];
   if (products.length === 0) return null;
 
   return (
-    <section className="bg-[#111111] py-12 text-white">
+    <section className="bg-slate-950 py-14 text-white">
       <div className="sg-container">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-white">
-              {section.title || (tr("Wholesale & Flash Deals"))}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-extrabold text-amber-300">
+              <Tag className="h-3 w-3" />
+              {tr("Limited-Time Savings")}
+            </span>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-white">
+              {section.title || tr("Flash Deals & Exclusive Drops")}
             </h2>
-            {section.subtitle && <p className="mt-1 text-sm text-white/65">{section.subtitle}</p>}
+            {section.subtitle && <p className="mt-1 text-sm text-slate-400">{section.subtitle}</p>}
           </div>
-          <Link href="/flash-deals" className="text-xs font-extrabold text-[var(--sg-red)] hover:underline">
+          <Link
+            href="/flash-deals"
+            className="inline-flex h-9 items-center rounded-xl border border-white/20 px-4 text-xs font-extrabold text-white transition hover:bg-white hover:text-slate-950"
+          >
             {tr("View All Deals")}
           </Link>
         </div>
@@ -827,22 +609,22 @@ function WholesaleDealsSection({ section, isArabic }: { section: HomepageSection
   );
 }
 
-/* 9. PARTS MANUFACTURERS / BRANDS */
-function PartsManufacturersSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
+/* 5. TOP BRANDS */
+function TopBrandsSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
   const brands = section.data?.brands || [];
   if (brands.length === 0) return null;
 
   return (
-    <section className="bg-white py-12 border-t border-[var(--sg-border)]">
+    <section className="border-t border-slate-100 bg-white py-12">
       <div className="sg-container">
         <div className="mb-7 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (tr("Top Parts Manufacturers"))}
+            <h2 className="text-2xl font-black tracking-tight text-slate-950">
+              {section.title || tr("Shop Top Brands")}
             </h2>
-            {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
+            {section.subtitle && <p className="mt-1 text-sm text-slate-500">{section.subtitle}</p>}
           </div>
-          <Link href="/brands" className="text-xs font-extrabold text-[var(--sg-red)] hover:underline">
+          <Link href="/brands" className="text-xs font-extrabold text-slate-900 hover:underline">
             {tr("All Brands")}
           </Link>
         </div>
@@ -852,17 +634,17 @@ function PartsManufacturersSection({ section, isArabic }: { section: HomepageSec
             <Link
               key={b.id}
               href={`/brand/${b.slug}`}
-              className="flex flex-col items-center justify-center rounded-xl border border-[var(--sg-border)] bg-white p-4 text-center transition hover:border-[var(--sg-red)] hover:shadow-sm"
+              className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-white p-4 text-center transition hover:border-slate-900 hover:shadow-sm"
             >
               {b.logo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={b.logo} alt={b.name} className="h-10 w-auto object-contain mb-2" />
+                <img src={b.logo} alt={b.name} className="mb-2 h-10 w-auto object-contain" />
               ) : (
-                <Award className="mb-2 h-7 w-7 text-[var(--sg-red)]" />
+                <Award className="mb-2 h-7 w-7 text-slate-700" />
               )}
-              <span className="text-xs font-bold text-[var(--sg-ink)]">{b.name}</span>
-              <span className="mt-0.5 text-[11px] text-[var(--sg-muted)]">
-                {toArabicDigits(b.products_count || 0, isArabic)} {tr("parts")}
+              <span className="text-xs font-bold text-slate-900">{b.name}</span>
+              <span className="mt-0.5 text-[11px] text-slate-500">
+                {toArabicDigits(b.products_count || 0, isArabic)} {tr("products")}
               </span>
             </Link>
           ))}
@@ -872,40 +654,40 @@ function PartsManufacturersSection({ section, isArabic }: { section: HomepageSec
   );
 }
 
-/* 10. WHY ecomerceNext PILLARS */
-function WhyEcomerceNextSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
+/* 6. MARKETPLACE TRUST PILLARS */
+function WhyMarketplaceSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
   const defaultPillars = isArabic
     ? [
-        { title: "مقارنة أسعار متعدد الموردين", desc: "قارن العروض من موردين معتمدين واختر أفضل سعر وتوفر لقطعتك." },
-        { title: "تسليم موثق برمز OTP", desc: "تأكيد استلام الشحنات عبر رمز تحقق من 6 أرقام لحماية طلباتك." },
-        { title: "تحقق أصالة QR ضد التقليد", desc: "امسح رمز الأصالة للتأكد من أن القطعة أصلية 100%." },
-        { title: "حماية المشتري والضمان", desc: "نظام نزاعات عادل ومطالبات ضمان رسمية لقطع الغيار." },
+        { title: "مقارنة أسعار البائعين", desc: "قارن العروض من بائعين موثوقين واختر أفضل سعر وتوفر لمنتجك." },
+        { title: "توصيل سريع مع تتبع مباشر", desc: "تابع شحنتك خطوة بخطوة مع توصيل موثوق لجميع المناطق." },
+        { title: "التحقق من أصالة المنتجات", desc: "تحقق من رموز الأصالة والباركود لضمان منتجات معتمدة." },
+        { title: "دفع آمن متعدد العملات", desc: "خيارات دفع مرنة ومحمية للعملاء الأفراد وطلبات الجملة." },
       ]
     : [
-        { title: tr("Multi-Seller Price Comparison"), desc: tr("Compare verified seller offers side-by-side for the best price and stock.") },
-        { title: tr("6-Digit Delivery OTP Protection"), desc: tr("Every shipment is confirmed at handover with a one-time Delivery OTP.") },
-        { title: tr("Anti-Counterfeit QR Verification"), desc: tr("Scan serialized QR tokens or EAN-13 barcodes to guarantee genuine parts.") },
-        { title: tr("Buyer Disputes & Warranty RMA"), desc: tr("Protected orders with formal dispute mediation and spare-part warranty claims.") },
+        { title: tr("Verified Multi-Vendor Selection"), desc: tr("Compare authentic products from vetted brands and independent stores.") },
+        { title: tr("Fast Tracked Shipping"), desc: tr("Reliable nationwide and international delivery with real-time tracking.") },
+        { title: tr("Product Authenticity Checks"), desc: tr("Verify product serials and store credentials before you buy.") },
+        { title: tr("Encrypted Flexible Checkout"), desc: tr("Pay comfortably with local wallets, cards, or multi-currency gateways.") },
       ];
   const pillars = section.data?.pillars?.length > 0 ? section.data.pillars : defaultPillars;
   const icons = [ShieldCheck, Truck, QrCode, CheckCircle2];
 
   return (
-    <section className="bg-[var(--sg-surface)] py-12">
+    <section className="bg-slate-50/70 py-12">
       <div className="sg-container">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (tr("Why ecomerceNext"))}
+            <h2 className="text-2xl font-black tracking-tight text-slate-950">
+              {section.title || tr("Why Shop With Us")}
             </h2>
-            {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
+            {section.subtitle && <p className="mt-1 text-sm text-slate-500">{section.subtitle}</p>}
           </div>
           <Link
-            href="/customer/protection"
-            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sg-red)] hover:underline"
+            href="/support-policy"
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900 hover:underline"
           >
             <ShieldCheck className="h-4 w-4" />
-            {tr("Buyer Protection & Warranty Hub")}
+            {tr("Read Support Policy")}
           </Link>
         </div>
 
@@ -913,12 +695,12 @@ function WhyEcomerceNextSection({ section, isArabic }: { section: HomepageSectio
           {pillars.map((p: { title: string; desc: string }, idx: number) => {
             const Icon = icons[idx % icons.length];
             return (
-              <div key={idx} className="rounded-xl border border-[var(--sg-border)] bg-white p-5">
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--sg-red)]/10 text-[var(--sg-red)]">
+              <div key={idx} className="rounded-2xl border border-slate-200/90 bg-white p-5">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950 text-white">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-sm font-extrabold text-[var(--sg-black)]">{p.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--sg-muted)]">{p.desc}</p>
+                <h3 className="text-sm font-extrabold text-slate-950">{p.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{p.desc}</p>
               </div>
             );
           })}
@@ -928,104 +710,8 @@ function WhyEcomerceNextSection({ section, isArabic }: { section: HomepageSectio
   );
 }
 
-/* 10B. FEATURED VERIFIED GARAGES & AUTOMOTIVE SERVICES */
-function FeaturedGaragesSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
-  const garages: Array<{
-    id: number;
-    name: string;
-    slug: string;
-    city?: string;
-    average_rating?: number;
-    services_count?: number;
-    is_verified?: boolean;
-  }> = section.data?.garages || [];
-
-  return (
-    <section className="bg-white py-12">
-      <div className="sg-container">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--sg-red)]">
-              <Wrench className="h-3.5 w-3.5" />
-              {tr("VERIFIED GARAGE MARKETPLACE")}
-            </div>
-            <h2 className="mt-1 text-2xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (tr("Verified Automotive Garages & Services"))}
-            </h2>
-            {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
-          </div>
-          <Link
-            href="/garages"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--sg-border)] px-4 text-xs font-extrabold text-[var(--sg-black)] hover:border-[var(--sg-red)] hover:text-[var(--sg-red)]"
-          >
-            {tr("Browse All Garages")}
-          </Link>
-        </div>
-
-        {garages.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6">
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900">
-                {tr("Book Certified Installation & Diagnostics")}
-              </h3>
-              <p className="mt-1 text-xs text-slate-600">
-                {tr("Explore certified workshops near you and book oil changes, brake replacements, and diagnostics.")}
-              </p>
-            </div>
-            <Link
-              href="/garages"
-              className="inline-flex h-10 items-center rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white"
-            >
-              {tr("Explore Garages")}
-            </Link>
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {garages.map((g) => (
-              <Link
-                key={g.id}
-                href={`/garages/${g.slug}`}
-                className="group rounded-2xl border border-[var(--sg-border)] bg-white p-5 transition hover:border-[var(--sg-red)] hover:shadow-md"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
-                    <Wrench className="h-5 w-5" />
-                  </span>
-                  {g.is_verified && (
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                      {tr("Verified")}
-                    </span>
-                  )}
-                </div>
-                <h3 className="mt-3 text-sm font-extrabold text-[var(--sg-black)] group-hover:text-[var(--sg-red)]">
-                  {g.name}
-                </h3>
-                <div className="mt-1.5 flex items-center gap-3 text-xs text-[var(--sg-muted)]">
-                  {g.city && (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {g.city}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1 font-bold text-amber-600">
-                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                    {g.average_rating || 5.0}
-                  </span>
-                </div>
-                <div className="mt-3 text-[11px] font-bold text-slate-600">
-                  {g.services_count ?? 0} {tr("bookable services")}
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/* 10C. ANTI-COUNTERFEIT QR / BARCODE QUICK-VERIFY BANNER */
-function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
+/* 7. PRODUCT AUTHENTICITY VERIFY */
+function AuthenticityVerifySection({ section }: { section: HomepageSectionEntry }) {
   const router = useRouter();
   const [code, setCode] = useState("");
 
@@ -1036,20 +722,19 @@ function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSec
   };
 
   return (
-    <section className="bg-[var(--sg-surface)] py-10">
+    <section className="bg-white py-10">
       <div className="sg-container">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:flex-row lg:items-center">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-slate-200 bg-slate-50/70 p-6 lg:flex-row lg:items-center">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700">
               <QrCode className="h-4 w-4" />
-              {tr("ANTI-COUNTERFEIT QR & BARCODE VERIFICATION")}
+              {tr("Authenticity & Serial Verification")}
             </div>
-            <h2 className="mt-1 text-xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (tr("Verify Genuine Parts Instantly"))}
+            <h2 className="mt-1 text-xl font-black text-slate-950">
+              {section.title || tr("Verify Product Authenticity Instantly")}
             </h2>
-            <p className="mt-1 text-xs text-[var(--sg-muted)]">
-              {section.subtitle ||
-                (tr("Enter the ecomerceNext serialized QR token or EAN-13 barcode to verify authenticity before installation."))}
+            <p className="mt-1 text-xs text-slate-500">
+              {section.subtitle || tr("Enter a serialized QR code or EAN-13 barcode to confirm product provenance.")}
             </p>
           </div>
           <form onSubmit={handleVerify} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
@@ -1057,15 +742,15 @@ function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSec
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder={tr("Enter QR token or EAN-13 barcode...")}
-              className="h-11 flex-1 rounded-xl border border-slate-200 px-3.5 font-mono text-xs"
+              placeholder={tr("Enter QR token or barcode...")}
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-xs text-slate-900 focus:border-slate-950 focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 text-xs font-extrabold text-white hover:bg-slate-800 cursor-pointer"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-5 text-xs font-extrabold text-white transition hover:bg-slate-800 active:scale-[0.97] cursor-pointer"
             >
               <ShieldCheck className="h-4 w-4" />
-              {tr("Verify Part")}
+              {tr("Verify")}
             </button>
           </form>
         </div>
@@ -1074,101 +759,112 @@ function AuthenticityVerifySection({ section, isArabic }: { section: HomepageSec
   );
 }
 
-/* 11. B2B CTA BANNER */
-function B2BCtaSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
-  return (
-    <section className="py-12 bg-white">
-      <div className="sg-container">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#111111] p-8 text-white md:flex-row md:items-center">
-          <div className="max-w-xl">
-            <h2 className="text-2xl font-extrabold">
-              {section.title || (tr("Dedicated B2B Wholesale & Corporate Procurement"))}
-            </h2>
-            <p className="mt-2 text-sm text-white/70">
-              {section.subtitle ||
-                (tr("Unlock tiered wholesale pricing, multi-supplier RFQs, quick OEM ordering, and corporate credit purchase orders."))}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Link
-              href="/business/register"
-              className="inline-flex h-11 items-center rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white hover:bg-[var(--sg-red-dark)]"
-            >
-              {tr("Open B2B Account")}
-            </Link>
-            <Link
-              href="/rfq"
-              className="inline-flex h-11 items-center rounded-xl border border-white/25 px-5 text-xs font-extrabold text-white hover:bg-white/10"
-            >
-              {tr("Request Quote (RFQ)")}
-            </Link>
-            <Link
-              href="/quick-order"
-              className="inline-flex h-11 items-center rounded-xl border border-white/25 px-4 text-xs font-extrabold text-white hover:bg-white/10"
-            >
-              {tr("Quick OEM Order")}
-            </Link>
-            <Link
-              href="/customer/procurement"
-              className="inline-flex h-11 items-center rounded-xl border border-white/25 px-4 text-xs font-extrabold text-white hover:bg-white/10"
-            >
-              {tr("Corporate POs & Credit")}
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* 12. TESTIMONIALS */
-function TestimonialsSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
-  const items = section.data?.testimonials || [];
-  if (items.length === 0) return null;
+/* 8. WHOLESALE & SELLER CTA BANNER */
+function WholesaleAndSellerCtaSection({
+  section,
+  hpSettings,
+}: {
+  section: HomepageSectionEntry;
+  hpSettings: HomepageSettingsMap;
+}) {
+  const bgColor = typeof hpSettings.coupon_bg_color === "string" && hpSettings.coupon_bg_color ? hpSettings.coupon_bg_color : "#0F172A";
 
   return (
     <section className="bg-white py-12">
       <div className="sg-container">
-        <div className="mb-8">
-          <h2 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {section.title || (tr("Trusted by Workshops Across KSA"))}
-          </h2>
-          {section.subtitle && <p className="mt-1 text-sm text-[var(--sg-muted)]">{section.subtitle}</p>}
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-3">
-          {items.map((item: { id: number; author_name: string; company: string; role: string; quote: string; rating: number }) => (
-            <div key={item.id} className="flex flex-col rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)]/60 p-6">
-              <div className="mb-3 flex gap-1 text-amber-500">
-                {Array.from({ length: Math.min(5, Math.max(1, item.rating || 5)) }).map((_, i) => (
-                  <Star key={i} className="h-4 w-4 fill-current" />
-                ))}
-              </div>
-              <p className="flex-1 text-sm leading-relaxed text-[var(--sg-ink-2)]">&ldquo;{item.quote}&rdquo;</p>
-              <div className="mt-4 border-t border-[var(--sg-border)] pt-3">
-                <div className="text-sm font-bold text-[var(--sg-black)]">{item.author_name}</div>
-                <div className="text-xs text-[var(--sg-muted)]">
-                  {[item.role, item.company].filter(Boolean).join(" • ")}
-                </div>
-              </div>
-            </div>
-          ))}
+        <div
+          style={{ backgroundColor: bgColor }}
+          className="flex flex-col items-start justify-between gap-6 rounded-3xl p-8 text-white md:flex-row md:items-center"
+        >
+          <div className="max-w-xl">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
+              <Building2 className="h-3.5 w-3.5" />
+              {tr("Wholesale & Marketplace Partners")}
+            </span>
+            <h2 className="mt-1.5 text-2xl font-black tracking-tight">
+              {section.title || tr("Sell on Our Marketplace or Order in Bulk")}
+            </h2>
+            <p className="mt-2 text-sm text-white/75">
+              {section.subtitle ||
+                tr("Open a verified vendor storefront, request custom bulk quotes (RFQ), or unlock tiered wholesale pricing.")}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              href="/seller/register"
+              className="inline-flex h-11 items-center rounded-xl bg-white px-5 text-xs font-extrabold text-slate-950 transition hover:bg-slate-100 active:scale-[0.97]"
+            >
+              {tr("Become a Seller")}
+            </Link>
+            <Link
+              href="/rfq"
+              className="inline-flex h-11 items-center rounded-xl border border-white/25 px-5 text-xs font-extrabold text-white transition hover:bg-white/10 active:scale-[0.97]"
+            >
+              {tr("Request Bulk Quote")}
+            </Link>
+            <Link
+              href="/business/register"
+              className="inline-flex h-11 items-center rounded-xl border border-white/25 px-4 text-xs font-extrabold text-white transition hover:bg-white/10 active:scale-[0.97]"
+            >
+              {tr("Business Account")}
+            </Link>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-/* 13. PARTNERS */
+/* 9. TESTIMONIALS (Strictly database-backed — zero fabricated quotes) */
+function TestimonialsSection({ section }: { section: HomepageSectionEntry }) {
+  const items = section.data?.testimonials || [];
+  if (items.length === 0) return null;
+
+  return (
+    <section className="bg-slate-50/70 py-12">
+      <div className="sg-container">
+        <div className="mb-8">
+          <h2 className="text-2xl font-black tracking-tight text-slate-950">
+            {section.title || tr("What Our Customers Say")}
+          </h2>
+          {section.subtitle && <p className="mt-1 text-sm text-slate-500">{section.subtitle}</p>}
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-3">
+          {items.map(
+            (item: { id: number; author_name: string; company: string; role: string; quote: string; rating: number }) => (
+              <div key={item.id} className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6">
+                <div className="mb-3 flex gap-1 text-amber-500">
+                  {Array.from({ length: Math.min(5, Math.max(1, item.rating || 5)) }).map((_, i) => (
+                    <Star key={i} className="h-4 w-4 fill-current" />
+                  ))}
+                </div>
+                <p className="flex-1 text-sm leading-relaxed text-slate-700">&ldquo;{item.quote}&rdquo;</p>
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <div className="text-sm font-bold text-slate-950">{item.author_name}</div>
+                  <div className="text-xs text-slate-500">
+                    {[item.role, item.company].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* 10. PARTNERS */
 function PartnersSection({ section }: { section: HomepageSectionEntry }) {
   const partners = section.data?.partners || [];
   if (partners.length === 0) return null;
 
   return (
-    <section className="border-y border-[var(--sg-border)] bg-[var(--sg-surface)] py-10">
+    <section className="border-y border-slate-100 bg-white py-10">
       <div className="sg-container">
         {section.title && (
-          <h2 className="mb-6 text-center text-sm font-extrabold uppercase tracking-wider text-[var(--sg-muted)]">
+          <h2 className="mb-6 text-center text-xs font-extrabold uppercase tracking-wider text-slate-400">
             {section.title}
           </h2>
         )}
@@ -1176,13 +872,13 @@ function PartnersSection({ section }: { section: HomepageSectionEntry }) {
           {partners.map((p: { id: number; name: string; logo?: string; url?: string }) => (
             <div
               key={p.id}
-              className="flex h-16 items-center justify-center rounded-xl border border-[var(--sg-border)] bg-white px-4"
+              className="flex h-16 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50/50 px-4"
             >
               {p.logo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={p.logo} alt={p.name} className="max-h-9 w-auto object-contain grayscale hover:grayscale-0 transition" />
+                <img src={p.logo} alt={p.name} className="max-h-9 w-auto object-contain grayscale transition hover:grayscale-0" />
               ) : (
-                <span className="text-xs font-extrabold text-[var(--sg-ink-2)]">{p.name}</span>
+                <span className="text-xs font-extrabold text-slate-700">{p.name}</span>
               )}
             </div>
           ))}
@@ -1192,8 +888,8 @@ function PartnersSection({ section }: { section: HomepageSectionEntry }) {
   );
 }
 
-/* 14. NEWSLETTER */
-function NewsletterSection({ section, isArabic }: { section: HomepageSectionEntry; isArabic: boolean }) {
+/* 11. NEWSLETTER */
+function NewsletterSection({ section }: { section: HomepageSectionEntry }) {
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -1202,10 +898,10 @@ function NewsletterSection({ section, isArabic }: { section: HomepageSectionEntr
     setSubmitting(true);
     try {
       const res = await apiClient.post<ApiResponse>("/newsletter/subscribe", { email });
-      notify.success(res.data.message);
+      await notifySuccess(tr("Subscribed"), res.data.message || tr("You are now subscribed."));
       setEmail("");
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -1214,16 +910,16 @@ function NewsletterSection({ section, isArabic }: { section: HomepageSectionEntr
   return (
     <section className="bg-white py-12">
       <div className="sg-container">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[var(--sg-border)] bg-[var(--sg-surface)] p-7 lg:flex-row lg:items-center">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-slate-200 bg-slate-50/70 p-7 lg:flex-row lg:items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sg-red)]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Mail className="h-4 w-4" />
-              <span>{tr("B2B STOCK & PRICE ALERTS")}</span>
+              <span>{tr("Newsletter & Exclusive Offers")}</span>
             </div>
-            <h2 className="mt-1 text-xl font-extrabold text-[var(--sg-black)]">
-              {section.title || (tr("Get Weekly Stock & Wholesale Price Updates"))}
+            <h2 className="mt-1 text-xl font-black text-slate-950">
+              {section.title || tr("Get Early Access to Flash Drops & New Arrivals")}
             </h2>
-            {section.subtitle && <p className="mt-0.5 text-xs text-[var(--sg-muted)]">{section.subtitle}</p>}
+            {section.subtitle && <p className="mt-0.5 text-xs text-slate-500">{section.subtitle}</p>}
           </div>
 
           <form onSubmit={onSubmit} className="flex w-full max-w-md flex-col gap-2.5 sm:flex-row">
@@ -1232,16 +928,16 @@ function NewsletterSection({ section, isArabic }: { section: HomepageSectionEntr
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={tr("Enter your business email address")}
-              className="h-11 flex-1 rounded-xl border border-[var(--sg-border)] bg-white px-4 text-sm focus:border-[var(--sg-red)] focus:outline-none"
+              placeholder={tr("Enter your email address")}
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
             />
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 text-sm font-bold text-white hover:bg-[var(--sg-red-dark)] disabled:opacity-60 cursor-pointer"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
             >
-              <Send className="h-4 w-4" />
-              <span>{submitting ? "..." : tr("Subscribe")}</span>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              <span>{submitting ? tr("Sending...") : tr("Subscribe")}</span>
             </button>
           </form>
         </div>

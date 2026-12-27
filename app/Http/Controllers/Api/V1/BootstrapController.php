@@ -206,27 +206,30 @@ class BootstrapController extends Controller
             'show_currency_switcher' => (bool) get_setting('show_currency_switcher', '1'),
             'header_sticky' => (bool) get_setting('header_stikcy', '1'),
             'topbar_banner_enabled' => true,
-            'topbar_banner_text_en' => 'Free delivery across Riyadh on qualifying orders',
-            'topbar_banner_text_ar' => 'توصيل مجاني داخل الرياض للطلبات فوق 500 ريال',
+            'topbar_banner_text_en' => 'Fast nationwide & international shipping on curated marketplace collections',
+            'topbar_banner_text_ar' => 'شحن سريع محلي ودولي لمجموعات المتجر المختارة',
             'topbar_banner_link' => '/search',
-            'helpline_number' => get_setting('helpline_number', get_setting('contact_phone', '+966 11 510 8420')),
+            'helpline_number' => get_setting('helpline_number', get_setting('contact_phone', '+880 1700-000000')),
             'show_wishlist_icon' => true,
             'show_compare_icon' => true,
-            'show_vehicle_selector' => true,
+            'show_vehicle_selector' => false,
+            'search_placeholder' => 'Search products, brands, or categories...',
+            'popular_searches' => ['Headphones', 'Smart Watch', 'Sneakers', 'Coffee Maker', 'Skincare'],
             'header_bg_color' => '#FFFFFF',
             'header_text_color' => '#0F172A',
-            'header_accent_color' => '#E31824',
+            'header_accent_color' => '#111827',
             'topbar_bg_color' => '#111111',
             'topbar_text_color' => '#FFFFFF',
         ], $decodeJsonSetting('website_header_settings', []));
+        $websiteHeader['show_vehicle_selector'] = false;
         $websiteHeader['header_logo'] = $resolveLogoUrl($websiteHeader['header_logo'] ?? '', 'assets/img/ecomercenext-logo.png');
 
         $websiteFooter = array_merge([
             'footer_logo' => get_setting('footer_logo', ''),
-            'about_en' => "ecomerceNext is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
-            'about_ar' => 'منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
-            'cr_number' => '1010849201',
-            'vat_number' => '310482910400003',
+            'about_en' => 'ecomerceNext is a modern multi-vendor online marketplace connecting shoppers with verified electronics, fashion, home & living, beauty, and lifestyle brands.',
+            'about_ar' => 'إيكوميرس نكست هو متجر إلكتروني حديث متعدد البائعين يجمع أبرز العلامات التجارية في الإلكترونيات والأزياء والمنزل والجمال مع شحن سريع ودفع آمن.',
+            'cr_number' => '',
+            'vat_number' => '',
             'widget_one_title_en' => 'Quick Links',
             'widget_one_title_ar' => 'روابط سريعة',
             'widget_one_links' => [],
@@ -236,7 +239,7 @@ class BootstrapController extends Controller
             'footer_bg_color' => '#111111',
             'footer_text_color' => '#CBD5E1',
             'footer_heading_color' => '#FFFFFF',
-            'footer_accent_color' => '#E31824',
+            'footer_accent_color' => '#0B1B7A',
         ], $decodeJsonSetting('website_footer_settings', []));
         $websiteFooter['footer_logo'] = $resolveLogoUrl($websiteFooter['footer_logo'] ?? '', 'assets/img/ecomercenext-logo-white.png');
 

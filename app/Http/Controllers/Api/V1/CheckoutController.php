@@ -17,6 +17,7 @@ use App\Models\CouponUsage;
 use App\Models\District;
 use App\Models\Order;
 use App\Models\OrderDetail;
+use App\Models\PaymentMethod;
 use App\Models\PickupPoint;
 use App\Models\Product;
 use App\Models\Shop;
@@ -743,10 +744,25 @@ class CheckoutController extends Controller
         return $providers;
     }
 
+    protected function isPaymentMethodActive(string $settingKey, ?string $pmName = null, bool $default = false): bool
+    {
+        $val = BusinessSetting::where('type', $settingKey)->value('value');
+        if ($val !== null) {
+            return (string) $val === '1';
+        }
+        if ($pmName && Schema::hasTable('payment_methods')) {
+            $pm = PaymentMethod::where('name', $pmName)->first();
+            if ($pm) {
+                return (int) $pm->active === 1;
+            }
+        }
+        return $default;
+    }
+
     protected function getAvailablePaymentMethods(): array
     {
         $methods = [];
-        if ($this->liveFlag('sslcommerz_payment', true)) {
+        if ($this->isPaymentMethodActive('sslcommerz_payment', 'sslcommerz', true)) {
             $methods[] = [
                 'code' => 'sslcommerz',
                 'name' => translate('SSLCommerz (Bangladesh Cards & MFS)'),
@@ -756,7 +772,7 @@ class CheckoutController extends Controller
                 'badges' => ['Bangladesh', 'VISA', 'Mastercard'],
             ];
         }
-        if ($this->liveFlag('bkash', true)) {
+        if ($this->isPaymentMethodActive('bkash', 'bkash', true)) {
             $methods[] = [
                 'code' => 'bkash',
                 'name' => translate('bKash (Bangladesh)'),
@@ -766,7 +782,7 @@ class CheckoutController extends Controller
                 'badges' => ['bKash', 'BDT'],
             ];
         }
-        if ($this->liveFlag('nagad', true)) {
+        if ($this->isPaymentMethodActive('nagad', 'nagad', true)) {
             $methods[] = [
                 'code' => 'nagad',
                 'name' => translate('Nagad (Bangladesh)'),
@@ -776,9 +792,9 @@ class CheckoutController extends Controller
                 'badges' => ['Nagad', 'BDT'],
             ];
         }
-        if ($this->liveFlag('bank_transfer_payment', true)) {
+        if ($this->isPaymentMethodActive('bank_transfer_payment', 'bank_transfer', true)) {
             $bankName = $this->settingValue('SAUDI_BANK_NAME', 'BRAC Bank — Bangladesh');
-            $beneficiary = $this->settingValue('SAUDI_BANK_BENEFICIARY', 'MarketHub Commerce Ltd.');
+            $beneficiary = $this->settingValue('SAUDI_BANK_BENEFICIARY', 'ecomerceNext Commerce Ltd.');
             $iban = $this->settingValue('SAUDI_BANK_IBAN', 'BRAKBDDH / Routing 060261726');
             $account = $this->settingValue('SAUDI_BANK_ACCOUNT_NUMBER', '');
             $methods[] = [
@@ -795,7 +811,7 @@ class CheckoutController extends Controller
                 ],
             ];
         }
-        if ($this->liveFlag('cash_payment', true)) {
+        if ($this->isPaymentMethodActive('cash_payment', null, true)) {
             $methods[] = [
                 'code' => 'cash_on_delivery',
                 'name' => translate('Cash on Delivery (COD)'),
@@ -804,7 +820,7 @@ class CheckoutController extends Controller
                 'badges' => ['BDT', 'Pay on Delivery'],
             ];
         }
-        if ($this->liveFlag('stripe_payment', true)) {
+        if ($this->isPaymentMethodActive('stripe_payment', 'stripe', false)) {
             $methods[] = [
                 'code' => 'stripe',
                 'name' => translate('Stripe (International Cards)'),
@@ -813,7 +829,7 @@ class CheckoutController extends Controller
                 'badges' => ['Global', 'Visa', 'Mastercard'],
             ];
         }
-        if ($this->liveFlag('paypal_payment', true)) {
+        if ($this->isPaymentMethodActive('paypal_payment', 'paypal', false)) {
             $methods[] = [
                 'code' => 'paypal',
                 'name' => translate('PayPal Express (International)'),
@@ -823,12 +839,26 @@ class CheckoutController extends Controller
                 'badges' => ['Global', 'PayPal'],
             ];
         }
-        if ($this->liveFlag('offline_payment', false) || addon_is_activated('offline_payment')) {
+        if ($this->isPaymentMethodActive('offline_payment', null, false) || addon_is_activated('offline_payment')) {
+            $manualMethods = Schema::hasTable('manual_payment_methods')
+                ? DB::table('manual_payment_methods')
+                    ->orderByDesc('id')
+                    ->get(['id', 'type', 'heading', 'description'])
+                    ->map(fn ($m) => [
+                        'id' => (int) $m->id,
+                        'type' => $m->type,
+                        'heading' => $m->heading,
+                        'description' => $m->description ?? '',
+                    ])
+                    ->values()
+                    ->all()
+                : [];
             $methods[] = [
                 'code' => 'offline_payment',
-                'name' => translate('Offline / Cheque Payment'),
+                'name' => translate('Offline / Manual Payment'),
                 'description' => translate('Manual offline payment with transaction reference'),
                 'type' => 'offline',
+                'manual_methods' => $manualMethods,
             ];
         }
         if (empty($methods)) {

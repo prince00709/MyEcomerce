@@ -140,11 +140,11 @@ const DEFAULT_FORM: AppearanceForm = {
 };
 
 const THEME_PRESETS = [
-  { get name() { return tr("ecomerceNext Red"); }, base_color: "#E31824", base_hov_color: "#B9121C", secondary_base_color: "#111111", secondary_base_hov_color: "#262626" },
-  { get name() { return tr("NAPA Blue & Gold"); }, base_color: "#0B1B7A", base_hov_color: "#081259", secondary_base_color: "#F6BE13", secondary_base_hov_color: "#D9A408" },
+  { get name() { return tr("Commerce Crimson"); }, base_color: "#E31824", base_hov_color: "#B9121C", secondary_base_color: "#111111", secondary_base_hov_color: "#262626" },
+  { get name() { return tr("Royal Navy & Gold"); }, base_color: "#0B1B7A", base_hov_color: "#081259", secondary_base_color: "#F6BE13", secondary_base_hov_color: "#D9A408" },
   { get name() { return tr("Royal Cobalt"); }, base_color: "#2563EB", base_hov_color: "#1D4ED8", secondary_base_color: "#0F172A", secondary_base_hov_color: "#1E293B" },
-  { get name() { return tr("Emerald OEM"); }, base_color: "#059669", base_hov_color: "#047857", secondary_base_color: "#064E3B", secondary_base_hov_color: "#065F46" },
-  { get name() { return tr("Amber Torque"); }, base_color: "#D97706", base_hov_color: "#B45309", secondary_base_color: "#1C1917", secondary_base_hov_color: "#292524" },
+  { get name() { return tr("Emerald Market"); }, base_color: "#059669", base_hov_color: "#047857", secondary_base_color: "#064E3B", secondary_base_hov_color: "#065F46" },
+  { get name() { return tr("Amber Craft"); }, base_color: "#D97706", base_hov_color: "#B45309", secondary_base_color: "#1C1917", secondary_base_hov_color: "#292524" },
 ];
 
 function previewInk(hex: string): string {
@@ -357,6 +357,7 @@ export default function AppearanceSettingsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-website-appearance"],
+    staleTime: 60_000,
     queryFn: async () =>
       (
         await apiClient.get<
@@ -742,7 +743,7 @@ export default function AppearanceSettingsPage() {
                   style={{ backgroundColor: form.secondary_base_color, color: previewInk(form.secondary_base_color) }}
                 >
                   <p className="text-sm font-black">{form.website_name || "ecomerceNext"}</p>
-                  <p className="text-[11px] opacity-75">{form.site_motto || tr("Genuine Auto Parts")}</p>
+                  <p className="text-[11px] opacity-75">{form.site_motto || tr("Modern Multi-Vendor Marketplace")}</p>
                 </div>
                 <div className="admin-logo-preview-light space-y-3 p-4">
                   <div className="flex flex-wrap items-center gap-2">

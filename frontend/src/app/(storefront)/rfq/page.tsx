@@ -22,7 +22,7 @@ export default function RfqPage() {
     phone: user?.phone || "",
     email: user?.email || "",
     vat_number: user?.vat_number || "",
-    city: user?.city || "Riyadh",
+    city: user?.city || "Dhaka",
     notes: "",
   });
 
@@ -67,7 +67,7 @@ export default function RfqPage() {
             {tr("Request Custom B2B Wholesale Pricing")}
           </h1>
           <p className="mt-1.5 text-sm text-white/70">
-            {tr("Submit your part list and target quantities. Our KSA wholesale desk responds with formal currency quotes.")}
+            {tr("Submit your product list and target quantities. Our wholesale desk responds with formal quotes.")}
           </p>
         </div>
 
@@ -127,7 +127,7 @@ export default function RfqPage() {
                 </div>
                 <div className="md:col-span-3">
                   <Input
-                    placeholder={tr("OEM / SKU")}
+                    placeholder={tr("SKU / Model Code")}
                     dir="ltr"
                     value={item.oem_number}
                     onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, oem_number: e.target.value } : x)))}

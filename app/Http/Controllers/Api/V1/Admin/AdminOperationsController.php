@@ -766,9 +766,14 @@ class AdminOperationsController extends Controller
     public function homepageConfig()
     {
         $banners = TopBanner::orderBy('sort_order')->orderBy('id')->get();
+        $sections = HomepageSection::whereNotIn('key', ['vehicle_finder', 'vehicle_manufacturers', 'featured_garages'])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
 
         return $this->successResponse([
-            'sections' => HomepageSection::orderBy('sort_order')->orderBy('id')->get(),
+            'homepage_select' => get_setting('homepage_select', 'metro'),
+            'sections' => $sections,
             'banners' => $banners,
             'top_banners' => $banners,
             'testimonials' => Testimonial::orderBy('sort_order')->orderBy('id')->get(),
@@ -904,6 +909,33 @@ class AdminOperationsController extends Controller
         return $this->successResponse($item, translate('Testimonial added.'), 201);
     }
 
+    public function updateTestimonial(int $id, Request $request)
+    {
+        abort_unless(in_array($request->user()?->user_type, ['admin', 'staff'], true), 403);
+        $item = Testimonial::findOrFail($id);
+        $validated = $request->validate([
+            'author_name_en' => ['sometimes', 'required', 'string', 'max:120'],
+            'author_name_ar' => ['nullable', 'string', 'max:120'],
+            'company_en' => ['nullable', 'string', 'max:140'],
+            'company_ar' => ['nullable', 'string', 'max:140'],
+            'role_en' => ['nullable', 'string', 'max:120'],
+            'role_ar' => ['nullable', 'string', 'max:120'],
+            'quote_en' => ['sometimes', 'required', 'string', 'max:1000'],
+            'quote_ar' => ['nullable', 'string', 'max:1000'],
+            'quote_bd' => ['nullable', 'string', 'max:1000'],
+            'role_bd' => ['nullable', 'string', 'max:120'],
+            'rating' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+        foreach ($validated as $k => $v) {
+            $item->{$k} = $v;
+        }
+        $item->save();
+        HomepageService::clearCache();
+
+        return $this->successResponse($item, translate('Testimonial updated.'));
+    }
+
     public function deleteTestimonial(int $id)
     {
         Testimonial::findOrFail($id)->delete();
@@ -928,6 +960,26 @@ class AdminOperationsController extends Controller
         HomepageService::clearCache();
 
         return $this->successResponse($partner, translate('Partner added.'), 201);
+    }
+
+    public function updatePartner(int $id, Request $request)
+    {
+        abort_unless(in_array($request->user()?->user_type, ['admin', 'staff'], true), 403);
+        $partner = Partner::findOrFail($id);
+        $validated = $request->validate([
+            'name_en' => ['sometimes', 'required', 'string', 'max:140'],
+            'name_ar' => ['nullable', 'string', 'max:140'],
+            'logo' => ['nullable', 'string', 'max:255'],
+            'url' => ['nullable', 'string', 'max:255'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+        foreach ($validated as $k => $v) {
+            $partner->{$k} = $v;
+        }
+        $partner->save();
+        HomepageService::clearCache();
+
+        return $this->successResponse($partner, translate('Partner updated.'));
     }
 
     public function deletePartner(int $id)

@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isPlainTabClick, navigateAdminTab } from "@/lib/admin-tab-navigation";
+import { prefetchAdminSettingsHref, scheduleSettingsWarmup } from "@/lib/admin-settings-prefetch";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import {
@@ -50,8 +51,12 @@ function AdminModuleTabsContent({
   const prefetchHref = (href: string) => {
     try {
       const url = new URL(href, window.location.origin);
-      if (module.id === "orders" || module.id === "products") {
-        if (url.pathname !== pathname) router.prefetch(href);
+      if (module.id === "settings") {
+        prefetchAdminSettingsHref(qc, router, href, pathname);
+        return;
+      }
+      if (url.pathname !== pathname) {
+        router.prefetch(href);
       }
       if (url.pathname === "/admin/products") {
         const addedBy = url.searchParams.get("added_by") || "";
@@ -176,6 +181,10 @@ function AdminModuleTabsContent({
   });
 
   const siblingHrefs = useMemo(() => {
+    if (module.id === "settings") {
+      const hrefs = [...allPills.map((p) => p.href), ...module.mains.map((m) => m.href)];
+      return Array.from(new Set(hrefs)).join("|");
+    }
     if (module.id !== "orders" && module.id !== "products") return "";
     const hrefs = [...module.mains.map((m) => m.href), ...allPills.map((p) => p.href)];
     return Array.from(
@@ -190,21 +199,22 @@ function AdminModuleTabsContent({
 
   useEffect(() => {
     if (!siblingHrefs) return;
+    const current = `${window.location.pathname}${window.location.search}`;
+    const list = siblingHrefs.split("|").filter((href) => href && href !== current);
+    if (module.id === "settings") {
+      return scheduleSettingsWarmup(qc, router, list, pathname);
+    }
     const timer = window.setTimeout(() => {
-      const current = `${window.location.pathname}${window.location.search}`;
-      siblingHrefs.split("|").forEach((href) => {
-        if (href !== current) prefetchRef.current(href);
-      });
+      list.forEach((href) => prefetchRef.current(href));
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [siblingHrefs]);
+  }, [siblingHrefs, module.id, qc, router, pathname]);
 
   const handleTabClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
     item: { id: string; href: string; active?: boolean },
     row: 1 | 2
   ) => {
-    if (module.id !== "orders" && module.id !== "products") return;
     if (!isPlainTabClick(event)) return;
     prefetchHref(item.href);
     if (navigateAdminTab(event, item.href)) {
@@ -376,20 +386,12 @@ function AdminModuleTabsContent({
           items={subTabItems}
           activeId={activeSubTabId}
           ariaLabel={module.label}
-          onLinkClick={
-            module.id === "orders" || module.id === "products"
-              ? (event, item) => {
-                  if (item.href) handleTabClick(event, { ...item, href: item.href }, 2);
-                }
-              : undefined
-          }
-          onLinkPrefetch={
-            module.id === "orders" || module.id === "products"
-              ? (item) => {
-                  if (item.href) prefetchHref(item.href);
-                }
-              : undefined
-          }
+          onLinkClick={(event, item) => {
+            if (item.href) handleTabClick(event, { ...item, href: item.href }, 2);
+          }}
+          onLinkPrefetch={(item) => {
+            if (item.href) prefetchHref(item.href);
+          }}
         />
       )}
     </div>

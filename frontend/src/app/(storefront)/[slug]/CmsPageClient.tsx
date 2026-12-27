@@ -5,43 +5,70 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { ErrorState } from "@/components/ui/primitives";
+import {
+  StorefrontPolicyPage,
+  type StorefrontCmsPageData,
+} from "@/components/storefront/pages/StorefrontPolicyPage";
+import { StorefrontContactPage } from "@/components/storefront/pages/StorefrontContactPage";
+import { StorefrontCustomCmsPage } from "@/components/storefront/pages/StorefrontCustomCmsPage";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
+const POLICY_SLUGS = new Set([
+  "seller-policy",
+  "return-policy",
+  "support-policy",
+  "terms",
+  "privacy-policy",
+  "seller-legal-notice",
+  "seller-withdrawal-policy",
+  "seller-terms-and-conditions",
+]);
+
 export default function DynamicCmsPage() {
   const params = useParams<{ slug: string }>();
+  const slug = String(params.slug || "");
+
   const { data: page, isLoading, isError } = useQuery({
-    queryKey: ["cms-page", params.slug],
+    queryKey: ["cms-page", slug],
+    staleTime: 60_000,
     queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<{ title: string; content: string; slug: string }>>(
-        `/pages/${params.slug}`
+      const r = await apiClient.get<ApiResponse<StorefrontCmsPageData>>(
+        `/pages/${encodeURIComponent(slug)}`
       );
       return r.data.data;
     },
   });
 
-  if (isLoading) return <div className="sg-container py-12 h-80 animate-pulse" />;
-  if (isError || !page) {
+  if (isLoading) {
     return (
-      <div className="sg-container py-12">
-        <ErrorState title={tr("Page Not Found")} message={tr("We could not find a page for \"{slug}\".", { slug: params.slug })} />
+      <div className="min-h-screen bg-[#F8F9FB] py-12">
+        <div className="sg-container max-w-5xl space-y-5">
+          <div className="h-10 w-64 animate-pulse rounded-2xl bg-slate-200/80" />
+          <div className="h-96 w-full animate-pulse rounded-3xl bg-white shadow-2xs" />
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="bg-[var(--sg-surface)] py-12">
-      <div className="sg-container max-w-4xl">
-        <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-7 sm:p-10">
-          <h1 className="mb-6 border-b border-[var(--sg-border)] pb-4 text-2xl font-extrabold text-[var(--sg-black)] sm:text-3xl">
-            {page.title}
-          </h1>
-          <div
-            className="prose prose-sm max-w-none text-[var(--sg-ink-2)] leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: page.content || "" }}
-          />
-        </div>
+  if (isError || !page) {
+    return (
+      <div className="sg-container py-12">
+        <ErrorState
+          title={tr("Page Not Found")}
+          message={tr('We could not find a page for "{slug}".', { slug })}
+        />
       </div>
-    </div>
-  );
+    );
+  }
+
+  if (slug === "contact-us" || page.type === "contact_us_page") {
+    return <StorefrontContactPage cmsPage={page} />;
+  }
+
+  if (POLICY_SLUGS.has(slug) || (page.type && page.type !== "custom_page")) {
+    return <StorefrontPolicyPage page={page} />;
+  }
+
+  return <StorefrontCustomCmsPage page={page} />;
 }

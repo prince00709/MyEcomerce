@@ -24,10 +24,10 @@ export default function SellersPage() {
     <div className="bg-[var(--sg-surface)] py-10">
       <div className="sg-container">
         <h1 className="mb-2 text-2xl font-extrabold text-[var(--sg-black)]">
-          {tr("Verified Auto Parts Sellers & Distributors")}
+          {tr("Verified Sellers & Official Stores")}
         </h1>
         <p className="mb-7 text-sm text-[var(--sg-muted)]">
-          {tr("Shop directly from verified KSA spare parts distributors.")}
+          {tr("Shop directly from verified multi-vendor sellers and brand stores.")}
         </p>
 
         {isLoading ? (

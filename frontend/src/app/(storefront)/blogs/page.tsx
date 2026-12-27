@@ -27,7 +27,7 @@ export default function BlogsPage() {
           {tr("ecomerceNext Blog & Maintenance Guides")}
         </h1>
         <p className="mb-7 text-sm text-[var(--sg-muted)]">
-          {tr("Technical tips, OEM guides, and fleet maintenance insights.")}
+          {tr("Shopping guides, product spotlights, and marketplace stories.")}
         </p>
 
         {isLoading ? (

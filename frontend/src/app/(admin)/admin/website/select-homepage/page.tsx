@@ -3,20 +3,28 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ExternalLink, Eye, LayoutTemplate, Sparkles, X } from "lucide-react";
-import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import {
+  Check,
+  ExternalLink,
+  Eye,
+  LayoutGrid,
+  LayoutTemplate,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import { WebsiteSaveBar } from "@/components/admin/website/WebsiteSetupPrimitives";
 import {
   HomepageTemplatePreview,
   HomepageTemplateThumbnail,
   type PreviewDirection,
 } from "@/components/admin/website/HomepageTemplatePreview";
+import { getHomepageLayoutSpec } from "@/config/homepage-layouts";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
-import { tr } from "@/lib/i18n";
-import { localizePair } from "@/lib/i18n";
+import { tr, localizePair } from "@/lib/i18n";
 
 interface HomepageOption {
   id: string;
@@ -28,19 +36,11 @@ interface HomepageOption {
   description_ar: string;
 }
 
-const FALLBACK_PREVIEW: Record<string, string> = {
-  ecomercenext_default: "/images/homepage-templates/ecomercenext-default.svg",
-  classic: "/images/homepage-templates/home-classic.svg",
-  metro: "/images/homepage-templates/home-metro.svg",
-  minima: "/images/homepage-templates/home-minima.svg",
-  megamart: "/images/homepage-templates/home-megamart.svg",
-  reclassic: "/images/homepage-templates/home-reclassic.svg",
-};
-
 export default function SelectHomepagePage() {
   const { isArabic } = useApp();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<string>("ecomercenext_default");
+  const [selected, setSelected] = useState<string>("metro");
+  const [savedTemplate, setSavedTemplate] = useState<string>("metro");
   const [previewDir, setPreviewDir] = useState<PreviewDirection>("ltr");
   const [saving, setSaving] = useState(false);
   const [previewOption, setPreviewOption] = useState<HomepageOption | null>(null);
@@ -56,59 +56,95 @@ export default function SelectHomepagePage() {
           }>
         >("/admin/website/select-homepage")
       ).data.data,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   useEffect(() => {
     if (data?.homepage_select) {
       setSelected(data.homepage_select);
+      setSavedTemplate(data.homepage_select);
     }
   }, [data]);
 
+  useEffect(() => {
+    if (!previewOption) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewOption(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewOption]);
+
   const options = data?.options || [];
   const activeOption = options.find((o) => o.id === selected);
+  const savedSpec = getHomepageLayoutSpec(savedTemplate);
+  const isDirty = selected !== savedTemplate;
 
-  const handleSave = async () => {
+  const handleSave = async (overrideId?: string) => {
+    const targetId = overrideId || selected;
+    const targetOption = options.find((o) => o.id === targetId);
+    const ok = await confirmAction({
+      title: tr("Apply \"{name}\" as storefront homepage?", {
+        name: targetOption?.name || targetId,
+      }),
+      text: tr("Your live storefront homepage and connected Homepage Settings / Sections will immediately update to this layout."),
+      confirmButtonText: tr("Apply layout"),
+      icon: "question",
+    });
+    if (!ok) return;
+
     setSaving(true);
     try {
-      await apiClient.put("/admin/website/select-homepage", { homepage_select: selected });
-      await queryClient.invalidateQueries({ queryKey: ["admin-website-select-homepage"] });
-      await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(tr("Homepage template updated successfully."));
+      await apiClient.put("/admin/website/select-homepage", { homepage_select: targetId });
+      setSelected(targetId);
+      setSavedTemplate(targetId);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-website-select-homepage"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-website-homepage-settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-ecomercenext-homepage"] }),
+        queryClient.invalidateQueries({ queryKey: ["bootstrap"] }),
+      ]);
+      await notifySuccess(
+        tr("Homepage layout applied"),
+        tr("{name} is now live on the storefront.", { name: targetOption?.name || targetId })
+      );
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-24">
       <AdminPageHeader
         title={tr("Select Homepage")}
-        subtitle={
-          tr("Choose a storefront homepage template. Hover over any preview to scroll through the full page, or open Live Preview.")
-        }
+        subtitle={tr(
+          "Choose a storefront homepage layout. Every card renders a live storefront preview and connects directly to Homepage Settings and Homepage Sections."
+        )}
+        badge={savedSpec.name}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* Global LTR / RTL Preview Switcher */}
-            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+            <div className="inline-flex items-center rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5">
               <button
                 type="button"
                 onClick={() => setPreviewDir("ltr")}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   previewDir === "ltr"
-                    ? "bg-[#E31824] text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-50"
+                    ? "admin-accent-btn shadow-2xs"
+                    : "text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
                 }`}
               >
-                {tr("LTR (English)")}</button>
+                {tr("LTR (EN)")}
+              </button>
               <button
                 type="button"
                 onClick={() => setPreviewDir("rtl")}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   previewDir === "rtl"
-                    ? "bg-[#E31824] text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-50"
+                    ? "admin-accent-btn shadow-2xs"
+                    : "text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
                 }`}
               >
                 RTL (العربية)
@@ -116,27 +152,62 @@ export default function SelectHomepagePage() {
             </div>
 
             <Link
+              href="/admin/website/homepage-settings"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-ink)]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              {tr("Layout Settings")}
+            </Link>
+            <Link
+              href="/admin/ecomercenext/homepage"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-ink)]"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              {tr("Sections")}
+            </Link>
+            <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition active:scale-[0.97]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {tr("Open Live Storefront")}
+              {tr("Open Storefront")}
             </Link>
           </div>
         }
       />
 
+      <StatStrip
+        items={[
+          { label: tr("Active Homepage"), value: savedSpec.name.split("—")[0].trim(), tone: "success" },
+          { label: tr("Available Templates"), value: options.length || 8 },
+          { label: tr("Connected Sections"), value: `${savedSpec.supportedSections.length} sections` },
+          { label: tr("Preview Mode"), value: previewDir.toUpperCase() },
+        ]}
+      />
+
       {isLoading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="h-[430px] animate-pulse rounded-2xl bg-slate-100" />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="h-[430px] animate-pulse rounded-2xl bg-[var(--admin-line)]/50" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {options.map((opt) => {
             const isSelected = selected === opt.id;
+            const isLive = savedTemplate === opt.id;
+            const spec = getHomepageLayoutSpec(opt.id);
+            const title = localizePair(
+              opt.name,
+              opt.name_ar,
+              (opt as unknown as Record<string, unknown>)?.["name_bd"]
+            );
+            const desc = localizePair(
+              opt.description,
+              opt.description_ar,
+              (opt as unknown as Record<string, unknown>)?.["description_bd"]
+            );
 
             return (
               <div
@@ -150,77 +221,92 @@ export default function SelectHomepagePage() {
                     setSelected(opt.id);
                   }
                 }}
-                className={`group flex flex-col rounded-2xl border-2 bg-white p-3 transition-all cursor-pointer ${
+                className={`admin-card group flex flex-col overflow-hidden rounded-2xl border-2 bg-[var(--admin-card)] p-3 shadow-[var(--admin-shadow)] transition-all duration-200 cursor-pointer ${
                   isSelected
-                    ? "border-[#E31824] ring-4 ring-red-500/15 shadow-lg"
-                    : "border-slate-200 hover:border-slate-300 hover:shadow-md"
+                    ? "border-[var(--admin-accent-strong)] shadow-lg"
+                    : "border-[var(--admin-line)] hover:border-[var(--admin-ink)]/30 hover:shadow-md"
                 }`}
               >
-                {/* Full-page rich screenshot preview viewport */}
-                <div className="relative h-[340px] w-full overflow-hidden rounded-xl border border-slate-200/90 bg-slate-100">
+                {/* Live Scaled Viewport */}
+                <div className="relative h-[300px] w-full overflow-hidden rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]">
                   <HomepageTemplateThumbnail
                     template={opt.id}
                     direction={previewDir}
-                    previewImage={opt.preview_image}
-                    alt={localizePair(opt.name, opt.name_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
+                    alt={title}
                   />
 
-                  {/* Top badges */}
-                  <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between">
-                    {opt.badge ? (
-                      <span className="rounded-full bg-slate-950/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-xs">
-                        {opt.badge}
+                  <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-slate-950/85 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                      {opt.badge || spec.badge}
+                    </span>
+                    {isLive ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                        <Check className="h-3 w-3" />
+                        {tr("Live")}
                       </span>
-                    ) : (
-                      <span />
-                    )}
-                    {isSelected && (
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#E31824] text-white shadow">
+                    ) : isSelected ? (
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--admin-accent-strong)] text-white shadow">
                         <Check className="h-3.5 w-3.5" />
                       </span>
-                    )}
-                  </div>
-
-                  {/* Subtle bottom hint */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent px-3 pb-2.5 pt-8 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                    <p className="text-[11px] font-semibold text-white">
-                      {tr("Scrolling full-page layout preview...")}
-                    </p>
+                    ) : null}
                   </div>
                 </div>
 
-                {/* Card footer */}
+                {/* Details */}
                 <div className="mt-3.5 flex flex-1 flex-col justify-between gap-3 px-1">
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">
-                      {localizePair(opt.name, opt.name_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
-                    </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">
-                      {localizePair(opt.description, opt.description_ar, (opt as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
-                    </p>
+                    <h3 className="text-sm font-black text-[var(--admin-ink)]">{title}</h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--admin-muted)]">{desc}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-1">
+                      {spec.highlights.slice(0, 2).map((h) => (
+                        <span
+                          key={h}
+                          className="rounded-md bg-[var(--admin-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--admin-muted)]"
+                        >
+                          {h}
+                        </span>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                    <Link
-                      href={`/?preview_homepage=${opt.id}`}
-                      target="_blank"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                      {tr("Live")}
-                    </Link>
+                  <div className="flex items-center justify-between gap-1.5 border-t border-[var(--admin-line)] pt-3">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewOption(opt);
+                        }}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] px-2.5 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-ink)] active:scale-[0.97] cursor-pointer"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        {tr("View")}
+                      </button>
+                      <Link
+                        href={`/?preview_homepage=${opt.id}`}
+                        target="_blank"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-accent-strong)]"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        {tr("Live")}
+                      </Link>
+                    </div>
 
                     <button
                       type="button"
+                      disabled={saving || isLive}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setPreviewOption(opt);
+                        void handleSave(opt.id);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#E31824] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#B9121C] cursor-pointer"
+                      className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-extrabold transition active:scale-[0.97] cursor-pointer disabled:cursor-default ${
+                        isLive
+                          ? "bg-emerald-500/12 text-emerald-700"
+                          : "admin-accent-btn"
+                      }`}
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                      {tr("View")}
+                      {isLive ? tr("Active") : tr("Apply")}
                     </button>
                   </div>
                 </div>
@@ -232,80 +318,81 @@ export default function SelectHomepagePage() {
 
       <WebsiteSaveBar
         saving={saving}
-        onSave={handleSave}
-        label={tr("Save Homepage Template")}
+        dirty={isDirty}
+        onSave={() => void handleSave()}
+        onReset={() => setSelected(savedTemplate)}
+        label={tr("Apply Selected Layout")}
         hint={
           activeOption
-            ? tr("Selected template: {name}", { name: activeOption.name })
+            ? tr("Selected layout: {name}", { name: activeOption.name })
             : undefined
         }
       />
 
-      {/* Full-Page Scrollable Lightbox Modal */}
       {previewOption && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
           onClick={() => setPreviewOption(null)}
         >
           <div
-            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-line)] px-6 py-4">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  {localizePair(previewOption.name, previewOption.name_ar, (previewOption as unknown as Record<string, unknown> | null | undefined)?.["name_bd"])}
+                <h3 className="text-base font-black text-[var(--admin-ink)]">
+                  {localizePair(
+                    previewOption.name,
+                    previewOption.name_ar,
+                    (previewOption as unknown as Record<string, unknown>)?.["name_bd"]
+                  )}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {localizePair(previewOption.description, previewOption.description_ar, (previewOption as unknown as Record<string, unknown> | null | undefined)?.["description_bd"])}
+                <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
+                  {localizePair(
+                    previewOption.description,
+                    previewOption.description_ar,
+                    (previewOption as unknown as Record<string, unknown>)?.["description_bd"]
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Link
                   href={`/?preview_homepage=${previewOption.id}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3.5 text-xs font-bold text-[var(--admin-ink)] hover:border-[var(--admin-ink)]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  {tr("Open Live Preview")}
+                  {tr("Open Full Tab")}
                 </Link>
                 <button
                   type="button"
                   onClick={() => {
-                    setSelected(previewOption.id);
+                    const id = previewOption.id;
                     setPreviewOption(null);
+                    void handleSave(id);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#E31824] px-4 py-2 text-xs font-bold text-white hover:bg-[#B9121C] cursor-pointer"
+                  className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold cursor-pointer active:scale-[0.97]"
                 >
                   <LayoutTemplate className="h-3.5 w-3.5" />
-                  {tr("Select Template")}
+                  {tr("Apply Layout")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewOption(null)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                  className="rounded-lg p-1.5 text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-6">
+            <div className="flex-1 overflow-y-auto bg-[var(--admin-bg)] p-4 sm:p-5">
               <HomepageTemplatePreview
                 template={previewOption.id}
                 direction={previewDir}
                 onDirectionChange={setPreviewDir}
-                previewImage={previewOption.preview_image}
                 isArabic={isArabic}
               />
-            </div>
-
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-6 py-3 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Sparkles className="h-3.5 w-3.5 text-[#E31824]" />
-                {tr("Renders your live ecomerceNext products, categories, vehicle finder, and B2B modules dynamically.")}
-              </span>
-              <span className="font-mono text-[11px] text-slate-400">{tr("template:")}{" "}{previewOption.id}</span>
             </div>
           </div>
         </div>

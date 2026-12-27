@@ -23,10 +23,10 @@ export default function CategoriesPage() {
     <div className="bg-[var(--sg-surface)] py-10">
       <div className="sg-container">
         <h1 className="mb-2 text-2xl font-extrabold text-[var(--sg-black)]">
-          {tr("All Auto Parts Categories")}
+          {tr("All Product Categories")}
         </h1>
         <p className="mb-7 text-sm text-[var(--sg-muted)]">
-          {tr("Browse top-level and nested OEM & aftermarket auto parts categories.")}
+          {tr("Browse top-level and nested marketplace departments and curated collections.")}
         </p>
 
         {isLoading ? (

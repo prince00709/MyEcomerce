@@ -2,10 +2,20 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
-import { tr } from "@/lib/i18n";
-import { localizePair } from "@/lib/i18n";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { notifyError, notifySuccess } from "@/lib/alert";
+import { tr, localizePair } from "@/lib/i18n";
 
 export type FooterTemplateId =
   | "classic_dark"
@@ -14,8 +24,90 @@ export type FooterTemplateId =
   | "enterprise_b2b"
   | "napa_pro";
 
+const PAYMENT_BADGES = ["bKash", "Nagad", "SSLCommerz", "Visa", "Mastercard", "Stripe", "PayPal"];
+
+function NewsletterInlineForm({
+  variant = "dark",
+  accentColor,
+}: {
+  variant?: "dark" | "gold" | "light";
+  accentColor: string;
+}) {
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = email.trim();
+    if (!cleaned) return;
+    setSubmitting(true);
+    try {
+      const res = await apiClient.post("/newsletter/subscribe", { email: cleaned });
+      await notifySuccess(
+        tr("Subscribed"),
+        res.data?.message || tr("You are subscribed to storefront updates and flash drop alerts.")
+      );
+      setEmail("");
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (variant === "gold") {
+    return (
+      <form onSubmit={handleSubscribe} className="flex w-full max-w-md items-center gap-2">
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={tr("Enter your email address")}
+          className="h-11 flex-1 rounded-xl border border-[#0B1B7A]/20 bg-white px-4 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#0B1B7A] focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={submitting}
+          style={{ backgroundColor: "#0B1B7A", color: "#FFFFFF" }}
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-5 text-xs font-extrabold transition hover:brightness-110 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+        >
+          {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
+          <span>{tr("Subscribe")}</span>
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubscribe} className="flex w-full max-w-md items-center gap-2">
+      <input
+        type="email"
+        required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder={tr("Enter your email for drops & offers")}
+        className={`h-11 flex-1 rounded-xl border px-4 text-xs font-medium focus:outline-none ${
+          variant === "light"
+            ? "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-slate-900"
+            : "border-white/15 bg-white/10 text-white placeholder:text-white/55 focus:border-white/40"
+        }`}
+      />
+      <button
+        type="submit"
+        disabled={submitting}
+        style={{ backgroundColor: accentColor }}
+        className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+      >
+        {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
+        <span>{tr("Subscribe")}</span>
+      </button>
+    </form>
+  );
+}
+
 export function StorefrontFooter() {
-  const { bootstrap, isArabic, t, isFeatureEnabled } = useApp();
+  const { bootstrap, isArabic, t } = useApp();
   const [previewTemplate, setPreviewTemplate] = useState<FooterTemplateId | null>(null);
 
   useEffect(() => {
@@ -37,30 +129,54 @@ export function StorefrontFooter() {
   const siteName = bootstrap?.site?.name || "ecomerceNext";
   const template: FooterTemplateId = previewTemplate || footerCfg?.footer_template || "classic_dark";
 
-  const bgColor = footerCfg?.footer_bg_color || "#111111";
+  const bgColor = footerCfg?.footer_bg_color || "#0F172A";
   const textColor = footerCfg?.footer_text_color || "#CBD5E1";
   const headingColor = footerCfg?.footer_heading_color || "#FFFFFF";
-  const accentColor = footerCfg?.footer_accent_color || "#E31824";
+  const accentColor = footerCfg?.footer_accent_color || "#0B1B7A";
 
   const phone = bootstrap?.site.contact_phone || "+880 1700-000000";
   const email = bootstrap?.site.contact_email || "support@ecomercenext.com";
   const address =
     bootstrap?.localized_site?.contact_address ||
     bootstrap?.site.contact_address ||
-    (tr("House 42, Road 11, Banani, Dhaka 1213, Bangladesh"));
-  const aboutText = localizePair(footerCfg?.about_en ||
-      `${siteName} is a modern multi-vendor online marketplace serving Bangladesh and global shoppers with authentic electronics, fashion, home & living, beauty, and lifestyle brands.`, footerCfg?.about_ar ||
-      "منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.", (footerCfg as unknown as Record<string, unknown> | null | undefined)?.["about_bd"]);
-  const crNumber = footerCfg?.cr_number || "1010849201";
-  const vatNumber = footerCfg?.vat_number || "310482910400003";
+    tr("House 42, Road 11, Banani, Dhaka 1213, Bangladesh");
+  const aboutText = localizePair(
+    footerCfg?.about_en ||
+      `${siteName} is a modern multi-vendor online marketplace connecting shoppers with verified electronics, fashion, home & living, beauty, and lifestyle brands.`,
+    footerCfg?.about_ar ||
+      `منصة ${siteName} متجر إلكتروني حديث متعدد البائعين يجمع أبرز العلامات التجارية في الإلكترونيات والأزياء والمنزل والجمال مع توصيل سريع ودفع آمن.`,
+    (footerCfg as unknown as Record<string, unknown> | undefined)?.["about_bd"]
+  );
+  const crNumber = (footerCfg?.cr_number || "").trim();
+  const vatNumber = (footerCfg?.vat_number || "").trim();
   const copyrightText =
     footerCfg?.copyright_text ||
-    (tr("© {getFullYear} {siteName}. All rights reserved.", { getFullYear: new Date().getFullYear(), siteName: siteName }));
+    tr("© {year} {siteName}. All rights reserved.", {
+      year: new Date().getFullYear(),
+      siteName,
+    });
 
-  const fallbackLogo =
-    bootstrap?.site.logo_white ||
-    "/images/ecomercenext-logo-white.png";
-  const logoSrc = footerCfg?.footer_logo || fallbackLogo;
+  const fallbackLogoWhite = bootstrap?.site.logo_white || "/images/ecomercenext-logo-white.png";
+  const fallbackLogoDark = bootstrap?.site.logo || "/images/ecomercenext-logo.png";
+  const logoSrc = footerCfg?.footer_logo || fallbackLogoWhite;
+
+  const customQuickLinks = Array.isArray(footerCfg?.widget_one_links) && footerCfg.widget_one_links.length > 0
+    ? footerCfg.widget_one_links
+    : [
+        { label_en: "Flash Deals", label_ar: "العروض السريعة", url: "/flash-deals" },
+        { label_en: "All Brands", label_ar: "جميع الماركات", url: "/brands" },
+        { label_en: "Track Your Order", label_ar: "تتبع طلبك", url: "/track-your-order" },
+        { label_en: "Become a Seller", label_ar: "انضم كبائع", url: "/seller/register" },
+        { label_en: "Contact Us", label_ar: "تواصل معنا", url: "/contact-us" },
+      ];
+
+  const policyLinks = [
+    { href: "/return-policy", label: t("Return Policy", "سياسة الإرجاع") },
+    { href: "/support-policy", label: t("Support Policy", "سياسة الدعم") },
+    { href: "/privacy-policy", label: t("Privacy Policy", "سياسة الخصوصية") },
+    { href: "/terms", label: t("Terms & Conditions", "الشروط والأحكام") },
+    { href: "/seller-policy", label: t("Seller Policy", "سياسة البائع") },
+  ];
 
   const footerStyle: React.CSSProperties = {
     backgroundColor: bgColor,
@@ -68,104 +184,132 @@ export function StorefrontFooter() {
     ["--sg-red" as string]: accentColor,
   };
 
-  /* TEMPLATE 3: COMPACT MINIMAL */
+  /* TEMPLATE 5: ROYAL NAVY & GOLD LIGHT */
   if (template === "napa_pro") {
     return (
-      <footer className="mt-16 border-t border-slate-200 bg-white text-slate-700">
-        {/* Signature NAPA Gold Newsletter Bar */}
+      <footer
+        data-footer-template="napa_pro"
+        className="mt-16 border-t border-slate-200 bg-white text-slate-700"
+      >
         {footerCfg?.show_newsletter !== false && (
-          <div style={{ backgroundColor: "#F6BE13", color: "#081259" }} className="py-6">
-            <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-4 md:flex-row">
+          <div style={{ backgroundColor: "#F6BE13", color: "#081259" }} className="py-7">
+            <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-4 px-4 md:flex-row md:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-wider">
-                  {t("SIGN UP NOW TO RECEIVE EXCLUSIVE OFFERS & DISCOUNTS", "اشترك الآن للحصول على عروض وخصومات حصرية")}
+                <p className="text-sm font-black tracking-tight">
+                  {t("Join the Marketplace Dispatch", "اشترك للحصول على العروض الحصرية")}
                 </p>
-                <p className="text-xs font-medium opacity-80">
-                  {t("Weekly OEM deals, fleet discounts, and restock alerts.", "عروض أسبوعية وخصومات للورش والأساطيل.")}
+                <p className="mt-0.5 text-xs font-semibold opacity-80">
+                  {t(
+                    "Get early access to seasonal launches, flash drops, and verified seller collections.",
+                    "احصل على أحدث المنتجات والعروض الموسمية من البائعين الموثوقين."
+                  )}
                 </p>
               </div>
-              <Link
-                href="/register"
-                style={{ backgroundColor: "#0B1B7A", color: "#FFFFFF" }}
-                className="inline-flex shrink-0 items-center gap-2 rounded-md px-5 py-2.5 text-xs font-black uppercase tracking-wider transition hover:brightness-110"
-              >
-                {t("SIGN UP NOW", "اشترك الآن")}
-              </Link>
+              <NewsletterInlineForm variant="gold" accentColor="#0B1B7A" />
             </div>
           </div>
         )}
 
-        {/* Crisp White 5-Column Directory */}
         <div className="mx-auto max-w-[1320px] px-4 py-12">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="space-y-3 lg:col-span-2">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="space-y-3.5 lg:col-span-4">
               <Link href="/" className="inline-block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={footerCfg?.footer_logo || bootstrap?.site.logo || "/images/ecomercenext-logo.png"}
+                  src={footerCfg?.footer_logo || fallbackLogoDark}
                   alt={siteName}
-                  className="h-9 max-w-[170px] object-contain"
+                  onError={(e) => {
+                    if (e.currentTarget.src !== fallbackLogoDark) e.currentTarget.src = fallbackLogoDark;
+                  }}
+                  className="h-10 max-w-[180px] object-contain"
                 />
               </Link>
               <p className="max-w-sm text-xs leading-relaxed text-slate-600">{aboutText}</p>
               <div className="space-y-1.5 pt-1 text-xs font-semibold text-slate-700">
                 <p className="flex items-center gap-2">
                   <Phone className="h-3.5 w-3.5 text-[#0B1B7A]" />
-                  <span dir="ltr">{phone}</span>
+                  <a href={`tel:${phone.replace(/\s+/g, "")}`} dir="ltr" className="hover:underline">
+                    {phone}
+                  </a>
                 </p>
                 <p className="flex items-center gap-2">
                   <Mail className="h-3.5 w-3.5 text-[#0B1B7A]" />
-                  <span>{email}</span>
+                  <a href={`mailto:${email}`} dir="ltr" className="hover:underline">
+                    {email}
+                  </a>
+                </p>
+                <p className="flex items-start gap-2">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B1B7A]" />
+                  <span>{address}</span>
                 </p>
               </div>
             </div>
 
-            <div>
+            <div className="lg:col-span-3">
               <h3 className="mb-3.5 text-xs font-black uppercase tracking-wider text-[#0B1B7A]">
-                {t("POPULAR CATEGORIES", "الأقسام الشائعة")}
+                {t("Shop Departments", "الأقسام الشائعة")}
               </h3>
               <ul className="space-y-2 text-xs text-slate-600">
                 {categories.map((cat) => (
                   <li key={cat.id}>
-                    <Link href={`/category/${cat.slug}`} className="hover:text-[#0B1B7A] hover:underline">
+                    <Link href={`/category/${cat.slug}`} className="transition hover:text-[#0B1B7A] hover:underline">
                       {cat.name}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Link href="/categories" className="font-bold text-[#0B1B7A] hover:underline">
+                    {t("View All Categories", "عرض جميع الأقسام")}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-2">
+              <h3 className="mb-3.5 text-xs font-black uppercase tracking-wider text-[#0B1B7A]">
+                {isArabic
+                  ? footerCfg?.widget_one_title_ar || "روابط سريعة"
+                  : footerCfg?.widget_one_title_en || tr("Quick Links")}
+              </h3>
+              <ul className="space-y-2 text-xs text-slate-600">
+                {customQuickLinks.slice(0, 6).map((item, idx) => (
+                  <li key={idx}>
+                    <Link href={item.url} className="transition hover:text-[#0B1B7A] hover:underline">
+                      {isArabic && item.label_ar ? item.label_ar : item.label_en}
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div>
+            <div className="lg:col-span-3">
               <h3 className="mb-3.5 text-xs font-black uppercase tracking-wider text-[#0B1B7A]">
-                {t("B2B & QUICK LINKS", "روابط الأعمال")}
+                {t("Policies & Legal", "السياسات والقانونية")}
               </h3>
               <ul className="space-y-2 text-xs text-slate-600">
-                <li><Link href="/quick-order" className="hover:text-[#0B1B7A] hover:underline">{t("Quick Order by SKU", "طلب سريع بالـ SKU")}</Link></li>
-                <li><Link href="/rfq" className="hover:text-[#0B1B7A] hover:underline">{t("Request Quote (RFQ)", "طلب تسعير")}</Link></li>
-                <li><Link href="/track-your-order" className="hover:text-[#0B1B7A] hover:underline">{t("Track Your Order", "تتبع طلبك")}</Link></li>
-                <li><Link href="/contact" className="hover:text-[#0B1B7A] hover:underline">{t("Contact Us", "تواصل معنا")}</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="mb-3.5 text-xs font-black uppercase tracking-wider text-[#0B1B7A]">
-                {t("POLICIES & LEGAL", "السياسات والقانونية")}
-              </h3>
-              <ul className="space-y-2 text-xs text-slate-600">
-                <li><Link href="/page/terms" className="hover:text-[#0B1B7A] hover:underline">{t("Terms & Conditions", "الشروط والأحكام")}</Link></li>
-                <li><Link href="/page/privacy-policy" className="hover:text-[#0B1B7A] hover:underline">{t("Privacy Policy", "سياسة الخصوصية")}</Link></li>
-                <li><Link href="/page/return-policy" className="hover:text-[#0B1B7A] hover:underline">{t("Return & Warranty", "الاسترجاع والضمان")}</Link></li>
+                {policyLinks.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className="transition hover:text-[#0B1B7A] hover:underline">
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Link href="/seller-legal-notice" className="transition hover:text-[#0B1B7A] hover:underline">
+                    {t("Seller Legal Notice", "إشعار قانوني للبائع")}
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
         </div>
 
-        {/* Bottom Copyright & Payment Strip */}
         <div className="border-t border-slate-200 bg-[#F6F7FB] py-4">
           <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 text-xs text-slate-500">
             <p>{copyrightText}</p>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#0B1B7A]">
-              {["bKash", "Nagad", "SSLCommerz", "VISA", "Mastercard", "PayPal"].map((m) => (
-                <span key={m} className="rounded border border-slate-200 bg-white px-2 py-0.5">
+              {PAYMENT_BADGES.map((m) => (
+                <span key={m} className="rounded-md border border-slate-200 bg-white px-2 py-0.5">
                   {m}
                 </span>
               ))}
@@ -176,15 +320,16 @@ export function StorefrontFooter() {
     );
   }
 
+  /* TEMPLATE 3: COMPACT MINIMAL */
   if (template === "compact_minimal") {
     return (
       <footer
-        data-footer-template={template}
+        data-footer-template="compact_minimal"
         style={footerStyle}
         className="border-t border-white/10 py-10"
       >
         <div className="sg-container space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-6 pb-6 border-b border-current/15">
+          <div className="flex flex-wrap items-center justify-between gap-6 border-b border-current/15 pb-6">
             <div className="flex items-center gap-4">
               <Link href="/" className="inline-block shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -192,28 +337,33 @@ export function StorefrontFooter() {
                   src={logoSrc}
                   alt={siteName}
                   onError={(e) => {
-                    if (e.currentTarget.src !== fallbackLogo) e.currentTarget.src = fallbackLogo;
+                    if (e.currentTarget.src !== fallbackLogoWhite) e.currentTarget.src = fallbackLogoWhite;
                   }}
-                  className="h-10 w-auto object-contain"
+                  className="h-10 w-auto max-w-[180px] object-contain"
                 />
               </Link>
-              <div className="hidden sm:flex items-center gap-2 text-[11px] font-semibold opacity-80">
-                <span className="rounded border border-current/20 px-2 py-0.5">{tr("CR:")}{" "}{crNumber}</span>
-                <span className="rounded border border-current/20 px-2 py-0.5">{tr("VAT:")}{" "}{vatNumber}</span>
-              </div>
+              {(crNumber || vatNumber) && (
+                <div className="hidden items-center gap-2 text-[11px] font-semibold opacity-80 sm:flex">
+                  {crNumber && <span className="rounded border border-current/20 px-2 py-0.5">{tr("Reg:")} {crNumber}</span>}
+                  {vatNumber && <span className="rounded border border-current/20 px-2 py-0.5">{tr("VAT:")} {vatNumber}</span>}
+                </div>
+              )}
             </div>
 
             <nav className="flex flex-wrap items-center gap-5 text-xs font-bold">
-              <Link href="/categories" className="hover:opacity-100 opacity-85 transition">
-                {t("All Categories", "جميع الأقسام")}
+              <Link href="/categories" className="opacity-85 transition hover:opacity-100">
+                {t("Categories", "الأقسام")}
               </Link>
-              <Link href="/rfq" className="hover:opacity-100 opacity-85 transition">
-                {t("Request Quote (RFQ)", "طلب تسعير")}
+              <Link href="/return-policy" className="opacity-85 transition hover:opacity-100">
+                {t("Returns", "الإرجاع")}
               </Link>
-              <Link href="/track-your-order" className="hover:opacity-100 opacity-85 transition">
-                {t("Track Order", "تتبع الطلب")}
+              <Link href="/privacy-policy" className="opacity-85 transition hover:opacity-100">
+                {t("Privacy", "الخصوصية")}
               </Link>
-              <Link href="/contact" className="hover:opacity-100 opacity-85 transition">
+              <Link href="/terms" className="opacity-85 transition hover:opacity-100">
+                {t("Terms", "الشروط")}
+              </Link>
+              <Link href="/contact-us" className="opacity-85 transition hover:opacity-100">
                 {t("Contact Us", "اتصل بنا")}
               </Link>
             </nav>
@@ -229,10 +379,10 @@ export function StorefrontFooter() {
             </a>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs opacity-75">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs opacity-80">
             <p>{copyrightText}</p>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-              {["bKash", "Nagad", "SSLCommerz", "VISA", "Mastercard", "PayPal"].map((m) => (
+              {PAYMENT_BADGES.map((m) => (
                 <span key={m} className="rounded border border-current/15 px-2 py-0.5">
                   {m}
                 </span>
@@ -244,70 +394,73 @@ export function StorefrontFooter() {
     );
   }
 
+  /* TEMPLATES 1, 2, 4: CLASSIC DARK / MODERN NEWSLETTER / ENTERPRISE WHOLESALE HUB */
   return (
     <footer
       data-footer-template={template}
       style={footerStyle}
-      className="pt-14 pb-8 border-t border-white/10"
+      className="border-t border-white/10 pt-14 pb-8"
     >
       <div className="sg-container">
-        {/* TEMPLATE 2: MODERN NEWSLETTER SPOTLIGHT TOP STRIP */}
-        {template === "modern_newsletter" && (
-          <div className="mb-12 flex flex-col items-start justify-between gap-5 rounded-2xl border border-current/15 bg-white/5 p-6 md:flex-row md:items-center">
+        {/* Newsletter Banner Band */}
+        {(template === "modern_newsletter" || footerCfg?.show_newsletter !== false) && (
+          <div className="mb-12 flex flex-col items-start justify-between gap-5 rounded-2xl border border-current/15 bg-white/[0.04] p-6 backdrop-blur-xs md:flex-row md:items-center">
             <div className="space-y-1">
               <span
                 style={{ color: accentColor }}
-                className="text-[11px] font-extrabold uppercase tracking-wider"
+                className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
               >
-                {tr("WHOLESALE & OEM ALERTS")}
+                <Sparkles className="h-3.5 w-3.5" />
+                {tr("Newsletter & Exclusive Drops")}
               </span>
-              <h3 className="text-lg font-black" style={{ color: headingColor }}>
-                {tr("Get Weekly OEM Stock & Wholesale Pricing Updates")}
+              <h3 className="text-lg font-black tracking-tight" style={{ color: headingColor }}>
+                {tr("Stay ahead on flash sales, curated arrivals, and verified store offers")}
               </h3>
             </div>
-            <div className="flex w-full max-w-md items-center gap-2">
-              <Link
-                href="/business/register"
-                style={{ backgroundColor: accentColor }}
-                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-xs font-extrabold text-white shadow-sm hover:opacity-95"
-              >
-                <span>{tr("Register B2B Account")}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/rfq"
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-current/25 px-4 text-xs font-bold hover:bg-white/10"
-                style={{ color: headingColor }}
-              >
-                {tr("Request RFQ")}
-              </Link>
-            </div>
+            <NewsletterInlineForm variant="dark" accentColor={accentColor} />
           </div>
         )}
 
-        <div className="grid gap-10 pb-12 border-b border-current/15 md:grid-cols-2 lg:grid-cols-4">
-          {/* Col 1: Brand */}
-          <div className="space-y-4">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-sm font-black text-zinc-950">
-                MH
-              </span>
-              <span className="text-xl font-black tracking-tight" style={{ color: headingColor }}>
-                {bootstrap?.site.name || tr("MarketHub")}
-              </span>
+        <div className="grid gap-10 border-b border-current/15 pb-12 md:grid-cols-2 lg:grid-cols-12">
+          {/* Col 1: Brand Identity */}
+          <div className="space-y-4 lg:col-span-4">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoSrc}
+                alt={siteName}
+                onError={(e) => {
+                  if (e.currentTarget.src !== fallbackLogoWhite) e.currentTarget.src = fallbackLogoWhite;
+                }}
+                className="h-10 w-auto max-w-[180px] object-contain"
+              />
             </Link>
-            <p className="text-xs leading-relaxed opacity-80">{aboutText}</p>
+            <p className="max-w-sm text-xs leading-relaxed opacity-80">{aboutText}</p>
+            {(crNumber || vatNumber) && (
+              <div className="flex flex-wrap gap-2 text-[11px] font-semibold opacity-80">
+                {crNumber && (
+                  <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
+                    {tr("Reg:")} {crNumber}
+                  </span>
+                )}
+                {vatNumber && (
+                  <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
+                    {tr("VAT:")} {vatNumber}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Col 2: Categories */}
-          <div>
+          {/* Col 2: Departments */}
+          <div className="lg:col-span-2">
             <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
-              {t("All Categories", "أقسام قطع الغيار")}
+              {t("Shop Departments", "الأقسام")}
             </h3>
             <ul className="space-y-2.5 text-xs">
               {categories.map((cat) => (
                 <li key={cat.id}>
-                  <Link href={`/category/${cat.slug}`} className="opacity-85 hover:opacity-100 transition">
+                  <Link href={`/category/${cat.slug}`} className="opacity-85 transition hover:opacity-100 hover:underline">
                     {cat.name}
                   </Link>
                 </li>
@@ -320,48 +473,48 @@ export function StorefrontFooter() {
             </ul>
           </div>
 
-          {/* Col 3: Customer Care & Policies */}
-          <div>
+          {/* Col 3: Quick Links & Policies */}
+          <div className="lg:col-span-3">
             <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
-              {tr("Customer Care")}
+              {isArabic
+                ? footerCfg?.widget_one_title_ar || "روابط وسياسات"
+                : footerCfg?.widget_one_title_en || tr("Customer Care & Policies")}
             </h3>
             <ul className="space-y-2.5 text-xs">
-              <li>
-                <Link href="/flash-deals" className="opacity-85 hover:opacity-100 transition">
-                  {t("Flash Deals", "عروض سريعة")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/brands" className="opacity-85 hover:opacity-100 transition">
-                  {t("All Brands", "جميع الماركات")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/track-your-order" className="opacity-85 hover:opacity-100 transition">
-                  {t("Track Order", "تتبع الطلب")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/return-policy" className="opacity-85 hover:opacity-100 transition">
-                  {t("Return Policy", "سياسة الاسترجاع")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="opacity-85 hover:opacity-100 transition">
-                  {t("Terms & Conditions", "الشروط والأحكام")}
-                </Link>
-              </li>
+              {customQuickLinks.slice(0, 3).map((item, idx) => (
+                <li key={idx}>
+                  <Link href={item.url} className="opacity-85 transition hover:opacity-100 hover:underline">
+                    {isArabic && item.label_ar ? item.label_ar : item.label_en}
+                  </Link>
+                </li>
+              ))}
+              {policyLinks.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="opacity-85 transition hover:opacity-100 hover:underline">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Col 4: Contact & Support */}
           <div
-            className={
+            className={`lg:col-span-3 ${
               template === "enterprise_b2b"
-                ? "rounded-2xl border border-current/20 bg-white/5 p-5"
+                ? "rounded-2xl border border-current/20 bg-white/[0.04] p-5"
                 : ""
-            }
+            }`}
           >
+            {template === "enterprise_b2b" && (
+              <span
+                style={{ backgroundColor: accentColor }}
+                className="mb-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white"
+              >
+                <ShieldCheck className="h-3 w-3" />
+                {tr("Customer & Wholesale Desk")}
+              </span>
+            )}
             <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
               {tr("Contact & Support")}
             </h3>
@@ -384,38 +537,32 @@ export function StorefrontFooter() {
               </li>
               <li className="flex items-center gap-2.5 opacity-85">
                 <Clock className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
-                <span>
-                  {tr("Sat – Thu: 9:00 AM – 8:00 PM (BST)")}
-                </span>
+                <span>{tr("Sat – Thu: 9:00 AM – 8:00 PM")}</span>
               </li>
             </ul>
-            <div className="mt-5 flex flex-wrap gap-3 text-xs opacity-75">
-              <Link href="/about-us" className="hover:opacity-100">
-                {t("About Us", "من نحن")}
+            <div className="mt-5 flex flex-wrap gap-3 text-xs opacity-80">
+              <Link href="/seller-terms-and-conditions" className="transition hover:opacity-100 hover:underline">
+                {t("Seller Terms", "شروط البائع")}
               </Link>
-              <Link href="/faq" className="hover:opacity-100">
-                {t("FAQ", "الأسئلة الشائعة")}
+              <Link href="/seller-withdrawal-policy" className="transition hover:opacity-100 hover:underline">
+                {t("Withdrawal Policy", "سياسة الانسحاب")}
               </Link>
-              <Link href="/contact" className="hover:opacity-100">
-                {t("Contact", "اتصل بنا")}
+              <Link href="/contact-us" className="transition hover:opacity-100 hover:underline">
+                {t("Contact Us", "اتصل بنا")}
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Bottom Copyright + Payment Methods */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-4 text-xs opacity-75 sm:flex-row">
+        {/* Bottom Copyright + Payment Badges */}
+        <div className="mt-6 flex flex-col items-center justify-between gap-4 text-xs opacity-80 sm:flex-row">
           <p>{copyrightText}</p>
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">bKash</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">Nagad</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">SSLCommerz</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">VISA</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">{tr("Mastercard")}</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">PayPal</span>
-            <span className="rounded border border-current/20 bg-white/5 px-2.5 py-1">
-              {tr("BDT ৳ · USD $")}
-            </span>
+            {PAYMENT_BADGES.map((badge) => (
+              <span key={badge} className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
+                {badge}
+              </span>
+            ))}
           </div>
         </div>
       </div>

@@ -390,8 +390,10 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::put('/ecomercenext/homepage/banners/{id}', [AdminOperationsController::class, 'updateTopBanner']);
     Route::delete('/ecomercenext/homepage/banners/{id}', [AdminOperationsController::class, 'deleteTopBanner']);
     Route::post('/ecomercenext/homepage/testimonials', [AdminOperationsController::class, 'storeTestimonial']);
+    Route::put('/ecomercenext/homepage/testimonials/{id}', [AdminOperationsController::class, 'updateTestimonial']);
     Route::delete('/ecomercenext/homepage/testimonials/{id}', [AdminOperationsController::class, 'deleteTestimonial']);
     Route::post('/ecomercenext/homepage/partners', [AdminOperationsController::class, 'storePartner']);
+    Route::put('/ecomercenext/homepage/partners/{id}', [AdminOperationsController::class, 'updatePartner']);
     Route::delete('/ecomercenext/homepage/partners/{id}', [AdminOperationsController::class, 'deletePartner']);
 
     Route::get('/ecomercenext/b2b', [AdminOperationsController::class, 'b2bOverview']);

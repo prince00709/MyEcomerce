@@ -41,6 +41,7 @@ class HomepageService
     {
         return Cache::remember(self::CACHE_KEY, 600, function () {
             return HomepageSection::where('is_enabled', true)
+                ->whereNotIn('key', ['vehicle_finder', 'vehicle_manufacturers', 'featured_garages'])
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get();
@@ -55,11 +56,15 @@ class HomepageService
 
         switch ($section->key) {
             case 'hero':
+                $productsCount = Product::where('published', 1)->where('approved', 1)->count();
+                $categoriesCount = Category::where('featured', 1)->count();
                 return [
                     'slides' => $cfg['slides'] ?? [],
                     'stats' => [
-                        'parts_count' => Product::where('published', 1)->where('approved', 1)->count(),
-                        'makes_count' => VehicleMake::where('status', 1)->count(),
+                        'products_count' => $productsCount,
+                        'parts_count' => $productsCount,
+                        'categories_count' => $categoriesCount,
+                        'makes_count' => $categoriesCount,
                         'brands_count' => Brand::where('top', 1)->count(),
                     ],
                 ];

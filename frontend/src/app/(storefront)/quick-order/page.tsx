@@ -66,7 +66,7 @@ export default function QuickOrderPage() {
     e.preventDefault();
     const valid = rows.filter((r) => r.code.trim() !== "").map((r) => ({ code: r.code.trim(), qty: r.qty }));
     if (valid.length === 0) {
-      notify.warning(tr("Enter at least one SKU or OEM part number"));
+      notify.warning(tr("Enter at least one product SKU"));
       return;
     }
     setSubmitting(true);
@@ -92,13 +92,13 @@ export default function QuickOrderPage() {
         <div className="rounded-2xl bg-[#111111] p-7 text-white">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-[var(--sg-red)]">
             <FileSpreadsheet className="h-4 w-4" />
-            <span>{tr("QUICK ORDER BY SKU / OEM")}</span>
+            <span>{tr("QUICK ORDER BY SKU")}</span>
           </div>
           <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
-            {tr("Bulk Add Auto Parts by OEM or SKU")}
+            {tr("Bulk Add Products by SKU")}
           </h1>
           <p className="mt-1.5 text-sm text-white/70">
-            {tr("Enter OEM numbers or SKUs with quantities for live stock validation and tiered wholesale pricing.")}
+            {tr("Enter product SKUs with quantities for live stock validation and tiered wholesale pricing.")}
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export default function QuickOrderPage() {
                   <Input
                     value={row.code}
                     dir="ltr"
-                    placeholder={tr("OEM / SKU (e.g. 04465-33471)")}
+                    placeholder={tr("Product SKU (e.g. SKU-1042)")}
                     onChange={(e) => {
                       const val = e.target.value;
                       setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, code: val } : r)));

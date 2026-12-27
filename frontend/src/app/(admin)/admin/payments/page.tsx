@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { pushShallowAdminHref } from "@/lib/admin-tab-navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Banknote,
@@ -186,10 +187,12 @@ const FIELD_META: Record<
 };
 
 function MethodIcon({ method }: { method: PaymentMethodCardData }) {
-  if (method.key === "myfatoorah") return <CreditCard className="h-5 w-5 text-white" />;
-  if (method.key === "tap") return <CheckCircle2 className="h-5 w-5 text-emerald-400" />;
+  if (method.key === "sslcommerz" || method.key === "stripe") return <CreditCard className="h-5 w-5 text-white" />;
+  if (method.key === "bkash" || method.key === "nagad") return <CheckCircle2 className="h-5 w-5 text-white" />;
+  if (method.key === "paypal") return <Globe className="h-5 w-5 text-white" />;
   if (method.key === "bank_transfer") return <Landmark className="h-5 w-5 text-white" />;
   if (method.key === "cash_payment") return <Banknote className="h-5 w-5 text-white" />;
+  if (method.key === "offline_payment") return <Building2 className="h-5 w-5 text-white" />;
   return <span className="text-xs font-black text-white">{method.abbr || method.key.slice(0, 2).toUpperCase()}</span>;
 }
 
@@ -411,10 +414,14 @@ function PaymentMethodCard({
                   <div className="relative">
                     <input
                       type={isSecret && !isShown ? "password" : "text"}
-                      required={meta.required}
+                      required={Boolean(meta.required) && !isSecret}
                       value={formCreds[fieldKey] ?? ""}
                       onChange={(e) => setFormCreds((prev) => ({ ...prev, [fieldKey]: e.target.value }))}
-                      placeholder={meta.placeholder}
+                      placeholder={
+                        isSecret && (method.credentials?.[fieldKey] === "********")
+                          ? tr("Saved — leave masked to keep existing secret")
+                          : meta.placeholder
+                      }
                       className="h-10 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/50 px-3 pe-9 text-xs font-medium text-[var(--admin-ink)] outline-none transition focus:border-[var(--admin-accent-strong)] focus:bg-[var(--admin-card)]"
                     />
                     {isSecret && (
@@ -503,12 +510,17 @@ function AdminPaymentsContent() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-payments"],
     queryFn: async () => (await apiClient.get<ApiResponse<PaymentsPayload>>("/admin/payments")).data.data,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   const handleTabSelect = (tab: PaymentTab) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
-    router.replace(`/admin/payments?${params.toString()}`, { scroll: false });
+    const nextHref = `/admin/payments?${params.toString()}`;
+    if (!pushShallowAdminHref(nextHref)) {
+      router.replace(nextHref, { scroll: false });
+    }
   };
 
   const handleToggleMethod = async (key: string, active: boolean, title?: string) => {

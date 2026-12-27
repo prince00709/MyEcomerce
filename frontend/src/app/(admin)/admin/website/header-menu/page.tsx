@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Award,
-  Car,
   Check,
   ChevronDown,
   ChevronRight,
@@ -22,11 +21,10 @@ import {
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { WebsiteSaveBar, WebsiteSectionCard } from "@/components/admin/website/WebsiteSetupPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse, WebsiteHeaderMenuItem } from "@/types";
-import { tr } from "@/lib/i18n";
-import { localizePair } from "@/lib/i18n";
+import { tr, localizePair } from "@/lib/i18n";
 import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
 
 interface HeaderMegaMenuConfig {
@@ -72,7 +70,7 @@ const DEFAULT_CONFIG: HeaderMegaMenuConfig = {
   show_shop_by_brand: true,
   show_quick_order: true,
   show_rfq: true,
-  show_select_vehicle: true,
+  show_select_vehicle: false,
   show_custom_links: true,
 };
 
@@ -86,47 +84,67 @@ function reorderArray<T>(list: T[], fromIndex: number, toIndex: number): T[] {
   return next;
 }
 
+function buildCmsPageUrl(slug: string): string {
+  const clean = slug.trim().replace(/^\/+/, "");
+  if (!clean || clean === "home") return "/";
+  return `/${clean}`;
+}
+
 export default function HeaderMenuPage() {
   const { isArabic } = useApp();
   const queryClient = useQueryClient();
 
   const [items, setItems] = useState<WebsiteHeaderMenuItem[]>([]);
+  const [savedItems, setSavedItems] = useState<WebsiteHeaderMenuItem[]>([]);
   const [config, setConfig] = useState<HeaderMegaMenuConfig>(DEFAULT_CONFIG);
+  const [savedConfig, setSavedConfig] = useState<HeaderMegaMenuConfig>(DEFAULT_CONFIG);
   const [selectedMainId, setSelectedMainId] = useState<number | null>(null);
   const [selectedSubId, setSelectedSubId] = useState<number | null>(null);
   const [selectedPageSlug, setSelectedPageSlug] = useState("");
   const [megaSearch, setMegaSearch] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Drag-and-drop state
   const [dragMainIdx, setDragMainIdx] = useState<number | null>(null);
   const [dragSubIdx, setDragSubIdx] = useState<number | null>(null);
   const [dragLinkIdx, setDragLinkIdx] = useState<number | null>(null);
 
   const { data } = useQuery({
     queryKey: ["admin-website-header-menu"],
+    staleTime: 60_000,
     queryFn: async () =>
       (await apiClient.get<ApiResponse<HeaderMenuApiPayload>>("/admin/website/header-menu")).data.data,
   });
 
   useEffect(() => {
-    if (data?.items) setItems(data.items);
+    if (data?.items) {
+      setItems(data.items);
+      setSavedItems(data.items);
+    }
     if (data?.config) {
       const merged: HeaderMegaMenuConfig = {
         ...DEFAULT_CONFIG,
         ...data.config,
+        show_select_vehicle: false,
         visible_category_ids: data.config.visible_category_ids || [],
         mega_menu_disabled_category_ids: data.config.mega_menu_disabled_category_ids || [],
         hidden_subcategory_ids: data.config.hidden_subcategory_ids || [],
         subcategory_order: data.config.subcategory_order || {},
       };
       setConfig(merged);
+      setSavedConfig(merged);
       if (selectedMainId === null) {
         const firstId = merged.visible_category_ids[0] ?? data.categories?.[0]?.id ?? null;
         setSelectedMainId(firstId);
       }
     }
   }, [data, selectedMainId]);
+
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify(items) !== JSON.stringify(savedItems) ||
+      JSON.stringify(config) !== JSON.stringify(savedConfig),
+    [items, savedItems, config, savedConfig]
+  );
 
   const categories = data?.categories || [];
   const pages = data?.pages || [];
@@ -137,7 +155,6 @@ export default function HeaderMenuPage() {
     [config.mega_menu_disabled_category_ids]
   );
 
-  // Visible Main Categories (ordered) & Hidden Main Categories
   const orderedVisibleMain = useMemo(() => {
     const byId = new Map(categories.map((c) => [c.id, c]));
     return config.visible_category_ids
@@ -150,12 +167,10 @@ export default function HeaderMenuPage() {
     return categories.filter((c) => !visSet.has(c.id));
   }, [categories, config.visible_category_ids]);
 
-  // Currently inspected Main Category
   const activeMain = useMemo(() => {
     return categories.find((c) => c.id === selectedMainId) || orderedVisibleMain[0] || categories[0] || null;
   }, [categories, orderedVisibleMain, selectedMainId]);
 
-  // Ordered Level 2 Subcategories for activeMain
   const orderedSubcategories = useMemo(() => {
     if (!activeMain) return [];
     const customIds = config.subcategory_order[String(activeMain.id)] || [];
@@ -173,13 +188,11 @@ export default function HeaderMenuPage() {
     return ordered;
   }, [activeMain, config.subcategory_order]);
 
-  // Currently inspected Level 2 Subcategory
   const activeSub = useMemo(() => {
     if (orderedSubcategories.length === 0) return null;
     return orderedSubcategories.find((s) => s.id === selectedSubId) || orderedSubcategories[0];
   }, [orderedSubcategories, selectedSubId]);
 
-  // Level 3 groups for activeSub (filtered by megaSearch)
   const filteredLevel3Groups = useMemo(() => {
     if (!activeSub) return [];
     const q = megaSearch.trim().toLowerCase();
@@ -191,7 +204,6 @@ export default function HeaderMenuPage() {
     );
   }, [activeSub, megaSearch]);
 
-  // Mutations on local config
   const toggleMainOnHeader = (catId: number) => {
     setConfig((prev) => {
       const exists = prev.visible_category_ids.includes(catId);
@@ -288,22 +300,65 @@ export default function HeaderMenuPage() {
     addItem({
       label_en: page.title,
       label_ar: page.title,
-      url: page.slug.startsWith("/") ? page.slug : `/pages/${page.slug}`,
+      url: buildCmsPageUrl(page.slug),
     });
     setSelectedPageSlug("");
+  };
+
+  const handleShowAllCategories = async () => {
+    const ok = await confirmAction({
+      title: tr("Show all categories and subcategories?"),
+      text: tr("Every hidden category, subcategory, and mega-menu dropdown will be made visible again."),
+      confirmButtonText: tr("Show All"),
+    });
+    if (!ok) return;
+    setConfig((prev) => ({
+      ...prev,
+      visible_category_ids: categories.map((c) => c.id),
+      mega_menu_disabled_category_ids: [],
+      hidden_subcategory_ids: [],
+    }));
+  };
+
+  const handleRemoveLink = async (idx: number, label: string) => {
+    const ok = await confirmAction({
+      title: tr("Remove custom link?"),
+      text: tr('"{label}" will be removed from the header navigation bar once you save.', { label }),
+      confirmButtonText: tr("Remove"),
+      danger: true,
+    });
+    if (!ok) return;
+    setItems((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleDiscard = async () => {
+    const ok = await confirmAction({
+      title: tr("Discard unsaved menu changes?"),
+      text: tr("Category ordering, visibility toggles, and custom links will revert to the last saved state."),
+      confirmButtonText: tr("Discard"),
+      danger: true,
+    });
+    if (!ok) return;
+    setItems(savedItems);
+    setConfig(savedConfig);
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await apiClient.put("/admin/website/header-menu", { items, config });
+      const cleanConfig = { ...config, show_select_vehicle: false };
+      await apiClient.put("/admin/website/header-menu", { items, config: cleanConfig });
+      setConfig(cleanConfig);
+      setSavedItems(items);
+      setSavedConfig(cleanConfig);
       await queryClient.invalidateQueries({ queryKey: ["admin-website-header-menu"] });
       await queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      notify.success(
-        tr("Header & Mega Menu saved successfully.")
+      await notifySuccess(
+        tr("Header & Mega Menu saved"),
+        tr("Navigation structure, category ordering, and custom links are now live.")
       );
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -317,14 +372,13 @@ export default function HeaderMenuPage() {
     <div className="space-y-6 pb-20">
       <AdminPageHeader
         title={tr("Visual Header & Mega Menu Builder")}
-        subtitle={
-          tr("Drag & drop to reorder, toggle Header vs Mega Menu visibility, and control all 4 category levels visually.")
-        }
+        subtitle={tr("Drag & drop to reorder, toggle Header vs Mega Menu visibility, and organize all 4 category levels visually.")}
+        badge={tr("{count} Visible", { count: orderedVisibleMain.length })}
         actions={
           <button
             type="button"
             onClick={() => addItem()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E31824] px-4 py-2 text-xs font-bold text-white hover:bg-[#B9121C] cursor-pointer"
+            className="admin-accent-btn inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-extrabold transition active:scale-[0.97] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             {tr("Add Custom Link")}
@@ -334,37 +388,28 @@ export default function HeaderMenuPage() {
       <ContentTranslationsPanel embedded prefix="settings:header_menu_items:" />
 
       {/* VISUAL MIRROR OF STOREFRONT HEADER & MEGA MENU */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {/* TOP STRIP: DRAGGABLE HEADER BAR (LEVEL 1 + RIGHT ACTION BUTTONS) */}
-        <div className="border-b border-slate-200 bg-slate-50/80 p-4 space-y-3">
+      <div className="admin-card overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] shadow-[var(--admin-shadow)]">
+        {/* TOP STRIP: DRAGGABLE HEADER BAR */}
+        <div className="space-y-3 border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/70 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 items-center rounded-md bg-slate-950 px-2 text-[10px] font-black uppercase text-white">
-                {tr("Level 1")}</span>
-              <span className="font-extrabold text-slate-900">
-                {tr("Storefront Header Bar (Drag pills to reorder • Click any pill to edit its Mega Menu)")}
+              <span className="admin-accent-btn inline-flex h-6 items-center rounded-md px-2 text-[10px] font-black uppercase">
+                {tr("Level 1")}
+              </span>
+              <span className="font-extrabold text-[var(--admin-ink)]">
+                {tr("Storefront Header Bar — Drag pills to reorder, click any pill to configure its Mega Menu")}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setConfig((prev) => ({
-                    ...prev,
-                    visible_category_ids: categories.map((c) => c.id),
-                    mega_menu_disabled_category_ids: [],
-                    hidden_subcategory_ids: [],
-                  }))
-                }
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-slate-900 cursor-pointer"
-              >
-                {tr("Show All")}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => void handleShowAllCategories()}
+              className="rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-1 text-[11px] font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-ink)] active:scale-[0.97] cursor-pointer"
+            >
+              {tr("Show All")}
+            </button>
           </div>
 
-          {/* Interactive Storefront-Style Header Pill Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-2.5 shadow-2xs">
             <div className="flex flex-wrap items-center gap-1.5">
               {orderedVisibleMain.map((cat, idx) => {
                 const isSelected = activeMain?.id === cat.id;
@@ -382,8 +427,8 @@ export default function HeaderMenuPage() {
                     }}
                     className={`group inline-flex select-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition cursor-grab active:cursor-grabbing ${
                       isSelected
-                        ? "border-[#E31824] bg-[#E31824] text-white shadow-xs"
-                        : "border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-400 hover:bg-white"
+                        ? "admin-accent-btn border-transparent shadow-xs"
+                        : "border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-ink)] hover:border-[var(--admin-ink)]/40"
                     } ${dragMainIdx === idx ? "opacity-40" : ""}`}
                   >
                     <GripVertical className="h-3.5 w-3.5 opacity-60" />
@@ -399,9 +444,13 @@ export default function HeaderMenuPage() {
                   .map((link) => (
                     <span
                       key={link.id}
-                      className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-bold text-indigo-900"
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--admin-accent-strong)]/30 bg-[var(--admin-accent-soft)] px-3 py-1.5 text-xs font-bold text-[var(--admin-accent-strong)]"
                     >
-                      {localizePair(link.label_en, (isArabic && link.label_ar) ? link.label_ar : undefined, (link as unknown as Record<string, unknown> | null | undefined)?.["label_bd"])}
+                      {localizePair(
+                        link.label_en,
+                        isArabic && link.label_ar ? link.label_ar : undefined,
+                        (link as unknown as Record<string, unknown>)["label_bd"]
+                      )}
                     </span>
                   ))}
             </div>
@@ -412,7 +461,7 @@ export default function HeaderMenuPage() {
                 [
                   { key: "show_shop_by_brand" as const, label: tr("Shop by Brand"), icon: Award },
                   { key: "show_quick_order" as const, label: tr("Quick Order"), icon: FileSpreadsheet },
-                  { key: "show_rfq" as const, label: "RFQ", icon: FileText },
+                  { key: "show_rfq" as const, label: tr("Bulk RFQ"), icon: FileText },
                 ] as const
               ).map((btn) => {
                 const Icon = btn.icon;
@@ -423,13 +472,13 @@ export default function HeaderMenuPage() {
                     type="button"
                     onClick={() => setConfig((prev) => ({ ...prev, [btn.key]: !prev[btn.key] }))}
                     title={on ? tr("Click to hide from header") : tr("Click to show on header")}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-bold transition active:scale-[0.97] cursor-pointer ${
                       on
-                        ? "border-emerald-200 bg-emerald-50/60 text-slate-900 hover:border-rose-300"
-                        : "border-dashed border-slate-300 bg-slate-100 text-slate-400 line-through hover:text-slate-700"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-[var(--admin-ink)]"
+                        : "border-dashed border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-muted)] line-through"
                     }`}
                   >
-                    <Icon className={`h-3 w-3 ${on ? "text-[#E31824]" : "text-slate-400"}`} />
+                    <Icon className={`h-3 w-3 ${on ? "text-emerald-600" : "text-[var(--admin-muted)]"}`} />
                     <span>{btn.label}</span>
                   </button>
                 );
@@ -437,12 +486,9 @@ export default function HeaderMenuPage() {
             </div>
           </div>
 
-          {/* Hidden Main Categories Tray */}
           {hiddenMain.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-              <span className="font-bold text-slate-500">
-                {tr("Hidden from Header:")}
-              </span>
+              <span className="font-bold text-[var(--admin-muted)]">{tr("Hidden from Header:")}</span>
               {hiddenMain.map((cat) => (
                 <button
                   key={cat.id}
@@ -451,7 +497,7 @@ export default function HeaderMenuPage() {
                     toggleMainOnHeader(cat.id);
                     setSelectedMainId(cat.id);
                   }}
-                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-2.5 py-0.5 font-bold text-slate-600 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--admin-line)] bg-[var(--admin-card)] px-2.5 py-0.5 font-bold text-[var(--admin-muted)] transition hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-700 cursor-pointer"
                 >
                   <Plus className="h-3 w-3" />
                   {cat.name}
@@ -463,23 +509,24 @@ export default function HeaderMenuPage() {
 
         {/* SELECTED MAIN CATEGORY CONTROL BAR */}
         {activeMain && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-line)] bg-[var(--admin-card)] px-5 py-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
                 {activeMain.icon ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={activeMain.icon}
                     alt={activeMain.name}
-                    className="h-8 w-8 rounded-lg border border-slate-200 object-cover"
+                    className="h-8 w-8 rounded-lg border border-[var(--admin-line)] object-cover"
                   />
                 ) : (
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--admin-bg)] text-[var(--admin-muted)]">
                     <Layers className="h-4 w-4" />
                   </span>
                 )}
                 <div>
-                  <h2 className="text-sm font-black text-slate-950">{activeMain.name}</h2>
-                  <p className="text-[11px] text-slate-500">
+                  <h2 className="text-sm font-black text-[var(--admin-ink)]">{activeMain.name}</h2>
+                  <p className="text-[11px] text-[var(--admin-muted)]">
                     {orderedSubcategories.length} {tr("Level 2 Subcategories")}
                   </p>
                 </div>
@@ -489,25 +536,23 @@ export default function HeaderMenuPage() {
                 <button
                   type="button"
                   onClick={() => toggleMainOnHeader(activeMain.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] cursor-pointer ${
                     activeMainOnHeader
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : "border-slate-200 bg-slate-100 text-slate-500"
+                      ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-700"
+                      : "border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-muted)]"
                   }`}
                 >
                   {activeMainOnHeader ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  {activeMainOnHeader
-                    ? tr("Shown on Header")
-                    : tr("Hidden from Header")}
+                  {activeMainOnHeader ? tr("Shown on Header") : tr("Hidden from Header")}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => toggleMainMegaDropdown(activeMain.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] cursor-pointer ${
                     activeMainMegaEnabled
-                      ? "border-blue-200 bg-blue-50 text-blue-800"
-                      : "border-amber-200 bg-amber-50 text-amber-800"
+                      ? "border-blue-500/30 bg-blue-500/10 text-blue-700"
+                      : "border-amber-500/30 bg-amber-500/10 text-amber-700"
                   }`}
                 >
                   {activeMainMegaEnabled ? <Check className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -519,24 +564,24 @@ export default function HeaderMenuPage() {
             </div>
 
             <div className="relative">
-              <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--admin-muted)]" />
               <input
                 type="text"
                 value={megaSearch}
                 onChange={(e) => setMegaSearch(e.target.value)}
-                placeholder={tr("Filter groups & parts...")}
-                className="h-8 w-52 rounded-lg border border-slate-200 bg-slate-50 ps-8 pe-3 text-xs font-medium focus:border-slate-900 focus:bg-white focus:outline-none"
+                placeholder={tr("Filter groups & categories...")}
+                className="h-8 w-56 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-bg)] ps-8 pe-3 text-xs font-medium text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:bg-[var(--admin-card)] focus:outline-none"
               />
             </div>
           </div>
         )}
 
-        {/* SPLIT-PANE VISUAL MEGA MENU EDITOR (LEVEL 2 LEFT RAIL + LEVEL 3 & 4 RIGHT GRID) */}
+        {/* SPLIT-PANE VISUAL MEGA MENU EDITOR */}
         {activeMain && (
           <div className="grid min-h-[420px] lg:grid-cols-12">
-            {/* LEFT RAIL: LEVEL 2 SUBCATEGORIES (DRAGGABLE) */}
-            <div className="border-b border-slate-200 bg-slate-50/70 p-3.5 lg:col-span-4 lg:border-b-0 lg:border-e">
-              <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold text-slate-500">
+            {/* LEFT RAIL: LEVEL 2 SUBCATEGORIES */}
+            <div className="border-b border-[var(--admin-line)] bg-[var(--admin-bg)]/50 p-3.5 lg:col-span-4 lg:border-b-0 lg:border-e">
+              <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold text-[var(--admin-muted)]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
                     L2
@@ -546,7 +591,7 @@ export default function HeaderMenuPage() {
               </div>
 
               {orderedSubcategories.length === 0 ? (
-                <p className="py-10 text-center text-xs text-slate-400">
+                <p className="py-10 text-center text-xs text-[var(--admin-muted)]">
                   {tr("No subcategories under this main category.")}
                 </p>
               ) : (
@@ -564,22 +609,23 @@ export default function HeaderMenuPage() {
                         onClick={() => setSelectedSubId(sub.id)}
                         className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition cursor-pointer ${
                           isSelected
-                            ? "border-[#E31824] bg-[#E31824] text-white shadow-xs"
+                            ? "admin-accent-btn border-transparent shadow-xs"
                             : isVisible
-                              ? "border-slate-200 bg-white text-slate-800 hover:border-slate-400"
-                              : "border-dashed border-slate-300 bg-slate-100/80 text-slate-400"
+                              ? "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] hover:border-[var(--admin-ink)]/40"
+                              : "border-dashed border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-muted)]"
                         } ${dragSubIdx === idx ? "opacity-40" : ""}`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab opacity-60" />
                           {sub.icon ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
                             <img
                               src={sub.icon}
                               alt={sub.name}
                               className="h-7 w-7 shrink-0 rounded-lg border border-white/20 bg-white object-cover"
                             />
                           ) : (
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-[10px] font-black text-slate-600">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/10 text-[10px] font-black">
                               L2
                             </span>
                           )}
@@ -591,7 +637,7 @@ export default function HeaderMenuPage() {
                         <div className="flex shrink-0 items-center gap-1.5">
                           <span
                             className={`rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums ${
-                              isSelected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                              isSelected ? "bg-white/20" : "bg-[var(--admin-bg)] text-[var(--admin-muted)]"
                             }`}
                           >
                             {sub.products_count}
@@ -605,10 +651,10 @@ export default function HeaderMenuPage() {
                             title={isVisible ? tr("Hide from Mega Menu") : tr("Show in Mega Menu")}
                             className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition cursor-pointer ${
                               isSelected
-                                ? "bg-white/20 text-white hover:bg-white/30"
+                                ? "bg-white/20 hover:bg-white/30"
                                 : isVisible
-                                  ? "bg-emerald-50 text-emerald-700 hover:bg-rose-50 hover:text-rose-600"
-                                  : "bg-slate-200 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700"
+                                  ? "bg-emerald-500/12 text-emerald-700 hover:bg-rose-500/12 hover:text-rose-600"
+                                  : "bg-[var(--admin-line)] text-[var(--admin-muted)] hover:bg-emerald-500/12 hover:text-emerald-700"
                             }`}
                           >
                             {isVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -625,38 +671,38 @@ export default function HeaderMenuPage() {
             {/* RIGHT PANE: LEVEL 3 COLUMN GROUPS + LEVEL 4 LEAF ITEMS */}
             <div className="p-5 lg:col-span-8">
               {!activeSub ? (
-                <p className="py-12 text-center text-xs text-slate-400">
-                  {tr("Select a subcategory on the left to manage its Mega Menu groups and parts.")}
+                <p className="py-12 text-center text-xs text-[var(--admin-muted)]">
+                  {tr("Select a subcategory on the left to manage its Mega Menu groups and nested categories.")}
                 </p>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-line)] pb-3">
                     <div className="flex items-center gap-2.5">
                       {activeSub.icon && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={activeSub.icon}
                           alt={activeSub.name}
-                          className="h-9 w-9 rounded-lg border border-slate-200 object-cover"
+                          className="h-9 w-9 rounded-lg border border-[var(--admin-line)] object-cover"
                         />
                       )}
                       <div>
-                        <h3 className="text-sm font-black text-slate-950">{activeSub.name}</h3>
-                        <p className="text-[11px] text-slate-500">
-                          {activeMain.name} • {activeSub.children.length}{" "}
-                          {tr("sub-sections (Level 3 Groups)")}
+                        <h3 className="text-sm font-black text-[var(--admin-ink)]">{activeSub.name}</h3>
+                        <p className="text-[11px] text-[var(--admin-muted)]">
+                          {activeMain.name} · {activeSub.children.length} {tr("sub-sections (Level 3 Groups)")}
                         </p>
                       </div>
                     </div>
 
                     {!activeSubVisible && (
-                      <span className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-700">
+                      <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-[11px] font-bold text-rose-700">
                         {tr("This Subcategory is currently HIDDEN in Mega Menu")}
                       </span>
                     )}
                   </div>
 
                   {filteredLevel3Groups.length === 0 ? (
-                    <p className="py-10 text-center text-xs text-slate-400">
+                    <p className="py-10 text-center text-xs text-[var(--admin-muted)]">
                       {tr("No Level 3 groups found under this subcategory.")}
                     </p>
                   ) : (
@@ -668,25 +714,25 @@ export default function HeaderMenuPage() {
                             key={group.id}
                             className={`rounded-xl border p-3.5 transition ${
                               groupVisible
-                                ? "border-slate-200 bg-white shadow-2xs"
-                                : "border-dashed border-slate-300 bg-slate-50/80 opacity-65"
+                                ? "border-[var(--admin-line)] bg-[var(--admin-card)] shadow-2xs"
+                                : "border-dashed border-[var(--admin-line)] bg-[var(--admin-bg)] opacity-65"
                             }`}
                           >
-                            {/* Level 3 Column Group Header */}
-                            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <div className="flex items-center justify-between gap-2 border-b border-[var(--admin-line)] pb-2">
                               <div className="flex items-center gap-2 min-w-0">
                                 {group.icon ? (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
                                   <img
                                     src={group.icon}
                                     alt={group.name}
-                                    className="h-6 w-6 shrink-0 rounded border border-slate-200 object-cover"
+                                    className="h-6 w-6 shrink-0 rounded border border-[var(--admin-line)] object-cover"
                                   />
                                 ) : (
-                                  <span className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-black text-amber-800">
+                                  <span className="rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-black text-amber-800">
                                     L3
                                   </span>
                                 )}
-                                <span className={`truncate text-xs font-black text-slate-950 ${!groupVisible ? "line-through" : ""}`}>
+                                <span className={`truncate text-xs font-black text-[var(--admin-ink)] ${!groupVisible ? "line-through" : ""}`}>
                                   {group.name}
                                 </span>
                               </div>
@@ -696,20 +742,17 @@ export default function HeaderMenuPage() {
                                 onClick={() => toggleSubOrChildVisibility(group.id)}
                                 className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black transition cursor-pointer disabled:cursor-not-allowed ${
                                   groupVisible
-                                    ? "bg-emerald-50 text-emerald-700 hover:bg-rose-50 hover:text-rose-600"
-                                    : "bg-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                    ? "bg-emerald-500/12 text-emerald-700 hover:bg-rose-500/12 hover:text-rose-600"
+                                    : "bg-[var(--admin-line)] text-[var(--admin-muted)] hover:bg-emerald-500/12 hover:text-emerald-700"
                                 }`}
                               >
-                                {groupVisible ? (tr("Shown")) : tr("Hidden")}
+                                {groupVisible ? tr("Shown") : tr("Hidden")}
                               </button>
                             </div>
 
-                            {/* Level 4 Leaf Items */}
                             <div className="mt-2 space-y-1">
                               {(group.children || []).length === 0 ? (
-                                <p className="text-[11px] text-slate-400">
-                                  {tr("Direct category link")}
-                                </p>
+                                <p className="text-[11px] text-[var(--admin-muted)]">{tr("Direct category link")}</p>
                               ) : (
                                 group.children.map((leaf) => {
                                   const leafVisible = groupVisible && !hiddenSubSet.has(leaf.id);
@@ -721,21 +764,21 @@ export default function HeaderMenuPage() {
                                       onClick={() => toggleSubOrChildVisibility(leaf.id)}
                                       className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-start text-[11px] transition cursor-pointer disabled:cursor-not-allowed ${
                                         leafVisible
-                                          ? "font-semibold text-slate-700 hover:bg-slate-100"
-                                          : "text-slate-400 line-through hover:bg-slate-100"
+                                          ? "font-semibold text-[var(--admin-ink)] hover:bg-[var(--admin-bg)]"
+                                          : "text-[var(--admin-muted)] line-through hover:bg-[var(--admin-bg)]"
                                       }`}
                                     >
                                       <span className="truncate">{leaf.name}</span>
                                       <span className="flex shrink-0 items-center gap-1.5">
                                         {leaf.products_count > 0 && (
-                                          <span className="text-[10px] font-bold tabular-nums text-slate-400">
+                                          <span className="text-[10px] font-bold tabular-nums text-[var(--admin-muted)]">
                                             ({leaf.products_count})
                                           </span>
                                         )}
                                         {leafVisible ? (
                                           <Check className="h-3 w-3 text-emerald-600" />
                                         ) : (
-                                          <EyeOff className="h-3 w-3 text-slate-400" />
+                                          <EyeOff className="h-3 w-3 text-[var(--admin-muted)]" />
                                         )}
                                       </span>
                                     </button>
@@ -758,22 +801,20 @@ export default function HeaderMenuPage() {
       {/* DRAGGABLE CUSTOM HEADER & PAGE LINKS */}
       <WebsiteSectionCard
         title={tr("Custom Header & Page Links (Drag & Drop to Reorder)")}
-        description={
-          tr("Add CMS pages or custom URLs to appear alongside categories on the header bar.")
-        }
+        description={tr("Add CMS pages or custom URLs to appear alongside categories on the storefront header bar.")}
         icon={<Menu className="h-4 w-4" />}
       >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/55 p-3">
           <div className="flex flex-1 flex-wrap items-center gap-2">
             <select
               value={selectedPageSlug}
               onChange={(e) => setSelectedPageSlug(e.target.value)}
-              className="h-9 min-w-[220px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800"
+              className="h-9 min-w-[220px] flex-1 rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
             >
               <option value="">{tr("Quick add from CMS Pages...")}</option>
               {pages.map((p) => (
                 <option key={p.id} value={p.slug}>
-                  {p.title} {tr("(/pages/")}{p.slug})
+                  {p.title} ({buildCmsPageUrl(p.slug)})
                 </option>
               ))}
             </select>
@@ -781,19 +822,19 @@ export default function HeaderMenuPage() {
               type="button"
               disabled={!selectedPageSlug}
               onClick={handleQuickAddPage}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+              className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold active:scale-[0.97] disabled:opacity-40 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               {tr("Add Page")}
             </button>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--admin-ink)] cursor-pointer">
             <input
               type="checkbox"
               checked={config.show_custom_links}
               onChange={(e) => setConfig((prev) => ({ ...prev, show_custom_links: e.target.checked }))}
-              className="h-4 w-4 accent-[#E31824]"
+              className="h-4 w-4 accent-[var(--admin-accent-strong)]"
             />
             {tr("Show custom links on header")}
           </label>
@@ -801,7 +842,7 @@ export default function HeaderMenuPage() {
 
         <div className="space-y-2.5">
           {items.length === 0 ? (
-            <p className="py-6 text-center text-xs font-semibold text-slate-400">
+            <p className="py-6 text-center text-xs font-semibold text-[var(--admin-muted)]">
               {tr("No custom links yet. Add one above.")}
             </p>
           ) : (
@@ -812,12 +853,12 @@ export default function HeaderMenuPage() {
                 onDragStart={() => setDragLinkIdx(idx)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => handleDropLink(idx)}
-                className={`grid gap-3 rounded-xl border border-slate-200 bg-slate-50/40 p-3.5 md:grid-cols-12 md:items-center ${
+                className={`grid gap-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3.5 md:grid-cols-12 md:items-center ${
                   dragLinkIdx === idx ? "opacity-40" : ""
                 }`}
               >
                 <div className="flex items-center gap-2 md:col-span-3">
-                  <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-slate-400" />
+                  <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-[var(--admin-muted)]" />
                   <input
                     type="text"
                     value={item.label_en}
@@ -827,7 +868,7 @@ export default function HeaderMenuPage() {
                         prev.map((it, i) => (i === idx ? { ...it, label_en: e.target.value } : it))
                       )
                     }
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
+                    className="h-9 w-full rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
                   />
                 </div>
                 <div className="md:col-span-3">
@@ -841,20 +882,21 @@ export default function HeaderMenuPage() {
                         prev.map((it, i) => (i === idx ? { ...it, label_ar: e.target.value } : it))
                       )
                     }
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
+                    className="h-9 w-full rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
                   />
                 </div>
                 <div className="md:col-span-3">
                   <input
                     type="text"
+                    dir="ltr"
                     value={item.url}
-                    placeholder="/pages/about"
+                    placeholder="/contact-us"
                     onChange={(e) =>
                       setItems((prev) =>
                         prev.map((it, i) => (i === idx ? { ...it, url: e.target.value } : it))
                       )
                     }
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
+                    className="h-9 w-full rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 font-mono text-xs text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
                   />
                 </div>
                 <div className="md:col-span-1">
@@ -867,7 +909,7 @@ export default function HeaderMenuPage() {
                         prev.map((it, i) => (i === idx ? { ...it, badge: e.target.value } : it))
                       )
                     }
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold"
+                    className="h-9 w-full rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] px-2 text-xs font-bold text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center justify-end gap-1.5 md:col-span-2">
@@ -880,16 +922,18 @@ export default function HeaderMenuPage() {
                         )
                       )
                     }
-                    className={`rounded-lg px-2.5 py-1.5 text-[10px] font-black cursor-pointer ${
-                      item.enabled !== false ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"
+                    className={`rounded-lg px-2.5 py-1.5 text-[10px] font-black transition active:scale-[0.97] cursor-pointer ${
+                      item.enabled !== false
+                        ? "bg-emerald-600 text-white"
+                        : "bg-[var(--admin-line)] text-[var(--admin-muted)]"
                     }`}
                   >
-                    {item.enabled !== false ? (tr("Shown")) : tr("Hidden")}
+                    {item.enabled !== false ? tr("Shown") : tr("Hidden")}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    onClick={() => void handleRemoveLink(idx, item.label_en || item.url)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 transition hover:bg-rose-500/20 active:scale-[0.97] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -900,7 +944,18 @@ export default function HeaderMenuPage() {
         </div>
       </WebsiteSectionCard>
 
-      <WebsiteSaveBar saving={saving} onSave={handleSave} />
+      <WebsiteSaveBar
+        saving={saving}
+        dirty={isDirty}
+        onSave={() => void handleSave()}
+        onReset={() => void handleDiscard()}
+        label={tr("Save Header Menu")}
+        hint={
+          isDirty
+            ? tr("You have unsaved category visibility or menu link changes.")
+            : tr("Header menu and mega-menu settings are saved.")
+        }
+      />
     </div>
   );
 }

@@ -510,7 +510,7 @@ export default function CheckoutPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-base font-extrabold text-[var(--sg-black)]">
                     <Truck className="h-5 w-5 text-[var(--sg-red)]" />
-                    <span>{tr("KSA Shipping Provider & Delivery Zone")}</span>
+                    <span>{tr("Shipping Provider & Delivery Zone")}</span>
                   </div>
                   {summary.shipping_type && (
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">

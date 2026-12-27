@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { pushShallowAdminHref } from "@/lib/admin-tab-navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Box,
@@ -596,6 +597,8 @@ function AdminShippingContent() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-shipping"],
     queryFn: async () => (await apiClient.get<ApiResponse<ShippingData>>("/admin/shipping")).data.data,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   const { data: locationsSummary } = useQuery({
@@ -603,6 +606,8 @@ function AdminShippingContent() {
     enabled: activeTab === "locations",
     queryFn: async () =>
       (await apiClient.get<ApiResponse<LocationSummaryPayload>>("/admin/shipping/locations/summary")).data.data,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   useEffect(() => {
@@ -622,7 +627,10 @@ function AdminShippingContent() {
   const handleTabSelect = (tab: ShippingTab) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
-    router.replace(`/admin/shipping?${params.toString()}`, { scroll: false });
+    const nextHref = `/admin/shipping?${params.toString()}`;
+    if (!pushShallowAdminHref(nextHref)) {
+      router.replace(nextHref, { scroll: false });
+    }
   };
 
   const refreshShipping = () => qc.invalidateQueries({ queryKey: ["admin-shipping"] });
@@ -933,6 +941,17 @@ function AdminShippingContent() {
   const handleSaveCarrier = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!carrierForm.name.trim()) return;
+    if (!carrierForm.free_shipping) {
+      const invalidRange = carrierForm.ranges.find(
+        (r) => Number(r.delimiter2) <= Number(r.delimiter1) || Number(r.delimiter1) < 0
+      );
+      if (invalidRange) {
+        await notifyError(
+          tr("Each pricing slab must have a Max value strictly greater than its Min value.")
+        );
+        return;
+      }
+    }
     const isEdit = editingCarrierId !== null;
     const ok = await confirmAction({
       title: isEdit ? tr("Update carrier \"{name}\"?", { name: carrierForm.name.trim() }) : tr("Create carrier \"{name}\"?", { name: carrierForm.name.trim() }),
@@ -2728,9 +2747,15 @@ function AdminShippingContent() {
                 <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("ISO Code (2 letters)")}</label>
                 <Input
                   required
-                  maxLength={5}
+                  minLength={2}
+                  maxLength={2}
                   value={countryForm.code}
-                  onChange={(e) => setCountryForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
+                  onChange={(e) =>
+                    setCountryForm((p) => ({
+                      ...p,
+                      code: e.target.value.replace(/[^a-zA-Z]/g, "").slice(0, 2).toUpperCase(),
+                    }))
+                  }
                   placeholder={tr("e.g. BD")}
                 />
               </div>

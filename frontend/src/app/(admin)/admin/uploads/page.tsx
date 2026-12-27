@@ -40,8 +40,8 @@ export default function AdminUploadsPage() {
           `/admin/uploads?all=1&type=image&search=${encodeURIComponent(search)}`
         )
       ).data.data || [],
-    staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 30_000,
+    placeholderData: (prev) => prev,
   });
 
   const visibleFiles = useMemo(() => files.filter((f) => Boolean(f.url && f.url.trim())), [files]);

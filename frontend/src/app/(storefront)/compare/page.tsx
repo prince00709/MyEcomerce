@@ -33,7 +33,7 @@ export default function ComparePage() {
       <div className="sg-container">
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-2xl font-extrabold text-[var(--sg-black)]">
-            {tr("Compare Auto Parts")}
+            {tr("Compare Products")}
           </h1>
           {compareIds.length > 0 && (
             <Button variant="outline" size="sm" onClick={clearCompare}>
@@ -46,7 +46,7 @@ export default function ComparePage() {
           <EmptyState
             title={tr("No parts in compare list")}
             description={
-              tr("Add up to 4 auto parts to compare OEM numbers, brands, pricing, and availability.")
+              tr("Add up to 4 products to compare specifications, brands, pricing, and availability.")
             }
             action={
               <Link href="/search">
@@ -92,7 +92,7 @@ export default function ComparePage() {
                   ))}
                 </tr>
                 <tr className="border-b border-[var(--sg-border)]">
-                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{tr("OEM / SKU")}</th>
+                  <th className="bg-[var(--sg-surface)] p-4 text-start font-bold">{tr("SKU / Code")}</th>
                   {products.map((p) => (
                     <td key={p.id} className="p-4 font-mono text-xs">
                       {p.oem_number || p.sku || "—"}

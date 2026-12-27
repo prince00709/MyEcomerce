@@ -40,11 +40,11 @@ export default function CartPage() {
             icon={<ShoppingCart className="h-12 w-12" />}
             title={tr("Your cart is empty")}
             description={
-              tr("Add genuine OEM or aftermarket auto parts to start your order.")
+              tr("Add products to your cart to start your order.")
             }
             action={
               <Link href="/search">
-                <Button>{tr("Browse Auto Parts")}</Button>
+                <Button>{tr("Browse Products")}</Button>
               </Link>
             }
           />
