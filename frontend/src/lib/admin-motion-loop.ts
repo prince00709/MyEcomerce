@@ -29,6 +29,14 @@ function frame(now: number) {
  * Tasks get a clamped delta time (seconds) so motion feels the same at 60Hz and 120Hz.
  * Return `false` from a task to stop it. The loop sleeps when no task is active.
  */
+/** True when admin animations are on and the OS does not ask for reduced motion. */
+export function adminMotionEnabled(): boolean {
+  if (typeof document === "undefined") return false;
+  if (document.documentElement.getAttribute("data-admin-motion") === "off") return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  return true;
+}
+
 export function subscribeAdminFrame(task: FrameTask): () => void {
   tasks.add(task);
   if (!rafId && typeof window !== "undefined") {

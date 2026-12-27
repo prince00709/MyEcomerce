@@ -780,6 +780,7 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
 
 .admin-portal main .admin-field-follow.is-stretching,
 [role="dialog"] .admin-field-follow.is-stretching {
+  will-change: transform;
   transform:
     perspective(900px)
     translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
@@ -805,6 +806,7 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
 .admin-portal main .admin-table-card.is-stretching,
 .admin-portal main .admin-follow.is-stretching,
 .admin-portal [role="dialog"].admin-follow.is-stretching {
+  will-change: transform;
   transform:
     perspective(900px)
     translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
@@ -852,12 +854,10 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
   from {
     opacity: 0;
     transform: translate3d(0, 14px, 0) scale(0.992);
-    filter: blur(2.5px);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
   }
 }
 
@@ -2853,12 +2853,50 @@ html[data-admin-style="glass"] .admin-portal {
   animation: admin-wheel-spin 0.75s linear infinite;
 }
 
+/* Skyline windows & pulse bars are HTML spans over the SVG so their animation
+   runs on the compositor (transform/opacity only) instead of repainting the SVG. */
+.admin-skyline-wins {
+  z-index: 1;
+}
+
 .admin-skyline-win {
+  position: absolute;
+  display: block;
+  border-radius: 1px;
+  background: #facc15;
   animation: admin-window-twinkle 4.2s ease-in-out infinite;
 }
 
 .admin-pulse-bar {
+  position: absolute;
+  bottom: 0;
+  display: block;
+  border-radius: 4px;
+  opacity: 0.22;
+  transform-origin: center bottom;
   animation: admin-pulse-bar-wave 2.8s ease-in-out infinite;
+}
+
+/* Animations Off: stop every continuous decorative CSS animation too. */
+html[data-admin-motion="off"] .admin-portal .admin-live-dot::after,
+html[data-admin-motion="off"] .admin-portal .admin-greeting-icon,
+html[data-admin-motion="off"] .admin-portal .admin-greeting-word,
+html[data-admin-motion="off"] .admin-portal .admin-eq-bar,
+html[data-admin-motion="off"] .admin-portal .admin-hero-orb-1,
+html[data-admin-motion="off"] .admin-portal .admin-hero-orb-2,
+html[data-admin-motion="off"] .admin-portal .admin-hero-orb-3,
+html[data-admin-motion="off"] .admin-portal .admin-hero-sheen,
+html[data-admin-motion="off"] .admin-portal .admin-hero-sparkle,
+html[data-admin-motion="off"] .admin-portal .admin-skyline-win,
+html[data-admin-motion="off"] .admin-portal .admin-pulse-bar,
+html[data-admin-motion="off"] .admin-portal .admin-hero-truck-track,
+html[data-admin-motion="off"] .admin-portal .admin-truck-wheel,
+html[data-admin-motion="off"] .admin-portal .admin-name-shimmer,
+html[data-admin-motion="off"] .admin-portal .admin-greeting-name-shimmer {
+  animation: none !important;
+}
+html[data-admin-motion="off"] .admin-portal .admin-hero-truck-track {
+  transform: translate3d(12%, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

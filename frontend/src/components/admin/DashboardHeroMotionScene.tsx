@@ -38,6 +38,16 @@ const BUILDINGS = [
 
 const PULSE_BARS = [18, 28, 36, 26, 44, 52, 40, 34, 48, 56, 38, 26, 42, 50, 30];
 
+// Windows are rendered as HTML spans (not SVG rects) so their twinkle animation is
+// composited by the GPU instead of repainting the whole skyline SVG every frame.
+const SKYLINE_WINDOWS = BUILDINGS.flatMap((b, bi) =>
+  b.wins.map((wx, wi) => ({
+    x: wx,
+    y: 52 - b.h + 6,
+    delay: ((bi * 3 + wi * 7) % 11) * 0.45,
+  }))
+);
+
 export function DashboardHeroMotionScene({ accent }: { accent: string }) {
   const [scene, setScene] = useState<"truck" | "pulse">("truck");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -110,30 +120,16 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
             className="h-full w-full"
             aria-hidden="true"
           >
-            {BUILDINGS.map((b, i) => (
-              <g key={b.x}>
-                <rect
-                  x={b.x}
-                  y={52 - b.h}
-                  width={b.w}
-                  height={b.h}
-                  rx="2"
-                  fill="rgba(30, 32, 62, 0.85)"
-                />
-                {b.wins.map((wx, wi) => (
-                  <rect
-                    key={wx}
-                    x={wx}
-                    y={52 - b.h + 6}
-                    width="4"
-                    height="4"
-                    rx="1"
-                    fill="#FACC15"
-                    className="admin-skyline-win"
-                    style={{ animationDelay: `${((i * 3 + wi * 7) % 11) * 0.45}s` }}
-                  />
-                ))}
-              </g>
+            {BUILDINGS.map((b) => (
+              <rect
+                key={b.x}
+                x={b.x}
+                y={52 - b.h}
+                width={b.w}
+                height={b.h}
+                rx="2"
+                fill="rgba(30, 32, 62, 0.85)"
+              />
             ))}
             {/* Road base */}
             <rect x="0" y="52" width="1200" height="12" fill="rgba(10, 11, 20, 0.92)" />
@@ -149,6 +145,23 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
               strokeOpacity="0.65"
             />
           </svg>
+
+          {/* Twinkling windows: HTML overlay so the animation is GPU-composited */}
+          <div aria-hidden="true" className="admin-skyline-wins pointer-events-none absolute inset-0">
+            {SKYLINE_WINDOWS.map((w, i) => (
+              <span
+                key={i}
+                className="admin-skyline-win"
+                style={{
+                  left: `${((w.x / 1200) * 100).toFixed(3)}%`,
+                  top: `${((w.y / 64) * 100).toFixed(3)}%`,
+                  width: `${((4 / 1200) * 100).toFixed(3)}%`,
+                  height: `${((4 / 64) * 100).toFixed(3)}%`,
+                  animationDelay: `${w.delay}s`,
+                }}
+              />
+            ))}
+          </div>
 
           {/* Animated Moving Delivery Truck */}
           <div className="admin-hero-truck-track absolute bottom-[6px] start-0">
@@ -220,22 +233,6 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
               </radialGradient>
             </defs>
 
-            {/* Right-aligned pulsing histogram bars */}
-            {PULSE_BARS.map((h, idx) => (
-              <rect
-                key={idx}
-                x={620 + idx * 36}
-                y={68 - h}
-                width="20"
-                height={h}
-                rx="4"
-                fill={accent || "#6366F1"}
-                fillOpacity="0.22"
-                className="admin-pulse-bar"
-                style={{ animationDelay: `${idx * 0.14}s`, transformOrigin: `${630 + idx * 36}px 68px` }}
-              />
-            ))}
-
             {/* Background soft wave */}
             <path
               d="M0 52 C 160 22, 320 62, 500 42 C 680 22, 840 58, 1020 38 C 1100 28, 1160 44, 1200 40"
@@ -263,6 +260,23 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
               </animateMotion>
             </g>
           </svg>
+
+          {/* Right-aligned pulsing histogram bars: HTML overlay, GPU-composited */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {PULSE_BARS.map((h, idx) => (
+              <span
+                key={idx}
+                className="admin-pulse-bar"
+                style={{
+                  left: `${(((620 + idx * 36) / 1200) * 100).toFixed(3)}%`,
+                  width: `${((20 / 1200) * 100).toFixed(3)}%`,
+                  height: `${((h / 68) * 100).toFixed(3)}%`,
+                  background: accent || "#6366F1",
+                  animationDelay: `${idx * 0.14}s`,
+                }}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>

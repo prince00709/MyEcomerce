@@ -617,8 +617,8 @@ export function AdminDashboardShell({
       };
       const blob = indicatorRef.current;
       if (blob) {
-        blob.style.top = `${next.top}px`;
-        blob.style.left = `${next.left}px`;
+        // Transform-only positioning (no layout writes).
+        blob.style.transform = `translate3d(${next.left}px, ${next.top}px, 0)`;
         blob.style.width = `${next.size}px`;
         blob.style.height = `${next.size}px`;
       }
@@ -895,7 +895,7 @@ export function AdminDashboardShell({
     setFxMode(mode);
     window.localStorage.setItem("admin-fx-mode", mode);
     if (mode === "auto") {
-      window.localStorage.removeItem("admin-fx");
+      window.localStorage.removeItem("admin-fx-v2");
       setFx("full");
       applyFxTier("full");
       return;
@@ -927,12 +927,13 @@ export function AdminDashboardShell({
   // while animations run, step down once (full -> balanced -> lite). It never steps
   // back up on its own, so the UI does not flip between tiers. Manual choice wins.
   useEffect(() => {
+    if (reduceMotion || !animationsOn) return;
     const rawMode = window.localStorage.getItem("admin-fx-mode");
     const mode: AdminFxMode =
       rawMode === "full" || rawMode === "balanced" || rawMode === "lite" ? rawMode : "auto";
     setFxMode(mode);
 
-    const storedRaw = window.localStorage.getItem("admin-fx");
+    const storedRaw = window.localStorage.getItem("admin-fx-v2");
     const storedFx: AdminFx | null = isAdminFx(storedRaw) ? storedRaw : null;
 
     if (mode !== "auto") {
@@ -944,7 +945,7 @@ export function AdminDashboardShell({
     const initial: AdminFx = storedFx === "balanced" || storedFx === "lite" ? storedFx : "full";
     setFx(initial);
     applyFxTier(initial);
-    if (storedFx || reduceMotion) return;
+    if (initial === "lite") return;
 
     let cancelled = false;
     const sampleFrameTime = (frames: number) =>
@@ -967,8 +968,8 @@ export function AdminDashboardShell({
       if (cancelled) return;
       const first = await sampleFrameTime(80);
       if (cancelled) return;
-      let next: AdminFx = "full";
-      if (first > 21) {
+      let next: AdminFx = initial;
+      if (initial === "full" && first > 21) {
         next = "balanced";
         setFx(next);
         applyFxTier(next);
@@ -980,14 +981,19 @@ export function AdminDashboardShell({
           setFx(next);
           applyFxTier(next);
         }
+      } else if (initial === "balanced" && first > 26) {
+        next = "lite";
+        setFx(next);
+        applyFxTier(next);
       }
-      window.localStorage.setItem("admin-fx", next);
+      // Only persist a downgrade. Never step back up automatically.
+      if (next !== initial) window.localStorage.setItem("admin-fx-v2", next);
     };
     void run();
     return () => {
       cancelled = true;
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, animationsOn]);
 
   useLayoutEffect(() => {
     if (!prefsReady || isBootstrapping || !user || !["admin", "staff"].includes(user.user_type)) return;
@@ -1356,29 +1362,17 @@ export function AdminDashboardShell({
       </div>
       <div ref={railRef} className={`admin-nav-scroll relative flex min-h-0 ${railHorizontal ? "flex-row items-center justify-center overflow-x-auto overflow-y-hidden px-2" : "flex-1 flex-col overflow-y-auto px-5 py-3"}`}>
         {!railHorizontal && !expanded && indicator.visible && (
-          <div
-            className="admin-rail-goo pointer-events-none absolute start-0 top-0 h-full w-full"
-            style={{ filter: "url(#admin-goo)" }}
-          >
+          <div className="admin-rail-goo pointer-events-none absolute start-0 top-0 h-full w-full">
             <motion.div
               ref={indicatorRef}
-              className="absolute rounded-full bg-[var(--admin-accent)]"
-              animate={{
-                top: indicator.top,
-                left: indicator.left,
-                width: indicator.size,
-                height: indicator.size,
-              }}
+              className="absolute left-0 top-0 rounded-full bg-[var(--admin-accent)]"
+              initial={false}
+              animate={{ x: indicator.left, y: indicator.top }}
               transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 28 }}
+              style={{ width: indicator.size, height: indicator.size }}
             />
           </div>
         )}
-        <svg className="pointer-events-none absolute h-0 w-0" aria-hidden>
-          <filter id="admin-goo">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
-            <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" />
-          </filter>
-        </svg>
 
         {expanded && searchResults.length > 0 ? (
           <div className={`relative z-10 ${railHorizontal ? "flex items-center justify-center gap-1" : "space-y-1"}`}>
@@ -1511,7 +1505,7 @@ export function AdminDashboardShell({
       }`}
       data-rail-side={railEdge}
     >
-      <AdminCursor nativeCursor={fx === "lite"} />
+      <AdminCursor nativeCursor={fx === "lite" || !motionAllowed} />
 
       <aside
         ref={asideRef}

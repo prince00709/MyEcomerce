@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { subscribeAdminFrame } from "@/lib/admin-motion-loop";
+import { adminMotionEnabled, subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
@@ -196,10 +196,17 @@ export function LiquidSidebar({
     const onMove = (event: PointerEvent) => {
       const el = wrapRef.current;
       if (!el) return;
+      const s = state.current;
+      if (!adminMotionEnabled()) {
+        if (s.targetStretch !== 0) {
+          s.targetStretch = 0;
+          wakeRef.current();
+        }
+        return;
+      }
       const rect = el.getBoundingClientRect();
       const dist = isRtl ? rect.left - event.clientX : event.clientX - rect.right;
       const insideY = event.clientY >= rect.top && event.clientY <= rect.bottom;
-      const s = state.current;
       if (insideY && dist > -18 && dist < INFLUENCE) {
         const proximity = 1 - Math.max(0, dist) / INFLUENCE;
         s.targetStretch = MAX_STRETCH * proximity;
@@ -218,9 +225,19 @@ export function LiquidSidebar({
       }
     };
 
+    const motionObserver = new MutationObserver(() => {
+      if (document.documentElement.getAttribute("data-admin-motion") !== "off") return;
+      if (state.current.targetStretch !== 0) {
+        state.current.targetStretch = 0;
+        wakeRef.current();
+      }
+    });
+    motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-admin-motion"] });
+
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerleave", onLeave);
     return () => {
+      motionObserver.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerleave", onLeave);
     };

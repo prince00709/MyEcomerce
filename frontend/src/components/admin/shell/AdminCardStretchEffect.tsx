@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { adminMotionEnabled } from "@/lib/admin-motion-loop";
 
 const FOLLOW_SELECTOR =
   '.admin-card, .admin-card-dark, .admin-table-card, .admin-follow, .admin-field-follow, [data-admin-modal] [data-modal-stretch], [data-sg-origin-modal] .admin-card, [data-sg-origin-modal] .admin-card-dark';
@@ -223,7 +224,21 @@ export default function AdminCardStretchEffect() {
         refreshPortal();
       }, 450);
     };
-    const observer = new MutationObserver(schedule);
+    // Ignore chart tooltip churn so hovering a chart does not trigger a page scan.
+    const relevantMutation = (mutations: MutationRecord[]) =>
+      mutations.some((m) => {
+        const target = m.target;
+        if (target instanceof Element && target.closest(".recharts-wrapper, .recharts-tooltip-wrapper")) return false;
+        for (const node of Array.from(m.addedNodes)) {
+          if (!(node instanceof Element)) continue;
+          if (node.closest(".recharts-wrapper, .recharts-tooltip-wrapper")) continue;
+          return true;
+        }
+        return false;
+      });
+    const observer = new MutationObserver((mutations) => {
+      if (relevantMutation(mutations)) schedule();
+    });
     observer.observe(main, { childList: true, subtree: true });
     return () => {
       if (timer) window.clearTimeout(timer);
@@ -373,6 +388,7 @@ export default function AdminCardStretchEffect() {
       }
 
       const style = activeCard.style;
+      const alreadyStretching = activeCard.classList.contains("is-stretching");
       activeCard.classList.add("is-stretching");
       style.setProperty("--card-tx", `${tx.toFixed(2)}px`);
       style.setProperty("--card-ty", `${ty.toFixed(2)}px`);
@@ -380,18 +396,32 @@ export default function AdminCardStretchEffect() {
       style.setProperty("--card-sy", sy.toFixed(4));
       style.setProperty("--card-rx", `${rx.toFixed(2)}deg`);
       style.setProperty("--card-ry", `${ry.toFixed(2)}deg`);
-      style.setProperty("--card-mx", `${(px * 100).toFixed(1)}%`);
-      style.setProperty("--card-my", `${(py * 100).toFixed(1)}%`);
+      // The cursor glow repaints its gradient when it moves. Update it every frame
+      // only on small surfaces. On large cards/tables keep it fixed where the pointer
+      // entered, so the tilt stays a pure composited transform with no per-frame paint.
+      const moveGlow = isCompact || isField;
+      if (moveGlow || !alreadyStretching) {
+        style.setProperty("--card-mx", `${(px * 100).toFixed(1)}%`);
+        style.setProperty("--card-my", `${(py * 100).toFixed(1)}%`);
+      }
     };
 
     const onOver = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
+      if (!adminMotionEnabled()) {
+        resetCard();
+        return;
+      }
       const card = resolveCard(e.target);
       setActive(card);
     };
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
+      if (!adminMotionEnabled()) {
+        resetCard();
+        return;
+      }
       lastX = e.clientX;
       lastY = e.clientY;
       hasPoint = true;
@@ -431,6 +461,12 @@ export default function AdminCardStretchEffect() {
       resetCard();
     };
 
+    // Stop stretching right away when animations are turned off.
+    const motionObserver = new MutationObserver(() => {
+      if (document.documentElement.getAttribute("data-admin-motion") === "off") onLeavePortal();
+    });
+    motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-admin-motion"] });
+
     portal.addEventListener("pointerover", onOver, { passive: true });
     portal.addEventListener("pointermove", onMove, { passive: true });
     portal.addEventListener("pointerout", onOut, { passive: true });
@@ -440,6 +476,7 @@ export default function AdminCardStretchEffect() {
     window.addEventListener("blur", onLeavePortal);
 
     return () => {
+      motionObserver.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       resetCard();
       portal.removeEventListener("pointerover", onOver);

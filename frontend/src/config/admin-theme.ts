@@ -176,7 +176,7 @@ export const ADMIN_PREPAINT_SCRIPT = `
     else d.removeAttribute('data-admin-accent-light');
     d.setAttribute('data-admin-motion', localStorage.getItem('admin-motion') === '0' ? 'off' : 'on');
     var fxMode = localStorage.getItem('admin-fx-mode');
-    var fxRaw = localStorage.getItem('admin-fx');
+    var fxRaw = localStorage.getItem('admin-fx-v2');
     var fx = (fxMode==='full'||fxMode==='balanced'||fxMode==='lite')
       ? fxMode : ((fxRaw==='balanced'||fxRaw==='lite') ? fxRaw : 'full');
     d.setAttribute('data-admin-fx', fx);

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { subscribeAdminFrame } from "@/lib/admin-motion-loop";
+import { adminMotionEnabled, subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
@@ -286,6 +286,13 @@ export function LiquidModalShell({
     const onMove = (event: PointerEvent) => {
       const el = wrapRef.current;
       if (!el || event.pointerType === "touch") return;
+      if (!adminMotionEnabled()) {
+        if (state.current.targetStretch !== 0) {
+          state.current.targetStretch = 0;
+          wakeRef.current();
+        }
+        return;
+      }
       const rect = el.getBoundingClientRect();
       const hit = closestOnRect(rect, event.clientX, event.clientY);
       if (hit.dist <= -22 || hit.dist >= INFLUENCE) {
