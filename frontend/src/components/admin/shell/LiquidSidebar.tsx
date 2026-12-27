@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { adminMotionEnabled, subscribeAdminFrame } from "@/lib/admin-motion-loop";
+import { adminMotionEnabled, onAdminMotionChange, prefersReducedMotion, subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
@@ -71,6 +71,9 @@ export function LiquidSidebar({
   const pathRef = useRef<SVGPathElement>(null);
   const drawRef = useRef<() => void>(() => {});
   const wakeRef = useRef<() => void>(() => {});
+  const rectRef = useRef<DOMRect | null>(null);
+  const rectStaleRef = useRef(true);
+  const lastSvgWidthRef = useRef(-1);
   const [enabled, setEnabled] = useState(false);
   const isRtl = bulgeLeft;
   const enabledRef = useRef(false);
@@ -98,15 +101,31 @@ export function LiquidSidebar({
       "d",
       roundedRectPath(s.width, s.height, 28, enabledRef.current ? s.stretch : 0, s.focusY, bulgeRef.current)
     );
-    const svg = path.ownerSVGElement;
-    if (svg) svg.setAttribute("width", String(s.width + MAX_STRETCH + 8));
+    const svgWidth = s.width + MAX_STRETCH + 8;
+    if (lastSvgWidthRef.current !== svgWidth) {
+      const svg = path.ownerSVGElement;
+      if (svg) {
+        svg.setAttribute("width", String(svgWidth));
+        lastSvgWidthRef.current = svgWidth;
+      }
+    }
   };
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const noHover = window.matchMedia("(hover: none)").matches;
-    setEnabled(!reduce && !coarse && !noHover);
+    const sync = () => {
+      const reduce = prefersReducedMotion();
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      const noHover = window.matchMedia("(hover: none)").matches;
+      setEnabled(!reduce && !coarse && !noHover);
+    };
+    sync();
+    return onAdminMotionChange(() => {
+      sync();
+      if (!adminMotionEnabled() && (state.current.targetStretch !== 0 || state.current.stretch > 0.05)) {
+        state.current.targetStretch = 0;
+        wakeRef.current();
+      }
+    });
   }, []);
 
   // Shared rAF loop. It stops when the spring settles and wakes on pointer move.
@@ -164,7 +183,7 @@ export function LiquidSidebar({
     };
 
     wakeRef.current = wake;
-    wake();
+    drawRef.current();
     return () => {
       stop();
       wakeRef.current = () => {};
@@ -177,9 +196,12 @@ export function LiquidSidebar({
     const sync = (widthPx: number, heightPx: number) => {
       state.current.width = widthPx > 1 ? widthPx : widthRef.current;
       state.current.height = heightPx > 1 ? heightPx : state.current.height;
+      rectStaleRef.current = true;
       drawRef.current();
     };
     const rect = wrap.getBoundingClientRect();
+    rectRef.current = rect;
+    rectStaleRef.current = false;
     sync(rect.width, rect.height);
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -193,18 +215,26 @@ export function LiquidSidebar({
   useEffect(() => {
     if (!enabled) return;
 
+    const markStale = () => {
+      rectStaleRef.current = true;
+    };
+
     const onMove = (event: PointerEvent) => {
       const el = wrapRef.current;
-      if (!el) return;
+      if (!el || event.pointerType === "touch") return;
       const s = state.current;
       if (!adminMotionEnabled()) {
-        if (s.targetStretch !== 0) {
+        if (s.targetStretch !== 0 || s.stretch > 0.05) {
           s.targetStretch = 0;
           wakeRef.current();
         }
         return;
       }
-      const rect = el.getBoundingClientRect();
+      if (rectStaleRef.current || !rectRef.current) {
+        rectRef.current = el.getBoundingClientRect();
+        rectStaleRef.current = false;
+      }
+      const rect = rectRef.current;
       const dist = isRtl ? rect.left - event.clientX : event.clientX - rect.right;
       const insideY = event.clientY >= rect.top && event.clientY <= rect.bottom;
       if (insideY && dist > -18 && dist < INFLUENCE) {
@@ -212,34 +242,28 @@ export function LiquidSidebar({
         s.targetStretch = MAX_STRETCH * proximity;
         s.targetY = event.clientY - rect.top;
         wakeRef.current();
-      } else if (s.targetStretch !== 0) {
+      } else if (s.targetStretch !== 0 || s.stretch > 0.05) {
         s.targetStretch = 0;
         wakeRef.current();
       }
     };
 
     const onLeave = () => {
-      if (state.current.targetStretch !== 0) {
+      if (state.current.targetStretch !== 0 || state.current.stretch > 0.05) {
         state.current.targetStretch = 0;
         wakeRef.current();
       }
     };
 
-    const motionObserver = new MutationObserver(() => {
-      if (document.documentElement.getAttribute("data-admin-motion") !== "off") return;
-      if (state.current.targetStretch !== 0) {
-        state.current.targetStretch = 0;
-        wakeRef.current();
-      }
-    });
-    motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-admin-motion"] });
-
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerleave", onLeave);
+    window.addEventListener("scroll", markStale, { passive: true, capture: true });
+    window.addEventListener("resize", markStale, { passive: true });
     return () => {
-      motionObserver.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("scroll", markStale, true);
+      window.removeEventListener("resize", markStale);
     };
   }, [enabled, isRtl]);
 

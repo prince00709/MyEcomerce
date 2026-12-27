@@ -349,6 +349,8 @@ export function ClearCacheOverlay({ task, onClose }: {
     let frameId = 0;
     let elapsed = 0;
     let startedAt: number | null = null;
+    let hiddenAt: number | null = null;
+    let pausedTotal = 0;
     let settledAt: number | null = null;
     let outcome: "success" | "error" | null = null;
     let result: ClearCacheResult = {};
@@ -357,6 +359,24 @@ export function ClearCacheOverlay({ task, onClose }: {
     let badgeShown = false;
     let readyShown = false;
     let errorShown = false;
+
+    const onVisibility = () => {
+      if (!alive) return;
+      if (document.hidden) {
+        if (frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+        if (hiddenAt === null) hiddenAt = performance.now();
+      } else {
+        if (hiddenAt !== null) {
+          pausedTotal += performance.now() - hiddenAt;
+          hiddenAt = null;
+        }
+        if (!frameId) frameId = requestAnimationFrame(draw);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     task.then(
       (value) => {
@@ -375,8 +395,13 @@ export function ClearCacheOverlay({ task, onClose }: {
 
     const draw = (timestamp: number) => {
       if (!alive) return;
+      if (document.hidden) {
+        frameId = 0;
+        if (hiddenAt === null) hiddenAt = performance.now();
+        return;
+      }
       if (startedAt === null) startedAt = timestamp;
-      elapsed = timestamp - startedAt;
+      elapsed = timestamp - startedAt - pausedTotal;
 
       if (reduced) {
         if (outcome === "success" && !badgeShown) {
@@ -550,9 +575,10 @@ export function ClearCacheOverlay({ task, onClose }: {
       frameId = requestAnimationFrame(draw);
     };
 
-    frameId = requestAnimationFrame(draw);
+    if (!document.hidden) frameId = requestAnimationFrame(draw);
     return () => {
       alive = false;
+      document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(frameId);
     };
   }, [task]);

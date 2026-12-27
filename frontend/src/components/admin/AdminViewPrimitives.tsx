@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Columns3, LayoutGrid, List, Rows3, Search } from "lucide-react";
 import { tr } from "@/lib/i18n";
 import { intlLocale } from "@/lib/i18n";
+import { adminMotionEnabled, subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 export type AdminViewMode = "list" | "card" | "kanban" | "compact";
 
@@ -28,20 +29,35 @@ export function useAdminThemeColors() {
   useEffect(() => {
     const read = () => {
       const root = (document.querySelector(".admin-portal") as HTMLElement | null) || document.documentElement;
-      const cs = getComputedStyle(root);
       const isNight =
         root.getAttribute("data-admin-mode") === "night" ||
         document.documentElement.getAttribute("data-admin-mode") === "night";
-      setColors({
-        accent: cs.getPropertyValue("--admin-accent").trim() || "#D9F24B",
-        accentInk: cs.getPropertyValue("--admin-accent-ink").trim() || "#17171C",
-        accentStrong: cs.getPropertyValue("--admin-accent-strong").trim() || "#17171C",
-        dark: cs.getPropertyValue("--admin-dark").trim() || "#17171C",
-        muted: cs.getPropertyValue("--admin-muted").trim() || (isNight ? "#9AA0AE" : "#6F706A"),
-        line: cs.getPropertyValue("--admin-line").trim() || "rgba(23,23,28,0.08)",
-        card: cs.getPropertyValue("--admin-card").trim() || (isNight ? "#191C25" : "#FFFFFF"),
+      const readVar = (name: string) =>
+        root.style.getPropertyValue(name).trim() ||
+        document.documentElement.style.getPropertyValue(name).trim();
+      const cs = !readVar("--admin-muted") || !readVar("--admin-card") ? getComputedStyle(root) : null;
+      const next = {
+        accent: readVar("--admin-accent") || cs?.getPropertyValue("--admin-accent").trim() || "#D9F24B",
+        accentInk: readVar("--admin-accent-ink") || cs?.getPropertyValue("--admin-accent-ink").trim() || "#17171C",
+        accentStrong: readVar("--admin-accent-strong") || cs?.getPropertyValue("--admin-accent-strong").trim() || "#17171C",
+        dark: readVar("--admin-dark") || cs?.getPropertyValue("--admin-dark").trim() || "#17171C",
+        muted: readVar("--admin-muted") || cs?.getPropertyValue("--admin-muted").trim() || (isNight ? "#9AA0AE" : "#6F706A"),
+        line: readVar("--admin-line") || cs?.getPropertyValue("--admin-line").trim() || "rgba(23,23,28,0.08)",
+        card: readVar("--admin-card") || cs?.getPropertyValue("--admin-card").trim() || (isNight ? "#191C25" : "#FFFFFF"),
         isNight,
-      });
+      };
+      setColors((prev) =>
+        prev.accent === next.accent &&
+        prev.accentInk === next.accentInk &&
+        prev.accentStrong === next.accentStrong &&
+        prev.dark === next.dark &&
+        prev.muted === next.muted &&
+        prev.line === next.line &&
+        prev.card === next.card &&
+        prev.isNight === next.isNight
+          ? prev
+          : next
+      );
     };
     read();
     window.addEventListener("admin-theme", read);
@@ -142,29 +158,29 @@ export function AdminPageHeader({
 
 function CountUpValue({ value }: { value: string | number }) {
   const numeric = typeof value === "number" ? value : null;
-  const [display, setDisplay] = useState<number>(numeric ?? 0);
+  const spanRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (numeric === null) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDisplay(numeric);
+    if (numeric === null || !spanRef.current) return;
+    const node = spanRef.current;
+    const locale = intlLocale();
+    if (!adminMotionEnabled()) {
+      node.textContent = numeric.toLocaleString(locale);
       return;
     }
-    let raf = 0;
     const start = performance.now();
     const duration = 520;
-    const tick = (now: number) => {
+    node.textContent = (0).toLocaleString(locale);
+    return subscribeAdminFrame((_dt, now) => {
       const p = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
-      setDisplay(Math.round(numeric * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+      node.textContent = Math.round(numeric * eased).toLocaleString(locale);
+      return p < 1;
+    });
   }, [numeric]);
 
   if (numeric === null) return <>{value}</>;
-  return <>{display.toLocaleString(intlLocale())}</>;
+  return <span ref={spanRef}>{numeric.toLocaleString(intlLocale())}</span>;
 }
 
 export function StatStrip({

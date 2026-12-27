@@ -36,8 +36,8 @@ export function AdminMoreSheet({
 }) {
   const [query, setQuery] = useState("");
   const [selectedModule, setSelectedModule] = useState<AdminNavModule | null>(null);
-  const [dragY, setDragY] = useState(0);
-  const dragStart = useRef<number | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ startY: number; startTime: number; deltaY: number } | null>(null);
   const pushedHistory = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const accordionRef = useRef<HTMLDivElement>(null);
@@ -58,7 +58,11 @@ export function AdminMoreSheet({
     if (!open) {
       setQuery("");
       setSelectedModule(null);
-      setDragY(0);
+      dragRef.current = null;
+      if (sheetRef.current) {
+        sheetRef.current.style.removeProperty("transform");
+        sheetRef.current.style.removeProperty("transition");
+      }
       return;
     }
     const previousOverflow = document.body.style.overflow;
@@ -140,11 +144,9 @@ export function AdminMoreSheet({
         onClick={closeFromUi}
       />
       <div
+        ref={sheetRef}
         className="admin-more-sheet absolute inset-x-0 bottom-0 flex max-h-[86dvh] flex-col"
-        style={{
-          transform: dragY ? `translateY(${dragY}px)` : undefined,
-          transition: dragY || reduceMotion ? "none" : undefined,
-        }}
+        style={reduceMotion ? { transition: "none" } : undefined}
         role="dialog"
         aria-modal="true"
         aria-label={tr("More")}
@@ -152,17 +154,33 @@ export function AdminMoreSheet({
         <div
           className="admin-more-handle"
           onTouchStart={(event) => {
-            dragStart.current = event.touches[0]?.clientY ?? null;
+            const y = event.touches[0]?.clientY;
+            if (y == null) return;
+            dragRef.current = { startY: y, startTime: performance.now(), deltaY: 0 };
+            if (sheetRef.current) sheetRef.current.style.transition = "none";
           }}
           onTouchMove={(event) => {
-            if (dragStart.current == null) return;
-            const next = Math.max(0, (event.touches[0]?.clientY ?? dragStart.current) - dragStart.current);
-            setDragY(next);
+            const drag = dragRef.current;
+            if (!drag) return;
+            const y = event.touches[0]?.clientY ?? drag.startY;
+            const next = Math.max(0, y - drag.startY);
+            drag.deltaY = next;
+            if (sheetRef.current) {
+              sheetRef.current.style.transform = next > 0 ? `translate3d(0, ${next}px, 0)` : "";
+            }
           }}
           onTouchEnd={() => {
-            if (dragY > 72) closeFromUi();
-            else setDragY(0);
-            dragStart.current = null;
+            const drag = dragRef.current;
+            dragRef.current = null;
+            if (!drag) return;
+            const elapsed = Math.max(1, performance.now() - drag.startTime);
+            const velocity = drag.deltaY / elapsed;
+            if (drag.deltaY > 72 || (drag.deltaY > 20 && velocity > 0.11)) {
+              closeFromUi();
+            } else if (sheetRef.current) {
+              sheetRef.current.style.transition = reduceMotion ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+              sheetRef.current.style.transform = "";
+            }
           }}
         >
           <span />

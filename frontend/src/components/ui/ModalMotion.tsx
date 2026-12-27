@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { animate } from "framer-motion";
 import { attachLiquidStretch, detachLiquidStretch } from "@/components/ui/liquidStretch";
+import { adminMotionEnabled, prefersReducedMotion } from "@/lib/admin-motion-loop";
 
 type ModalVariant = "center" | "right" | "left" | "bottom";
 
@@ -43,10 +44,6 @@ function applyPaint(panel: HTMLElement, paint: PanelPaint | undefined) {
   if (paint.borderColor) panel.style.borderColor = paint.borderColor;
   if (paint.boxShadow && paint.boxShadow !== "none") panel.style.boxShadow = paint.boxShadow;
   if (paint.color) panel.style.color = paint.color;
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
 function originVisible(origin: HTMLElement | null) {
@@ -221,7 +218,7 @@ function startOverlay(overlay: HTMLElement) {
     panel.style.opacity = "";
     // The mobile More sheet grows/shrinks with its accordion submenu, so a
     // fixed-outline liquid fill would leave the lower part transparent.
-    if (!prefersReducedMotion() && !panel.classList.contains("admin-more-sheet")) attachLiquidStretch(panel);
+    if (adminMotionEnabled() && !panel.classList.contains("admin-more-sheet")) attachLiquidStretch(panel);
   });
 }
 
@@ -345,22 +342,26 @@ export default function ModalMotion() {
     document.addEventListener("pointerdown", trackOrigin, true);
 
     const handleAdded = (node: Node) => {
-      if (!(node instanceof Element)) return;
-      if (isOverlay(node)) startOverlay(node);
-      node.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR).forEach((el) => {
-        if (isOverlay(el)) startOverlay(el);
-      });
+      if (!(node instanceof HTMLElement)) return;
+      if (node.closest(".recharts-wrapper, .recharts-tooltip-wrapper")) return;
+      const isSelfFixed = node.classList.contains("fixed");
+      if (isSelfFixed && isOverlay(node)) startOverlay(node);
+      if (node.getElementsByClassName("fixed").length > 0) {
+        node.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR).forEach((el) => {
+          if (isOverlay(el)) startOverlay(el);
+        });
+      }
     };
 
     const handleRemoved = (node: Node) => {
-      if (!(node instanceof Element)) return;
+      if (!(node instanceof HTMLElement)) return;
       const exit = (overlay: HTMLElement) => {
         if (overlay.dataset.sgOriginFx !== "open" && overlay.dataset.sgOriginFx !== "opening") return;
         overlay.dataset.sgOriginFx = "closing";
         playExit(overlay);
       };
-      if (node instanceof HTMLElement && node.matches(OVERLAY_SELECTOR)) exit(node);
-      if (node instanceof Element) {
+      if (node.classList.contains("fixed") && node.matches(OVERLAY_SELECTOR)) exit(node);
+      if (node.getElementsByClassName("fixed").length > 0) {
         node.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR).forEach((el) => {
           if (!el.isConnected) exit(el);
         });

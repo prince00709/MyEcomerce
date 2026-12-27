@@ -367,8 +367,16 @@ export interface WebsiteConfigPayload {
   };
 }
 
+export interface AdminThemeBootstrap {
+  accent?: string | null;
+  sidebar_color?: string | null;
+  style?: string | null;
+  glass_alpha?: number | null;
+}
+
 export interface BootstrapData {
   website?: WebsiteConfigPayload;
+  admin_theme?: AdminThemeBootstrap | null;
   site: {
     name: string;
     motto: string;

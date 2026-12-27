@@ -387,6 +387,14 @@ class BootstrapController extends Controller
                 'compare_ids' => $compareIds,
             ],
             'user' => $user ? (new UserResource($user->load(['shop', 'customerGroup'])))->resolve() : null,
+            'admin_theme' => ($user && in_array($user->user_type, ['admin', 'staff'], true))
+                ? [
+                    'accent' => (string) get_setting('admin_accent_color', '#D9F24B'),
+                    'sidebar_color' => (string) get_setting('admin_sidebar_color', '#17171C'),
+                    'style' => (string) get_setting('admin_theme_style', 'light'),
+                    'glass_alpha' => (float) get_setting('admin_glass_alpha', '0.62'),
+                ]
+                : null,
             'impersonation' => ($user && Session::get('impersonator_admin_id') && (int) $user->id !== (int) Session::get('impersonator_admin_id'))
                 ? [
                     'active' => true,

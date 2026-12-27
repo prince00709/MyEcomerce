@@ -71,6 +71,8 @@ class AdminSettingsController extends Controller
         'recaptcha_customer_register', 'recaptcha_customer_login', 'recaptcha_seller_register',
         'google_map', 'MAP_API_KEY',
         'google_firebase', 'FCM_SERVER_KEY',
+        // Admin Panel Theme & Color Presets
+        'admin_accent_color', 'admin_sidebar_color', 'admin_theme_style', 'admin_glass_alpha',
     ];
 
     protected const SECRET_MASK = '********';
@@ -141,6 +143,10 @@ class AdminSettingsController extends Controller
             'CACHE_DRIVER' => ['sometimes', 'string', 'in:file,redis'],
             'SESSION_DRIVER' => ['sometimes', 'string', 'in:file,redis,database'],
             'REDIS_PORT' => ['sometimes', 'nullable', 'numeric', 'min:1', 'max:65535'],
+            'admin_accent_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_sidebar_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_style' => ['sometimes', 'string', 'in:light,solid,glass,night'],
+            'admin_glass_alpha' => ['sometimes', 'numeric', 'min:0.28', 'max:0.92'],
         ])->validate();
 
         $invalidKeys = array_values(array_diff(array_keys($validated['settings']), self::ALLOWED_SETTING_KEYS));

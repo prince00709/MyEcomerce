@@ -1,3 +1,5 @@
+import { adminMotionEnabled, onAdminMotionChange, prefersReducedMotion, subscribeAdminFrame } from "@/lib/admin-motion-loop";
+
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
 const REACH = 148;
@@ -5,12 +7,22 @@ const PAD = MAX_STRETCH + 8;
 
 type Sample = { x: number; y: number; nx: number; ny: number };
 type Lock = "left" | "right" | "bottom" | null;
+type Radii = { tl: number; tr: number; br: number; bl: number };
 
 type StretchState = {
   panel: HTMLElement;
   svg: SVGSVGElement;
   path: SVGPathElement;
   samples: Sample[];
+  pulls: Float64Array;
+  smoothA: Float64Array;
+  smoothB: Float64Array;
+  radii: Radii;
+  width: number;
+  height: number;
+  rect: DOMRect;
+  rectStale: boolean;
+  resizeObserver: ResizeObserver | null;
   lock: Lock;
   stretch: number;
   stretchVel: number;
@@ -31,15 +43,15 @@ type StretchState = {
 };
 
 const active = new Set<StretchState>();
-let frame = 0;
-let last = 0;
+let unsubscribeLoop: (() => void) | null = null;
+let unsubscribeMotion: (() => void) | null = null;
 let listening = false;
 
 function clampRadius(radius: number, width: number, height: number) {
   return Math.max(0, Math.min(radius, width / 2, height / 2));
 }
 
-function sampleRoundedRect(width: number, height: number, radii: { tl: number; tr: number; br: number; bl: number }): Sample[] {
+function sampleRoundedRect(width: number, height: number, radii: Radii): Sample[] {
   const tl = clampRadius(radii.tl, width, height);
   const tr = clampRadius(radii.tr, width, height);
   const br = clampRadius(radii.br, width, height);
@@ -75,34 +87,63 @@ function sampleRoundedRect(width: number, height: number, radii: { tl: number; t
   return samples;
 }
 
-function outlinePath(samples: Sample[], focusX: number, focusY: number, stretch: number, lock: Lock) {
-  if (!samples.length) return "";
+function outlinePath(state: StretchState): string {
+  const { samples, focusX, focusY, stretch, lock, pulls, smoothA, smoothB } = state;
+  const n = samples.length;
+  if (!n) return "";
   const amount = Math.max(0, stretch);
-  const pulls = samples.map((sample) => {
+
+  if (amount < 0.05) {
+    let out = "";
+    for (let i = 0; i < n; i += 1) {
+      const s = samples[i];
+      out += `${i === 0 ? "M" : " L"} ${s.x.toFixed(2)} ${s.y.toFixed(2)}`;
+    }
+    return `${out} Z`;
+  }
+
+  const reachSq = REACH * REACH;
+  for (let i = 0; i < n; i += 1) {
+    const sample = samples[i];
     const docked =
       (lock === "right" && sample.nx > 0.72) ||
       (lock === "left" && sample.nx < -0.72) ||
       (lock === "bottom" && sample.ny > 0.72);
-    if (docked || amount < 0.05) return 0;
-    const dist = Math.hypot(sample.x - focusX, sample.y - focusY);
-    if (dist >= REACH) return 0;
-    return amount * (0.5 + 0.5 * Math.cos(Math.PI * (dist / REACH)));
-  });
-  const soften = (values: number[]) =>
-    values.map((pull, index) => {
-      const prev = values[(index - 1 + values.length) % values.length];
-      const next = values[(index + 1) % values.length];
-      return prev * 0.28 + pull * 0.44 + next * 0.28;
-    });
-  const smoothed = soften(soften(pulls));
-  return `${samples
-    .map((sample, index) => {
-      const pull = smoothed[index];
-      const x = sample.x + sample.nx * pull;
-      const y = sample.y + sample.ny * pull;
-      return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
-    .join(" ")} Z`;
+    if (docked) {
+      pulls[i] = 0;
+      continue;
+    }
+    const dx = sample.x - focusX;
+    const dy = sample.y - focusY;
+    const distSq = dx * dx + dy * dy;
+    if (distSq >= reachSq) {
+      pulls[i] = 0;
+      continue;
+    }
+    const dist = Math.sqrt(distSq);
+    pulls[i] = amount * (0.5 + 0.5 * Math.cos(Math.PI * (dist / REACH)));
+  }
+
+  for (let i = 0; i < n; i += 1) {
+    const prev = pulls[(i - 1 + n) % n];
+    const next = pulls[(i + 1) % n];
+    smoothA[i] = prev * 0.28 + pulls[i] * 0.44 + next * 0.28;
+  }
+  for (let i = 0; i < n; i += 1) {
+    const prev = smoothA[(i - 1 + n) % n];
+    const next = smoothA[(i + 1) % n];
+    smoothB[i] = prev * 0.28 + smoothA[i] * 0.44 + next * 0.28;
+  }
+
+  let out = "";
+  for (let i = 0; i < n; i += 1) {
+    const sample = samples[i];
+    const pull = smoothB[i];
+    const x = sample.x + sample.nx * pull;
+    const y = sample.y + sample.ny * pull;
+    out += `${i === 0 ? "M" : " L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+  }
+  return `${out} Z`;
 }
 
 function closestOnRect(rect: DOMRect, x: number, y: number) {
@@ -110,95 +151,199 @@ function closestOnRect(rect: DOMRect, x: number, y: number) {
   const cy = Math.min(rect.bottom, Math.max(rect.top, y));
   const inside = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
   if (!inside) return { x: cx, y: cy, dist: Math.hypot(x - cx, y - cy) };
-  const edges = [
-    { dist: x - rect.left, x: rect.left, y },
-    { dist: rect.right - x, x: rect.right, y },
-    { dist: y - rect.top, x, y: rect.top },
-    { dist: rect.bottom - y, x, y: rect.bottom },
-  ];
-  edges.sort((a, b) => a.dist - b.dist);
-  return { x: edges[0].x, y: edges[0].y, dist: -edges[0].dist };
+  const toLeft = x - rect.left;
+  const toRight = rect.right - x;
+  const toTop = y - rect.top;
+  const toBottom = rect.bottom - y;
+  const nearest = Math.min(toLeft, toRight, toTop, toBottom);
+  if (nearest === toLeft) return { x: rect.left, y, dist: -nearest };
+  if (nearest === toRight) return { x: rect.right, y, dist: -nearest };
+  if (nearest === toTop) return { x, y: rect.top, dist: -nearest };
+  return { x, y: rect.bottom, dist: -nearest };
 }
 
-function detectLock(panel: HTMLElement): Lock {
-  const rect = panel.getBoundingClientRect();
+function detectLock(rect: DOMRect): Lock {
   if (rect.bottom >= window.innerHeight - 2 && rect.height < window.innerHeight * 0.92) return "bottom";
   if (rect.right >= window.innerWidth - 2 && rect.width < window.innerWidth * 0.96) return "right";
   if (rect.left <= 2 && rect.width < window.innerWidth * 0.96) return "left";
   return null;
 }
 
-function paint(state: StretchState) {
-  const width = state.panel.offsetWidth;
-  const height = state.panel.offsetHeight;
+function syncSize(state: StretchState, width: number, height: number) {
+  state.width = width;
+  state.height = height;
   state.svg.setAttribute("width", String(width + PAD * 2));
   state.svg.setAttribute("height", String(height + PAD * 2));
-  state.path.setAttribute("d", outlinePath(state.samples, state.focusX, state.focusY, state.stretch, state.lock));
+  state.samples = sampleRoundedRect(width, height, state.radii);
+  const n = state.samples.length;
+  state.pulls = new Float64Array(n);
+  state.smoothA = new Float64Array(n);
+  state.smoothB = new Float64Array(n);
+  state.rect = state.panel.getBoundingClientRect();
+  state.rectStale = false;
+  state.lock = detectLock(state.rect);
+  state.path.setAttribute("d", outlinePath(state));
 }
 
-function tick(now: number) {
-  const dt = Math.min(0.032, (now - last) / 1000 || 0.016);
-  last = now;
-  active.forEach((state) => {
-    if (!state.panel.isConnected) {
-      detachLiquidStretch(state.panel);
-      return;
+function paintPath(state: StretchState) {
+  state.path.setAttribute("d", outlinePath(state));
+}
+
+function wakeLoop() {
+  if (unsubscribeLoop || active.size === 0) return;
+  unsubscribeLoop = subscribeAdminFrame((dt) => {
+    let anyMoving = false;
+    const clampedDt = Math.min(0.032, dt);
+
+    for (const state of Array.from(active)) {
+      if (!state.panel.isConnected) {
+        detachLiquidStretch(state.panel);
+        continue;
+      }
+
+      state.stretchVel += (state.targetStretch - state.stretch) * 170 * clampedDt;
+      state.stretchVel *= Math.exp(-12 * clampedDt);
+      state.stretch += state.stretchVel * clampedDt;
+
+      if (state.stretch < 0.35 && state.targetStretch > 0) {
+        state.focusX = state.targetFocusX;
+        state.focusY = state.targetFocusY;
+        state.focusVelX = 0;
+        state.focusVelY = 0;
+      } else {
+        state.focusVelX += (state.targetFocusX - state.focusX) * 220 * clampedDt;
+        state.focusVelX *= Math.exp(-16 * clampedDt);
+        state.focusX += state.focusVelX * clampedDt;
+        state.focusVelY += (state.targetFocusY - state.focusY) * 220 * clampedDt;
+        state.focusVelY *= Math.exp(-16 * clampedDt);
+        state.focusY += state.focusVelY * clampedDt;
+      }
+
+      const settled =
+        Math.abs(state.targetStretch - state.stretch) < 0.05 &&
+        Math.abs(state.stretchVel) < 0.05 &&
+        (state.targetStretch === 0 ||
+          (Math.abs(state.targetFocusX - state.focusX) < 0.05 &&
+            Math.abs(state.targetFocusY - state.focusY) < 0.05 &&
+            Math.abs(state.focusVelX) < 0.05 &&
+            Math.abs(state.focusVelY) < 0.05));
+
+      if (settled) {
+        state.stretch = state.targetStretch;
+        state.stretchVel = 0;
+        state.focusX = state.targetFocusX;
+        state.focusY = state.targetFocusY;
+        state.focusVelX = 0;
+        state.focusVelY = 0;
+      } else {
+        anyMoving = true;
+      }
+
+      paintPath(state);
     }
-    state.stretchVel += (state.targetStretch - state.stretch) * 170 * dt;
-    state.stretchVel *= Math.exp(-12 * dt);
-    state.stretch += state.stretchVel * dt;
-    if (state.stretch < 0.35 && state.targetStretch > 0) {
-      state.focusX = state.targetFocusX;
-      state.focusY = state.targetFocusY;
-      state.focusVelX = 0;
-      state.focusVelY = 0;
-    } else {
-      state.focusVelX += (state.targetFocusX - state.focusX) * 220 * dt;
-      state.focusVelX *= Math.exp(-16 * dt);
-      state.focusX += state.focusVelX * dt;
-      state.focusVelY += (state.targetFocusY - state.focusY) * 220 * dt;
-      state.focusVelY *= Math.exp(-16 * dt);
-      state.focusY += state.focusVelY * dt;
+
+    if (!anyMoving || active.size === 0) {
+      unsubscribeLoop = null;
+      return false;
     }
-    paint(state);
   });
-  frame = active.size ? requestAnimationFrame(tick) : 0;
 }
 
 function onMove(event: PointerEvent) {
   if (event.pointerType === "touch") return;
+  const motionOn = adminMotionEnabled();
+  let shouldWake = false;
+
   active.forEach((state) => {
-    const rect = state.panel.getBoundingClientRect();
+    if (!motionOn) {
+      if (state.targetStretch !== 0) {
+        state.targetStretch = 0;
+        shouldWake = true;
+      }
+      return;
+    }
+
+    if (state.rectStale) {
+      state.rect = state.panel.getBoundingClientRect();
+      state.rectStale = false;
+    }
+    const rect = state.rect;
     const hit = closestOnRect(rect, event.clientX, event.clientY);
     if (hit.dist <= -22 || hit.dist >= INFLUENCE) {
-      state.targetStretch = 0;
+      if (state.targetStretch !== 0 || state.stretch > 0.05) {
+        state.targetStretch = 0;
+        shouldWake = true;
+      }
       return;
     }
     state.targetStretch = MAX_STRETCH * (1 - Math.max(0, hit.dist) / INFLUENCE);
     state.targetFocusX = hit.x - rect.left + PAD;
     state.targetFocusY = hit.y - rect.top + PAD;
+    shouldWake = true;
+  });
+
+  if (shouldWake) wakeLoop();
+}
+
+function onLeave() {
+  let shouldWake = false;
+  active.forEach((state) => {
+    if (state.targetStretch !== 0 || state.stretch > 0.05) {
+      state.targetStretch = 0;
+      shouldWake = true;
+    }
+  });
+  if (shouldWake) wakeLoop();
+}
+
+function markRectsStale() {
+  active.forEach((state) => {
+    state.rectStale = true;
   });
 }
 
-function ensureLoop() {
-  if (!listening) {
-    window.addEventListener("pointermove", onMove, { passive: true });
-    listening = true;
+function bindListeners() {
+  if (listening) return;
+  listening = true;
+  window.addEventListener("pointermove", onMove, { passive: true });
+  window.addEventListener("pointerleave", onLeave);
+  window.addEventListener("scroll", markRectsStale, { passive: true, capture: true });
+  window.addEventListener("resize", markRectsStale, { passive: true });
+  unsubscribeMotion = onAdminMotionChange((enabled) => {
+    if (!enabled) onLeave();
+  });
+}
+
+function unbindListenersIfIdle() {
+  if (active.size > 0) return;
+  if (unsubscribeLoop) {
+    const u = unsubscribeLoop;
+    unsubscribeLoop = null;
+    u();
   }
-  if (!frame && active.size) {
-    last = performance.now();
-    frame = requestAnimationFrame(tick);
+  if (unsubscribeMotion) {
+    unsubscribeMotion();
+    unsubscribeMotion = null;
+  }
+  if (listening) {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerleave", onLeave);
+    window.removeEventListener("scroll", markRectsStale, true);
+    window.removeEventListener("resize", markRectsStale);
+    listening = false;
   }
 }
 
 export function attachLiquidStretch(panel: HTMLElement) {
   if (panel.dataset.sgLiquid === "1") return;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (prefersReducedMotion() || !adminMotionEnabled()) return;
   if (window.matchMedia?.("(pointer: coarse)").matches) return;
   const style = getComputedStyle(panel);
   const bg = style.backgroundColor;
   if (!bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)") return;
-  if (panel.offsetWidth < 80 || panel.offsetHeight < 48) return;
+  const width = panel.offsetWidth;
+  const height = panel.offsetHeight;
+  if (width < 80 || height < 48) return;
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -208,7 +353,9 @@ export function attachLiquidStretch(panel: HTMLElement) {
   path.style.fill = bg;
   path.style.stroke = style.borderTopColor || "transparent";
   path.style.strokeWidth = style.borderTopWidth && style.borderTopStyle !== "none" ? style.borderTopWidth : "0";
-  if (style.boxShadow && style.boxShadow !== "none") svg.style.filter = `drop-shadow(${style.boxShadow.split(/,(?![^(]*\))/)[0]})`;
+  if (style.boxShadow && style.boxShadow !== "none") {
+    svg.style.filter = `drop-shadow(${style.boxShadow.split(/,(?![^(]*\))/)[0]})`;
+  }
   svg.appendChild(path);
 
   const saved = {
@@ -219,24 +366,37 @@ export function attachLiquidStretch(panel: HTMLElement) {
     position: panel.style.position,
   };
 
+  const radii: Radii = {
+    tl: parseFloat(style.borderTopLeftRadius) || 0,
+    tr: parseFloat(style.borderTopRightRadius) || 0,
+    br: parseFloat(style.borderBottomRightRadius) || 0,
+    bl: parseFloat(style.borderBottomLeftRadius) || 0,
+  };
+  const rect = panel.getBoundingClientRect();
+
   panel.classList.add("sg-liquid-live");
   panel.dataset.sgLiquid = "1";
   panel.dataset.sgModalShell = "1";
   if (style.position === "static") panel.style.position = "relative";
   panel.insertBefore(svg, panel.firstChild);
 
-  const radii = {
-    tl: parseFloat(style.borderTopLeftRadius) || 0,
-    tr: parseFloat(style.borderTopRightRadius) || 0,
-    br: parseFloat(style.borderBottomRightRadius) || 0,
-    bl: parseFloat(style.borderBottomLeftRadius) || 0,
-  };
+  const samples = sampleRoundedRect(width, height, radii);
+  const n = samples.length;
   const state: StretchState = {
     panel,
     svg,
     path,
-    samples: sampleRoundedRect(panel.offsetWidth, panel.offsetHeight, radii),
-    lock: detectLock(panel),
+    samples,
+    pulls: new Float64Array(n),
+    smoothA: new Float64Array(n),
+    smoothB: new Float64Array(n),
+    radii,
+    width,
+    height,
+    rect,
+    rectStale: false,
+    resizeObserver: null,
+    lock: detectLock(rect),
     stretch: 0,
     stretchVel: 0,
     focusX: PAD,
@@ -248,16 +408,37 @@ export function attachLiquidStretch(panel: HTMLElement) {
     targetFocusY: PAD,
     saved,
   };
+
+  svg.setAttribute("width", String(width + PAD * 2));
+  svg.setAttribute("height", String(height + PAD * 2));
+  paintPath(state);
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const nextW = Math.round(panel.offsetWidth);
+      const nextH = Math.round(panel.offsetHeight);
+      if (Math.abs(nextW - state.width) >= 1 || Math.abs(nextH - state.height) >= 1) {
+        syncSize(state, nextW, nextH);
+      } else {
+        state.rectStale = true;
+      }
+    });
+    ro.observe(panel);
+    state.resizeObserver = ro;
+  }
+
   (panel as HTMLElement & { __sgStretch?: StretchState }).__sgStretch = state;
   active.add(state);
-  paint(state);
-  ensureLoop();
+  bindListeners();
 }
 
 export function detachLiquidStretch(panel: HTMLElement | null) {
   if (!panel) return;
   const state = (panel as HTMLElement & { __sgStretch?: StretchState }).__sgStretch;
   if (!state) return;
+  state.resizeObserver?.disconnect();
   active.delete(state);
   state.svg.remove();
   panel.classList.remove("sg-liquid-live");
@@ -268,4 +449,5 @@ export function detachLiquidStretch(panel: HTMLElement | null) {
   panel.style.position = state.saved.position;
   delete panel.dataset.sgLiquid;
   delete (panel as HTMLElement & { __sgStretch?: StretchState }).__sgStretch;
+  unbindListenersIfIdle();
 }

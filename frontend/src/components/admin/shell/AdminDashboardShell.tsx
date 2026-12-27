@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import Link from "next/link";
 import { navigateAdminTab } from "@/lib/admin-tab-navigation";
@@ -12,7 +12,6 @@ import {
   Bookmark,
   Bot,
   Box,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -20,7 +19,6 @@ import {
   Coins,
   ExternalLink,
   FileText,
-  Globe,
   History,
   LayoutDashboard,
   LogOut,
@@ -28,7 +26,6 @@ import {
   MessageSquare,
   Moon,
   Package,
-  Palette,
   ScrollText,
   Search,
   Server,
@@ -51,23 +48,17 @@ import {
   type AdminNavPill,
 } from "@/config/admin-nav-registry";
 import {
-  ACCENT_NAMES,
-  ACCENT_PRESETS,
-  ADMIN_FX_MODES,
-  SIDEBAR_NAMES,
-  SIDEBAR_PRESETS,
-  applyAccentVars,
   applyFxTier,
-  applyGlassAlphaVar,
-  applySidebarVars,
-  applySurfaceVars,
   contrastInk,
+  getAdminThemeServerSnapshot,
+  getAdminThemeSnapshot,
+  hydrateAdminTheme,
   isAdminFx,
+  subscribeAdminTheme,
   type AdminFx,
   type AdminFxMode,
-  type AdminMode,
-  type AdminStyle,
 } from "@/config/admin-theme";
+import { AdminThemePopover } from "@/components/admin/shell/AdminThemePopover";
 import { LiquidSidebar } from "@/components/admin/shell/LiquidSidebar";
 import { AdminCursor } from "@/components/admin/shell/AdminCursor";
 import { AdminMoreSheet } from "@/components/admin/shell/AdminMoreSheet";
@@ -260,7 +251,44 @@ function overlayHost() {
   return document.querySelector(".admin-portal") || document.body;
 }
 
-/** Header date/time + greeting. Owns its 1s tick so the shell does not re-render every second. */
+/** Sidebar brand image leaf: only re-renders if sidebar contrast ink flips between dark and light. */
+const AdminRailBrand = React.memo(function AdminRailBrand({
+  expanded,
+  siteName,
+  logoDark,
+  logoWhite,
+  favicon,
+}: {
+  expanded: boolean;
+  siteName: string;
+  logoDark: string;
+  logoWhite: string;
+  favicon: string;
+}) {
+  const usesDarkInk = useSyncExternalStore(
+    subscribeAdminTheme,
+    () => contrastInk(getAdminThemeSnapshot().sidebarColor) === "#17171C",
+    () => contrastInk(getAdminThemeServerSnapshot().sidebarColor) === "#17171C"
+  );
+  const src = expanded ? (usesDarkInk ? logoDark : logoWhite) : favicon;
+  return (
+    <Link
+      href="/admin/dashboard"
+      className="admin-rail-brand cursor-pointer"
+      aria-label={siteName}
+      title={siteName}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={siteName}
+        className={expanded ? "admin-rail-brand-logo" : "admin-rail-brand-favicon"}
+      />
+    </Link>
+  );
+});
+
+/** Header date/time + greeting. Owns its 1s tick and pauses while the tab is hidden. */
 const AdminGreeting = React.memo(function AdminGreeting({
   isArabic,
   userName,
@@ -299,9 +327,28 @@ const AdminGreeting = React.memo(function AdminGreeting({
         hour,
       });
     };
-    updateClock();
-    const timer = window.setInterval(updateClock, 1000);
-    return () => window.clearInterval(timer);
+    let timer: number | null = null;
+    const start = () => {
+      if (timer !== null) return;
+      updateClock();
+      timer = window.setInterval(updateClock, 1000);
+    };
+    const stop = () => {
+      if (timer === null) return;
+      window.clearInterval(timer);
+      timer = null;
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    if (!document.hidden) start();
+    else updateClock();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [isArabic, userName]);
 
   return (
@@ -385,24 +432,17 @@ export function AdminDashboardShell({
     const id = window.setTimeout(() => navSearchInputRef.current?.focus(), 140);
     return () => window.clearTimeout(id);
   }, [searchOpen]);
-  const [themeOpen, setThemeOpen] = useState(false);
-  const [themePos, setThemePos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const [animationsOn, setAnimationsOn] = useState(true);
   const [fxMode, setFxMode] = useState<AdminFxMode>("auto");
   const [fx, setFx] = useState<AdminFx>("full");
   const [shellContentIn, setShellContentIn] = useState(true);
   const [prefsReady, setPrefsReady] = useState(false);
   const shellEntrancePlayed = useRef(false);
-  const [glassAlpha, setGlassAlpha] = useState(0.62);
-  const [accent, setAccent] = useState("#D9F24B");
-  const [sidebarColor, setSidebarColor] = useState("#17171C");
-  const [mode, setMode] = useState<AdminMode>("light");
-  const [style, setStyle] = useState<AdminStyle>("light");
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
 
-  const themeRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLDivElement>(null);
+  const lastIndicatorSizeRef = useRef<number>(-1);
+  const prevRailExpandRef = useRef<{ expanded: boolean; pinned: boolean } | null>(null);
   const railAnimatingRef = useRef(false);
   const asideRef = useRef<HTMLElement>(null);
   const shellContentRef = useRef<HTMLDivElement>(null);
@@ -470,7 +510,23 @@ export function AdminDashboardShell({
     setPrefsReady(true);
   }, []);
 
-  // Hydrate persisted theme state and keep CSS vars synced
+  // Pause all CSS ambient animations when tab is hidden.
+  useEffect(() => {
+    const syncHidden = () => {
+      const portal = document.querySelector(".admin-portal");
+      if (!portal) return;
+      if (document.hidden) portal.setAttribute("data-tab-hidden", "true");
+      else portal.removeAttribute("data-tab-hidden");
+    };
+    syncHidden();
+    document.addEventListener("visibilitychange", syncHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", syncHidden);
+      document.querySelector(".admin-portal")?.removeAttribute("data-tab-hidden");
+    };
+  }, []);
+
+  // Hydrate persisted sidebar pin + theme state (localStorage + server settings API).
   useEffect(() => {
     const storedPin = window.localStorage.getItem("admin-sidebar-pinned");
     if (storedPin === "1") {
@@ -478,86 +534,14 @@ export function AdminDashboardShell({
       setShowLabels(true);
     }
 
-    const storedStyleRaw = window.localStorage.getItem("admin-style");
-    const storedModeRaw = window.localStorage.getItem("admin-mode");
-    const storedSurfRaw = window.localStorage.getItem("admin-surface");
-    const resolvedStyle: AdminStyle =
-      storedStyleRaw === "solid" ||
-      storedStyleRaw === "glass" ||
-      storedStyleRaw === "night" ||
-      storedStyleRaw === "light"
-        ? storedStyleRaw
-        : storedModeRaw === "night"
-          ? "night"
-          : storedSurfRaw === "glass"
-            ? "glass"
-            : "light";
-    const resolvedMode: AdminMode = resolvedStyle === "night" ? "night" : "light";
-    const resolvedSurf = resolvedStyle === "glass" ? "glass" : "solid";
-
-    const storedAccent = window.localStorage.getItem("admin-accent");
-    const nextAccent = storedAccent && /^#[0-9A-Fa-f]{6}$/.test(storedAccent) ? storedAccent.toUpperCase() : "#D9F24B";
-    const storedSide = window.localStorage.getItem("admin-sidebar-color");
-    const nextSide = storedSide && /^#[0-9A-Fa-f]{6}$/.test(storedSide) ? storedSide.toUpperCase() : "#17171C";
-    const storedGlassRaw = window.localStorage.getItem("admin-glass-alpha");
-    const parsedGlass = storedGlassRaw ? Number(storedGlassRaw) : NaN;
-    const nextGlass = Number.isFinite(parsedGlass) ? Math.min(0.92, Math.max(0.28, parsedGlass)) : 0.62;
-
-    setStyle(resolvedStyle);
-    setMode(resolvedMode);
-    setAccent(nextAccent);
-    setSidebarColor(nextSide);
-    setGlassAlpha(nextGlass);
-
-    applySurfaceVars(resolvedSurf, resolvedMode, resolvedStyle);
-    applyAccentVars(nextAccent, resolvedMode);
-    applySidebarVars(nextSide);
-    applyGlassAlphaVar(nextGlass);
+    hydrateAdminTheme(bootstrap?.admin_theme, user?.id);
 
     const previousGutter = document.documentElement.style.scrollbarGutter;
     document.documentElement.style.scrollbarGutter = "stable";
     return () => {
       document.documentElement.style.scrollbarGutter = previousGutter;
     };
-  }, []);
-
-  useEffect(() => {
-    if (!themeOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && themeRef.current && !themeRef.current.contains(target)) setThemeOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [themeOpen]);
-
-  // Keep the theme panel fully inside the viewport on small screens and clamp
-  // it near the toggle button on every screen size.
-  useEffect(() => {
-    if (!themeOpen) {
-      setThemePos(null);
-      return;
-    }
-    const place = () => {
-      const button = themeRef.current?.querySelector<HTMLElement>('[data-theme-toggle="1"]');
-      if (!button) return;
-      const rect = button.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const width = Math.min(320, Math.max(200, vw - 24));
-      const left = Math.min(Math.max(12, rect.right - width), Math.max(12, vw - width - 12));
-      const top = Math.min(Math.max(12, rect.bottom + 8), Math.max(12, vh - 160));
-      const maxHeight = Math.max(160, vh - top - 12);
-      setThemePos({ top, left, width, maxHeight });
-    };
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [themeOpen]);
+  }, [bootstrap?.admin_theme, user?.id]);
 
   useEffect(() => {
     if (isBootstrapping) return;
@@ -599,6 +583,12 @@ export function AdminDashboardShell({
   const activeRailId = activeContext.module.id;
 
   useLayoutEffect(() => {
+    const prevExpand = prevRailExpandRef.current;
+    const isRailResizing = Boolean(
+      prevExpand && (prevExpand.expanded !== expanded || prevExpand.pinned !== pinned)
+    );
+    prevRailExpandRef.current = { expanded, pinned };
+
     const measure = (commit = true) => {
       const node = activeRailId ? itemRefs.current[activeRailId] : null;
       const rail = railRef.current;
@@ -617,10 +607,12 @@ export function AdminDashboardShell({
       };
       const blob = indicatorRef.current;
       if (blob) {
-        // Transform-only positioning (no layout writes).
         blob.style.transform = `translate3d(${next.left}px, ${next.top}px, 0)`;
-        blob.style.width = `${next.size}px`;
-        blob.style.height = `${next.size}px`;
+        if (lastIndicatorSizeRef.current !== next.size) {
+          blob.style.width = `${next.size}px`;
+          blob.style.height = `${next.size}px`;
+          lastIndicatorSizeRef.current = next.size;
+        }
       }
       if (!commit || railAnimatingRef.current) return;
       setIndicator((prev) =>
@@ -638,29 +630,33 @@ export function AdminDashboardShell({
     const rail = railRef.current;
     const node = activeRailId ? itemRefs.current[activeRailId] : null;
     rail?.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
+    window.addEventListener("resize", onResize, { passive: true });
     const observer = new ResizeObserver(onResize);
     if (rail) observer.observe(rail);
     if (node) observer.observe(node);
+
+    // Only run the 680ms follow rAF loop while the sidebar is actively expanding/collapsing.
     let frame = 0;
-    const started = performance.now();
-    railAnimatingRef.current = true;
-    const follow = (now: number) => {
-      measure(false);
-      if (now - started < 680) {
-        frame = window.requestAnimationFrame(follow);
-        return;
-      }
-      railAnimatingRef.current = false;
-      measure(true);
-    };
-    frame = window.requestAnimationFrame(follow);
+    if (isRailResizing) {
+      const started = performance.now();
+      railAnimatingRef.current = true;
+      const follow = (now: number) => {
+        measure(false);
+        if (now - started < 680) {
+          frame = window.requestAnimationFrame(follow);
+          return;
+        }
+        railAnimatingRef.current = false;
+        measure(true);
+      };
+      frame = window.requestAnimationFrame(follow);
+    }
     return () => {
       railAnimatingRef.current = false;
       rail?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       observer.disconnect();
-      window.cancelAnimationFrame(frame);
+      if (frame) window.cancelAnimationFrame(frame);
     };
   }, [activeRailId, expanded, sidebarModules, pinned, isArabic]);
 
@@ -763,7 +759,6 @@ export function AdminDashboardShell({
     blockedRailHoverRef.current = null;
     setFlyout(null);
     setTooltip(null);
-    setHoverKey(null);
   };
 
   const railOverlaysBlocked = () =>
@@ -853,58 +848,27 @@ export function AdminDashboardShell({
     setTooltip(null);
   }, [pathname, search]);
 
-  const chooseAccent = (hex: string) => {
-    const next = hex.toUpperCase();
-    setAccent(next);
-    applyAccentVars(next, mode);
-    window.localStorage.setItem("admin-accent", next);
-  };
-
-  const chooseSidebarColor = (hex: string) => {
-    const next = hex.toUpperCase();
-    setSidebarColor(next);
-    applySidebarVars(next);
-    window.localStorage.setItem("admin-sidebar-color", next);
-  };
-
-  const chooseStyle = (next: AdminStyle) => {
-    const nextSurface = next === "glass" ? "glass" : "solid";
-    const nextMode: AdminMode = next === "night" ? "night" : "light";
-    setStyle(next);
-    setMode(nextMode);
-    applySurfaceVars(nextSurface, nextMode, next);
-    applyAccentVars(accent, nextMode);
-    window.localStorage.setItem("admin-style", next);
-    window.localStorage.setItem("admin-surface", nextSurface);
-    window.localStorage.setItem("admin-mode", nextMode);
-  };
-
-  const chooseMode = (next: AdminMode) => {
-    if (next === "night") chooseStyle("night");
-    else chooseStyle(style === "night" ? "light" : style);
-  };
-
-  const chooseSidebarSide = (next: NavSide) => {
+  const chooseSidebarSide = useCallback((next: NavSide) => {
     setRailSide(next);
     cancelFlyoutClose();
     setFlyout(null);
     setTooltip(null);
-  };
+  }, [setRailSide]);
 
-  const chooseFxMode = (mode: AdminFxMode) => {
-    setFxMode(mode);
-    window.localStorage.setItem("admin-fx-mode", mode);
-    if (mode === "auto") {
+  const chooseFxMode = useCallback((nextMode: AdminFxMode) => {
+    setFxMode(nextMode);
+    window.localStorage.setItem("admin-fx-mode", nextMode);
+    if (nextMode === "auto") {
       window.localStorage.removeItem("admin-fx-v2");
       setFx("full");
       applyFxTier("full");
       return;
     }
-    setFx(mode);
-    applyFxTier(mode);
-  };
+    setFx(nextMode);
+    applyFxTier(nextMode);
+  }, []);
 
-  const chooseAnimations = (next: boolean) => {
+  const chooseAnimations = useCallback((next: boolean) => {
     setAnimationsOn(next);
     window.localStorage.setItem("admin-motion", next ? "1" : "0");
     const portal = document.querySelector(".admin-portal");
@@ -912,7 +876,7 @@ export function AdminDashboardShell({
     portal?.setAttribute("data-admin-motion", motionOff ? "off" : "on");
     document.documentElement.setAttribute("data-admin-motion", motionOff ? "off" : "on");
     if (!next) setShellContentIn(true);
-  };
+  }, []);
 
   useLayoutEffect(() => {
     const portal = document.querySelector(".admin-portal");
@@ -1187,7 +1151,6 @@ export function AdminDashboardShell({
   const toggleFlyout = (mod: AdminNavModule, target: HTMLElement) => {
     if (window.innerWidth < 768) return;
     cancelFlyoutClose();
-    setHoverKey(mod.id);
     if (flyout?.mod.id === mod.id) {
       setFlyout(null);
       return;
@@ -1195,10 +1158,8 @@ export function AdminDashboardShell({
     openFlyout(mod, target);
   };
 
-  const railUsesDarkInk = contrastInk(sidebarColor) === "#17171C";
-  const systemLogoSrc = railUsesDarkInk
-    ? bootstrap?.site?.logo || "/images/ecomercenext-logo.png"
-    : bootstrap?.site?.logo_white || "/images/ecomercenext-logo-white.png";
+  const logoDarkSrc = bootstrap?.site?.logo || "/images/ecomercenext-logo.png";
+  const logoWhiteSrc = bootstrap?.site?.logo_white || "/images/ecomercenext-logo-white.png";
   const faviconSrc = bootstrap?.site?.favicon || bootstrap?.site?.logo || "/images/ecomercenext-logo.png";
 
   const enterRailItem = (m: AdminNavModule, target: HTMLElement) => {
@@ -1208,7 +1169,6 @@ export function AdminDashboardShell({
       return;
     }
     blockedRailHoverRef.current = null;
-    setHoverKey(m.id);
     const rect = target.getBoundingClientRect();
     const hasPages = m.mains.some((mm) => mm.children.length > 0);
     if (hasPages) {
@@ -1265,19 +1225,13 @@ export function AdminDashboardShell({
     <>
       <div className={railHorizontal ? "admin-rail-start" : "contents"}>
       <div className={`flex items-center justify-center ${railHorizontal ? "shrink-0 px-1" : `pt-3 pb-1 ${expanded ? "px-3" : "px-2"}`}`}>
-        <Link
-          href="/admin/dashboard"
-          className="admin-rail-brand cursor-pointer"
-          aria-label={bootstrap?.site?.name || "ecomerceNext"}
-          title={bootstrap?.site?.name || "ecomerceNext"}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={expanded ? systemLogoSrc : faviconSrc}
-            alt={bootstrap?.site?.name || "ecomerceNext"}
-            className={expanded ? "admin-rail-brand-logo" : "admin-rail-brand-favicon"}
-          />
-        </Link>
+        <AdminRailBrand
+          expanded={expanded}
+          siteName={bootstrap?.site?.name || "ecomerceNext"}
+          logoDark={logoDarkSrc}
+          logoWhite={logoWhiteSrc}
+          favicon={faviconSrc}
+        />
       </div>
 
       <div className={railHorizontal ? "flex shrink-0 items-center px-1" : "px-3 pb-1"}>
@@ -1412,7 +1366,7 @@ export function AdminDashboardShell({
                 expanded={expanded}
                 horizontal={railHorizontal}
                 active={mod.id === activeRailId}
-                hovered={hoverKey === mod.id}
+                hovered={flyout?.mod.id === mod.id}
                 reduceMotion={reduceMotion || !animationsOn}
                 setItemRef={(id, node) => {
                   itemRefs.current[id] = node;
@@ -1423,7 +1377,6 @@ export function AdminDashboardShell({
                 }}
                 onLeave={() => {
                   blockedRailHoverRef.current = null;
-                  setHoverKey(null);
                   setTooltip(null);
                   scheduleFlyoutClose();
                 }}
@@ -1460,9 +1413,7 @@ export function AdminDashboardShell({
             href="/"
             className={`admin-nav-item admin-menu-hit flex cursor-pointer items-center justify-center rounded-full text-white/80 ${
               railHorizontal ? "h-8 w-8" : expanded ? "h-9 flex-1" : "h-8 w-8"
-            } ${hoverKey === "storefront" ? "is-hover" : ""}`}
-            onMouseEnter={() => setHoverKey("storefront")}
-            onMouseLeave={() => setHoverKey(null)}
+            }`}
             title={tr("View Storefront")}
           >
             <ExternalLink className="h-4 w-4" />
@@ -1475,9 +1426,7 @@ export function AdminDashboardShell({
             }}
             className={`admin-nav-item admin-menu-hit flex cursor-pointer items-center justify-center rounded-full text-white/80 ${
               railHorizontal ? "h-8 w-8" : expanded ? "h-9 flex-1" : "h-8 w-8"
-            } ${hoverKey === "signout" ? "is-hover" : ""}`}
-            onMouseEnter={() => setHoverKey("signout")}
-            onMouseLeave={() => setHoverKey(null)}
+            }`}
             title={tr("Sign Out")}
           >
             <LogOut className="h-4 w-4" />
@@ -1706,251 +1655,17 @@ export function AdminDashboardShell({
               <span className="hidden sm:inline">{tr("AI")}</span>
             </Link>
 
-            {/* Theme Customizer */}
-            <div className="relative" ref={themeRef}>
-              <button
-                type="button"
-                className="admin-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] cursor-pointer"
-                onClick={() => setThemeOpen((open) => !open)}
-                data-theme-toggle="1"
-                aria-label={tr("Theme & colors")}
-                title={tr("Theme & colors")}
-                aria-expanded={themeOpen}
-              >
-                <Palette className="h-4 w-4" />
-              </button>
-              {themeOpen && (
-                <div
-                  className="admin-theme-panel fixed z-[85] rounded-[20px] border border-[var(--admin-line)] bg-[var(--admin-card)] p-3.5 shadow-[0_18px_40px_rgba(23,23,28,0.16)]"
-                  style={
-                    themePos
-                      ? { top: themePos.top, left: themePos.left, width: themePos.width, maxHeight: themePos.maxHeight }
-                      : { visibility: "hidden" }
-                  }
-                >
-                  <div className="mb-2 text-xs font-semibold text-[var(--admin-ink)]">
-                    {tr("Accent preset")}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {ACCENT_PRESETS.map((color) => {
-                      const selected = accent.toUpperCase() === color.toUpperCase();
-                      return (
-                        <button
-                          key={color}
-                          type="button"
-                          className={`admin-theme-swatch relative h-9 w-9 cursor-pointer rounded-full ${selected ? "is-selected" : ""}`}
-                          style={{ background: color }}
-                          aria-label={color}
-                          aria-pressed={selected}
-                          onClick={() => chooseAccent(color)}
-                        >
-                          {selected && <Check className="mx-auto h-4 w-4 text-[#17171C]" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-1.5 text-[11px] font-semibold text-[var(--admin-muted)]">
-                    {ACCENT_NAMES[accent] || tr("Custom")} · {accent}
-                  </div>
-                  <label className="mt-3 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--admin-ink)]">
-                    <span>{tr("Custom accent")}</span>
-                    <input
-                      type="color"
-                      value={accent}
-                      onChange={(event) => chooseAccent(event.target.value)}
-                      className="h-8 w-10 cursor-pointer rounded-md border-0 bg-transparent"
-                    />
-                  </label>
-
-                  <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {tr("Sidebar preset")}
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {SIDEBAR_PRESETS.map((color) => {
-                      const selected = sidebarColor.toUpperCase() === color.toUpperCase();
-                      return (
-                        <button
-                          key={color}
-                          type="button"
-                          className={`admin-theme-swatch relative h-9 w-9 cursor-pointer rounded-full ${selected ? "is-selected" : ""}`}
-                          style={{ background: color }}
-                          aria-label={color}
-                          aria-pressed={selected}
-                          onClick={() => chooseSidebarColor(color)}
-                        >
-                          {selected && <Check className="mx-auto h-4 w-4 text-white" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-1.5 text-[11px] font-semibold text-[var(--admin-muted)]">
-                    {SIDEBAR_NAMES[sidebarColor] || tr("Custom")} · {sidebarColor}
-                  </div>
-                  <label className="mt-3 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--admin-ink)]">
-                    <span>{tr("Custom sidebar")}</span>
-                    <input
-                      type="color"
-                      value={sidebarColor}
-                      onChange={(event) => chooseSidebarColor(event.target.value)}
-                      className="h-8 w-10 cursor-pointer rounded-md border-0 bg-transparent"
-                    />
-                  </label>
-
-                  <div className="mt-3 flex items-center justify-between text-xs font-semibold text-[var(--admin-ink)]">
-                    <span>{tr("Surface style")}</span>
-                    <span className="rounded-full bg-[var(--admin-accent)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--admin-accent-ink)]">
-                      {style}
-                    </span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-4 gap-2">
-                    {(
-                      [
-                        ["light", tr("Light")],
-                        ["solid", tr("Solid")],
-                        ["glass", tr("Glass")],
-                        ["night", tr("Night")],
-                      ] as const
-                    ).map(([option, label]) => {
-                      const active = style === option;
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          className={`admin-theme-preview admin-theme-preview-${option} relative cursor-pointer ${
-                            active ? "is-selected" : ""
-                          }`}
-                          aria-pressed={active}
-                          onClick={() => chooseStyle(option)}
-                        >
-                          {active && (
-                            <span className="admin-theme-check" aria-hidden>
-                              <Check className="h-2.5 w-2.5" />
-                            </span>
-                          )}
-                          <span className="admin-theme-preview-art" aria-hidden />
-                          <span className="admin-theme-preview-name">{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {tr("Mode")}
-                  </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {(["light", "night"] as const).map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        className={`admin-theme-mode cursor-pointer ${mode === option ? "is-selected" : ""}`}
-                        aria-pressed={mode === option}
-                        onClick={() => chooseMode(option)}
-                      >
-                        {mode === option && <Check className="h-3.5 w-3.5" />}
-                        {option === "light" ? (tr("Light")) : tr("Night")}
-                      </button>
-                    ))}
-                  </div>
-
-                  {style === "glass" && (
-                    <label className="mt-3 block text-xs font-semibold text-[var(--admin-ink)]">
-                      <span className="flex items-center justify-between">
-                        <span>{tr("Glass transparency")}</span>
-                        <span className="tabular-nums">{Math.round((1 - glassAlpha) * 100)}%</span>
-                      </span>
-                      <input
-                        type="range"
-                        min={8}
-                        max={72}
-                        value={Math.round((1 - glassAlpha) * 100)}
-                        onChange={(event) => {
-                          const next = 1 - Number(event.target.value) / 100;
-                          setGlassAlpha(next);
-                          applyGlassAlphaVar(next);
-                          window.localStorage.setItem("admin-glass-alpha", String(next));
-                        }}
-                        className="mt-2 w-full accent-[var(--admin-accent)]"
-                        aria-label={tr("Glass transparency")}
-                      />
-                    </label>
-                  )}
-
-                  <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {tr("Sidebar position")}
-                  </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {allowedRailSides.map((option) => {
-                      const label =
-                        option === "left"
-                          ? tr("Left")
-                          : option === "right"
-                            ? tr("Right")
-                            : option === "top"
-                              ? tr("Top")
-                              : tr("Bottom");
-                      const selected = railEdge === option;
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          data-nav-position={option}
-                          className={`admin-theme-mode cursor-pointer ${selected ? "is-selected" : ""}`}
-                          aria-pressed={selected}
-                          onClick={() => chooseSidebarSide(option)}
-                        >
-                          {selected && <Check className="h-3.5 w-3.5" />}
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-3 text-xs font-semibold text-[var(--admin-ink)]">
-                    {tr("Animations")}
-                  </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {(
-                      [
-                        [true, tr("On")],
-                        [false, tr("Off")],
-                      ] as const
-                    ).map(([option, label]) => (
-                      <button
-                        key={label}
-                        type="button"
-                        className={`admin-theme-mode cursor-pointer ${animationsOn === option ? "is-selected" : ""}`}
-                        aria-pressed={animationsOn === option}
-                        onClick={() => chooseAnimations(option)}
-                      >
-                        {animationsOn === option && <Check className="h-3.5 w-3.5" />}
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between text-xs font-semibold text-[var(--admin-ink)]">
-                    <span>{tr("Animation quality")}</span>
-                    <span className="rounded-full bg-[var(--admin-accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--admin-accent-strong)]">
-                      {fx}
-                    </span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-4 gap-2">
-                    {ADMIN_FX_MODES.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        className={`admin-theme-mode cursor-pointer ${fxMode === option ? "is-selected" : ""}`}
-                        aria-pressed={fxMode === option}
-                        onClick={() => chooseFxMode(option)}
-                      >
-                        {fxMode === option && <Check className="h-3 w-3" />}
-                        {option === "auto" ? tr("Auto") : option === "full" ? tr("Full") : option === "balanced" ? tr("Balanced") : tr("Lite")}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Theme Customizer (isolated from shell state to prevent full-shell re-renders on color changes) */}
+            <AdminThemePopover
+              railEdge={railEdge}
+              allowedRailSides={allowedRailSides}
+              onChooseSidebarSide={chooseSidebarSide}
+              animationsOn={animationsOn}
+              onChooseAnimations={chooseAnimations}
+              fxMode={fxMode}
+              fx={fx}
+              onChooseFxMode={chooseFxMode}
+            />
 
             {quickAction}
 

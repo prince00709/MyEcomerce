@@ -47,6 +47,13 @@ public/all
 # Claude Code editor settings (local tooling, not app code)
 .claude/
 
+# Agent skills & local AI assistant directories
+/Skills/
+/skills/
+/.agents/
+/.agent/
+/.cursor/
+
 # Local env backup
 .env_main
 

@@ -370,6 +370,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
             { id: "set-fb", href: "/admin/settings?tab=facebook", label: tr("Facebook"), group: 4 },
             { id: "set-google", href: "/admin/settings?tab=google", label: tr("Google"), group: 4 },
             { id: "set-general", href: "/admin/settings?tab=general", label: tr("General Configuration"), group: 5 },
+            { id: "set-color-presets", href: "/admin/color-presets", label: tr("Color Presets"), group: 5 },
           ],
         },
         {

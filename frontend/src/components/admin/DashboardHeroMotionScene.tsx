@@ -48,18 +48,31 @@ const SKYLINE_WINDOWS = BUILDINGS.flatMap((b, bi) =>
   }))
 );
 
-export function DashboardHeroMotionScene({ accent }: { accent: string }) {
+export const DashboardHeroMotionScene = React.memo(function DashboardHeroMotionScene({
+  accent = "var(--admin-accent)",
+}: {
+  accent?: string;
+}) {
   const [scene, setScene] = useState<"truck" | "pulse">("truck");
   const rootRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
 
-  // Pause CSS/SMIL animations when the scene is offscreen or the tab is hidden.
+  // Pause CSS/SMIL animations directly on DOM refs when offscreen or tab hidden (0 React re-renders).
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
     let visible = true;
-    const apply = () => setPaused(!visible || document.hidden);
+    const apply = () => {
+      const nextPaused = !visible || document.hidden;
+      pausedRef.current = nextPaused;
+      el.classList.toggle("admin-hero-paused", nextPaused);
+      const svg = svgRef.current;
+      if (svg) {
+        if (nextPaused) svg.pauseAnimations?.();
+        else svg.unpauseAnimations?.();
+      }
+    };
     const observer = new IntersectionObserver(
       (entries) => {
         visible = entries[0]?.isIntersecting ?? true;
@@ -72,20 +85,21 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", apply);
+      el.classList.remove("admin-hero-paused");
     };
   }, []);
 
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    if (paused) svg.pauseAnimations?.();
+    if (pausedRef.current) svg.pauseAnimations?.();
     else svg.unpauseAnimations?.();
-  }, [paused, scene]);
+  }, [scene]);
 
   return (
     <div
       ref={rootRef}
-      className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 overflow-hidden${paused ? " admin-hero-paused" : ""}`}
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 overflow-hidden"
     >
       {/* Compact Scene Toggle (Truck Skyline / Live Pulse Wave) */}
       <div className="pointer-events-auto absolute end-4 bottom-2 z-20 inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-black/70 p-0.5">
@@ -281,4 +295,4 @@ export function DashboardHeroMotionScene({ accent }: { accent: string }) {
       )}
     </div>
   );
-}
+});

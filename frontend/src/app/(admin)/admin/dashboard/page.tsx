@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -36,8 +36,8 @@ import {
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
-import { useAdminThemeColors } from "@/components/admin/AdminViewPrimitives";
 import { DashboardHeroMotionScene } from "@/components/admin/DashboardHeroMotionScene";
+import { adminMotionEnabled, subscribeAdminFrame } from "@/lib/admin-motion-loop";
 import type { ApiResponse } from "@/types";
 import { tr, localizeDigits, formatLocaleDate } from "@/lib/i18n";
 import { formatStatusLabel } from "@/lib/utils";
@@ -235,32 +235,34 @@ function AnimatedValue({ value }: { value: string | number }) {
   const numeric = typeof value === "number" ? value : Number(raw.replace(/[^0-9.]/g, ""));
   const canAnimate = Number.isFinite(numeric);
   const isMoney = /৳|BDT|\$|USD/i.test(raw);
-  const [shown, setShown] = useState(reduceMotion || !canAnimate ? numeric : 0);
-  const [done, setDone] = useState(Boolean(reduceMotion || !canAnimate));
+  const spanRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (!canAnimate || reduceMotion) {
-      setShown(numeric);
-      setDone(true);
+    const node = spanRef.current;
+    if (!node) return;
+    if (!canAnimate || reduceMotion || !adminMotionEnabled()) {
+      node.textContent = String(localizeDigits(value));
       return;
     }
-    setDone(false);
+    const locale = intlLocale();
     const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
+    const formatFrame = (n: number) =>
+      isMoney ? `৳${n.toLocaleString(locale, { maximumFractionDigits: 0 })}` : Math.round(n).toLocaleString(locale);
+    node.textContent = formatFrame(0);
+    return subscribeAdminFrame((_dt, now) => {
       const t = Math.min(1, (now - start) / 520);
+      if (t >= 1) {
+        node.textContent = String(localizeDigits(value));
+        return false;
+      }
       const eased = 1 - Math.pow(1 - t, 3);
-      setShown(numeric * eased);
-      if (t < 1) frame = requestAnimationFrame(tick);
-      else setDone(true);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [canAnimate, numeric, reduceMotion]);
+      node.textContent = formatFrame(numeric * eased);
+      return true;
+    });
+  }, [canAnimate, isMoney, numeric, reduceMotion, value]);
 
-  if (!canAnimate || done) return <>{localizeDigits(value)}</>;
-  if (isMoney) return <>{`৳${shown.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })}`}</>;
-  return <>{Math.round(shown).toLocaleString(intlLocale())}</>;
+  if (!canAnimate) return <>{localizeDigits(value)}</>;
+  return <span ref={spanRef}>{localizeDigits(value)}</span>;
 }
 
 function AnimatedHeroMetric({
@@ -276,48 +278,44 @@ function AnimatedHeroMetric({
   decimals?: number;
   reduceMotion: boolean | null;
 }) {
-  const [display, setDisplay] = useState(value);
+  const spanRef = useRef<HTMLSpanElement>(null);
+
+  const formatVal = (v: number) =>
+    `${prefix}${
+      decimals > 0 ? localizeDigits(v.toFixed(decimals)) : Math.round(v).toLocaleString(intlLocale())
+    }${suffix}`;
 
   useEffect(() => {
-    if (reduceMotion) {
-      setDisplay(value);
+    const node = spanRef.current;
+    if (!node) return;
+    if (reduceMotion || !adminMotionEnabled()) {
+      node.textContent = formatVal(value);
       return;
     }
-    let rafId = 0;
     const duration = 680;
-    const startVal = 0;
     const startTs = performance.now();
-    const tick = (now: number) => {
+    node.textContent = formatVal(0);
+    return subscribeAdminFrame((_dt, now) => {
       const t = Math.min(1, (now - startTs) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(startVal + (value - startVal) * eased);
-      if (t < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [value, reduceMotion]);
-
-  const formatted =
-    decimals > 0
-      ? localizeDigits(display.toFixed(decimals))
-      : Math.round(display).toLocaleString(intlLocale());
+      node.textContent = formatVal(value * eased);
+      return t < 1;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, prefix, suffix, decimals, reduceMotion]);
 
   return (
-    <span className="tabular-nums">
-      {prefix}
-      {formatted}
-      {suffix}
+    <span ref={spanRef} className="tabular-nums">
+      {formatVal(value)}
     </span>
   );
 }
 
 export default function AdminDashboardPage() {
-  const { user, isArabic } = useApp();
+  const { user } = useApp();
   const router = useRouter();
   const reduceMotion = useReducedMotion();
-  const theme = useAdminThemeColors();
+  const heroRef = useRef<HTMLDivElement>(null);
 
   const [range, setRange] = useState<"6m" | "12m">("12m");
   const [demoOverride, setDemoOverride] = useState<"auto" | "demo" | "live">("auto");
@@ -331,13 +329,32 @@ export default function AdminDashboardPage() {
     const timer = window.setTimeout(() => setChartsAnimate(false), 1500);
     return () => window.clearTimeout(timer);
   }, [reduceMotion]);
-  const chartAnim = !reduceMotion && chartsAnimate;
-  const categorySales = useMemo(() => DEMO_CATEGORY_SALES.map((category) => ({ ...category })), []);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-dashboard"],
     queryFn: async () => (await apiClient.get<ApiResponse<AdminOverview>>("/admin/dashboard")).data.data,
   });
+
+  // Pause all hero banner ambient animations when scrolled offscreen via direct classList toggle (0 React re-renders).
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? true;
+        el.classList.toggle("admin-hero-paused", !visible);
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      el.classList.remove("admin-hero-paused");
+    };
+  }, [isLoading]);
+
+  const chartAnim = !reduceMotion && chartsAnimate;
+  const categorySales = useMemo(() => DEMO_CATEGORY_SALES.map((category) => ({ ...category })), []);
 
   const liveHasChartData = useMemo(() => {
     const revSum = (data?.revenue_chart || []).reduce((s, r) => s + Number(r.revenue || 0), 0);
@@ -509,6 +526,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       {/* LIVE ANIMATED HERO BANNER */}
       <motion.div
+        ref={heroRef}
         initial={reduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -519,7 +537,7 @@ export default function AdminDashboardPage() {
         <div
           aria-hidden="true"
           className="admin-hero-orb-1 pointer-events-none absolute -end-24 -top-28 h-80 w-80 rounded-full"
-          style={{ background: `radial-gradient(circle, ${theme.accent} 0%, color-mix(in srgb, ${theme.accent} 55%, transparent) 38%, transparent 70%)` }}
+          style={{ background: "radial-gradient(circle, var(--admin-accent) 0%, color-mix(in srgb, var(--admin-accent) 55%, transparent) 38%, transparent 70%)" }}
         />
         <div
           aria-hidden="true"
@@ -548,7 +566,7 @@ export default function AdminDashboardPage() {
               className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/14 px-3 py-1 text-[11px] font-semibold text-white/90"
             >
               <span className="admin-live-dot" aria-hidden="true" />
-              <Sparkles className="admin-hero-sparkle h-3.5 w-3.5" style={{ color: theme.accent }} />
+              <Sparkles className="admin-hero-sparkle h-3.5 w-3.5" style={{ color: "var(--admin-accent)" }} />
               <span>{todayLabel}</span>
             </motion.div>
             <motion.h1
@@ -652,7 +670,7 @@ export default function AdminDashboardPage() {
               </div>
               <div
                 className="admin-hero-kpi-card rounded-2xl bg-white/12 px-3 py-2"
-                style={{ animationDelay: "1.2s" }}
+                style={{ ["--kpi-delay" as string]: "1.2s" }}
               >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
                   {tr("Avg Order")}
@@ -663,7 +681,7 @@ export default function AdminDashboardPage() {
               </div>
               <div
                 className="admin-hero-kpi-card rounded-2xl bg-white/12 px-3 py-2"
-                style={{ animationDelay: "2.4s" }}
+                style={{ ["--kpi-delay" as string]: "2.4s" }}
               >
                 <div className="text-[10px] uppercase tracking-wider text-white/55">
                   {tr("On-Time")}
@@ -677,7 +695,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Bottom Animated Scene (Delivery Truck Skyline & Live Pulse Wave) */}
-        <DashboardHeroMotionScene accent={theme.accent} />
+        <DashboardHeroMotionScene />
       </motion.div>
 
       {/* PRIMARY ANALYTICS ROW: Revenue & Orders Composed Chart + Order Lifecycle Donut */}
@@ -737,21 +755,21 @@ export default function AdminDashboardPage() {
               >
                 <defs>
                   <linearGradient id="dashRevGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={theme.accent} stopOpacity={0.55} />
-                    <stop offset="100%" stopColor={theme.accent} stopOpacity={0.03} />
+                    <stop offset="0%" stopColor="var(--admin-accent)" stopOpacity={0.55} />
+                    <stop offset="100%" stopColor="var(--admin-accent)" stopOpacity={0.03} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-line)" vertical={false} />
                 <XAxis
                   dataKey="month"
                   tickFormatter={dashboardMonth}
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   yAxisId="rev"
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => dashboardCompact(v)}
@@ -760,7 +778,7 @@ export default function AdminDashboardPage() {
                   yAxisId="ord"
                   tickFormatter={(v) => localizeDigits(v)}
                   orientation="right"
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -779,7 +797,7 @@ export default function AdminDashboardPage() {
                   yAxisId="ord"
                   dataKey="orders"
                   name={tr("Orders")}
-                  fill={theme.dark}
+                  fill="var(--admin-dark)"
                   fillOpacity={0.18}
                   radius={[8, 8, 0, 0]}
                   maxBarSize={26}
@@ -791,11 +809,11 @@ export default function AdminDashboardPage() {
                   type="monotone"
                   dataKey="revenue"
                   name={tr("Revenue (BDT)")}
-                  stroke={theme.accent}
+                  stroke="var(--admin-accent)"
                   strokeWidth={3}
                   fill="url(#dashRevGrad)"
                   cursor="pointer"
-                  activeDot={{ r: 6, fill: theme.accent, stroke: theme.dark, strokeWidth: 2, cursor: "pointer" }}
+                  activeDot={{ r: 6, fill: "var(--admin-accent)", stroke: "var(--admin-dark)", strokeWidth: 2, cursor: "pointer" }}
                   isAnimationActive={chartAnim}
                 />
               </ComposedChart>
@@ -849,7 +867,7 @@ export default function AdminDashboardPage() {
                   {orderStatuses.map((entry) => (
                     <Cell
                       key={entry.status}
-                      fill={STATUS_COLORS[entry.status] || theme.accent}
+                      fill={STATUS_COLORS[entry.status] || "var(--admin-accent)"}
                       stroke="transparent"
                       cursor="pointer"
                     />
@@ -885,7 +903,7 @@ export default function AdminDashboardPage() {
                   <span className="flex items-center gap-1.5 truncate capitalize">
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ background: STATUS_COLORS[row.status] || theme.accent }}
+                      style={{ background: STATUS_COLORS[row.status] || "var(--admin-accent)" }}
                     />
                     <span className="truncate">{formatStatusLabel(row.status)}</span>
                   </span>
@@ -935,7 +953,7 @@ export default function AdminDashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-line)" horizontal={false} />
                 <XAxis
                   type="number"
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => dashboardCompact(v, true)}
@@ -944,7 +962,7 @@ export default function AdminDashboardPage() {
                   type="category"
                   dataKey="name"
                   width={110}
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -967,7 +985,7 @@ export default function AdminDashboardPage() {
                   {categorySales.map((entry, idx) => (
                     <Cell
                       key={entry.name}
-                      fill={idx === 0 ? theme.accent : theme.dark}
+                      fill={idx === 0 ? "var(--admin-accent)" : "var(--admin-dark)"}
                       fillOpacity={idx === 0 ? 1 : Math.max(0.28, 0.85 - idx * 0.12)}
                       cursor="pointer"
                     />
@@ -1011,22 +1029,22 @@ export default function AdminDashboardPage() {
                     <stop offset="100%" stopColor="#3B82F6" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="dashQuoteGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={theme.accent} stopOpacity={0.45} />
-                    <stop offset="100%" stopColor={theme.accent} stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="var(--admin-accent)" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="var(--admin-accent)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-line)" vertical={false} />
                 <XAxis
                   dataKey="day"
                   tickFormatter={dashboardDay}
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   yAxisId="v"
                   tickFormatter={(v) => localizeDigits(v)}
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -1034,7 +1052,7 @@ export default function AdminDashboardPage() {
                   yAxisId="q"
                   tickFormatter={(v) => localizeDigits(v)}
                   orientation="right"
-                  tick={{ fontSize: 11, fill: theme.muted }}
+                  tick={{ fontSize: 11, fill: "var(--admin-muted)" }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -1060,7 +1078,7 @@ export default function AdminDashboardPage() {
                   type="monotone"
                   dataKey="quotes"
                   name={tr("B2B Quotes")}
-                  stroke={theme.accent}
+                  stroke="var(--admin-accent)"
                   strokeWidth={2.5}
                   fill="url(#dashQuoteGrad)"
                   cursor="pointer"

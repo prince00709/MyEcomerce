@@ -227,6 +227,7 @@ function AdminModuleTabsContent({
 
   useLayoutEffect(() => {
     let alive = true;
+    let rafId = 0;
     const measure = () => {
       const bar = barRef.current;
       const node = tabRefs.current[activeRow1Id];
@@ -234,23 +235,25 @@ function AdminModuleTabsContent({
         setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
         return;
       }
+      // Phase 1: batch all layout reads
       const barRect = bar.getBoundingClientRect();
       const nodeRect = node.getBoundingClientRect();
-      // The bar is single-line inside a horizontal scroller. Keep the active
-      // tab visible so its pill never sits under a neighbour tab.
       const scroller = scrollerRef.current;
-      if (scroller) {
-        const view = scroller.getBoundingClientRect();
+      const view = scroller?.getBoundingClientRect() ?? null;
+
+      const left = nodeRect.left - barRect.left;
+      const top = nodeRect.top - barRect.top;
+      const width = nodeRect.width;
+      const height = nodeRect.height;
+
+      // Phase 2: apply scroll write after reads
+      if (scroller && view) {
         if (nodeRect.left < view.left + 8) {
           scroller.scrollBy({ left: nodeRect.left - view.left - 16, behavior: "auto" });
         } else if (nodeRect.right > view.right - 8) {
           scroller.scrollBy({ left: nodeRect.right - view.right + 16, behavior: "auto" });
         }
       }
-      const left = nodeRect.left - barRect.left;
-      const top = nodeRect.top - barRect.top;
-      const width = nodeRect.width;
-      const height = nodeRect.height;
       setIndicator((prev) =>
         Math.abs(prev.left - left) < 0.5 &&
         Math.abs(prev.top - top) < 0.5 &&
@@ -261,19 +264,27 @@ function AdminModuleTabsContent({
           : { left, top, width, height, visible: true }
       );
     };
+    const scheduleMeasure = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        if (alive) measure();
+      });
+    };
     measure();
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(scheduleMeasure);
     if (barRef.current) ro.observe(barRef.current);
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", scheduleMeasure, { passive: true });
     if (typeof document !== "undefined" && document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (alive) measure();
+        if (alive) scheduleMeasure();
       });
     }
     return () => {
       alive = false;
+      if (rafId) window.cancelAnimationFrame(rafId);
       ro.disconnect();
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", scheduleMeasure);
     };
   }, [activeRow1Id, row1Items, isArabic, pathname, search]);
 
@@ -323,10 +334,10 @@ function AdminModuleTabsContent({
               className="admin-floating-indicator pointer-events-none absolute rounded-[16px]"
               style={{
                 left: 0,
-                top: indicator.top,
+                top: 0,
                 width: indicator.width,
                 height: indicator.height,
-                transform: `translate3d(${indicator.left}px, 0, 0)`,
+                transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
               }}
               aria-hidden
             />

@@ -1,3 +1,17 @@
+/* Non-inheriting custom properties for pointer glow so updating them on cards/tables
+   never forces style recalculation across descendant nodes. */
+@property --card-mx {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
+@property --card-my {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
 .admin-topbar {
   position: relative;
   z-index: 70;
@@ -5,8 +19,9 @@
 
 .admin-theme-panel {
   z-index: 80;
-  max-height: min(78vh, 640px);
+  max-height: min(78dvh, 640px);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .admin-portal {
@@ -21,6 +36,11 @@
   --admin-accent: #d9f24b;
   --admin-accent-rgb: 217, 242, 75;
   --admin-accent-ink: #17171c;
+  --admin-accent-hover: #c5de37;
+  --admin-accent-hover-ink: #17171c;
+  --admin-accent-active: #b1ca26;
+  --admin-accent-active-ink: #17171c;
+  --admin-accent-border: rgba(154, 178, 30, 0.55);
   --admin-accent-strong: #5b6a12;
   --admin-accent-soft: rgba(217, 242, 75, 0.16);
   --admin-accent-glow: rgba(217, 242, 75, 0.34);
@@ -78,7 +98,7 @@
 .admin-portal select:focus-visible,
 .admin-portal textarea:focus-visible {
   outline: none;
-  border-color: var(--admin-accent-strong);
+  border-color: var(--admin-accent-border, var(--admin-accent-strong));
   box-shadow: 0 0 0 3px var(--admin-accent-soft);
 }
 
@@ -620,6 +640,20 @@ html[data-admin-motion="off"] .admin-shell-content,
 .admin-accent-btn {
   background: var(--admin-accent);
   color: var(--admin-accent-ink);
+  border: 1px solid var(--admin-accent-border, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-accent-btn:hover:not(:disabled) {
+    background: var(--admin-accent-hover, var(--admin-accent));
+    color: var(--admin-accent-hover-ink, var(--admin-accent-ink));
+    box-shadow: 0 10px 24px -8px var(--admin-accent-glow);
+  }
+}
+
+.admin-accent-btn:active:not(:disabled) {
+  background: var(--admin-accent-active, var(--admin-accent-hover, var(--admin-accent)));
+  color: var(--admin-accent-active-ink, var(--admin-accent-ink));
 }
 
 /* Keep white / ultra-light accent fills visible on light cards without abandoning the chosen accent. */
@@ -763,10 +797,34 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
 .admin-portal [role="dialog"].admin-follow {
   animation: admin-card-in 360ms var(--admin-ease) backwards;
   position: relative;
+  isolation: isolate;
   transition:
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease;
+}
+
+.admin-portal main .admin-follow::before,
+.admin-portal [role="dialog"].admin-follow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  box-shadow: var(--admin-shadow-hover);
+  opacity: 0;
+  transition: opacity 220ms var(--admin-ease);
+}
+
+.admin-portal main .admin-card.is-stretching::before,
+.admin-portal main .admin-card-dark.is-stretching::before,
+.admin-portal main .admin-table-card.is-stretching::before,
+.admin-portal main .admin-follow.is-stretching::before,
+.admin-portal [role="dialog"].admin-follow.is-stretching::before {
+  box-shadow:
+    0 18px 38px -10px color-mix(in srgb, var(--admin-accent) 26%, rgba(15, 17, 23, 0.16)),
+    0 0 0 1px color-mix(in srgb, var(--admin-accent) 32%, transparent);
+  opacity: 1;
 }
 
 .admin-portal main .admin-field-follow,
@@ -781,12 +839,6 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
 .admin-portal main .admin-field-follow.is-stretching,
 [role="dialog"] .admin-field-follow.is-stretching {
   will-change: transform;
-  transform:
-    perspective(900px)
-    translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
-    scale(var(--card-sx, 1), var(--card-sy, 1))
-    rotateX(var(--card-rx, 0deg))
-    rotateY(var(--card-ry, 0deg)) !important;
   transition:
     transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 200ms ease,
@@ -807,19 +859,9 @@ html[data-admin-motion="off"] .admin-portal [role="dialog"].admin-follow,
 .admin-portal main .admin-follow.is-stretching,
 .admin-portal [role="dialog"].admin-follow.is-stretching {
   will-change: transform;
-  transform:
-    perspective(900px)
-    translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
-    scale(var(--card-sx, 1), var(--card-sy, 1))
-    rotateX(var(--card-rx, 0deg))
-    rotateY(var(--card-ry, 0deg)) !important;
   transition:
     transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 200ms ease,
     border-color 180ms ease;
-  box-shadow:
-    0 18px 38px -10px color-mix(in srgb, var(--admin-accent) 26%, rgba(15, 17, 23, 0.16)),
-    0 0 0 1px color-mix(in srgb, var(--admin-accent) 32%, transparent);
   z-index: 2;
 }
 
@@ -1886,7 +1928,7 @@ html[data-admin-style="glass"] .admin-portal {
 .admin-floating-indicator {
   background: var(--admin-accent);
   box-shadow: none;
-  transition: transform 280ms var(--admin-ease), top 280ms var(--admin-ease), width 280ms var(--admin-ease), height 280ms var(--admin-ease);
+  transition: transform 280ms var(--admin-ease), width 280ms var(--admin-ease), height 280ms var(--admin-ease);
 }
 
 .admin-floating-tab {
@@ -2126,7 +2168,7 @@ html[data-admin-style="glass"] .admin-portal {
   font-size: 11px;
   font-weight: 700;
   box-shadow: 0 8px 16px -10px rgba(15, 17, 23, 0.55);
-  transition: transform 160ms var(--admin-ease), filter 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms var(--admin-ease), filter 160ms ease;
   cursor: pointer;
 }
 .admin-portal main .admin-action {
@@ -2638,15 +2680,13 @@ html[data-admin-style="glass"] .admin-portal {
   }
 }
 
-@keyframes admin-kpi-breathe {
+@keyframes admin-kpi-breathe-opacity {
   0%,
   100% {
-    border-color: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+    opacity: 0;
   }
   50% {
-    border-color: rgba(255, 255, 255, 0.22);
-    box-shadow: 0 8px 24px -14px rgba(167, 139, 250, 0.45);
+    opacity: 1;
   }
 }
 
@@ -2717,9 +2757,23 @@ html[data-admin-style="glass"] .admin-portal {
 }
 
 .admin-hero-kpi-card {
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  animation: admin-kpi-breathe 5.5s ease-in-out infinite;
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.09);
   transition: transform 220ms var(--admin-ease), background-color 220ms var(--admin-ease);
+}
+
+/* Composited breathing glow & border highlight via opacity-only pseudo-element
+   (identical visual to box-shadow/border-color keyframe, zero per-frame repaint). */
+.admin-hero-kpi-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 24px -14px rgba(167, 139, 250, 0.45);
+  opacity: 0;
+  animation: admin-kpi-breathe-opacity 5.5s ease-in-out var(--kpi-delay, 0s) infinite;
 }
 
 .admin-hero-kpi-card:hover {
@@ -2727,9 +2781,14 @@ html[data-admin-style="glass"] .admin-portal {
   background: rgba(255, 255, 255, 0.13);
 }
 
-/* Offscreen / hidden-tab pause for the dashboard hero scene. */
+/* Offscreen / hidden-tab pause for the dashboard hero scene and all admin ambient animations. */
 .admin-hero-paused,
-.admin-hero-paused * {
+.admin-hero-paused *,
+.admin-hero-paused *::before,
+.admin-hero-paused *::after,
+.admin-portal[data-tab-hidden="true"] *,
+.admin-portal[data-tab-hidden="true"] *::before,
+.admin-portal[data-tab-hidden="true"] *::after {
   animation-play-state: paused !important;
 }
 
@@ -2887,6 +2946,7 @@ html[data-admin-motion="off"] .admin-portal .admin-hero-orb-2,
 html[data-admin-motion="off"] .admin-portal .admin-hero-orb-3,
 html[data-admin-motion="off"] .admin-portal .admin-hero-sheen,
 html[data-admin-motion="off"] .admin-portal .admin-hero-sparkle,
+html[data-admin-motion="off"] .admin-portal .admin-hero-kpi-card::before,
 html[data-admin-motion="off"] .admin-portal .admin-skyline-win,
 html[data-admin-motion="off"] .admin-portal .admin-pulse-bar,
 html[data-admin-motion="off"] .admin-portal .admin-hero-truck-track,
@@ -2902,6 +2962,7 @@ html[data-admin-motion="off"] .admin-portal .admin-hero-truck-track {
 @media (prefers-reduced-motion: reduce) {
   .admin-live-dot::after,
   .admin-greeting-icon,
+  .admin-greeting-word,
   .admin-greeting-name-shimmer,
   .admin-hero-orb-1,
   .admin-hero-orb-2,
@@ -2909,12 +2970,19 @@ html[data-admin-motion="off"] .admin-portal .admin-hero-truck-track {
   .admin-hero-sheen,
   .admin-hero-sparkle,
   .admin-hero-kpi-card,
+  .admin-hero-kpi-card::before,
   .admin-eq-bar,
   .admin-hero-truck-track,
   .admin-truck-wheel,
   .admin-skyline-win,
-  .admin-pulse-bar {
+  .admin-pulse-bar,
+  .admin-flyout-shell {
     animation: none !important;
+  }
+
+  .admin-cursor-ripple {
+    transition: none !important;
+    opacity: 0 !important;
   }
 
   .admin-greeting-name-shimmer {
@@ -2954,38 +3022,42 @@ html[data-admin-motion="off"] .admin-portal .admin-hero-truck-track {
 
 .admin-portal [data-sg-origin-modal] .admin-follow.is-stretching,
 .admin-portal [data-sg-origin-modal] .admin-field-follow.is-stretching {
-  transform:
-    perspective(900px)
-    translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
-    scale(var(--card-sx, 1), var(--card-sy, 1))
-    rotateX(var(--card-rx, 0deg))
-    rotateY(var(--card-ry, 0deg)) !important;
+  will-change: transform;
   z-index: 2;
 }
 
 .admin-portal [data-admin-modal] [data-modal-stretch] {
   position: relative;
+  isolation: isolate;
   transition:
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease;
 }
 
-.admin-portal [data-admin-modal] [data-modal-stretch].is-stretching {
-  transform:
-    perspective(900px)
-    translate3d(var(--card-tx, 0px), var(--card-ty, 0px), 0)
-    scale(var(--card-sx, 1), var(--card-sy, 1))
-    rotateX(var(--card-rx, 0deg))
-    rotateY(var(--card-ry, 0deg)) !important;
-  transition:
-    transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 200ms ease,
-    border-color 180ms ease;
+.admin-portal [data-admin-modal] [data-modal-stretch]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
   box-shadow:
     0 18px 38px -10px color-mix(in srgb, var(--admin-accent) 26%, rgba(15, 17, 23, 0.16)),
     0 0 0 1px color-mix(in srgb, var(--admin-accent) 32%, transparent);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.admin-portal [data-admin-modal] [data-modal-stretch].is-stretching {
+  will-change: transform;
+  transition:
+    transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease;
   z-index: 2;
+}
+
+.admin-portal [data-admin-modal] [data-modal-stretch].is-stretching::before {
+  opacity: 1;
 }
 
 .admin-portal [data-admin-modal] [data-modal-stretch]::after {

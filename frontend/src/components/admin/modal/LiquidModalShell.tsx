@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { adminMotionEnabled, subscribeAdminFrame } from "@/lib/admin-motion-loop";
+import { adminMotionEnabled, onAdminMotionChange, prefersReducedMotion, subscribeAdminFrame } from "@/lib/admin-motion-loop";
 
 const MAX_STRETCH = 40;
 const INFLUENCE = 88;
@@ -10,6 +10,12 @@ const PAD = MAX_STRETCH + 8;
 
 type Radii = { tl: number; tr: number; br: number; bl: number };
 type Sample = { x: number; y: number; nx: number; ny: number };
+
+type ScratchBuffers = {
+  pulls: Float64Array;
+  smoothA: Float64Array;
+  smoothB: Float64Array;
+};
 
 function clampRadius(radius: number, width: number, height: number) {
   return Math.max(0, Math.min(radius, width / 2, height / 2));
@@ -59,39 +65,69 @@ function sampleRoundedRect(width: number, height: number, radii: Radii): Sample[
   return samples;
 }
 
-function outlinePath(samples: Sample[], focusX: number, focusY: number, stretch: number, lock: "left" | "right" | null) {
-  if (!samples.length) return "";
+function outlinePath(
+  samples: Sample[],
+  scratch: ScratchBuffers,
+  focusX: number,
+  focusY: number,
+  stretch: number,
+  lock: "left" | "right" | null
+): string {
+  const n = samples.length;
+  if (!n) return "";
   const amount = Math.max(0, stretch);
-  const pulls = samples.map((sample) => {
+
+  if (amount < 0.05) {
+    let out = "";
+    for (let i = 0; i < n; i += 1) {
+      const s = samples[i];
+      out += `${i === 0 ? "M" : " L"} ${s.x.toFixed(2)} ${s.y.toFixed(2)}`;
+    }
+    return `${out} Z`;
+  }
+
+  const { pulls, smoothA, smoothB } = scratch;
+  const reachSq = REACH * REACH;
+  for (let i = 0; i < n; i += 1) {
+    const sample = samples[i];
     const docked =
       (lock === "right" && sample.nx > 0.72) ||
       (lock === "left" && sample.nx < -0.72);
-    if (docked || amount < 0.05) return 0;
-    const dist = Math.hypot(sample.x - focusX, sample.y - focusY);
-    if (dist >= REACH) return 0;
-    const t = dist / REACH;
-    return amount * (0.5 + 0.5 * Math.cos(Math.PI * t));
-  });
+    if (docked) {
+      pulls[i] = 0;
+      continue;
+    }
+    const dx = sample.x - focusX;
+    const dy = sample.y - focusY;
+    const distSq = dx * dx + dy * dy;
+    if (distSq >= reachSq) {
+      pulls[i] = 0;
+      continue;
+    }
+    const t = Math.sqrt(distSq) / REACH;
+    pulls[i] = amount * (0.5 + 0.5 * Math.cos(Math.PI * t));
+  }
 
-  const soften = (values: number[]) =>
-    values.map((pull, index) => {
-      const prev = values[(index - 1 + values.length) % values.length];
-      const next = values[(index + 1) % values.length];
-      return prev * 0.28 + pull * 0.44 + next * 0.28;
-    });
-  const smoothed = soften(soften(pulls));
+  for (let i = 0; i < n; i += 1) {
+    const prev = pulls[(i - 1 + n) % n];
+    const next = pulls[(i + 1) % n];
+    smoothA[i] = prev * 0.28 + pulls[i] * 0.44 + next * 0.28;
+  }
+  for (let i = 0; i < n; i += 1) {
+    const prev = smoothA[(i - 1 + n) % n];
+    const next = smoothA[(i + 1) % n];
+    smoothB[i] = prev * 0.28 + smoothA[i] * 0.44 + next * 0.28;
+  }
 
-  const points = samples.map((sample, index) => {
-    const pull = smoothed[index];
-    return {
-      x: sample.x + sample.nx * pull,
-      y: sample.y + sample.ny * pull,
-      nx: sample.nx,
-      ny: sample.ny,
-    };
-  });
-
-  return `${points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" ")} Z`;
+  let out = "";
+  for (let i = 0; i < n; i += 1) {
+    const sample = samples[i];
+    const pull = smoothB[i];
+    const x = sample.x + sample.nx * pull;
+    const y = sample.y + sample.ny * pull;
+    out += `${i === 0 ? "M" : " L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+  }
+  return `${out} Z`;
 }
 
 function closestOnRect(rect: DOMRect, x: number, y: number) {
@@ -126,6 +162,13 @@ export function LiquidModalShell({
   const pathRef = useRef<SVGPathElement>(null);
   const wakeRef = useRef<() => void>(() => {});
   const samplesRef = useRef<Sample[]>([]);
+  const scratchRef = useRef<ScratchBuffers>({
+    pulls: new Float64Array(0),
+    smoothA: new Float64Array(0),
+    smoothB: new Float64Array(0),
+  });
+  const rectRef = useRef<DOMRect | null>(null);
+  const rectStaleRef = useRef(true);
   const [enabled, setEnabled] = useState(false);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const state = useRef({
@@ -144,10 +187,20 @@ export function LiquidModalShell({
   });
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const noHover = window.matchMedia("(hover: none)").matches;
-    setEnabled(!reduce && !coarse && !noHover);
+    const syncEnabled = () => {
+      const reduce = prefersReducedMotion();
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      const noHover = window.matchMedia("(hover: none)").matches;
+      setEnabled(!reduce && !coarse && !noHover);
+    };
+    syncEnabled();
+    return onAdminMotionChange(() => {
+      syncEnabled();
+      if (!adminMotionEnabled() && (state.current.targetStretch !== 0 || state.current.stretch > 0.05)) {
+        state.current.targetStretch = 0;
+        wakeRef.current();
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -177,11 +230,21 @@ export function LiquidModalShell({
             };
       const width = el.offsetWidth;
       const height = el.offsetHeight;
-      samplesRef.current = sampleRoundedRect(width, height, radii);
+      const samples = sampleRoundedRect(width, height, radii);
+      samplesRef.current = samples;
+      if (scratchRef.current.pulls.length !== samples.length) {
+        scratchRef.current = {
+          pulls: new Float64Array(samples.length),
+          smoothA: new Float64Array(samples.length),
+          smoothB: new Float64Array(samples.length),
+        };
+      }
       state.current.width = width;
       state.current.height = height;
       state.current.lock = variant === "right" ? (rtl ? "left" : "right") : null;
-      setSize({ width, height });
+      rectRef.current = el.getBoundingClientRect();
+      rectStaleRef.current = false;
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
     sync();
     const observer = new ResizeObserver(sync);
@@ -196,7 +259,14 @@ export function LiquidModalShell({
       if (!path || s.width < 2 || s.height < 2) return;
       path.setAttribute(
         "d",
-        outlinePath(samplesRef.current, s.focusX, s.focusY, enabled && active ? s.stretch : 0, s.lock)
+        outlinePath(
+          samplesRef.current,
+          scratchRef.current,
+          s.focusX,
+          s.focusY,
+          enabled && active ? s.stretch : 0,
+          s.lock
+        )
       );
     };
 
@@ -232,15 +302,17 @@ export function LiquidModalShell({
           ? Math.abs(s.stretch) < 0.05 && Math.abs(s.stretchVel) < 0.05
           : Math.abs(s.targetStretch - s.stretch) < 0.05 &&
             Math.abs(s.stretchVel) < 0.05 &&
-            Math.abs(s.targetFocusX - s.focusX) < 0.05 &&
-            Math.abs(s.targetFocusY - s.focusY) < 0.05 &&
-            Math.abs(s.focusVelX) < 0.05 &&
-            Math.abs(s.focusVelY) < 0.05;
+            (s.targetStretch === 0 ||
+              (Math.abs(s.targetFocusX - s.focusX) < 0.05 &&
+                Math.abs(s.targetFocusY - s.focusY) < 0.05 &&
+                Math.abs(s.focusVelX) < 0.05 &&
+                Math.abs(s.focusVelY) < 0.05));
         if (settled) {
           if (engaged) {
             s.stretch = s.targetStretch;
             s.focusX = s.targetFocusX;
             s.focusY = s.targetFocusY;
+            s.stretchVel = 0;
             s.focusVelX = 0;
             s.focusVelY = 0;
           } else {
@@ -266,7 +338,11 @@ export function LiquidModalShell({
         };
       }
     }
-    wake();
+    if (state.current.targetStretch > 0 || state.current.stretch > 0.05) {
+      wake();
+    } else {
+      draw();
+    }
     return () => {
       if (unsubscribe) {
         const u = unsubscribe;
@@ -283,49 +359,66 @@ export function LiquidModalShell({
       return;
     }
 
+    const markStale = () => {
+      rectStaleRef.current = true;
+    };
+
     const onMove = (event: PointerEvent) => {
       const el = wrapRef.current;
       if (!el || event.pointerType === "touch") return;
+      const s = state.current;
       if (!adminMotionEnabled()) {
-        if (state.current.targetStretch !== 0) {
-          state.current.targetStretch = 0;
+        if (s.targetStretch !== 0 || s.stretch > 0.05) {
+          s.targetStretch = 0;
           wakeRef.current();
         }
         return;
       }
-      const rect = el.getBoundingClientRect();
+      if (rectStaleRef.current || !rectRef.current) {
+        rectRef.current = el.getBoundingClientRect();
+        rectStaleRef.current = false;
+      }
+      const rect = rectRef.current;
       const hit = closestOnRect(rect, event.clientX, event.clientY);
       if (hit.dist <= -22 || hit.dist >= INFLUENCE) {
-        state.current.targetStretch = 0;
-        wakeRef.current();
+        if (s.targetStretch !== 0 || s.stretch > 0.05) {
+          s.targetStretch = 0;
+          wakeRef.current();
+        }
         return;
       }
 
       const proximity = 1 - Math.max(0, hit.dist) / INFLUENCE;
-      state.current.targetStretch = MAX_STRETCH * proximity;
-      state.current.targetFocusX = hit.x - rect.left + PAD;
-      state.current.targetFocusY = hit.y - rect.top + PAD;
+      s.targetStretch = MAX_STRETCH * proximity;
+      s.targetFocusX = hit.x - rect.left + PAD;
+      s.targetFocusY = hit.y - rect.top + PAD;
       wakeRef.current();
     };
 
     const onLeave = () => {
-      state.current.targetStretch = 0;
-      wakeRef.current();
+      if (state.current.targetStretch !== 0 || state.current.stretch > 0.05) {
+        state.current.targetStretch = 0;
+        wakeRef.current();
+      }
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerleave", onLeave);
+    window.addEventListener("scroll", markStale, { passive: true, capture: true });
+    window.addEventListener("resize", markStale, { passive: true });
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("scroll", markStale, true);
+      window.removeEventListener("resize", markStale);
       state.current.targetStretch = 0;
-      wakeRef.current();
+      if (state.current.stretch > 0.05) wakeRef.current();
     };
   }, [active, enabled]);
 
   const svgWidth = Math.max(size.width, 1) + PAD * 2;
   const svgHeight = Math.max(size.height, 1) + PAD * 2;
-  const restPath = outlinePath(samplesRef.current, 0, 0, 0, null);
+  const restPath = outlinePath(samplesRef.current, scratchRef.current, 0, 0, 0, null);
 
   return (
     <div ref={wrapRef} className="sg-liquid-modal relative h-full w-full overflow-visible">
