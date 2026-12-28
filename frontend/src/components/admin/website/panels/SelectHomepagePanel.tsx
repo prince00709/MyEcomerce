@@ -320,7 +320,16 @@ export default function SelectHomepagePage() {
         saving={saving}
         dirty={isDirty}
         onSave={() => void handleSave()}
-        onReset={() => setSelected(savedTemplate)}
+        onReset={async () => {
+          const ok = await confirmAction({
+            title: tr("Discard selected homepage layout?"),
+            text: tr("Selection will revert to the currently live layout."),
+            confirmButtonText: tr("Yes, Discard"),
+            danger: true,
+          });
+          if (!ok) return;
+          setSelected(savedTemplate);
+        }}
         label={tr("Apply Selected Layout")}
         hint={
           activeOption

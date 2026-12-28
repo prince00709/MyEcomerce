@@ -289,13 +289,20 @@ export default function HeaderSettingsPage() {
     setForm(savedSnapshot);
   };
 
-  const addPopularSearch = () => {
+  const addPopularSearch = async () => {
     const cleaned = newTag.trim();
     if (!cleaned || form.popular_searches.length >= 10) return;
     if (form.popular_searches.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
       setNewTag("");
       return;
     }
+    const ok = await confirmAction({
+      title: tr('Add popular search "{tag}"?', { tag: cleaned }),
+      text: tr("This suggestion chip will appear inside the storefront header search bar."),
+      confirmButtonText: tr("Yes, Add"),
+      icon: "question",
+    });
+    if (!ok) return;
     setForm((prev) => ({
       ...prev,
       popular_searches: [...prev.popular_searches, cleaned],
@@ -303,7 +310,13 @@ export default function HeaderSettingsPage() {
     setNewTag("");
   };
 
-  const removePopularSearch = (tag: string) => {
+  const removePopularSearch = async (tag: string) => {
+    const ok = await confirmAction({
+      title: tr('Remove search chip "{tag}"?', { tag }),
+      confirmButtonText: tr("Yes, Remove"),
+      danger: true,
+    });
+    if (!ok) return;
     setForm((prev) => ({
       ...prev,
       popular_searches: prev.popular_searches.filter((t) => t !== tag),
@@ -536,7 +549,14 @@ export default function HeaderSettingsPage() {
                   <button
                     key={preset.name}
                     type="button"
-                    onClick={() =>
+                    onClick={async () => {
+                      const ok = await confirmAction({
+                        title: tr('Apply "{name}" color preset?', { name: preset.name }),
+                        text: tr("Header background, text & icons, accent, and topbar colors will update in the live preview."),
+                        confirmButtonText: tr("Yes, Apply Preset"),
+                        icon: "question",
+                      });
+                      if (!ok) return;
                       setForm((prev) => ({
                         ...prev,
                         header_bg_color: preset.header_bg_color,
@@ -544,8 +564,8 @@ export default function HeaderSettingsPage() {
                         header_accent_color: preset.header_accent_color,
                         topbar_bg_color: preset.topbar_bg_color,
                         topbar_text_color: preset.topbar_text_color,
-                      }))
-                    }
+                      }));
+                    }}
                     className="flex flex-col gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3 text-left transition hover:border-[var(--admin-accent-strong)] hover:bg-[var(--admin-card)] active:scale-[0.98] cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5">

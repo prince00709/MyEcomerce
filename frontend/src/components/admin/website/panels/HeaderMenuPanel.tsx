@@ -377,7 +377,14 @@ export function HeaderMenuStudioContent({ embedded = false }: { embedded?: boole
     });
   };
 
-  const moveVisibleMain = (catId: number, dir: -1 | 1) => {
+  const moveVisibleMain = async (catId: number, dir: -1 | 1) => {
+    const ok = await confirmAction({
+      title: dir < 0 ? tr("Move category earlier in header?") : tr("Move category later in header?"),
+      text: tr("Click Save Menu below to publish the updated order."),
+      confirmButtonText: tr("Yes, Reorder"),
+      icon: "question",
+    });
+    if (!ok) return;
     setConfig((prev) => {
       const idx = prev.visible_category_ids.indexOf(catId);
       if (idx < 0) return prev;
@@ -435,21 +442,29 @@ export function HeaderMenuStudioContent({ embedded = false }: { embedded?: boole
     });
   };
 
-  const handleDropSub = (targetIdx: number) => {
+  const handleDropSub = async (targetIdx: number) => {
     if (!activeMain || dragSubIdx === null || dragSubIdx === targetIdx) {
       setDragSubIdx(null);
       return;
     }
+    const fromIdx = dragSubIdx;
+    setDragSubIdx(null);
+    const ok = await confirmAction({
+      title: tr("Reorder subcategories?"),
+      text: tr("Click Save Menu below to publish this subcategory order."),
+      confirmButtonText: tr("Yes, Reorder"),
+      icon: "question",
+    });
+    if (!ok) return;
     const reorderedIds = reorderArray(
       orderedSubcategories.map((s) => s.id),
-      dragSubIdx,
+      fromIdx,
       targetIdx
     );
     setConfig((prev) => ({
       ...prev,
       subcategory_order: { ...prev.subcategory_order, [String(activeMain.id)]: reorderedIds },
     }));
-    setDragSubIdx(null);
   };
 
   // --- Custom Links & CMS Pages ---

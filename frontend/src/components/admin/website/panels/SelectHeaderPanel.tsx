@@ -299,7 +299,16 @@ export default function SelectHeaderPage() {
         saving={saving}
         dirty={isDirty}
         onSave={() => void handleSave()}
-        onReset={() => setSelected(savedHeader)}
+        onReset={async () => {
+          const ok = await confirmAction({
+            title: tr("Discard selected header style?"),
+            text: tr("Selection will revert to the currently live header layout."),
+            confirmButtonText: tr("Yes, Discard"),
+            danger: true,
+          });
+          if (!ok) return;
+          setSelected(savedHeader);
+        }}
         label={tr("Save Header Layout")}
         hint={
           activeOption

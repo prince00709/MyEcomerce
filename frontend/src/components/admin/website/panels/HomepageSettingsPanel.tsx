@@ -375,7 +375,14 @@ export default function HomepageSettingsPage() {
     if (ok) setForm(savedSnapshot);
   };
 
-  const addSlide = () => {
+  const addSlide = async () => {
+    const ok = await confirmAction({
+      title: tr("Add a new hero slide?"),
+      text: tr("A new slide slot will be added to your Hero Carousel."),
+      confirmButtonText: tr("Yes, Add Slide"),
+      icon: "question",
+    });
+    if (!ok) return;
     setForm((p) => ({
       ...p,
       home_slides: [...p.home_slides, { image: "", link: "/search", title: "" }],
@@ -393,7 +400,15 @@ export default function HomepageSettingsPage() {
     setForm((p) => ({ ...p, home_slides: p.home_slides.filter((_, i) => i !== idx) }));
   };
 
-  const addLevelBanner = (level: "banner_level_1" | "banner_level_2" | "banner_level_3") => {
+  const addLevelBanner = async (level: "banner_level_1" | "banner_level_2" | "banner_level_3") => {
+    if (form[level].length >= 3) return;
+    const ok = await confirmAction({
+      title: tr("Add a new banner slot?"),
+      text: tr("A new promotional banner slot will be added to this tier."),
+      confirmButtonText: tr("Yes, Add Banner"),
+      icon: "question",
+    });
+    if (!ok) return;
     setForm((p) => {
       if (p[level].length >= 3) return p;
       return { ...p, [level]: [...p[level], { image: "", link: "/search" }] };
@@ -1315,7 +1330,14 @@ export default function HomepageSettingsPage() {
               <button
                 type="button"
                 disabled={form.metro_cinematic.chapters.length >= 6}
-                onClick={() =>
+                onClick={async () => {
+                  const ok = await confirmAction({
+                    title: tr("Add a new Metro cinematic chapter?"),
+                    text: tr("A new full-bleed scroll story chapter will be appended."),
+                    confirmButtonText: tr("Yes, Add Chapter"),
+                    icon: "question",
+                  });
+                  if (!ok) return;
                   setForm((p) => ({
                     ...p,
                     metro_cinematic: {
@@ -1333,8 +1355,8 @@ export default function HomepageSettingsPage() {
                         },
                       ],
                     },
-                  }))
-                }
+                  }));
+                }}
                 className="admin-accent-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold disabled:opacity-40 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" /> {tr("Add Chapter")}

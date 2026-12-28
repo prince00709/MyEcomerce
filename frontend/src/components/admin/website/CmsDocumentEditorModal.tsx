@@ -196,9 +196,16 @@ export function CmsDocumentEditorModal({
     else setForm((p) => ({ ...p, content: val }));
   };
 
-  const handleRestoreDraft = () => {
+  const handleRestoreDraft = async () => {
     const d = page?.draft_payload as Record<string, unknown> | undefined;
     if (!d) return;
+    const ok = await confirmAction({
+      title: tr("Restore autosaved draft?"),
+      text: tr("Current editor content will be replaced with your autosaved draft."),
+      confirmButtonText: tr("Yes, Restore Draft"),
+      icon: "question",
+    });
+    if (!ok) return;
     setForm((prev) => ({
       ...prev,
       title: typeof d.title === "string" ? d.title : prev.title,

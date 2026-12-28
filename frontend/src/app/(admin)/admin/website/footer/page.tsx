@@ -977,15 +977,22 @@ export default function FooterSettingsPage() {
                   <button
                     key={preset.name}
                     type="button"
-                    onClick={() =>
+                    onClick={async () => {
+                      const ok = await confirmAction({
+                        title: tr('Apply "{name}" footer palette?', { name: preset.name }),
+                        text: tr("Footer background, heading, text, and accent colors will update in the live preview."),
+                        confirmButtonText: tr("Yes, Apply Palette"),
+                        icon: "question",
+                      });
+                      if (!ok) return;
                       setForm((prev) => ({
                         ...prev,
                         footer_bg_color: preset.footer_bg_color,
                         footer_text_color: preset.footer_text_color,
                         footer_heading_color: preset.footer_heading_color,
                         footer_accent_color: preset.footer_accent_color,
-                      }))
-                    }
+                      }));
+                    }}
                     className="flex flex-col gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3 text-left transition hover:border-[var(--admin-accent-strong)] hover:bg-[var(--admin-card)] active:scale-[0.98] cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5">

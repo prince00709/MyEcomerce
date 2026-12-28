@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -170,131 +170,131 @@ const APPEARANCE_TAB_GUIDES: Record<
 > = {
   theme: {
     get title() { return tr("Why this tab exists"); },
-    titleAr: "لماذا هذه التبويبة",
+    titleAr: "Ù„Ù…Ø§Ø°Ø§ Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø©",
     get subtitle() { return tr("This tab sets the storefront name, logos, favicon, and the colors shoppers see."); },
-    subtitleAr: "هذه التبويبة تضبط اسم المتجر والشعارات وأيقونة المتصفح والألوان التي يراها المتسوق.",
+    subtitleAr: "Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø© ØªØ¶Ø¨Ø· Ø§Ø³Ù… Ø§Ù„Ù…ØªØ¬Ø± ÙˆØ§Ù„Ø´Ø¹Ø§Ø±Ø§Øª ÙˆØ£ÙŠÙ‚ÙˆÙ†Ø© Ø§Ù„Ù…ØªØµÙØ­ ÙˆØ§Ù„Ø£Ù„ÙˆØ§Ù† Ø§Ù„ØªÙŠ ÙŠØ±Ø§Ù‡Ø§ Ø§Ù„Ù…ØªØ³ÙˆÙ‚.",
     items: [
       {
         get title() { return tr("Why use it"); },
-        titleAr: "لماذا تستخدمها",
+        titleAr: "Ù„Ù…Ø§Ø°Ø§ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Shoppers recognize the store from the name, header logo, footer logo, browser icon, and theme colors saved here."); },
-        textAr: "يتعرف المتسوق على المتجر من الاسم وشعار الرأس وشعار التذييل وأيقونة المتصفح وألوان الثيم المحفوظة هنا.",
+        textAr: "ÙŠØªØ¹Ø±Ù Ø§Ù„Ù…ØªØ³ÙˆÙ‚ Ø¹Ù„Ù‰ Ø§Ù„Ù…ØªØ¬Ø± Ù…Ù† Ø§Ù„Ø§Ø³Ù… ÙˆØ´Ø¹Ø§Ø± Ø§Ù„Ø±Ø£Ø³ ÙˆØ´Ø¹Ø§Ø± Ø§Ù„ØªØ°ÙŠÙŠÙ„ ÙˆØ£ÙŠÙ‚ÙˆÙ†Ø© Ø§Ù„Ù…ØªØµÙØ­ ÙˆØ£Ù„ÙˆØ§Ù† Ø§Ù„Ø«ÙŠÙ… Ø§Ù„Ù…Ø­ÙÙˆØ¸Ø© Ù‡Ù†Ø§.",
       },
       {
         get title() { return tr("When to use it"); },
-        titleAr: "متى تستخدمها",
+        titleAr: "Ù…ØªÙ‰ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Use it when launching the store, rebranding, or when the header, footer, or browser icon looks wrong."); },
-        textAr: "استخدمها عند إطلاق المتجر أو إعادة الهوية، أو عندما يظهر الرأس أو التذييل أو أيقونة المتصفح بشكل خاطئ.",
+        textAr: "Ø§Ø³ØªØ®Ø¯Ù…Ù‡Ø§ Ø¹Ù†Ø¯ Ø¥Ø·Ù„Ø§Ù‚ Ø§Ù„Ù…ØªØ¬Ø± Ø£Ùˆ Ø¥Ø¹Ø§Ø¯Ø© Ø§Ù„Ù‡ÙˆÙŠØ©ØŒ Ø£Ùˆ Ø¹Ù†Ø¯Ù…Ø§ ÙŠØ¸Ù‡Ø± Ø§Ù„Ø±Ø£Ø³ Ø£Ùˆ Ø§Ù„ØªØ°ÙŠÙŠÙ„ Ø£Ùˆ Ø£ÙŠÙ‚ÙˆÙ†Ø© Ø§Ù„Ù…ØªØµÙØ­ Ø¨Ø´ÙƒÙ„ Ø®Ø§Ø·Ø¦.",
       },
       {
         get title() { return tr("What changes"); },
-        titleAr: "ما الذي يتغير",
+        titleAr: "Ù…Ø§ Ø§Ù„Ø°ÙŠ ÙŠØªØºÙŠØ±",
         get text() { return tr("Saved identity and colors apply on the storefront. Admin panel colors stay in the header theme panel."); },
-        textAr: "الهوية والألوان المحفوظة تظهر في المتجر. ألوان لوحة الإدارة تبقى في لوحة الثيم أعلى الصفحة.",
+        textAr: "Ø§Ù„Ù‡ÙˆÙŠØ© ÙˆØ§Ù„Ø£Ù„ÙˆØ§Ù† Ø§Ù„Ù…Ø­ÙÙˆØ¸Ø© ØªØ¸Ù‡Ø± ÙÙŠ Ø§Ù„Ù…ØªØ¬Ø±. Ø£Ù„ÙˆØ§Ù† Ù„ÙˆØ­Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±Ø© ØªØ¨Ù‚Ù‰ ÙÙŠ Ù„ÙˆØ­Ø© Ø§Ù„Ø«ÙŠÙ… Ø£Ø¹Ù„Ù‰ Ø§Ù„ØµÙØ­Ø©.",
       },
     ],
   },
   watermark: {
     get title() { return tr("Why this tab exists"); },
-    titleAr: "لماذا هذه التبويبة",
+    titleAr: "Ù„Ù…Ø§Ø°Ø§ Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø©",
     get subtitle() { return tr("This tab stamps your brand on new product photos so catalog images stay identifiable."); },
-    subtitleAr: "هذه التبويبة تضع علامتك التجارية على صور المنتجات الجديدة حتى تبقى صور الكتالوج معروفة.",
+    subtitleAr: "Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø© ØªØ¶Ø¹ Ø¹Ù„Ø§Ù…ØªÙƒ Ø§Ù„ØªØ¬Ø§Ø±ÙŠØ© Ø¹Ù„Ù‰ ØµÙˆØ± Ø§Ù„Ù…Ù†ØªØ¬Ø§Øª Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø© Ø­ØªÙ‰ ØªØ¨Ù‚Ù‰ ØµÙˆØ± Ø§Ù„ÙƒØªØ§Ù„ÙˆØ¬ Ù…Ø¹Ø±ÙˆÙØ©.",
     items: [
       {
         get title() { return tr("Why use it"); },
-        titleAr: "لماذا تستخدمها",
+        titleAr: "Ù„Ù…Ø§Ø°Ø§ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("A watermark helps protect product photos when they are copied or shared outside the store."); },
-        textAr: "العلامة المائية تساعد على حماية صور المنتجات عند نسخها أو مشاركتها خارج المتجر.",
+        textAr: "Ø§Ù„Ø¹Ù„Ø§Ù…Ø© Ø§Ù„Ù…Ø§Ø¦ÙŠØ© ØªØ³Ø§Ø¹Ø¯ Ø¹Ù„Ù‰ Ø­Ù…Ø§ÙŠØ© ØµÙˆØ± Ø§Ù„Ù…Ù†ØªØ¬Ø§Øª Ø¹Ù†Ø¯ Ù†Ø³Ø®Ù‡Ø§ Ø£Ùˆ Ù…Ø´Ø§Ø±ÙƒØªÙ‡Ø§ Ø®Ø§Ø±Ø¬ Ø§Ù„Ù…ØªØ¬Ø±.",
       },
       {
         get title() { return tr("When to use it"); },
-        titleAr: "متى تستخدمها",
+        titleAr: "Ù…ØªÙ‰ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Turn it on when catalog images need protection. Leave it off if product photos should stay unmarked."); },
-        textAr: "شغّلها عندما تحتاج صور الكتالوج إلى حماية. اتركها مطفأة إذا كان يجب أن تبقى صور المنتجات بلا علامة.",
+        textAr: "Ø´ØºÙ‘Ù„Ù‡Ø§ Ø¹Ù†Ø¯Ù…Ø§ ØªØ­ØªØ§Ø¬ ØµÙˆØ± Ø§Ù„ÙƒØªØ§Ù„ÙˆØ¬ Ø¥Ù„Ù‰ Ø­Ù…Ø§ÙŠØ©. Ø§ØªØ±ÙƒÙ‡Ø§ Ù…Ø·ÙØ£Ø© Ø¥Ø°Ø§ ÙƒØ§Ù† ÙŠØ¬Ø¨ Ø£Ù† ØªØ¨Ù‚Ù‰ ØµÙˆØ± Ø§Ù„Ù…Ù†ØªØ¬Ø§Øª Ø¨Ù„Ø§ Ø¹Ù„Ø§Ù…Ø©.",
       },
       {
         get title() { return tr("What stays unchanged"); },
-        titleAr: "ما الذي لا يتغير",
+        titleAr: "Ù…Ø§ Ø§Ù„Ø°ÙŠ Ù„Ø§ ÙŠØªØºÙŠØ±",
         get text() { return tr("Turning the watermark off leaves later uploads unmarked. GIF and SVG files stay unchanged either way."); },
-        textAr: "إيقاف العلامة المائية يترك الرفعات اللاحقة بلا علامة. ملفات GIF و SVG تبقى كما هي في الحالتين.",
+        textAr: "Ø¥ÙŠÙ‚Ø§Ù Ø§Ù„Ø¹Ù„Ø§Ù…Ø© Ø§Ù„Ù…Ø§Ø¦ÙŠØ© ÙŠØªØ±Ùƒ Ø§Ù„Ø±ÙØ¹Ø§Øª Ø§Ù„Ù„Ø§Ø­Ù‚Ø© Ø¨Ù„Ø§ Ø¹Ù„Ø§Ù…Ø©. Ù…Ù„ÙØ§Øª GIF Ùˆ SVG ØªØ¨Ù‚Ù‰ ÙƒÙ…Ø§ Ù‡ÙŠ ÙÙŠ Ø§Ù„Ø­Ø§Ù„ØªÙŠÙ†.",
       },
     ],
   },
   seo: {
     get title() { return tr("Why this tab exists"); },
-    titleAr: "لماذا هذه التبويبة",
+    titleAr: "Ù„Ù…Ø§Ø°Ø§ Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø©",
     get subtitle() { return tr("This tab stores the fallback title, description, and share image used when a page has none of its own."); },
-    subtitleAr: "هذه التبويبة تحفظ العنوان والوصف وصورة المشاركة الاحتياطية عندما لا تملك الصفحة قيمها الخاصة.",
+    subtitleAr: "Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø© ØªØ­ÙØ¸ Ø§Ù„Ø¹Ù†ÙˆØ§Ù† ÙˆØ§Ù„ÙˆØµÙ ÙˆØµÙˆØ±Ø© Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© Ø§Ù„Ø§Ø­ØªÙŠØ§Ø·ÙŠØ© Ø¹Ù†Ø¯Ù…Ø§ Ù„Ø§ ØªÙ…Ù„Ùƒ Ø§Ù„ØµÙØ­Ø© Ù‚ÙŠÙ…Ù‡Ø§ Ø§Ù„Ø®Ø§ØµØ©.",
     items: [
       {
         get title() { return tr("Why use it"); },
-        titleAr: "لماذا تستخدمها",
+        titleAr: "Ù„Ù…Ø§Ø°Ø§ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Search results and shared links need a clear title, description, and image even for pages that were saved without SEO fields."); },
-        textAr: "نتائج البحث والروابط المشاركة تحتاج عنواناً ووصفاً وصورة واضحة حتى للصفحات التي حُفظت بلا حقول سيو.",
+        textAr: "Ù†ØªØ§Ø¦Ø¬ Ø§Ù„Ø¨Ø­Ø« ÙˆØ§Ù„Ø±ÙˆØ§Ø¨Ø· Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ØªØ­ØªØ§Ø¬ Ø¹Ù†ÙˆØ§Ù†Ø§Ù‹ ÙˆÙˆØµÙØ§Ù‹ ÙˆØµÙˆØ±Ø© ÙˆØ§Ø¶Ø­Ø© Ø­ØªÙ‰ Ù„Ù„ØµÙØ­Ø§Øª Ø§Ù„ØªÙŠ Ø­ÙÙØ¸Øª Ø¨Ù„Ø§ Ø­Ù‚ÙˆÙ„ Ø³ÙŠÙˆ.",
       },
       {
         get title() { return tr("When to use it"); },
-        titleAr: "متى تستخدمها",
+        titleAr: "Ù…ØªÙ‰ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Set these defaults before launch, and update them when search snippets or shared previews look generic."); },
-        textAr: "اضبط هذه القيم الافتراضية قبل الإطلاق، وحدّثها عندما تبدو نتائج البحث أو معاينات المشاركة عامة.",
+        textAr: "Ø§Ø¶Ø¨Ø· Ù‡Ø°Ù‡ Ø§Ù„Ù‚ÙŠÙ… Ø§Ù„Ø§ÙØªØ±Ø§Ø¶ÙŠØ© Ù‚Ø¨Ù„ Ø§Ù„Ø¥Ø·Ù„Ø§Ù‚ØŒ ÙˆØ­Ø¯Ù‘Ø«Ù‡Ø§ Ø¹Ù†Ø¯Ù…Ø§ ØªØ¨Ø¯Ùˆ Ù†ØªØ§Ø¦Ø¬ Ø§Ù„Ø¨Ø­Ø« Ø£Ùˆ Ù…Ø¹Ø§ÙŠÙ†Ø§Øª Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© Ø¹Ø§Ù…Ø©.",
       },
       {
         get title() { return tr("What it does not replace"); },
-        titleAr: "ما الذي لا تستبدله",
+        titleAr: "Ù…Ø§ Ø§Ù„Ø°ÙŠ Ù„Ø§ ØªØ³ØªØ¨Ø¯Ù„Ù‡",
         get text() { return tr("A page that already has its own SEO title and description keeps those values. These fields fill the gaps."); },
-        textAr: "الصفحة التي تملك عنوان سيو ووصفاً خاصين بها تحتفظ بهما. هذه الحقول تملأ الفراغات فقط.",
+        textAr: "Ø§Ù„ØµÙØ­Ø© Ø§Ù„ØªÙŠ ØªÙ…Ù„Ùƒ Ø¹Ù†ÙˆØ§Ù† Ø³ÙŠÙˆ ÙˆÙˆØµÙØ§Ù‹ Ø®Ø§ØµÙŠÙ† Ø¨Ù‡Ø§ ØªØ­ØªÙØ¸ Ø¨Ù‡Ù…Ø§. Ù‡Ø°Ù‡ Ø§Ù„Ø­Ù‚ÙˆÙ„ ØªÙ…Ù„Ø£ Ø§Ù„ÙØ±Ø§ØºØ§Øª ÙÙ‚Ø·.",
       },
     ],
   },
   engagement: {
     get title() { return tr("Why this tab exists"); },
-    titleAr: "لماذا هذه التبويبة",
+    titleAr: "Ù„Ù…Ø§Ø°Ø§ Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø©",
     get subtitle() { return tr("This tab controls shopper cookie consent and the welcome popup on the storefront."); },
-    subtitleAr: "هذه التبويبة تتحكم في موافقة ملفات تعريف الارتباط والنافذة الترحيبية للمتسوق في المتجر.",
+    subtitleAr: "Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø© ØªØªØ­ÙƒÙ… ÙÙŠ Ù…ÙˆØ§ÙÙ‚Ø© Ù…Ù„ÙØ§Øª ØªØ¹Ø±ÙŠÙ Ø§Ù„Ø§Ø±ØªØ¨Ø§Ø· ÙˆØ§Ù„Ù†Ø§ÙØ°Ø© Ø§Ù„ØªØ±Ø­ÙŠØ¨ÙŠØ© Ù„Ù„Ù…ØªØ³ÙˆÙ‚ ÙÙŠ Ø§Ù„Ù…ØªØ¬Ø±.",
     items: [
       {
         get title() { return tr("Why use it"); },
-        titleAr: "لماذا تستخدمها",
+        titleAr: "Ù„Ù…Ø§Ø°Ø§ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("The cookie banner asks shoppers for consent, and the popup can show a first-visit message or offer."); },
-        textAr: "شريط الكوكيز يطلب موافقة المتسوق، والنافذة المنبثقة يمكن أن تعرض رسالة أو عرضاً في الزيارة الأولى.",
+        textAr: "Ø´Ø±ÙŠØ· Ø§Ù„ÙƒÙˆÙƒÙŠØ² ÙŠØ·Ù„Ø¨ Ù…ÙˆØ§ÙÙ‚Ø© Ø§Ù„Ù…ØªØ³ÙˆÙ‚ØŒ ÙˆØ§Ù„Ù†Ø§ÙØ°Ø© Ø§Ù„Ù…Ù†Ø¨Ø«Ù‚Ø© ÙŠÙ…ÙƒÙ† Ø£Ù† ØªØ¹Ø±Ø¶ Ø±Ø³Ø§Ù„Ø© Ø£Ùˆ Ø¹Ø±Ø¶Ø§Ù‹ ÙÙŠ Ø§Ù„Ø²ÙŠØ§Ø±Ø© Ø§Ù„Ø£ÙˆÙ„Ù‰.",
       },
       {
         get title() { return tr("When to use it"); },
-        titleAr: "متى تستخدمها",
+        titleAr: "Ù…ØªÙ‰ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Use the banner when tracking needs consent, and use the popup when a first visit needs a message."); },
-        textAr: "استخدم الشريط عندما يحتاج التتبع إلى موافقة، واستخدم النافذة عندما تحتاج الزيارة الأولى إلى رسالة.",
+        textAr: "Ø§Ø³ØªØ®Ø¯Ù… Ø§Ù„Ø´Ø±ÙŠØ· Ø¹Ù†Ø¯Ù…Ø§ ÙŠØ­ØªØ§Ø¬ Ø§Ù„ØªØªØ¨Ø¹ Ø¥Ù„Ù‰ Ù…ÙˆØ§ÙÙ‚Ø©ØŒ ÙˆØ§Ø³ØªØ®Ø¯Ù… Ø§Ù„Ù†Ø§ÙØ°Ø© Ø¹Ù†Ø¯Ù…Ø§ ØªØ­ØªØ§Ø¬ Ø§Ù„Ø²ÙŠØ§Ø±Ø© Ø§Ù„Ø£ÙˆÙ„Ù‰ Ø¥Ù„Ù‰ Ø±Ø³Ø§Ù„Ø©.",
       },
       {
         get title() { return tr("Where it appears"); },
-        titleAr: "أين تظهر",
+        titleAr: "Ø£ÙŠÙ† ØªØ¸Ù‡Ø±",
         get text() { return tr("Both appear for shoppers on the storefront only. They never show inside this admin panel."); },
-        textAr: "كلاهما يظهر للمتسوق في المتجر فقط. لا يظهران داخل لوحة الإدارة هذه.",
+        textAr: "ÙƒÙ„Ø§Ù‡Ù…Ø§ ÙŠØ¸Ù‡Ø± Ù„Ù„Ù…ØªØ³ÙˆÙ‚ ÙÙŠ Ø§Ù„Ù…ØªØ¬Ø± ÙÙ‚Ø·. Ù„Ø§ ÙŠØ¸Ù‡Ø±Ø§Ù† Ø¯Ø§Ø®Ù„ Ù„ÙˆØ­Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±Ø© Ù‡Ø°Ù‡.",
       },
     ],
   },
   custom_code: {
     get title() { return tr("Why this tab exists"); },
-    titleAr: "لماذا هذه التبويبة",
+    titleAr: "Ù„Ù…Ø§Ø°Ø§ Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø©",
     get subtitle() { return tr("This tab adds small storefront CSS and tracking snippets without a code deploy."); },
-    subtitleAr: "هذه التبويبة تضيف CSS صغيراً وسكربتات تتبع للمتجر دون نشر كود.",
+    subtitleAr: "Ù‡Ø°Ù‡ Ø§Ù„ØªØ¨ÙˆÙŠØ¨Ø© ØªØ¶ÙŠÙ CSS ØµØºÙŠØ±Ø§Ù‹ ÙˆØ³ÙƒØ±Ø¨ØªØ§Øª ØªØªØ¨Ø¹ Ù„Ù„Ù…ØªØ¬Ø± Ø¯ÙˆÙ† Ù†Ø´Ø± ÙƒÙˆØ¯.",
     items: [
       {
         get title() { return tr("Why use it"); },
-        titleAr: "لماذا تستخدمها",
+        titleAr: "Ù„Ù…Ø§Ø°Ø§ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Use custom CSS for small visual tweaks, and header or footer scripts for analytics, pixels, or tag managers."); },
-        textAr: "استخدم CSS المخصص لتعديلات بصرية صغيرة، وسكربتات الرأس أو التذييل للتحليلات أو البكسلات أو مديري الوسوم.",
+        textAr: "Ø§Ø³ØªØ®Ø¯Ù… CSS Ø§Ù„Ù…Ø®ØµØµ Ù„ØªØ¹Ø¯ÙŠÙ„Ø§Øª Ø¨ØµØ±ÙŠØ© ØµØºÙŠØ±Ø©ØŒ ÙˆØ³ÙƒØ±Ø¨ØªØ§Øª Ø§Ù„Ø±Ø£Ø³ Ø£Ùˆ Ø§Ù„ØªØ°ÙŠÙŠÙ„ Ù„Ù„ØªØ­Ù„ÙŠÙ„Ø§Øª Ø£Ùˆ Ø§Ù„Ø¨ÙƒØ³Ù„Ø§Øª Ø£Ùˆ Ù…Ø¯ÙŠØ±ÙŠ Ø§Ù„ÙˆØ³ÙˆÙ….",
       },
       {
         get title() { return tr("When to use it"); },
-        titleAr: "متى تستخدمها",
+        titleAr: "Ù…ØªÙ‰ ØªØ³ØªØ®Ø¯Ù…Ù‡Ø§",
         get text() { return tr("Use it when a storefront change is too small for a release, or when a tracking tool must load on every shop page."); },
-        textAr: "استخدمها عندما يكون تعديل المتجر أصغر من أن يحتاج إصداراً، أو عندما يجب أن يعمل أداة تتبع في كل صفحات المتجر.",
+        textAr: "Ø§Ø³ØªØ®Ø¯Ù…Ù‡Ø§ Ø¹Ù†Ø¯Ù…Ø§ ÙŠÙƒÙˆÙ† ØªØ¹Ø¯ÙŠÙ„ Ø§Ù„Ù…ØªØ¬Ø± Ø£ØµØºØ± Ù…Ù† Ø£Ù† ÙŠØ­ØªØ§Ø¬ Ø¥ØµØ¯Ø§Ø±Ø§Ù‹ØŒ Ø£Ùˆ Ø¹Ù†Ø¯Ù…Ø§ ÙŠØ¬Ø¨ Ø£Ù† ÙŠØ¹Ù…Ù„ Ø£Ø¯Ø§Ø© ØªØªØ¨Ø¹ ÙÙŠ ÙƒÙ„ ØµÙØ­Ø§Øª Ø§Ù„Ù…ØªØ¬Ø±.",
       },
       {
         get title() { return tr("Safe use"); },
-        titleAr: "الاستخدام الآمن",
+        titleAr: "Ø§Ù„Ø§Ø³ØªØ®Ø¯Ø§Ù… Ø§Ù„Ø¢Ù…Ù†",
         get text() { return tr("Paste only code you trust. When the cookie banner is on, scripts wait for analytics or marketing consent."); },
-        textAr: "الصق كوداً تثق به فقط. عند تشغيل شريط الكوكيز تنتظر السكربتات موافقة التحليلات أو التسويق.",
+        textAr: "Ø§Ù„ØµÙ‚ ÙƒÙˆØ¯Ø§Ù‹ ØªØ«Ù‚ Ø¨Ù‡ ÙÙ‚Ø·. Ø¹Ù†Ø¯ ØªØ´ØºÙŠÙ„ Ø´Ø±ÙŠØ· Ø§Ù„ÙƒÙˆÙƒÙŠØ² ØªÙ†ØªØ¸Ø± Ø§Ù„Ø³ÙƒØ±Ø¨ØªØ§Øª Ù…ÙˆØ§ÙÙ‚Ø© Ø§Ù„ØªØ­Ù„ÙŠÙ„Ø§Øª Ø£Ùˆ Ø§Ù„ØªØ³ÙˆÙŠÙ‚.",
       },
     ],
   },
@@ -676,15 +676,22 @@ export default function AppearanceSettingsPage() {
                       <button
                         key={preset.name}
                         type="button"
-                        onClick={() =>
+                        onClick={async () => {
+                          const ok = await confirmAction({
+                            title: tr('Apply "{name}" theme palette?', { name: preset.name }),
+                            text: tr('Primary, Hover, and Secondary brand colors will update in the live preview.'),
+                            confirmButtonText: tr('Yes, Apply Palette'),
+                            icon: 'question',
+                          });
+                          if (!ok) return;
                           setForm((prev) => ({
                             ...prev,
                             base_color: preset.base_color,
                             base_hov_color: preset.base_hov_color,
                             secondary_base_color: preset.secondary_base_color,
                             secondary_base_hov_color: preset.secondary_base_hov_color,
-                          }))
-                        }
+                          }));
+                        }}
                         className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-left cursor-pointer ${
                           selected
                             ? "border-slate-950 bg-slate-50"
@@ -768,7 +775,7 @@ export default function AppearanceSettingsPage() {
                         {tr("MARKETHUB FEATURED")}</span>
                       <p className="mt-0.5 text-xs font-extrabold text-slate-900">{tr("Samsung Galaxy S25 Ultra 512GB 5G")}</p>
                       <p className="mt-1 text-sm font-black" style={{ color: form.base_color }}>
-                        ৳142,000
+                        à§³142,000
                       </p>
                     </div>
                     <AddToCartButton
@@ -952,7 +959,7 @@ export default function AppearanceSettingsPage() {
             bodyClassName="space-y-4"
           >
             <div className="grid gap-4 md:grid-cols-3">
-              {renderUploadCard("site_icon", tr("Site Favicon"), tr("32×32 PNG or ICO for the browser tab"))}
+              {renderUploadCard("site_icon", tr("Site Favicon"), tr("32Ã—32 PNG or ICO for the browser tab"))}
               {renderUploadCard("system_logo_white", tr("System Logo (White)"), tr("Dark admin rail, dark footer, and night surfaces"), true)}
               {renderUploadCard("system_logo_black", tr("System Logo (Black)"), tr("Light surfaces, invoices, and light sidebars"))}
             </div>
@@ -1140,7 +1147,7 @@ export default function AppearanceSettingsPage() {
                 {!form.use_image_watermark && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4">
                     <span className="rounded-full bg-slate-950/85 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-lg">
-                      {tr("Watermark is disabled — photo preview shown")}</span>
+                      {tr("Watermark is disabled â€” photo preview shown")}</span>
                   </div>
                 )}
               </div>
@@ -1218,7 +1225,7 @@ export default function AppearanceSettingsPage() {
                 {renderUploadCard(
                   "meta_image",
                   tr("Meta / OpenGraph Share Image"),
-                  tr("1200×630 recommended for WhatsApp, X and LinkedIn")
+                  tr("1200Ã—630 recommended for WhatsApp, X and LinkedIn")
                 )}
               </div>
             </AppearanceSectionCard>
