@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { FormSkeleton } from "@/components/skeletons";
 import { Button, Input, Select, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
@@ -218,33 +218,8 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
   const { data: meta, isLoading: loadingMeta } = useQuery({
     queryKey: [scope, "product-editor-meta"],
     queryFn: async () => {
-      if (scope === "admin") {
-        return (await apiClient.get<ApiResponse<ProductMetaResponse>>("/admin/products/meta")).data.data;
-      }
-      const [catsRes, brandsRes, makesRes] = await Promise.all([
-        apiClient.get<ApiResponse<ProductMetaResponse["categories"]>>("/categories"),
-        apiClient.get<ApiResponse<ProductMetaResponse["brands"]>>("/brands"),
-        apiClient.get<ApiResponse<ProductMetaResponse["vehicle_makes"]>>("/vehicles/makes"),
-      ]);
-      return {
-        categories: catsRes.data.data || [],
-        brands: brandsRes.data.data || [],
-        taxes: [],
-        flash_deals: [],
-        colors: [],
-        attributes: [],
-        warranties: [],
-        notes: { refund: [], warranty: [] },
-        vehicle_makes: makesRes.data.data || [],
-        settings: {
-          cash_payment: true,
-          shipping_type: "product_wise_shipping",
-          refund_type: "global_refund",
-          pos_system_active: false,
-          club_point_active: false,
-          refund_request_active: false,
-        },
-      } as ProductMetaResponse;
+      const endpoint = scope === "admin" ? "/admin/products/meta" : "/seller/products/meta";
+      return (await apiClient.get<ApiResponse<ProductMetaResponse>>(endpoint)).data.data;
     },
   });
 
@@ -509,7 +484,15 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
   const prevTab = activeTabIndex > 0 ? TABS[activeTabIndex - 1] : null;
   const nextTab = activeTabIndex < TABS.length - 1 ? TABS[activeTabIndex + 1] : null;
 
-  const clearTempdata = () => {
+  const clearTempdata = async () => {
+    const ok = await confirmAction({
+      title: tr("Clear unsaved product draft?"),
+      text: tr("All form entries will be reset to their default values."),
+      confirmButtonText: tr("Clear Draft"),
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       localStorage.removeItem(TEMPDATA_KEY);
     } catch {
@@ -519,7 +502,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
     setForm(fresh);
     setValidationErrors([]);
     setLastSavedAt(null);
-    notify.success(tr("Temporary draft data cleared."));
+    await notifySuccess(tr("Temporary draft data cleared."));
   };
 
   const validate = (): Array<{ tab: EditorTabId; field: string; message: string }> => {
@@ -569,9 +552,23 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
     if (errs.length > 0) {
       setValidationErrors(errs);
       setActiveTab(errs[0].tab);
-      notify.error(tr("Please fix the highlighted validation errors."));
+      await notifyError(tr("Please fix the highlighted validation errors."));
       return;
     }
+    const ok = await confirmAction({
+      title:
+        mode === "edit"
+          ? publish
+            ? tr("Save and publish product updates?")
+            : tr("Save updates as draft?")
+          : publish
+            ? tr("Create and publish this product?")
+            : tr("Save new product as draft?"),
+      text: form.name.trim(),
+      confirmButtonText: publish ? tr("Save & Publish") : tr("Save Draft"),
+      icon: "question",
+    });
+    if (!ok) return;
     setValidationErrors([]);
     setSavingAction(publish ? "publish" : "unpublish");
 
@@ -698,10 +695,10 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         }
       }
 
-      notify.success(res.data.message || tr("Product saved successfully."));
+      await notifySuccess(res.data.message || tr("Product saved successfully."));
       router.push(basePath);
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSavingAction(null);
     }

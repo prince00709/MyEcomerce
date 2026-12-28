@@ -230,6 +230,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:seller,admin'])->prefix('seller'
     Route::get('/products', [SellerController::class, 'products']);
     Route::get('/products/{id}', [SellerController::class, 'showProduct']);
     Route::post('/products', [SellerController::class, 'storeProduct']);
+    Route::post('/products/bulk-action', [SellerController::class, 'bulkProductAction']);
     Route::put('/products/{id}', [SellerController::class, 'updateProduct']);
     Route::post('/products/{id}/toggle-published', [ExtendedPortalController::class, 'toggleSellerProductPublished']);
     Route::post('/products/{id}/duplicate', [ExtendedPortalController::class, 'duplicateSellerProduct']);
@@ -243,6 +244,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:seller,admin'])->prefix('seller'
     Route::get('/financial-history', [ExtendedPortalController::class, 'sellerFinancialHistory']);
     Route::get('/withdrawals', [SellerController::class, 'withdrawals']);
     Route::post('/withdrawals', [SellerController::class, 'storeWithdrawal']);
+    Route::delete('/withdrawals/{id}', [SellerController::class, 'cancelWithdrawal']);
 
     Route::get('/reviews', [SellerController::class, 'reviews']);
     Route::get('/queries', [SellerController::class, 'queries']);
@@ -250,6 +252,8 @@ Route::middleware(['auth:sanctum', 'api_v1_role:seller,admin'])->prefix('seller'
 
     Route::get('/coupons', [SellerController::class, 'coupons'])->middleware('module:coupons');
     Route::post('/coupons', [SellerController::class, 'storeCoupon'])->middleware('module:coupons');
+    Route::put('/coupons/{id}', [SellerController::class, 'updateCoupon'])->middleware('module:coupons');
+    Route::post('/coupons/{id}/toggle-status', [SellerController::class, 'toggleCouponStatus'])->middleware('module:coupons');
     Route::delete('/coupons/{id}', [SellerController::class, 'deleteCoupon'])->middleware('module:coupons');
 
     Route::get('/shop', [SellerController::class, 'shopSettings']);
@@ -260,6 +264,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:seller,admin'])->prefix('seller'
     Route::get('/conversations/{id}/messages', [ExtendedPortalController::class, 'sellerConversationMessages'])->middleware('module:conversations');
     Route::post('/conversations/{id}/messages', [ExtendedPortalController::class, 'replySellerConversation'])->middleware('module:conversations');
     Route::get('/support-tickets', [ExtendedPortalController::class, 'sellerTickets'])->middleware('module:support_tickets');
+    Route::get('/support-tickets/{id}', [ExtendedPortalController::class, 'sellerTicketDetail'])->middleware('module:support_tickets');
     Route::post('/support-tickets', [ExtendedPortalController::class, 'storeSellerTicket'])->middleware('module:support_tickets');
     Route::post('/support-tickets/{id}/reply', [ExtendedPortalController::class, 'replySellerTicket'])->middleware('module:support_tickets');
     Route::get('/notifications', [ExtendedPortalController::class, 'sellerNotifications']);
@@ -268,6 +273,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:seller,admin'])->prefix('seller'
     Route::post('/verification', [ExtendedPortalController::class, 'submitSellerVerification'])->middleware('module:sellers.verification');
     Route::get('/profile', [ExtendedPortalController::class, 'sellerProfile']);
     Route::put('/profile', [ExtendedPortalController::class, 'updateSellerProfile']);
+    Route::post('/change-password', [ExtendedPortalController::class, 'changeSellerPassword']);
     Route::get('/pos/products', [ExtendedPortalController::class, 'sellerPosProducts'])->middleware('module:pos');
     Route::post('/pos/orders', [ExtendedPortalController::class, 'sellerPosPlaceOrder'])->middleware('module:pos');
     Route::get('/packages', [ExtendedPortalController::class, 'sellerPackages'])->middleware('module:seller_subscription');

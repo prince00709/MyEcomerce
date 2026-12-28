@@ -23,7 +23,7 @@ import { confirmAction, notifySuccess } from "@/lib/alert";
 import { languageName, normalizeLocale, tr } from "@/lib/i18n";
 
 interface PortalUserMenuProps {
-  portal: "admin" | "customer";
+  portal: "admin" | "customer" | "seller";
 }
 
 interface MenuLinkItem {
@@ -101,19 +101,21 @@ export const PortalUserMenu = React.memo(function PortalUserMenu({ portal }: Por
   if (!user) return null;
 
   const initials =
-    (user.name || (portal === "admin" ? "AD" : "CU"))
+    (user.name || (portal === "admin" ? "AD" : portal === "seller" ? "SL" : "CU"))
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() || "")
-      .join("") || (portal === "admin" ? "AD" : "CU");
+      .join("") || (portal === "admin" ? "AD" : portal === "seller" ? "SL" : "CU");
 
   const roleLabel =
     portal === "admin"
       ? user.user_type === "staff"
         ? tr("Staff")
         : tr("Admin")
-      : tr("Customer");
+      : portal === "seller"
+        ? tr("Seller")
+        : tr("Customer");
 
   // Compute next language for 1-click inline switcher pill
   const fallbackLangs = [
@@ -138,14 +140,23 @@ export const PortalUserMenu = React.memo(function PortalUserMenu({ portal }: Por
           { id: "presets", label: tr("Color Presets"), href: "/admin/color-presets", icon: Palette },
           { id: "storefront", label: tr("View Live Storefront"), href: "/", icon: ExternalLink },
         ]
-      : [
-          { id: "dashboard", label: tr("Dashboard"), href: "/customer/dashboard", icon: LayoutDashboard },
-          { id: "profile", label: tr("My Profile & Account"), href: "/customer/profile", icon: User },
-          { id: "orders", label: tr("My Orders"), href: "/customer/orders", icon: Package },
-          { id: "addresses", label: tr("Saved Addresses"), href: "/customer/addresses", icon: MapPin },
-          { id: "presets", label: tr("Color Presets"), href: "/customer/color-presets", icon: Palette },
-          { id: "storefront", label: tr("View Live Storefront"), href: "/", icon: ExternalLink },
-        ];
+      : portal === "seller"
+        ? [
+            { id: "dashboard", label: tr("Seller Dashboard"), href: "/seller/dashboard", icon: LayoutDashboard },
+            { id: "settings", label: tr("Shop Settings"), href: "/seller/settings", icon: Settings },
+            { id: "profile", label: tr("Profile & Payout Bank"), href: "/seller/profile", icon: User },
+            { id: "orders", label: tr("Shop Orders"), href: "/seller/orders", icon: Package },
+            { id: "presets", label: tr("Color Presets"), href: "/seller/color-presets", icon: Palette },
+            { id: "storefront", label: tr("View Live Storefront"), href: "/", icon: ExternalLink },
+          ]
+        : [
+            { id: "dashboard", label: tr("Dashboard"), href: "/customer/dashboard", icon: LayoutDashboard },
+            { id: "profile", label: tr("My Profile & Account"), href: "/customer/profile", icon: User },
+            { id: "orders", label: tr("My Orders"), href: "/customer/orders", icon: Package },
+            { id: "addresses", label: tr("Saved Addresses"), href: "/customer/addresses", icon: MapPin },
+            { id: "presets", label: tr("Color Presets"), href: "/customer/color-presets", icon: Palette },
+            { id: "storefront", label: tr("View Live Storefront"), href: "/", icon: ExternalLink },
+          ];
 
   const handleSignOut = async () => {
     setOpen(false);
@@ -154,7 +165,9 @@ export const PortalUserMenu = React.memo(function PortalUserMenu({ portal }: Por
       text:
         portal === "admin"
           ? tr("You will be signed out of the admin session.")
-          : tr("You can sign back in anytime to view your orders and rewards."),
+          : portal === "seller"
+            ? tr("You will be signed out of the Seller Center.")
+            : tr("You can sign back in anytime to view your orders and rewards."),
       confirmButtonText: tr("Sign Out"),
       icon: "question",
     });

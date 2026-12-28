@@ -48,7 +48,7 @@ function contrastGrade(ratio: number): "AAA" | "AA" | "Check" {
   return "Check";
 }
 
-export function ColorPresetsStudio({ scope = "admin" }: { scope?: "admin" | "customer" }) {
+export function ColorPresetsStudio({ scope = "admin" }: { scope?: "admin" | "customer" | "seller" }) {
   const theme = useSyncExternalStore(
     subscribeAdminTheme,
     getAdminThemeSnapshot,
@@ -182,19 +182,30 @@ export function ColorPresetsStudio({ scope = "admin" }: { scope?: "admin" | "cus
   );
 
   const isCustomer = scope === "customer";
+  const isSeller = scope === "seller";
 
   return (
     <div className="space-y-6 pb-12">
       <AdminPageHeader
-        title={isCustomer ? tr("Color Presets") : tr("Admin Color Presets")}
+        title={
+          isCustomer
+            ? tr("Color Presets")
+            : isSeller
+              ? tr("Seller Color Presets")
+              : tr("Admin Color Presets")
+        }
         subtitle={
           isCustomer
             ? tr(
                 "Pick a curated preset or custom hex color to personalize every button, tab, focus ring, border, and glow live with guaranteed contrast."
               )
-            : tr(
-                "Pick a curated preset or custom hex color to update every admin button, tab, focus ring, border, and glow live with guaranteed contrast."
-              )
+            : isSeller
+              ? tr(
+                  "Pick a curated preset or custom hex color to personalize every Seller Center button, tab, focus ring, border, and glow live with guaranteed contrast."
+                )
+              : tr(
+                  "Pick a curated preset or custom hex color to update every admin button, tab, focus ring, border, and glow live with guaranteed contrast."
+                )
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">

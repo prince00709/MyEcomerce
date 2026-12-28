@@ -588,6 +588,30 @@ class ExtendedPortalController extends Controller
         return $this->successResponse($ticket, translate('Support ticket created.'), 201);
     }
 
+    public function sellerTicketDetail(int $id, Request $request)
+    {
+        $ticket = Ticket::with(['ticketreplies.user'])
+            ->where('user_id', $request->user()->id)
+            ->findOrFail($id);
+
+        return $this->successResponse([
+            'id' => $ticket->id,
+            'code' => $ticket->code,
+            'subject' => $ticket->subject,
+            'details' => $ticket->details,
+            'status' => $ticket->status,
+            'created_at' => optional($ticket->created_at)->format('Y-m-d H:i'),
+            'replies' => $ticket->ticketreplies->map(fn ($r) => [
+                'id' => $r->id,
+                'user_id' => $r->user_id,
+                'user_name' => $r->user?->name ?? 'Support',
+                'user_type' => $r->user?->user_type ?? 'admin',
+                'reply' => $r->reply,
+                'created_at' => optional($r->created_at)->format('Y-m-d H:i'),
+            ])->values(),
+        ]);
+    }
+
     public function replySellerTicket(int $id, Request $request)
     {
         $validated = $request->validate(['reply' => ['required', 'string', 'max:3000']]);
@@ -629,10 +653,17 @@ class ExtendedPortalController extends Controller
     public function sellerVerification(Request $request)
     {
         $shop = Shop::where('user_id', $request->user()->id)->first();
+        $schemaRaw = get_setting('verification_form');
+        $formSchema = $schemaRaw ? json_decode((string) $schemaRaw, true) : [];
+
         return $this->successResponse([
             'verification_status' => (bool) ($shop?->verification_status ?? false),
-            'verification_info' => $shop?->verification_info ? json_decode((string) $shop->verification_info, true) : null,
+            'verification_info' => $shop?->verification_info ? json_decode((string) $shop->verification_info, true) : [],
+            'form_schema' => is_array($formSchema) ? $formSchema : [],
             'shop_name' => $shop?->name,
+            'shop_phone' => $shop?->phone,
+            'shop_address' => $shop?->address,
+            'updated_at' => optional($shop?->updated_at)->format('Y-m-d H:i'),
         ]);
     }
 
@@ -640,40 +671,64 @@ class ExtendedPortalController extends Controller
     {
         $validated = $request->validate([
             'company_name' => ['required', 'string', 'max:200'],
+            'business_type' => ['nullable', 'string', 'max:100'],
             'cr_number' => ['required', 'string', 'max:100'],
             'vat_number' => ['nullable', 'string', 'max:100'],
+            'business_email' => ['nullable', 'email', 'max:191'],
             'phone' => ['required', 'string', 'max:40'],
             'address' => ['required', 'string', 'max:500'],
+            'trade_license_doc' => ['nullable', 'string', 'max:500'],
+            'tax_certificate_doc' => ['nullable', 'string', 'max:500'],
+            'id_document' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $shop = Shop::where('user_id', $request->user()->id)->firstOrFail();
-        $shop->verification_info = json_encode([
-            ['type' => 'text', 'label' => 'Company Name', 'value' => $validated['company_name']],
-            ['type' => 'text', 'label' => 'CR Number', 'value' => $validated['cr_number']],
-            ['type' => 'text', 'label' => 'VAT Number', 'value' => $validated['vat_number'] ?? ''],
-            ['type' => 'text', 'label' => 'Phone', 'value' => $validated['phone']],
-            ['type' => 'text', 'label' => 'Address', 'value' => $validated['address']],
-            ['type' => 'text', 'label' => 'Notes', 'value' => $validated['notes'] ?? ''],
-        ]);
+        $entries = [
+            ['type' => 'text', 'key' => 'company_name', 'label' => 'Legal Business / Shop Name', 'value' => $validated['company_name']],
+            ['type' => 'text', 'key' => 'business_type', 'label' => 'Business Type', 'value' => $validated['business_type'] ?? 'Retail / E-Commerce'],
+            ['type' => 'text', 'key' => 'cr_number', 'label' => 'Trade License / Reg #', 'value' => $validated['cr_number']],
+            ['type' => 'text', 'key' => 'vat_number', 'label' => 'Tax / VAT / BIN Number', 'value' => $validated['vat_number'] ?? ''],
+            ['type' => 'text', 'key' => 'business_email', 'label' => 'Business Email', 'value' => $validated['business_email'] ?? $request->user()->email],
+            ['type' => 'text', 'key' => 'phone', 'label' => 'Official Phone', 'value' => $validated['phone']],
+            ['type' => 'text', 'key' => 'address', 'label' => 'Registered Business Address', 'value' => $validated['address']],
+            ['type' => 'file', 'key' => 'trade_license_doc', 'label' => 'Trade License Document', 'value' => $validated['trade_license_doc'] ?? ''],
+            ['type' => 'file', 'key' => 'tax_certificate_doc', 'label' => 'Tax / VAT Certificate', 'value' => $validated['tax_certificate_doc'] ?? ''],
+            ['type' => 'file', 'key' => 'id_document', 'label' => 'Owner National ID / Passport', 'value' => $validated['id_document'] ?? ''],
+            ['type' => 'text', 'key' => 'notes', 'label' => 'Additional Notes', 'value' => $validated['notes'] ?? ''],
+        ];
+
+        $shop->verification_info = json_encode($entries);
         $shop->save();
 
-        return $this->successResponse(null, translate('Shop verification submitted for admin review.'));
+        return $this->successResponse($entries, translate('Shop verification submitted for admin review.'));
     }
 
     public function sellerProfile(Request $request)
     {
         $u = $request->user();
+        $shop = $u->shop;
         return $this->successResponse([
             'id' => $u->id,
             'name' => $u->name,
             'email' => $u->email,
-            'phone' => $u->phone,
+            'phone' => $u->phone ?? '',
+            'address' => $u->address ?? ($shop?->address ?? ''),
+            'city' => $u->city ?? '',
+            'country' => $u->country ?? '',
+            'avatar_original' => $u->avatar_original ? (string) $u->avatar_original : '',
             'avatar' => $u->avatar_original ? uploaded_asset($u->avatar_original) : null,
-            'bank_name' => $u->shop?->bank_name,
-            'bank_acc_name' => $u->shop?->bank_acc_name,
-            'bank_acc_no' => $u->shop?->bank_acc_no,
-            'bank_routing_no' => $u->shop?->bank_routing_no,
+            'shop_name' => $shop?->name ?? '',
+            'shop_slug' => $shop?->slug ?? '',
+            'verification_status' => (bool) ($shop?->verification_status ?? false),
+            'rating' => round((float) ($shop?->rating ?? 0), 1),
+            'bank_name' => $shop?->bank_name ?? '',
+            'bank_acc_name' => $shop?->bank_acc_name ?? '',
+            'bank_acc_no' => $shop?->bank_acc_no ?? '',
+            'bank_routing_no' => $shop?->bank_routing_no !== null ? (string) $shop->bank_routing_no : '',
+            'cash_on_delivery_status' => (bool) ($shop?->cash_on_delivery_status ?? false),
+            'bank_payment_status' => (bool) ($shop?->bank_payment_status ?? false),
+            'created_at_formatted' => optional($u->created_at)->format('Y-m-d'),
         ]);
     }
 
@@ -682,26 +737,79 @@ class ExtendedPortalController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:191'],
             'phone' => ['nullable', 'string', 'max:40'],
+            'address' => ['nullable', 'string', 'max:300'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'country' => ['nullable', 'string', 'max:100'],
+            'avatar_original' => ['nullable'],
             'bank_name' => ['nullable', 'string', 'max:191'],
             'bank_acc_name' => ['nullable', 'string', 'max:191'],
             'bank_acc_no' => ['nullable', 'string', 'max:191'],
-            'bank_routing_no' => ['nullable', 'string', 'max:191'],
+            'bank_routing_no' => ['nullable', 'string', 'max:60'],
+            'cash_on_delivery_status' => ['nullable', 'boolean'],
+            'bank_payment_status' => ['nullable', 'boolean'],
         ]);
 
         $user = $request->user();
         $user->name = $validated['name'];
         $user->phone = $validated['phone'] ?? $user->phone;
+        if (array_key_exists('address', $validated)) {
+            $user->address = $validated['address'];
+        }
+        if (array_key_exists('city', $validated)) {
+            $user->city = $validated['city'];
+        }
+        if (array_key_exists('country', $validated)) {
+            $user->country = $validated['country'];
+        }
+        if (array_key_exists('avatar_original', $validated)) {
+            $user->avatar_original = $validated['avatar_original'] ? (int) $validated['avatar_original'] : null;
+        }
         $user->save();
 
         if ($user->shop) {
-            $user->shop->bank_name = $validated['bank_name'] ?? $user->shop->bank_name;
-            $user->shop->bank_acc_name = $validated['bank_acc_name'] ?? $user->shop->bank_acc_name;
-            $user->shop->bank_acc_no = $validated['bank_acc_no'] ?? $user->shop->bank_acc_no;
-            $user->shop->bank_routing_no = $validated['bank_routing_no'] ?? $user->shop->bank_routing_no;
+            if (array_key_exists('bank_name', $validated)) {
+                $user->shop->bank_name = $validated['bank_name'];
+            }
+            if (array_key_exists('bank_acc_name', $validated)) {
+                $user->shop->bank_acc_name = $validated['bank_acc_name'];
+            }
+            if (array_key_exists('bank_acc_no', $validated)) {
+                $user->shop->bank_acc_no = $validated['bank_acc_no'];
+            }
+            if (array_key_exists('bank_routing_no', $validated)) {
+                $rawRouting = trim((string) ($validated['bank_routing_no'] ?? ''));
+                $user->shop->bank_routing_no = $rawRouting !== '' && is_numeric($rawRouting) ? (int) $rawRouting : null;
+            }
+            if (array_key_exists('cash_on_delivery_status', $validated)) {
+                $user->shop->cash_on_delivery_status = $validated['cash_on_delivery_status'] ? 1 : 0;
+            }
+            if (array_key_exists('bank_payment_status', $validated)) {
+                $user->shop->bank_payment_status = $validated['bank_payment_status'] ? 1 : 0;
+            }
             $user->shop->save();
         }
 
         return $this->successResponse(null, translate('Seller profile updated successfully.'));
+    }
+
+    public function changeSellerPassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return $this->errorResponse(translate('Current password is incorrect.'), 422, [
+                'current_password' => [translate('Current password is incorrect.')],
+            ]);
+        }
+
+        $user->password = Hash::make($validated['password']);
+        $user->save();
+
+        return $this->successResponse(null, translate('Password updated successfully.'));
     }
 
     public function sellerFinancialHistory(Request $request)
@@ -719,22 +827,27 @@ class ExtendedPortalController extends Controller
     public function sellerPosProducts(Request $request)
     {
         $posActive = (bool) DB::table('addons')->where('unique_identifier', 'pos_system')->value('activated');
-        $query = Product::with(['product_translations', 'thumbnail', 'stocks'])
+        $query = Product::with(['product_translations', 'thumbnail', 'stocks', 'main_category.category_translations'])
             ->where('user_id', $request->user()->id)
             ->where('published', 1);
 
         if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('oem_number', 'like', "%{$s}%"));
+            $s = trim((string) $request->search);
+            $query->where(fn ($q) => $q
+                ->where('name', 'like', "%{$s}%")
+                ->orWhere('barcode', 'like', "%{$s}%")
+                ->orWhereHas('stocks', fn ($sq) => $sq->where('sku', 'like', "%{$s}%")));
         }
 
-        $products = $query->latest()->limit(40)->get()->map(fn ($p) => [
+        $products = $query->latest()->limit(60)->get()->map(fn ($p) => [
             'id' => $p->id,
             'name' => $p->getTranslation('name'),
-            'oem_number' => $p->oem_number,
+            'sku' => $p->stocks->first()?->sku ?: ($p->barcode ?: null),
+            'category_id' => $p->category_id,
+            'category_name' => $p->main_category?->getTranslation('name') ?? 'General',
             'unit_price' => (float) $p->unit_price,
             'unit_price_formatted' => single_price((float) $p->unit_price),
-            'stock' => (int) $p->stocks->sum('qty'),
+            'stock' => (int) ($p->stocks->sum('qty') ?: $p->current_stock),
             'thumbnail' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
         ])->values();
 
@@ -749,33 +862,45 @@ class ExtendedPortalController extends Controller
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:191'],
             'customer_phone' => ['nullable', 'string', 'max:40'],
+            'customer_email' => ['nullable', 'email', 'max:191'],
             'payment_type' => ['required', 'string', 'max:60'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'shipping' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
         ]);
 
-        $order = DB::transaction(function () use ($validated, $request) {
-            $subtotal = 0;
+        $receiptItems = [];
+        $subtotal = 0.0;
+        $discount = (float) ($validated['discount'] ?? 0);
+        $shipping = (float) ($validated['shipping'] ?? 0);
+
+        $order = DB::transaction(function () use ($validated, $request, &$receiptItems, &$subtotal, $discount, $shipping) {
             $order = new Order();
             $order->user_id = $request->user()->id;
             $order->seller_id = $request->user()->id;
             $order->shipping_address = json_encode([
                 'name' => $validated['customer_name'],
                 'phone' => $validated['customer_phone'] ?? '',
+                'email' => $validated['customer_email'] ?? '',
                 'address' => 'POS Counter Sale',
+                'notes' => $validated['notes'] ?? '',
             ]);
             $order->payment_type = $validated['payment_type'];
             $order->payment_status = 'paid';
             $order->delivery_status = 'delivered';
+            $order->coupon_discount = $discount;
             $order->code = 'POS-' . date('Ymd-His');
             $order->date = time();
             $order->grand_total = 0;
             $order->save();
 
             foreach ($validated['items'] as $row) {
-                $product = Product::findOrFail($row['product_id']);
-                $lineTotal = (float) $product->unit_price * (int) $row['qty'];
+                $product = Product::with('stocks')->where('user_id', $request->user()->id)->findOrFail($row['product_id']);
+                $qty = (int) $row['qty'];
+                $lineTotal = (float) $product->unit_price * $qty;
                 $subtotal += $lineTotal;
 
                 OrderDetail::create([
@@ -783,13 +908,32 @@ class ExtendedPortalController extends Controller
                     'seller_id' => $request->user()->id,
                     'product_id' => $product->id,
                     'price' => $lineTotal,
-                    'quantity' => (int) $row['qty'],
+                    'quantity' => $qty,
+                    'shipping_cost' => 0,
                     'payment_status' => 'paid',
                     'delivery_status' => 'delivered',
                 ]);
+
+                // Safely decrement stock
+                $stock = $product->stocks->first();
+                if ($stock && $stock->qty >= $qty) {
+                    $stock->decrement('qty', $qty);
+                }
+                if ($product->current_stock >= $qty) {
+                    $product->decrement('current_stock', $qty);
+                }
+                $product->increment('num_of_sale', $qty);
+
+                $receiptItems[] = [
+                    'product_name' => $product->getTranslation('name'),
+                    'qty' => $qty,
+                    'unit_price_formatted' => single_price((float) $product->unit_price),
+                    'line_total_formatted' => single_price($lineTotal),
+                ];
             }
 
-            $order->grand_total = $subtotal;
+            $grandTotal = max(0, $subtotal - $discount + $shipping);
+            $order->grand_total = $grandTotal;
             $order->save();
             return $order;
         });
@@ -797,7 +941,15 @@ class ExtendedPortalController extends Controller
         return $this->successResponse([
             'id' => $order->id,
             'code' => $order->code,
+            'date' => date('Y-m-d H:i', (int) $order->date),
+            'customer_name' => $validated['customer_name'],
+            'customer_phone' => $validated['customer_phone'] ?? '',
+            'payment_type' => $validated['payment_type'],
+            'subtotal_formatted' => single_price($subtotal),
+            'discount_formatted' => single_price($discount),
+            'shipping_formatted' => single_price($shipping),
             'grand_total_formatted' => single_price((float) $order->grand_total),
+            'items' => $receiptItems,
         ], translate('POS order completed successfully.'), 201);
     }
 
@@ -807,10 +959,17 @@ class ExtendedPortalController extends Controller
         $packages = Schema::hasTable('seller_packages')
             ? DB::table('seller_packages')->orderBy('amount')->get()
             : collect();
+        $shop = Shop::where('user_id', $request->user()->id)->first();
+        $productsCount = Product::where('user_id', $request->user()->id)->count();
 
         return $this->successResponse([
             'addon_activated' => $activated,
             'packages' => $packages,
+            'current_package_id' => $shop?->seller_package_id,
+            'product_upload_limit' => (int) ($shop?->product_upload_limit ?? 0),
+            'current_products_count' => $productsCount,
+            'package_invalid_at' => $shop?->package_invalid_at,
+            'commission_percentage' => (float) ($shop?->commission_percentage ?? 0),
         ]);
     }
 }
