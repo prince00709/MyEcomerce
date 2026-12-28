@@ -1575,3 +1575,151 @@ html.sg-cursor-on iframe {
     cursor: auto !important;
   }
 }
+
+/* ── Project-Wide Interactive Cards, Nested Cards, Inputs, Typing Pulse & Scroll Reveals ── */
+@property --card-mx {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
+@property --card-my {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
+.sg-follow {
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 320ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 200ms ease,
+    box-shadow 220ms ease;
+}
+
+.sg-follow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    260px circle at var(--card-mx, 50%) var(--card-my, 50%),
+    color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 13%, transparent),
+    transparent 65%
+  );
+}
+
+.sg-follow.is-sg-stretching {
+  will-change: transform;
+  transition: transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms ease;
+  box-shadow:
+    0 18px 38px -12px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 22%, rgba(15, 23, 42, 0.16)),
+    0 0 0 1px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 24%, transparent);
+  z-index: 2;
+}
+
+.sg-follow.is-sg-stretching::after {
+  opacity: 1;
+}
+
+.sg-field-follow {
+  position: relative;
+  transition:
+    transform 320ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 200ms ease,
+    background-color 180ms ease;
+}
+
+.sg-field-follow.is-sg-stretching {
+  will-change: transform;
+  transition:
+    transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+  z-index: 5;
+}
+
+.sg-field-follow.is-sg-stretching:not(:focus) {
+  border-color: color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 52%, #cbd5e1);
+  box-shadow:
+    0 12px 26px -12px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 28%, rgba(15, 23, 42, 0.18)),
+    0 0 0 1px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 28%, transparent);
+}
+
+@keyframes sg-type-pulse-a {
+  0% {
+    transform: scale(1.008);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 32%, transparent);
+    border-color: var(--cms-accent, var(--sg-red, #4f46e5));
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 14%, transparent);
+  }
+}
+
+@keyframes sg-type-pulse-b {
+  0% {
+    transform: scale(1.008);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 32%, transparent);
+    border-color: var(--cms-accent, var(--sg-red, #4f46e5));
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cms-accent, var(--sg-red, #4f46e5)) 14%, transparent);
+  }
+}
+
+body:not(.admin-portal) input.sg-field-follow.is-typing-a,
+body:not(.admin-portal) textarea.sg-field-follow.is-typing-a {
+  animation: sg-type-pulse-a 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+body:not(.admin-portal) input.sg-field-follow.is-typing-b,
+body:not(.admin-portal) textarea.sg-field-follow.is-typing-b {
+  animation: sg-type-pulse-b 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sg-reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 240ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sg-reveal-item.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (pointer: coarse), (hover: none) {
+  .sg-follow:active {
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .sg-follow,
+  .sg-follow::after,
+  .sg-field-follow {
+    transition: none !important;
+    transform: none !important;
+  }
+  input.sg-field-follow.is-typing-a,
+  input.sg-field-follow.is-typing-b,
+  textarea.sg-field-follow.is-typing-a,
+  textarea.sg-field-follow.is-typing-b {
+    animation: none !important;
+  }
+}

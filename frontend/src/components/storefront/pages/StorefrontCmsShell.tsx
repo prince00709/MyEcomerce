@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { prefersReducedMotion, subscribeAdminFrame } from "@/lib/admin-motion-loop";
 import { resolveCmsPageTheme, type CmsPageTheme } from "./cms-page-themes";
-import { StorefrontCardStretchEffect } from "./StorefrontCardStretchEffect";
 import { tr } from "@/lib/i18n";
 
 export interface CmsTocHeading {
@@ -490,7 +489,7 @@ export function StorefrontCmsShell({
         </div>
       </div>
 
-      {!isPreview && <StorefrontCardStretchEffect enabled={animationsEnabled} />}
+      {/* GlobalInteractionEffect mounted in root layout.tsx handles card stretch & typing pulse */}
     </div>
   );
 }
