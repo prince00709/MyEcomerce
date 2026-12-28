@@ -269,8 +269,9 @@ export function StorefrontHeader({
     router.push(q ? `/search?keyword=${encodeURIComponent(q)}` : "/search");
   };
 
+  const isAdminAccount = Boolean(user && ["admin", "staff"].includes(user.user_type));
   const dashboardHref =
-    user?.user_type === "admin" || user?.user_type === "staff"
+    isAdminAccount
       ? "/admin/dashboard"
       : user?.user_type === "seller"
         ? "/seller/dashboard"
@@ -482,7 +483,7 @@ export function StorefrontHeader({
                   )}
                 </Link>
               )}
-              {showWishlistIcon && (
+              {showWishlistIcon && !isAdminAccount && (
                 <Link
                   href="/customer/wishlist"
                   title={tr("Wishlist")}
@@ -504,6 +505,7 @@ export function StorefrontHeader({
                 <User className="h-4 w-4" style={{ color: napaAccent }} />
                 <span>{user ? user.name.split(" ")[0] : t("Account", "حسابي")}</span>
               </Link>
+              {!isAdminAccount && (
               <button
                 type="button"
                 data-cart-target="true"
@@ -522,6 +524,7 @@ export function StorefrontHeader({
                   </span>
                 )}
               </button>
+              )}
             </div>
           </div>
         </div>
@@ -1194,7 +1197,7 @@ export function StorefrontHeader({
                 </Link>
               )}
 
-              {showWishlistIcon && (
+              {showWishlistIcon && !isAdminAccount && (
                 <Link
                   href={user ? "/customer/wishlist" : "/login"}
                   title={t("Wishlist", "المفضلة")}
@@ -1248,7 +1251,7 @@ export function StorefrontHeader({
                           <LayoutDashboard className="h-4 w-4 text-[var(--sg-red)]" />
                           {t("Dashboard", "لوحة التحكم")}
                         </Link>
-                        {user.user_type !== "customer" && (
+                        {user.user_type === "seller" && (
                           <Link
                             href="/customer/dashboard"
                             onClick={() => setAccountOpen(false)}
@@ -1288,20 +1291,30 @@ export function StorefrontHeader({
                 )}
               </div>
 
-              {/* Cart Button */}
-              <button
-                type="button"
-                data-cart-target="true"
-                onClick={openDrawer}
-                className="relative inline-flex h-10 items-center gap-2 rounded-lg bg-[#111111] px-3.5 text-xs font-bold text-white transition duration-150 hover:bg-[#262930] active:scale-[0.97] cursor-pointer"
-                aria-label={tr("Open Cart")}
-              >
-                <ShoppingCart className="h-4 w-4 text-[var(--sg-red)]" />
-                <span className="hidden sm:inline">{t("Cart", "السلة")}</span>
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sg-red)] px-1.5 text-[10px] font-extrabold text-white">
-                  {cartCount}
-                </span>
-              </button>
+              {/* Cart Button (hidden for Admin/Staff accounts; show Admin Panel shortcut instead) */}
+              {isAdminAccount ? (
+                <Link
+                  href="/admin/dashboard"
+                  className="relative inline-flex h-10 items-center gap-2 rounded-lg bg-[#111111] px-3.5 text-xs font-bold text-white transition duration-150 hover:bg-[#262930] active:scale-[0.97]"
+                >
+                  <LayoutDashboard className="h-4 w-4 text-[var(--sg-red)]" />
+                  <span className="hidden sm:inline">{tr("Admin Panel")}</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  data-cart-target="true"
+                  onClick={openDrawer}
+                  className="relative inline-flex h-10 items-center gap-2 rounded-lg bg-[#111111] px-3.5 text-xs font-bold text-white transition duration-150 hover:bg-[#262930] active:scale-[0.97] cursor-pointer"
+                  aria-label={tr("Open Cart")}
+                >
+                  <ShoppingCart className="h-4 w-4 text-[var(--sg-red)]" />
+                  <span className="hidden sm:inline">{t("Cart", "السلة")}</span>
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sg-red)] px-1.5 text-[10px] font-extrabold text-white">
+                    {cartCount}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </div>

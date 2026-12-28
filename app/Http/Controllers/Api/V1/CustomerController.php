@@ -10,8 +10,10 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Models\ClubPoint;
 use App\Models\Conversation;
+use App\Models\Coupon;
 use App\Models\Message;
 use App\Models\Order;
+use App\Models\OrderDetail;
 use App\Models\Product;
 use App\Models\ProductQuery;
 use App\Models\Review;
@@ -38,10 +40,13 @@ class CustomerController extends Controller
         $completedOrders = (clone $ordersQuery)->where('delivery_status', 'delivered')->count();
         $cancelledOrders = (clone $ordersQuery)->where('delivery_status', 'cancelled')->count();
         $totalSpent = (float) (clone $ordersQuery)->where('delivery_status', '!=', 'cancelled')->sum('grand_total');
+        $totalSavings = (float) (clone $ordersQuery)->where('delivery_status', '!=', 'cancelled')->sum('coupon_discount');
+        $validOrdersCount = max(1, $totalOrders - $cancelledOrders);
+        $avgOrderValue = $totalOrders > 0 ? round($totalSpent / $validOrdersCount, 2) : 0.0;
 
         $recentOrders = Order::where('user_id', $user->id)
             ->latest()
-            ->limit(6)
+            ->limit(15)
             ->get()
             ->map(fn ($o) => [
                 'id' => $o->id,
@@ -49,6 +54,7 @@ class CustomerController extends Controller
                 'date' => date('Y-m-d', (int) $o->date),
                 'grand_total' => (float) $o->grand_total,
                 'grand_total_formatted' => single_price((float) $o->grand_total),
+                'payment_type' => $o->payment_type ?: 'cash_on_delivery',
                 'payment_status' => $o->payment_status,
                 'delivery_status' => $o->delivery_status,
                 'items_count' => $o->orderDetails()->count(),
@@ -56,7 +62,113 @@ class CustomerController extends Controller
 
         $wishlistCount = Wishlist::where('user_id', $user->id)->count();
         $cartCount = Cart::where('user_id', $user->id)->count();
-        $rfqCount = RfqRequest::where('user_id', $user->id)->count();
+        $rfqCount = Schema::hasTable('rfq_requests') ? RfqRequest::where('user_id', $user->id)->count() : 0;
+        $reviewsCount = Schema::hasTable('reviews') ? Review::where('user_id', $user->id)->count() : 0;
+        $openTicketsCount = Schema::hasTable('tickets') ? Ticket::where('user_id', $user->id)->where('status', '!=', 'solved')->count() : 0;
+        $followedSellersCount = Schema::hasTable('follow_sellers') ? (int) DB::table('follow_sellers')->where('user_id', $user->id)->count() : 0;
+        $nowTs = time();
+        $activeCouponsList = Schema::hasTable('coupons')
+            ? Coupon::where('status', 1)
+                ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $nowTs))
+                ->orderByDesc('id')
+                ->limit(4)
+                ->get()
+                ->map(fn ($c) => [
+                    'id' => (int) $c->id,
+                    'code' => $c->code,
+                    'type' => $c->type,
+                    'discount' => (float) $c->discount,
+                    'discount_type' => $c->discount_type,
+                    'end_date' => $c->end_date ? date('Y-m-d', (int) $c->end_date) : null,
+                ])
+                ->values()
+            : collect();
+
+        // 12-month spend & orders velocity for this customer
+        $monthlySpend12m = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $start = now()->subMonths($i)->startOfMonth();
+            $end = now()->subMonths($i)->endOfMonth();
+            $monthlySpend12m[] = [
+                'month' => $start->format('M'),
+                'spent' => round((float) Order::where('user_id', $user->id)->where('delivery_status', '!=', 'cancelled')->whereBetween('created_at', [$start, $end])->sum('grand_total'), 2),
+                'orders' => Order::where('user_id', $user->id)->whereBetween('created_at', [$start, $end])->count(),
+            ];
+        }
+
+        // Payment breakdown for this customer
+        $paymentBreakdown = Order::where('user_id', $user->id)
+            ->selectRaw("COALESCE(NULLIF(payment_type, ''), 'cash_on_delivery') as method, COUNT(*) as total, SUM(grand_total) as amount")
+            ->groupBy('method')
+            ->get()
+            ->map(fn ($r) => [
+                'name' => $r->method,
+                'total' => (int) $r->total,
+                'amount' => round((float) $r->amount, 2),
+            ])
+            ->values();
+
+        // Category breakdown from order_details
+        $categoryBreakdown = OrderDetail::query()
+            ->join('orders', 'orders.id', '=', 'order_details.order_id')
+            ->join('products', 'products.id', '=', 'order_details.product_id')
+            ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
+            ->where('orders.user_id', $user->id)
+            ->where('orders.delivery_status', '!=', 'cancelled')
+            ->selectRaw("COALESCE(categories.name, 'General') as category_name, SUM(order_details.quantity) as items, SUM(order_details.price) as spent")
+            ->groupBy('category_name')
+            ->orderByDesc('spent')
+            ->limit(6)
+            ->get()
+            ->map(fn ($r) => [
+                'name' => $r->category_name,
+                'items' => (int) $r->items,
+                'spent' => round((float) $r->spent, 2),
+                'spent_formatted' => single_price((float) $r->spent),
+            ])
+            ->values();
+
+        // Frequently bought products for 1-click reorder
+        $topProducts = OrderDetail::query()
+            ->join('orders', 'orders.id', '=', 'order_details.order_id')
+            ->join('products', 'products.id', '=', 'order_details.product_id')
+            ->where('orders.user_id', $user->id)
+            ->where('orders.delivery_status', '!=', 'cancelled')
+            ->selectRaw('products.id, products.name, products.slug, SUM(order_details.quantity) as units, SUM(order_details.price) as spent')
+            ->groupBy('products.id', 'products.name', 'products.slug')
+            ->orderByDesc('spent')
+            ->limit(5)
+            ->get()
+            ->map(fn ($p) => [
+                'id' => (int) $p->id,
+                'name' => $p->name,
+                'slug' => $p->slug,
+                'units' => (int) $p->units,
+                'spent' => round((float) $p->spent, 2),
+                'spent_formatted' => single_price((float) $p->spent),
+            ])
+            ->values();
+
+        // Top shops purchased from
+        $topShops = OrderDetail::query()
+            ->join('orders', 'orders.id', '=', 'order_details.order_id')
+            ->leftJoin('shops', 'shops.user_id', '=', 'order_details.seller_id')
+            ->where('orders.user_id', $user->id)
+            ->where('orders.delivery_status', '!=', 'cancelled')
+            ->selectRaw("order_details.seller_id, COALESCE(MAX(shops.name), 'Official Store') as shop_name, MAX(shops.slug) as slug, COUNT(DISTINCT orders.id) as orders_count, SUM(order_details.price) as spent")
+            ->groupBy('order_details.seller_id')
+            ->orderByDesc('spent')
+            ->limit(5)
+            ->get()
+            ->map(fn ($s) => [
+                'id' => (int) $s->seller_id,
+                'name' => $s->shop_name,
+                'slug' => $s->slug,
+                'orders' => (int) $s->orders_count,
+                'spent' => round((float) $s->spent, 2),
+                'spent_formatted' => single_price((float) $s->spent),
+            ])
+            ->values();
 
         return $this->successResponse([
             'counters' => [
@@ -67,9 +179,17 @@ class CustomerController extends Controller
                 'wishlist_count' => $wishlistCount,
                 'cart_count' => $cartCount,
                 'rfq_count' => $rfqCount,
+                'reviews_count' => $reviewsCount,
+                'open_tickets_count' => $openTicketsCount,
+                'followed_sellers_count' => $followedSellersCount,
+                'active_coupons_count' => $activeCouponsList->count(),
                 'unread_notifications' => $user->unreadNotifications()->count(),
                 'total_spent' => round($totalSpent, 2),
                 'total_spent_formatted' => single_price($totalSpent),
+                'avg_order_value' => $avgOrderValue,
+                'avg_order_value_formatted' => single_price($avgOrderValue),
+                'total_savings' => round($totalSavings, 2),
+                'total_savings_formatted' => single_price($totalSavings),
             ],
             'stats' => [
                 'orders_count' => $totalOrders,
@@ -85,6 +205,12 @@ class CustomerController extends Controller
                 'company_name' => $user->company_name,
                 'status' => $user->b2b_status ?: 'approved',
             ],
+            'monthly_spend_12m' => $monthlySpend12m,
+            'payment_breakdown' => $paymentBreakdown,
+            'category_breakdown' => $categoryBreakdown,
+            'top_products' => $topProducts,
+            'top_shops' => $topShops,
+            'active_coupons' => $activeCouponsList,
             'recent_orders' => $recentOrders,
             'user' => (new UserResource($user))->resolve(),
         ], 'Customer dashboard retrieved');
@@ -358,6 +484,12 @@ class CustomerController extends Controller
 
     public function toggleWishlist(Request $request)
     {
+        if (in_array((string) $request->user()?->user_type, ['admin', 'staff'], true)) {
+            return $this->errorResponse(
+                translate('Admin accounts cannot add products to wishlist. Please sign in with a customer account.'),
+                403
+            );
+        }
         $validated = $request->validate(['product_id' => ['required', 'integer', 'exists:products,id']]);
         $existing = Wishlist::where('user_id', $request->user()->id)
             ->where('product_id', $validated['product_id'])
@@ -588,8 +720,8 @@ class CustomerController extends Controller
 
     public function clubPoints(Request $request)
     {
-        if (!class_exists(ClubPoint::class)) {
-            return $this->successResponse(['total_points' => 0, 'items' => []]);
+        if (!class_exists(ClubPoint::class) || !\Illuminate\Support\Facades\Schema::hasTable('club_points')) {
+            return $this->successResponse([], 'Club points retrieved');
         }
         $points = ClubPoint::with('order')->where('user_id', $request->user()->id)->latest()->paginate(15);
         return $this->paginatedResponse($points, $points->getCollection()->values(), 'Club points retrieved', [

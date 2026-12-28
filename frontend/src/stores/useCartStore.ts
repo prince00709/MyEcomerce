@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
+import { useAppStore } from "@/stores/useAppStore";
 import {
   triggerFlyOutOfCart,
   triggerFlyToCart,
@@ -42,10 +43,20 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
   isDrawerOpen: false,
   lastAddedProductId: null,
 
-  openDrawer: () => set({ isDrawerOpen: true }),
+  openDrawer: () => {
+    if (useAppStore.getState().isAdminAccount) {
+      notify.warning(tr("Admin accounts cannot use the shopping cart. Sign in as a customer to shop."));
+      return;
+    }
+    set({ isDrawerOpen: true });
+  },
   closeDrawer: () => set({ isDrawerOpen: false }),
 
   fetchCart: async () => {
+    if (useAppStore.getState().isAdminAccount) {
+      set({ cart: null, isLoading: false });
+      return;
+    }
     set({ isLoading: true });
     try {
       const res = await apiClient.get<ApiResponse<CartPayload>>("/cart");
@@ -60,6 +71,10 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
   },
 
   addItem: async (productId, quantity = 1, variant = "", openAfter = true, flyMeta) => {
+    if (useAppStore.getState().isAdminAccount) {
+      notify.warning(tr("Admin accounts cannot add products to cart. Please sign in with a customer account."));
+      return false;
+    }
     // Launch the parabolic fly-to-cart animation immediately on click for 0ms perceived latency
     const flyStart = typeof performance !== "undefined" ? performance.now() : 0;
     const flyDuration = triggerFlyToCart(flyMeta);
@@ -106,6 +121,10 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
   },
 
   updateItem: async (cartItemId, quantity) => {
+    if (useAppStore.getState().isAdminAccount) {
+      notify.warning(tr("Admin accounts cannot modify the shopping cart."));
+      return false;
+    }
     set({ isMutating: true });
     try {
       const res = await apiClient.patch<ApiResponse<CartPayload>>(`/cart/items/${cartItemId}`, {
@@ -172,6 +191,10 @@ export const useCartStore = create<CartStoreState>((set, get) => ({
   },
 
   applyCoupon: async (code) => {
+    if (useAppStore.getState().isAdminAccount) {
+      notify.warning(tr("Admin accounts cannot apply checkout coupons."));
+      return false;
+    }
     set({ isMutating: true });
     try {
       const res = await apiClient.post<ApiResponse<CartPayload>>("/cart/coupon", { code });

@@ -59,6 +59,7 @@ import {
   type AdminFxMode,
 } from "@/config/admin-theme";
 import { AdminThemePopover } from "@/components/admin/shell/AdminThemePopover";
+import { PortalUserMenu } from "@/components/admin/shell/PortalUserMenu";
 import { LiquidSidebar } from "@/components/admin/shell/LiquidSidebar";
 import { AdminCursor } from "@/components/admin/shell/AdminCursor";
 import { AdminMoreSheet } from "@/components/admin/shell/AdminMoreSheet";
@@ -292,9 +293,11 @@ const AdminRailBrand = React.memo(function AdminRailBrand({
 const AdminGreeting = React.memo(function AdminGreeting({
   isArabic,
   userName,
+  breadcrumb,
 }: {
   isArabic: boolean;
   userName: string;
+  breadcrumb?: string;
 }) {
   const [clock, setClock] = useState<{
     label: string;
@@ -371,12 +374,20 @@ const AdminGreeting = React.memo(function AdminGreeting({
             <span className="font-mono text-[11px] font-medium tabular-nums opacity-85" suppressHydrationWarning>
               {clock.time}
             </span>
+            {breadcrumb && (
+              <>
+                <span aria-hidden="true" className="hidden opacity-45 sm:inline">•</span>
+                <span className="hidden font-mono text-[11px] font-semibold tracking-tight opacity-75 sm:inline">
+                  {breadcrumb}
+                </span>
+              </>
+            )}
           </>
         ) : (
           <span>{"\u00a0"}</span>
         )}
       </div>
-      <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-[var(--admin-ink)] sm:text-3xl">
+      <h1 className="mt-0.5 truncate text-xl font-bold tracking-tight text-[var(--admin-ink)] sm:text-2xl">
         {clock ? (
           <>
             <span className="admin-greeting-word">{clock.greetingPrefix},</span>{" "}
@@ -1590,86 +1601,102 @@ export function AdminDashboardShell({
         )}
 
       <div ref={shellContentRef} className={`admin-shell-content flex min-w-0 flex-1 flex-col ${shellContentIn ? "is-in" : "is-waiting"}`}>
-        <header className="admin-topbar flex flex-wrap items-end justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
-          <motion.div
-            initial={motionAllowed ? { opacity: 0, y: 10 } : false}
-            animate={shellContentIn ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-            transition={{ duration: motionAllowed ? 0.38 : 0, ease: [0.22, 1, 0.36, 1] }}
-            className="flex min-w-0 items-center gap-3.5"
-          >
-            {/* Left Animated Music Equalizer Bars (No Border Box) */}
-            <div aria-hidden="true" className="admin-eq-bars flex h-11 w-8 shrink-0 items-end justify-center gap-[5px] pb-1">
-              <span className="admin-eq-bar" style={{ height: "16px", animationDelay: "0s" }} />
-              <span className="admin-eq-bar" style={{ height: "26px", animationDelay: "0.18s" }} />
-              <span className="admin-eq-bar" style={{ height: "20px", animationDelay: "0.36s" }} />
-              <span className="admin-eq-bar" style={{ height: "28px", animationDelay: "0.52s" }} />
-            </div>
-
-            <AdminGreeting isArabic={isArabic} userName={user?.name || "Admin"} />
-          </motion.div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Top Search with instant dropdown */}
-            <div className="relative hidden sm:block">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
-              <input
-                value={navSearch}
-                onChange={(event) => setNavSearch(event.target.value)}
-                placeholder={menuSearchPlaceholder}
-                className="admin-topbar-input h-11 w-52 rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] ps-9 pe-4 text-sm text-[var(--admin-ink)] shadow-[var(--admin-shadow)] outline-none md:w-64"
-              />
-              {searchResults.length > 0 && (
-                <div className="admin-more-popover absolute start-0 top-full z-[90] mt-2 max-h-80 w-72 overflow-y-auto rounded-2xl p-1.5">
-                  {searchResults.map((hit) => (
-                    <Link
-                      key={`top-${hit.href}-${hit.label}`}
-                      href={hit.href}
-                      onClick={() => setNavSearch("")}
-                      className="admin-more-popover-item flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{hit.label}</span>
-                        <span className="block truncate text-[10px] opacity-60">{hit.group}</span>
-                      </span>
-                      {hit.badge ? (
-                        <span className="rounded-full bg-[var(--admin-warn)] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                          {hit.badge}
-                        </span>
-                      ) : null}
-                    </Link>
-                  ))}
+        <header className="admin-topbar px-4 pt-3.5 pb-2 sm:px-6">
+          <div className="admin-topbar-card flex flex-col gap-3 rounded-[24px] border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 py-3 shadow-[var(--admin-shadow)] sm:px-5 sm:py-3.5 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <motion.div
+                initial={motionAllowed ? { opacity: 0, y: 10 } : false}
+                animate={shellContentIn ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+                transition={{ duration: motionAllowed ? 0.38 : 0, ease: [0.22, 1, 0.36, 1] }}
+                className="flex min-w-0 items-center gap-3"
+              >
+                {/* Left Animated Music Equalizer Bars */}
+                <div aria-hidden="true" className="admin-eq-bars flex h-10 w-7 shrink-0 items-end justify-center gap-[4px] pb-0.5 sm:h-11 sm:w-8 sm:gap-[5px]">
+                  <span className="admin-eq-bar" style={{ height: "15px", animationDelay: "0s" }} />
+                  <span className="admin-eq-bar" style={{ height: "25px", animationDelay: "0.18s" }} />
+                  <span className="admin-eq-bar" style={{ height: "19px", animationDelay: "0.36s" }} />
+                  <span className="admin-eq-bar" style={{ height: "27px", animationDelay: "0.52s" }} />
                 </div>
-              )}
+
+                <AdminGreeting
+                  isArabic={isArabic}
+                  userName={user?.name || "Admin"}
+                  breadcrumb={`${tr("Admin")} / ${activeContext.module.label}`}
+                />
+              </motion.div>
+
+              <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
+                <PortalUserMenu portal="admin" />
+              </div>
             </div>
 
-            {/* Top Bar AI Button -> opens AI Dashboard with all 13 AI pages as shared tabs */}
-            <Link
-              href="/admin/ai"
-              className={`admin-btn admin-ai-topbar-btn inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold shadow-[var(--admin-shadow)] ${
-                isAiActive ? "is-active" : ""
-              }`}
-              title={tr("AI Management")}
-              aria-current={isAiActive ? "page" : undefined}
-            >
-              <Bot className="h-4 w-4" />
-              <span className="hidden sm:inline">{tr("AI")}</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap xl:justify-end">
+              {/* Soft Tinted Quick Search Pill inside Header Card */}
+              <div className="relative min-w-0 flex-1 sm:flex-initial">
+                <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
+                <input
+                  value={navSearch}
+                  onChange={(event) => setNavSearch(event.target.value)}
+                  placeholder={tr("Quick search pages...")}
+                  className="admin-topbar-input h-10 w-full rounded-full border border-[var(--admin-line)] bg-[var(--admin-bg)] ps-9 pe-4 text-xs font-medium text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)] outline-none transition-[border-color,box-shadow] duration-150 focus:border-[var(--admin-accent-border)] sm:w-44 md:w-52 2xl:w-60"
+                />
+                {searchResults.length > 0 && (
+                  <div className="admin-more-popover absolute start-0 top-full z-[90] mt-2 max-h-80 w-72 max-w-[calc(100vw-32px)] overflow-y-auto rounded-2xl p-1.5">
+                    {searchResults.map((hit) => (
+                      <Link
+                        key={`top-${hit.href}-${hit.label}`}
+                        href={hit.href}
+                        onClick={() => setNavSearch("")}
+                        className="admin-more-popover-item flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{hit.label}</span>
+                          <span className="block truncate text-[10px] opacity-60">{hit.group}</span>
+                        </span>
+                        {hit.badge ? (
+                          <span className="rounded-full bg-[var(--admin-warn)] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {hit.badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-            {/* Theme Customizer (isolated from shell state to prevent full-shell re-renders on color changes) */}
-            <AdminThemePopover
-              railEdge={railEdge}
-              allowedRailSides={allowedRailSides}
-              onChooseSidebarSide={chooseSidebarSide}
-              animationsOn={animationsOn}
-              onChooseAnimations={chooseAnimations}
-              fxMode={fxMode}
-              fx={fx}
-              onChooseFxMode={chooseFxMode}
-            />
+              {/* Top Bar AI Button */}
+              <Link
+                href="/admin/ai"
+                className={`admin-btn admin-ai-topbar-btn inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold shadow-[var(--admin-shadow)] ${
+                  isAiActive ? "is-active" : ""
+                }`}
+                title={tr("AI Management")}
+                aria-current={isAiActive ? "page" : undefined}
+              >
+                <Bot className="h-4 w-4" />
+                <span className="hidden sm:inline">{tr("AI")}</span>
+              </Link>
 
-            {quickAction}
+              {/* Theme Customizer */}
+              <AdminThemePopover
+                railEdge={railEdge}
+                allowedRailSides={allowedRailSides}
+                onChooseSidebarSide={chooseSidebarSide}
+                animationsOn={animationsOn}
+                onChooseAnimations={chooseAnimations}
+                fxMode={fxMode}
+                fx={fx}
+                onChooseFxMode={chooseFxMode}
+              />
 
-            <LanguageSwitcher variant="admin" />
+              {quickAction}
+
+              <LanguageSwitcher variant="admin" />
+
+              <div className="hidden shrink-0 xl:block">
+                <PortalUserMenu portal="admin" />
+              </div>
+            </div>
           </div>
         </header>
 

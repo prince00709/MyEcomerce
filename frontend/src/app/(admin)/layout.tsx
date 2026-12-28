@@ -25,6 +25,8 @@ const geistMono = Geist_Mono({
 const ADMIN_GLASS_BLUR_CSS = `
 /* Only floating surfaces keep backdrop blur: rail, header, popovers, modals. */
 .admin-portal[data-admin-style="glass"] .admin-rail-glass,
+.admin-portal[data-admin-style="glass"] .admin-topbar-card,
+.admin-portal[data-admin-style="glass"] .admin-user-menu-panel,
 .admin-portal[data-admin-style="glass"] .admin-theme-panel,
 .admin-portal[data-admin-style="glass"] .admin-flyout,
 .admin-portal[data-admin-style="glass"] .admin-module-tabs-bar,

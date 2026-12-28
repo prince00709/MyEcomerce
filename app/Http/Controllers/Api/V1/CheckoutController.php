@@ -196,6 +196,9 @@ class CheckoutController extends Controller
     public function placeOrder(Request $request)
     {
         $user = $request->user();
+        if ($user && in_array((string) $user->user_type, ['admin', 'staff'], true)) {
+            return $this->errorResponse(translate('Admin accounts cannot place storefront orders. Please sign in with a customer account.'), 403);
+        }
         if (!$user && !get_setting('guest_checkout_activation', 1)) {
             return $this->errorResponse(translate('Please sign in to complete your order.'), 401);
         }

@@ -6,9 +6,10 @@ import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Send } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifyError, notifySuccess } from "@/lib/alert";
+import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { TableSkeleton } from "@/components/skeletons";
-import { Badge, Button, Textarea } from "@/components/ui/primitives";
+import { Badge, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
@@ -40,50 +41,75 @@ export default function CustomerSupportTicketDetailPage() {
     try {
       await apiClient.post(`/customer/support-tickets/${params.id}/reply`, { reply });
       setReply("");
-      notify.success(tr("Reply added to support ticket."));
+      await notifySuccess(tr("Reply added to support ticket"));
       qc.invalidateQueries({ queryKey: ["customer-ticket", params.id] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSending(false);
     }
   };
 
   if (isLoading) return <TableSkeleton rows={4} cols={2} />;
-  if (!ticket) return <p className="text-sm text-[var(--sg-muted)]">{tr("Ticket not found.")}</p>;
+  if (!ticket) return <p className="text-sm text-[var(--admin-muted)]">{tr("Ticket not found.")}</p>;
 
   return (
-    <div className="space-y-5 max-w-3xl">
-      <Link href="/customer/support-tickets" className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sg-muted)] hover:text-[var(--sg-red)]">
-        <ArrowLeft className="h-3.5 w-3.5" /> {tr("Back to Support Tickets")}</Link>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={`#${ticket.code} — ${ticket.subject}`}
+        subtitle={`${tr("Opened")} ${ticket.created_at}`}
+        badge={ticket.status}
+        actions={
+          <Link
+            href="/customer/support-tickets"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-raised)] px-3 py-2 text-xs font-bold text-[var(--admin-ink)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> {tr("All Tickets")}
+          </Link>
+        }
+      />
 
-      <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-lg font-extrabold">#{ticket.code} — {ticket.subject}</h1>
+      <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-black uppercase tracking-wider text-[var(--admin-muted)]">{tr("Original Request")}</span>
           <Badge tone={ticket.status === "solved" ? "success" : "warning"}>{ticket.status}</Badge>
         </div>
-        <p className="mt-3 text-sm text-[var(--sg-ink)] whitespace-pre-wrap">{ticket.details}</p>
-        <div className="mt-2 text-[11px] text-[var(--sg-muted)]">{tr("Opened")}{" "}{ticket.created_at}</div>
+        <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--admin-ink)]">{ticket.details}</p>
       </div>
 
       <div className="space-y-3">
         {ticket.replies.map((r) => (
-          <div key={r.id} className="rounded-2xl border border-[var(--sg-border)] bg-white p-4">
-            <div className="flex justify-between text-xs font-bold text-[var(--sg-muted)]">
-              <span>{r.user_name}</span>
+          <div key={r.id} className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4">
+            <div className="flex justify-between text-xs font-bold text-[var(--admin-muted)]">
+              <span className="text-[var(--admin-ink)]">{r.user_name}</span>
               <span>{r.created_at}</span>
             </div>
-            <p className="mt-2 text-sm text-[var(--sg-ink)]">{r.reply}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--admin-ink)]">{r.reply}</p>
           </div>
         ))}
       </div>
 
-      <form onSubmit={handleReply} className="space-y-3 rounded-2xl border border-[var(--sg-border)] bg-white p-5">
-        <Textarea rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder={tr("Write a follow-up reply...")} required />
-        <Button type="submit" disabled={sending}>
-          <Send className="h-4 w-4" />
-          <span>{sending ? tr("Sending...") : tr("Post Reply")}</span>
-        </Button>
+      <form
+        onSubmit={handleReply}
+        className="admin-card space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5"
+      >
+        <Textarea
+          rows={3}
+          value={reply}
+          onChange={(e) => setReply(e.target.value)}
+          placeholder={tr("Write a follow-up reply...")}
+          required
+          className="border-[var(--admin-line)] bg-[var(--admin-raised)] text-[var(--admin-ink)]"
+        />
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={sending}
+            className="admin-accent-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-black cursor-pointer disabled:opacity-60"
+          >
+            <Send className="h-3.5 w-3.5" /> {sending ? tr("Sending...") : tr("Post Reply")}
+          </button>
+        </div>
       </form>
     </div>
   );

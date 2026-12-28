@@ -1,17 +1,57 @@
 "use client";
 
 import React, { useState } from "react";
+import { Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
-import { Button, Input } from "@/components/ui/primitives";
+import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { Input } from "@/components/ui/primitives";
 import { tr } from "@/lib/i18n";
 
+const fieldCls =
+  "border-[var(--admin-line)] bg-[var(--admin-raised)] text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]";
+
+function PasswordInput({
+  value,
+  onChange,
+  minLength,
+  required,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  minLength?: number;
+  required?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <Input
+        type={visible ? "text" : "password"}
+        required={required}
+        minLength={minLength}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`pe-10 ${fieldCls}`}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? tr("Hide password") : tr("Show password")}
+        className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
+      >
+        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
+
 export default function CustomerProfilePage() {
-  const { user, isArabic, refreshBootstrap } = useApp();
+  const { user, refreshBootstrap } = useApp();
   const [name, setName] = useState(user?.name || "");
   const [phone, setPhone] = useState(user?.phone || "");
-  const [saving, setSaving] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPass, setSavingPass] = useState(false);
 
   const [passwords, setPasswords] = useState({
     current_password: "",
@@ -21,91 +61,151 @@ export default function CustomerProfilePage() {
 
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    const ok = await confirmAction({
+      title: tr("Update your profile details?"),
+      confirmButtonText: tr("Save Profile"),
+      icon: "question",
+    });
+    if (!ok) return;
+    setSavingProfile(true);
     try {
       const r = await apiClient.put("/customer/profile", { name, phone });
       await refreshBootstrap();
-      notify.success(r.data.message);
+      await notifySuccess(r.data.message || tr("Profile updated"));
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
-      setSaving(false);
+      setSavingProfile(false);
     }
   };
 
   const handlePasswordSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (passwords.password !== passwords.password_confirmation) {
+      await notifyError(tr("New password and confirmation do not match."));
+      return;
+    }
+    const ok = await confirmAction({
+      title: tr("Change your account password?"),
+      confirmButtonText: tr("Update Password"),
+      icon: "warning",
+    });
+    if (!ok) return;
+    setSavingPass(true);
     try {
       const r = await apiClient.put("/customer/password", passwords);
-      notify.success(r.data.message);
+      await notifySuccess(r.data.message || tr("Password updated"));
       setPasswords({ current_password: "", password: "", password_confirmation: "" });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setSavingPass(false);
     }
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="text-xl font-extrabold text-[var(--sg-black)]">
-        {tr("Profile & Security Settings")}
-      </h1>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={tr("Profile & Security")}
+        subtitle={tr("Manage your personal contact information and keep your account password secure.")}
+        badge={user?.email || tr("Verified")}
+      />
 
-      <form onSubmit={handleProfileSave} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-        <h2 className="text-sm font-extrabold">{tr("Personal Details")}</h2>
-        <div>
-          <label className="mb-1 block text-xs font-bold">{tr("Full Name")}</label>
-          <Input required value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-bold">{tr("Email")}</label>
-          <Input disabled value={user?.email || ""} />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-bold">{tr("Phone")}</label>
-          <Input dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </div>
-        <Button type="submit" disabled={saving}>
-          {saving ? "..." : tr("Save Profile")}
-        </Button>
-      </form>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {/* Personal Info */}
+        <form
+          onSubmit={handleProfileSave}
+          className="admin-card space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6"
+        >
+          <div className="flex items-center gap-3 border-b border-[var(--admin-line)] pb-4">
+            <span className="admin-accent-badge flex h-11 w-11 items-center justify-center rounded-2xl text-base font-black">
+              {(name || user?.name || "U").slice(0, 1).toUpperCase()}
+            </span>
+            <div>
+              <h2 className="text-sm font-black text-[var(--admin-ink)]">{tr("Personal Details")}</h2>
+              <p className="text-xs text-[var(--admin-muted)]">{tr("Used on orders, receipts, and delivery updates")}</p>
+            </div>
+          </div>
 
-      <form onSubmit={handlePasswordSave} className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-4">
-        <h2 className="text-sm font-extrabold">{tr("Change Password")}</h2>
-        <div>
-          <label className="mb-1 block text-xs font-bold">{tr("Current Password")}</label>
-          <Input
-            type="password"
-            required
-            value={passwords.current_password}
-            onChange={(e) => setPasswords({ ...passwords, current_password: e.target.value })}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold">{tr("New Password")}</label>
-            <Input
-              type="password"
-              required
-              minLength={6}
-              value={passwords.password}
-              onChange={(e) => setPasswords({ ...passwords, password: e.target.value })}
-            />
+            <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Full Name")}</label>
+            <Input required value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{tr("Confirm Password")}</label>
-            <Input
-              type="password"
+            <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Email Address")}</label>
+            <Input disabled value={user?.email || ""} className="opacity-70" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Phone Number")}</label>
+            <Input dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldCls} />
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={savingProfile}
+              className="admin-accent-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-black cursor-pointer disabled:opacity-60"
+            >
+              <User className="h-3.5 w-3.5" /> {savingProfile ? tr("Saving...") : tr("Save Profile")}
+            </button>
+          </div>
+        </form>
+
+        {/* Password & Security */}
+        <form
+          onSubmit={handlePasswordSave}
+          className="admin-card space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6"
+        >
+          <div className="flex items-center gap-3 border-b border-[var(--admin-line)] pb-4">
+            <span className="admin-accent-badge flex h-11 w-11 items-center justify-center rounded-2xl">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-sm font-black text-[var(--admin-ink)]">{tr("Security & Password")}</h2>
+              <p className="text-xs text-[var(--admin-muted)]">{tr("Use at least 6 characters with letters and numbers")}</p>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Current Password")}</label>
+            <PasswordInput
               required
-              minLength={6}
-              value={passwords.password_confirmation}
-              onChange={(e) => setPasswords({ ...passwords, password_confirmation: e.target.value })}
+              value={passwords.current_password}
+              onChange={(v) => setPasswords({ ...passwords, current_password: v })}
             />
           </div>
-        </div>
-        <Button type="submit" variant="secondary">
-          {tr("Update Password")}
-        </Button>
-      </form>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("New Password")}</label>
+              <PasswordInput
+                required
+                minLength={6}
+                value={passwords.password}
+                onChange={(v) => setPasswords({ ...passwords, password: v })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Confirm Password")}</label>
+              <PasswordInput
+                required
+                minLength={6}
+                value={passwords.password_confirmation}
+                onChange={(v) => setPasswords({ ...passwords, password_confirmation: v })}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={savingPass}
+              className="admin-accent-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-black cursor-pointer disabled:opacity-60"
+            >
+              <Lock className="h-3.5 w-3.5" /> {savingPass ? tr("Updating...") : tr("Update Password")}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -101,28 +101,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             onClick={handleClearCache}
             disabled={!!cacheTask}
             title={tr("Clear Cache")}
-            className="admin-btn hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] disabled:cursor-not-allowed disabled:opacity-60 sm:inline-flex"
+            aria-label={tr("Clear Cache")}
+            className="admin-btn inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className={`h-4 w-4 ${cacheTask ? "animate-spin" : ""}`} />
           </button>
-          <Link
-            href="/admin/products/create"
-            className="admin-btn admin-accent-btn hidden h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold sm:inline-flex"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{tr("Add New")}</span>
-          </Link>
           <Link
             href="/admin/orders"
             title={tr("Pending Alerts")}
-            className="admin-btn relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)]"
+            aria-label={tr("Pending Alerts")}
+            className="admin-btn relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)]"
           >
             <Bell className="h-4 w-4" />
             {totalAlerts > 0 && (
-              <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--admin-warn)] px-1 text-[9px] font-black text-white tabular-nums">
-                {totalAlerts}
+              <span className="absolute -end-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--admin-warn)] px-1 text-[10px] font-black leading-none text-white ring-2 ring-[var(--admin-card)] tabular-nums">
+                {totalAlerts > 99 ? "99+" : totalAlerts}
               </span>
             )}
+          </Link>
+          <Link
+            href="/admin/products/create"
+            className="admin-btn admin-accent-btn inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold whitespace-nowrap"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{tr("Add New")}</span>
           </Link>
         </div>
       }

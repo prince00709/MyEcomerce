@@ -35,6 +35,7 @@ interface AdminThemePopoverProps {
   fxMode: AdminFxMode;
   fx: AdminFx;
   onChooseFxMode: (mode: AdminFxMode) => void;
+  presetsHref?: string;
 }
 
 export const AdminThemePopover = React.memo(function AdminThemePopover({
@@ -46,6 +47,7 @@ export const AdminThemePopover = React.memo(function AdminThemePopover({
   fxMode,
   fx,
   onChooseFxMode,
+  presetsHref = "/admin/color-presets",
 }: AdminThemePopoverProps) {
   const theme = useSyncExternalStore(
     subscribeAdminTheme,
@@ -157,7 +159,7 @@ export const AdminThemePopover = React.memo(function AdminThemePopover({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="admin-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] cursor-pointer"
+        className="admin-btn inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-[var(--admin-shadow)] cursor-pointer"
         onClick={() => setOpen((v) => !v)}
         data-theme-toggle="1"
         aria-label={tr("Theme & colors")}
@@ -449,7 +451,7 @@ export const AdminThemePopover = React.memo(function AdminThemePopover({
 
           <div className="mt-3.5 flex items-center gap-2 border-t border-[var(--admin-line)] pt-3">
             <Link
-              href="/admin/color-presets"
+              href={presetsHref}
               onClick={() => setOpen(false)}
               className="admin-accent-btn inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition"
             >

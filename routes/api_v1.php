@@ -169,8 +169,8 @@ Route::middleware('auth:sanctum')->prefix('uploads')->group(function () {
     Route::delete('/{id}', [UploadController::class, 'destroy']);
 });
 
-// Customer Dashboard APIs
-Route::middleware(['auth:sanctum', 'api_v1_role:customer,seller,admin,staff'])->prefix('customer')->group(function () {
+// Customer Dashboard APIs (Admin/Staff must use Customer Impersonation, which switches active user_type to customer)
+Route::middleware(['auth:sanctum', 'api_v1_role:customer,seller'])->prefix('customer')->group(function () {
     Route::get('/dashboard', [CustomerController::class, 'dashboard']);
     Route::get('/wallet', [CustomerController::class, 'wallet']);
     Route::get('/orders', [CustomerController::class, 'orders']);

@@ -88,6 +88,14 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { user, isArabic } = useApp();
   const fetchCart = useCartStore((s) => s.fetchCart);
+  const isAdminAccount = Boolean(user && ["admin", "staff"].includes(user.user_type));
+
+  useEffect(() => {
+    if (isAdminAccount) {
+      notify.warning(tr("Admin accounts cannot place storefront orders. Redirecting to Admin Panel."));
+      router.replace("/admin/dashboard");
+    }
+  }, [isAdminAccount, router]);
 
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [paymentOption, setPaymentOption] = useState("cash_on_delivery");

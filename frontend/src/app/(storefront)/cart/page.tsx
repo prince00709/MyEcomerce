@@ -10,7 +10,7 @@ import { Button, EmptyState, Input } from "@/components/ui/primitives";
 import { tr } from "@/lib/i18n";
 
 export default function CartPage() {
-  const { isArabic } = useApp();
+  const { user, isArabic } = useApp();
   const cart = useCartStore((s) => s.cart);
   const updateItem = useCartStore((s) => s.updateItem);
   const removeItem = useCartStore((s) => s.removeItem);
@@ -20,6 +20,26 @@ export default function CartPage() {
   const [couponCode, setCouponCode] = useState("");
   const DirArrow = isArabic ? ArrowLeft : ArrowRight;
   const items = cart?.items || [];
+  const isAdminAccount = Boolean(user && ["admin", "staff"].includes(user.user_type));
+
+  if (isAdminAccount) {
+    return (
+      <div className="bg-[var(--sg-surface)] py-14">
+        <div className="sg-container max-w-xl">
+          <EmptyState
+            icon={<ShoppingCart className="h-12 w-12" />}
+            title={tr("Shopping cart is disabled for Admin accounts")}
+            description={tr("Admin and staff accounts cannot add products to cart or place storefront orders. Sign in with a customer account or use Customer Impersonation from the Admin Panel.")}
+            action={
+              <Link href="/admin/dashboard">
+                <Button>{tr("Return to Admin Panel")}</Button>
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[var(--sg-surface)] py-10">

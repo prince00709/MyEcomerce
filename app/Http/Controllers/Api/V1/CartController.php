@@ -15,13 +15,45 @@ class CartController extends Controller
 {
     use ApiResponseTrait;
 
+    private function isAdminOrStaff(Request $request): bool
+    {
+        $user = $request->user();
+        return $user !== null && in_array((string) $user->user_type, ['admin', 'staff'], true);
+    }
+
     public function index(Request $request)
     {
+        if ($this->isAdminOrStaff($request)) {
+            return $this->successResponse([
+                'items' => [],
+                'count' => 0,
+                'total_quantity' => 0,
+                'coupon_code' => null,
+                'summary' => [
+                    'subtotal' => 0,
+                    'subtotal_formatted' => single_price(0),
+                    'tax' => 0,
+                    'tax_formatted' => single_price(0),
+                    'shipping' => 0,
+                    'shipping_formatted' => single_price(0),
+                    'discount' => 0,
+                    'discount_formatted' => single_price(0),
+                    'grand_total' => 0,
+                    'grand_total_formatted' => single_price(0),
+                ],
+            ], 'Cart unavailable for admin accounts');
+        }
         return $this->successResponse($this->buildCartPayload($request), 'Cart retrieved successfully');
     }
 
     public function addItem(Request $request)
     {
+        if ($this->isAdminOrStaff($request)) {
+            return $this->errorResponse(
+                translate('Admin accounts cannot add products to cart. Please sign in with a customer account.'),
+                403
+            );
+        }
         $validated = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'quantity' => ['nullable', 'integer', 'min:1'],
@@ -91,6 +123,12 @@ class CartController extends Controller
 
     public function updateItem(int $id, Request $request)
     {
+        if ($this->isAdminOrStaff($request)) {
+            return $this->errorResponse(
+                translate('Admin accounts cannot modify the shopping cart.'),
+                403
+            );
+        }
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
         ]);
@@ -150,6 +188,12 @@ class CartController extends Controller
 
     public function applyCoupon(Request $request)
     {
+        if ($this->isAdminOrStaff($request)) {
+            return $this->errorResponse(
+                translate('Admin accounts cannot apply cart coupons.'),
+                403
+            );
+        }
         $validated = $request->validate(['code' => ['required', 'string', 'max:100']]);
         [$userId, $tempUserId] = $this->resolveCartOwner($request, false);
         $carts = $this->getOwnedCarts($userId, $tempUserId);

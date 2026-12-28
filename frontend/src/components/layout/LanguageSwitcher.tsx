@@ -64,7 +64,7 @@ export function LanguageSwitcher({
     variant === "dark"
       ? "border-white/20 bg-transparent text-white h-7"
       : variant === "admin"
-        ? "admin-btn border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] h-11"
+        ? "admin-btn border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] h-10"
         : "border-[var(--sg-border,#e2e8f0)] bg-white text-slate-800 h-9";
 
   const close = (restoreFocus = false) => {

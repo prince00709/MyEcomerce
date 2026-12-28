@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { baseCurrencyCode } from "@/lib/currency";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Share2 } from "lucide-react";
+import { Copy, Share2, WalletCards } from "lucide-react";
+import { baseCurrencyCode } from "@/lib/currency";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
+import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { TableSkeleton } from "@/components/skeletons";
-import { Badge, Button, Input, Textarea } from "@/components/ui/primitives";
+import { Badge, Input, Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
@@ -21,6 +22,9 @@ interface AffiliateData {
   referral_code: string;
   withdrawals: Array<{ id: number; amount_formatted: string; status: number; created_at: string }>;
 }
+
+const fieldCls =
+  "border-[var(--admin-line)] bg-[var(--admin-raised)] text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]";
 
 export default function CustomerAffiliatePage() {
   const qc = useQueryClient();
@@ -36,16 +40,22 @@ export default function CustomerAffiliatePage() {
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
+    const ok = await confirmAction({
+      title: tr("Submit Affiliate Partner application?"),
+      confirmButtonText: tr("Submit Application"),
+      icon: "question",
+    });
+    if (!ok) return;
     setSubmitting(true);
     try {
       const r = await apiClient.post("/customer/affiliate/apply", {
         paypal_email: paypalEmail,
         bank_information: bankInfo,
       });
-      notify.success(r.data.message);
+      await notifySuccess(r.data.message || tr("Application submitted"));
       qc.invalidateQueries({ queryKey: ["customer-affiliate"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -53,13 +63,19 @@ export default function CustomerAffiliatePage() {
 
   const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
+    const ok = await confirmAction({
+      title: tr("Request payout of {amount} {currency}?", { amount: withdrawAmount, currency: baseCurrencyCode() }),
+      confirmButtonText: tr("Request Payout"),
+      icon: "question",
+    });
+    if (!ok) return;
     try {
       const r = await apiClient.post("/customer/affiliate/withdraw", { amount: Number(withdrawAmount) });
-      notify.success(r.data.message);
+      await notifySuccess(r.data.message || tr("Payout requested"));
       setWithdrawAmount("");
       qc.invalidateQueries({ queryKey: ["customer-affiliate"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     }
   };
 
@@ -68,32 +84,61 @@ export default function CustomerAffiliatePage() {
   const refUrl = typeof window !== "undefined" ? `${window.location.origin}/?ref=${data?.referral_code || ""}` : "";
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Share2 className="h-5 w-5 text-[var(--sg-red)]" />
-        <h1 className="text-xl font-extrabold">{tr("Affiliate Partner Program")}</h1>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={tr("Affiliate Partner Program")}
+        subtitle={tr("Share your referral link and earn commissions on every referred storefront order.")}
+        badge={data?.is_affiliate ? (data.status === 1 ? tr("Active Partner") : tr("Pending Approval")) : tr("Not Enrolled")}
+      />
 
       {!data?.is_affiliate ? (
-        <form onSubmit={handleApply} className="max-w-xl space-y-4 rounded-2xl border border-[var(--sg-border)] bg-white p-6">
-          <h2 className="text-sm font-extrabold">{tr("Apply to Become an Affiliate Partner")}</h2>
-          <p className="text-xs text-[var(--sg-muted)]">{tr("Earn commission on referred spare parts orders across Saudi Arabia.")}</p>
+        <form
+          onSubmit={handleApply}
+          className="admin-card max-w-2xl space-y-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6"
+        >
+          <div className="flex items-center gap-3 border-b border-[var(--admin-line)] pb-4">
+            <span className="admin-accent-badge flex h-11 w-11 items-center justify-center rounded-2xl">
+              <Share2 className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-sm font-black text-[var(--admin-ink)]">{tr("Apply to Become an Affiliate Partner")}</h2>
+              <p className="text-xs text-[var(--admin-muted)]">{tr("Earn referral commissions on completed orders placed through your unique link.")}</p>
+            </div>
+          </div>
+
           <div>
-            <label className="mb-1 block text-xs font-bold">{tr("Payout Email")}</label>
-            <Input type="email" value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} placeholder="payouts@example.com" />
+            <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Payout Email")}</label>
+            <Input type="email" value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} placeholder="payouts@example.com" className={fieldCls} />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">{tr("IBAN / Bank Information")}</label>
-            <Textarea rows={3} value={bankInfo} onChange={(e) => setBankInfo(e.target.value)} placeholder={tr("Bank Name, Account Holder, IBAN (SA...)")} />
+            <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Bank / Payout Account Information")}</label>
+            <Textarea
+              rows={3}
+              value={bankInfo}
+              onChange={(e) => setBankInfo(e.target.value)}
+              placeholder={tr("Bank Name, Account Holder Name, Account Number / Routing")}
+              className={fieldCls}
+            />
           </div>
-          <Button type="submit" disabled={submitting}>{submitting ? tr("Submitting...") : tr("Submit Application")}</Button>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="admin-accent-btn rounded-xl px-5 py-2.5 text-xs font-black cursor-pointer disabled:opacity-60"
+            >
+              {submitting ? tr("Submitting...") : tr("Submit Application")}
+            </button>
+          </div>
         </form>
       ) : (
         <>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl bg-[#111111] p-6 text-white">
-              <div className="text-xs font-bold uppercase text-white/60">{tr("Affiliate Balance")}</div>
-              <div className="mt-2 text-3xl font-black">{data.balance_formatted}</div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="admin-card rounded-2xl border border-[var(--admin-accent-border)] bg-[var(--admin-accent-soft)] p-6">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-black uppercase tracking-wider text-[var(--admin-muted)]">{tr("Earned Commission Balance")}</span>
+                <WalletCards className="h-5 w-5 text-[var(--admin-ink)]" />
+              </div>
+              <div className="mt-2 text-3xl font-black text-[var(--admin-ink)]">{data.balance_formatted}</div>
               <div className="mt-3">
                 <Badge tone={data.status === 1 ? "success" : "warning"}>
                   {data.status === 1 ? tr("Active Partner") : tr("Pending Admin Approval")}
@@ -101,42 +146,69 @@ export default function CustomerAffiliatePage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6 space-y-3">
-              <div className="text-xs font-extrabold uppercase text-[var(--sg-muted)]">{tr("Your Referral Link")}</div>
+            <div className="admin-card space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6">
+              <p className="text-[11px] font-black uppercase tracking-wider text-[var(--admin-muted)]">{tr("Your Referral Link")}</p>
               <div className="flex gap-2">
-                <Input readOnly value={refUrl} className="font-mono text-xs" />
-                <Button
+                <Input readOnly value={refUrl} className={`font-mono text-xs ${fieldCls}`} />
+                <button
                   type="button"
-                  size="sm"
                   onClick={async () => {
                     await navigator.clipboard.writeText(refUrl);
-                    notify.success(tr("Referral link copied!"));
+                    await notifySuccess(tr("Referral link copied!"));
                   }}
+                  className="admin-accent-btn inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black cursor-pointer"
                 >
-                  <Copy className="h-4 w-4" />
-                </Button>
+                  <Copy className="h-3.5 w-3.5" /> {tr("Copy")}
+                </button>
               </div>
               <form onSubmit={handleWithdraw} className="flex gap-2 pt-2">
-                <Input type="number" min={1} required value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder={tr("Withdraw amount ({currency})", { currency: baseCurrencyCode() })} />
-                <Button type="submit" size="sm">{tr("Withdraw")}</Button>
+                <Input
+                  type="number"
+                  min={1}
+                  required
+                  value={withdrawAmount}
+                  onChange={(e) => setWithdrawAmount(e.target.value)}
+                  placeholder={tr("Payout amount ({currency})", { currency: baseCurrencyCode() })}
+                  className={fieldCls}
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-raised)] px-4 py-2 text-xs font-bold text-[var(--admin-ink)] hover:bg-[var(--admin-accent-soft)] cursor-pointer"
+                >
+                  {tr("Withdraw")}
+                </button>
               </form>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-6">
-            <h2 className="mb-3 text-sm font-extrabold">{tr("Withdrawal History")}</h2>
-            {!data.withdrawals.length ? (
-              <p className="text-xs text-[var(--sg-muted)]">{tr("No withdrawal requests yet.")}</p>
+          {/* Payout History */}
+          <div className="admin-card overflow-x-auto rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)]">
+            <div className="border-b border-[var(--admin-line)] px-5 py-3.5">
+              <h2 className="text-sm font-black text-[var(--admin-ink)]">{tr("Payout Requests")} ({data.withdrawals?.length || 0})</h2>
+            </div>
+            {!data.withdrawals?.length ? (
+              <p className="py-8 text-center text-xs text-[var(--admin-muted)]">{tr("No payout requests yet.")}</p>
             ) : (
-              <div className="space-y-2">
-                {data.withdrawals.map((w) => (
-                  <div key={w.id} className="flex items-center justify-between border-b border-[var(--sg-border)] pb-2 text-xs">
-                    <span>{w.created_at}</span>
-                    <span className="font-bold text-[var(--sg-red)]">{w.amount_formatted}</span>
-                    <Badge tone={w.status === 1 ? "success" : "warning"}>{w.status === 1 ? tr("Paid") : tr("Pending")}</Badge>
-                  </div>
-                ))}
-              </div>
+              <table className="w-full text-start text-xs">
+                <thead className="border-b border-[var(--admin-line)] bg-[var(--admin-bg)] text-[10px] font-black uppercase tracking-wider text-[var(--admin-muted)]">
+                  <tr>
+                    <th className="px-4 py-3 text-start">{tr("Amount")}</th>
+                    <th className="px-4 py-3 text-start">{tr("Status")}</th>
+                    <th className="px-4 py-3 text-end">{tr("Requested On")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-line)]">
+                  {data.withdrawals.map((w) => (
+                    <tr key={w.id}>
+                      <td className="px-4 py-3 font-black text-[var(--admin-ink)]">{w.amount_formatted}</td>
+                      <td className="px-4 py-3">
+                        <Badge tone={w.status === 1 ? "success" : "warning"}>{w.status === 1 ? tr("Paid") : tr("Pending")}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-end text-[var(--admin-muted)]">{w.created_at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </div>
         </>

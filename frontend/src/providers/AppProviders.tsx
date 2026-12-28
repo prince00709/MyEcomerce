@@ -107,6 +107,7 @@ function BootstrapProviderInner({
   const [isSwitchingLocale, setIsSwitchingLocale] = useState(false);
   const fetchCart = useCartStore((s) => s.fetchCart);
   const setInitialCounts = useAppStore((s) => s.setInitialCounts);
+  const setIsAdminAccount = useAppStore((s) => s.setIsAdminAccount);
 
   const hasInitialUser = Boolean(initialBootstrap?.user);
 
@@ -206,14 +207,16 @@ function BootstrapProviderInner({
   }, [fetchCart]);
 
   useEffect(() => {
+    const isAdmin = Boolean(bootstrap?.user && ["admin", "staff"].includes(bootstrap.user.user_type));
+    setIsAdminAccount(isAdmin);
     if (bootstrap) {
       setInitialCounts(
         bootstrap.counts.compare_ids || [],
-        bootstrap.counts.wishlist || 0,
+        isAdmin ? 0 : (bootstrap.counts.wishlist || 0),
         bootstrap.selected_vehicle || null
       );
     }
-  }, [bootstrap, setInitialCounts]);
+  }, [bootstrap, setInitialCounts, setIsAdminAccount]);
 
   const t = useCallback<TranslateFunction>(
     (key, options) => resolveTranslation(translationState, key, options),
@@ -432,6 +435,32 @@ function BootstrapProviderInner({
   );
 
   const impersonating = Boolean(bootstrap?.impersonation?.active && bootstrap?.user);
+  const impersonationBarRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!impersonating) {
+      root.style.setProperty("--impersonation-bar-h", "0px");
+      root.removeAttribute("data-impersonating");
+      return;
+    }
+    root.setAttribute("data-impersonating", "true");
+    const node = impersonationBarRef.current;
+    const syncHeight = () => {
+      const h = node ? Math.ceil(node.getBoundingClientRect().height) : 44;
+      root.style.setProperty("--impersonation-bar-h", `${h}px`);
+    };
+    syncHeight();
+    const ro = node ? new ResizeObserver(syncHeight) : null;
+    if (node && ro) ro.observe(node);
+    window.addEventListener("resize", syncHeight, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", syncHeight);
+      root.style.setProperty("--impersonation-bar-h", "0px");
+      root.removeAttribute("data-impersonating");
+    };
+  }, [impersonating]);
 
   if (isMaintenance && typeof window !== "undefined") {
     const currentPath = window.location.pathname || "/";
@@ -468,7 +497,10 @@ function BootstrapProviderInner({
     <AppContext.Provider value={value}>
       <SkeletonTheme baseColor="#ECEEF2" highlightColor="#F8F9FB">
         {impersonating && (
-          <div className="sticky top-0 z-[60] flex flex-wrap items-center justify-between gap-2 bg-slate-950 px-4 py-2 text-xs text-white shadow-md">
+          <div
+            ref={impersonationBarRef}
+            className="sticky top-0 z-[70] flex flex-wrap items-center justify-between gap-2 bg-slate-950 px-4 py-2 text-xs text-white shadow-md"
+          >
             <div className="flex items-center gap-2">
               <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-amber-400" />
               <span className="font-semibold">

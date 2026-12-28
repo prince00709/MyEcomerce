@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, MessageSquare, Send } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifyError, notifySuccess } from "@/lib/alert";
+import { useApp } from "@/providers/AppProviders";
+import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { TableSkeleton } from "@/components/skeletons";
-import { Button, Textarea } from "@/components/ui/primitives";
+import { Textarea } from "@/components/ui/primitives";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
@@ -22,6 +24,7 @@ interface ConvMessage {
 
 export default function CustomerConversationDetailPage() {
   const params = useParams<{ id: string }>();
+  const { user } = useApp();
   const qc = useQueryClient();
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -33,6 +36,7 @@ export default function CustomerConversationDetailPage() {
   });
 
   const messages: ConvMessage[] = Array.isArray(data) ? data : data?.messages || [];
+  const title = (!Array.isArray(data) && data?.title) || tr("Conversation #{id}", { id: params.id });
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,10 +45,10 @@ export default function CustomerConversationDetailPage() {
     try {
       await apiClient.post(`/customer/conversations/${params.id}/messages`, { message });
       setMessage("");
-      notify.success(tr("Message sent."));
+      await notifySuccess(tr("Message sent"));
       qc.invalidateQueries({ queryKey: ["customer-conv", params.id] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     } finally {
       setSending(false);
     }
@@ -53,32 +57,69 @@ export default function CustomerConversationDetailPage() {
   if (isLoading) return <TableSkeleton rows={4} cols={2} />;
 
   return (
-    <div className="space-y-5 max-w-3xl">
-      <Link href="/customer/conversations" className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sg-muted)] hover:text-[var(--sg-red)]">
-        <ArrowLeft className="h-3.5 w-3.5" /> {tr("Back to Conversations")}</Link>
-      <h1 className="text-xl font-extrabold">{(!Array.isArray(data) && data?.title) || tr("Conversation #{id}", { id: params.id })}</h1>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={title}
+        subtitle={tr("Direct seller conversation thread")}
+        badge={`${messages.length} ${tr("Messages")}`}
+        actions={
+          <Link
+            href="/customer/conversations"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-raised)] px-3 py-2 text-xs font-bold text-[var(--admin-ink)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> {tr("All Conversations")}
+          </Link>
+        }
+      />
 
-      <div className="rounded-2xl border border-[var(--sg-border)] bg-white p-5 space-y-3">
+      <div className="admin-card space-y-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5">
         {messages.length === 0 ? (
-          <p className="text-xs text-[var(--sg-muted)]">{tr("No messages yet.")}</p>
+          <div className="py-10 text-center text-xs text-[var(--admin-muted)]">
+            <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            {tr("No messages yet. Start the conversation below.")}
+          </div>
         ) : (
-          messages.map((m) => (
-            <div key={m.id} className="rounded-xl bg-[var(--sg-surface)] p-3.5">
-              <div className="flex justify-between text-[11px] font-bold text-[var(--sg-muted)]">
-                <span>{m.user_name || tr("Participant")}</span>
-                <span>{m.created_at}</span>
+          messages.map((m) => {
+            const isMine = user && Number(m.user_id) === Number(user.id);
+            return (
+              <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[82%] rounded-2xl border p-3.5 text-xs ${
+                    isMine
+                      ? "border-[var(--admin-accent-border)] bg-[var(--admin-accent-soft)] text-[var(--admin-ink)]"
+                      : "border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-ink)]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-4 text-[10px] font-bold text-[var(--admin-muted)]">
+                    <span>{m.user_name || (isMine ? tr("You") : tr("Seller"))}</span>
+                    <span>{m.created_at}</span>
+                  </div>
+                  <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed">{m.message}</p>
+                </div>
               </div>
-              <p className="mt-1 text-sm text-[var(--sg-ink)]">{m.message}</p>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
-      <form onSubmit={handleSend} className="flex gap-2">
-        <Textarea rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={tr("Type your message...")} className="flex-1" />
-        <Button type="submit" disabled={sending}>
-          <Send className="h-4 w-4" />
-        </Button>
+      <form
+        onSubmit={handleSend}
+        className="admin-card flex flex-col gap-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4 sm:flex-row sm:items-end"
+      >
+        <Textarea
+          rows={2}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder={tr("Write your message...")}
+          className="flex-1 border-[var(--admin-line)] bg-[var(--admin-raised)] text-[var(--admin-ink)]"
+        />
+        <button
+          type="submit"
+          disabled={sending}
+          className="admin-accent-btn inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 text-xs font-black cursor-pointer disabled:opacity-60"
+        >
+          <Send className="h-3.5 w-3.5" /> {sending ? tr("Sending...") : tr("Send")}
+        </button>
       </form>
     </div>
   );

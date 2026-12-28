@@ -11,19 +11,22 @@ interface AppStoreState {
   wishlistCount: number;
   selectedVehicle: SelectedVehicle | null;
   mobileMenuOpen: boolean;
+  isAdminAccount: boolean;
   setInitialCounts: (compareIds: number[], wishlistCount: number, vehicle: SelectedVehicle | null) => void;
   setMobileMenuOpen: (open: boolean) => void;
   setSelectedVehicle: (vehicle: SelectedVehicle | null) => void;
+  setIsAdminAccount: (isAdmin: boolean) => void;
   toggleCompare: (productId: number) => Promise<void>;
   clearCompare: () => void;
   toggleWishlist: (productId: number, isLoggedIn: boolean) => Promise<boolean>;
 }
 
-export const useAppStore = create<AppStoreState>((set) => ({
+export const useAppStore = create<AppStoreState>((set, get) => ({
   compareIds: [],
   wishlistCount: 0,
   selectedVehicle: null,
   mobileMenuOpen: false,
+  isAdminAccount: false,
 
   setInitialCounts: (compareIds, wishlistCount, selectedVehicle) =>
     set({ compareIds, wishlistCount, selectedVehicle }),
@@ -31,6 +34,8 @@ export const useAppStore = create<AppStoreState>((set) => ({
   setMobileMenuOpen: (mobileMenuOpen) => set({ mobileMenuOpen }),
 
   setSelectedVehicle: (selectedVehicle) => set({ selectedVehicle }),
+
+  setIsAdminAccount: (isAdminAccount) => set({ isAdminAccount }),
 
   toggleCompare: async (productId) => {
     try {
@@ -50,6 +55,10 @@ export const useAppStore = create<AppStoreState>((set) => ({
   clearCompare: () => set({ compareIds: [] }),
 
   toggleWishlist: async (productId, isLoggedIn) => {
+    if (get().isAdminAccount) {
+      notify.warning(tr("Admin accounts cannot add products to wishlist. Please sign in with a customer account."));
+      return false;
+    }
     if (!isLoggedIn) {
       notify.warning(tr("Please sign in to save items to your wishlist."));
       return false;

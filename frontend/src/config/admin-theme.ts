@@ -440,6 +440,24 @@ export async function persistAdminThemeNow(stateOverride?: AdminThemeState): Pro
     persistTimer = null;
   }
   const snap = stateOverride || themeState;
+
+  // Outside /admin/* (e.g. Customer Portal), persist cleanly to localStorage only
+  // so non-admin users never hit 403 on PUT /admin/settings or overwrite store defaults.
+  if (!window.location.pathname.startsWith("/admin")) {
+    writeLocalStorage(snap);
+    themeState = { ...themeState, syncStatus: "saved" };
+    emitStore();
+    if (savedBadgeTimer !== null) window.clearTimeout(savedBadgeTimer);
+    savedBadgeTimer = window.setTimeout(() => {
+      savedBadgeTimer = null;
+      if (themeState.syncStatus === "saved") {
+        themeState = { ...themeState, syncStatus: "idle" };
+        emitStore();
+      }
+    }, 2000);
+    return true;
+  }
+
   themeState = { ...themeState, syncStatus: "saving" };
   emitStore();
 
@@ -544,6 +562,9 @@ export function hydrateAdminTheme(serverTheme?: AdminThemeServerPayload | null, 
     } catch {
       // ignore localStorage failures
     }
+  } else {
+    // Re-sync attributes & CSS variables when a new .admin-portal root mounts across route groups
+    applyAllDomVars(themeState);
   }
 
   // Reconcile from persisted server settings (survives refresh, cleared storage, and re-login).
