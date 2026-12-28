@@ -1914,49 +1914,236 @@ class AdminExtendedController extends Controller
 
     public function coupons()
     {
-        return $this->successResponse(Coupon::latest()->get());
+        $usages = DB::table('coupon_usages')
+            ->select('coupon_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('coupon_id')
+            ->pluck('total', 'coupon_id');
+
+        $now = time();
+        $rows = Coupon::latest()->get()->map(function ($c) use ($usages, $now) {
+            $details = is_string($c->details) ? (json_decode($c->details, true) ?: []) : (is_array($c->details) ? $c->details : []);
+            $startTs = (int) ($c->start_date ?: 0);
+            $endTs = (int) ($c->end_date ?: 0);
+            return [
+                'id' => (int) $c->id,
+                'code' => (string) $c->code,
+                'type' => (string) ($c->type ?: 'cart_base'),
+                'discount' => (float) $c->discount,
+                'discount_type' => (string) ($c->discount_type ?: 'percent'),
+                'min_buy' => (float) ($details['min_buy'] ?? 0),
+                'max_discount' => (float) ($details['max_discount'] ?? 0),
+                'product_ids' => array_values(array_map('intval', (array) ($details['product_ids'] ?? []))),
+                'usage_limit' => (int) ($details['usage_limit'] ?? 0),
+                'per_user_limit' => (int) ($details['per_user_limit'] ?? 0),
+                'note' => (string) ($details['note'] ?? ''),
+                'voucher_color' => (string) ($details['voucher_color'] ?? '#4F46E5'),
+                'banner' => (string) ($details['banner'] ?? ''),
+                'start_date' => $startTs,
+                'end_date' => $endTs,
+                'start_date_iso' => $startTs ? date('Y-m-d', $startTs) : '',
+                'end_date_iso' => $endTs ? date('Y-m-d', $endTs) : '',
+                'status' => (bool) ($c->status ?? 1),
+                'is_expired' => $endTs > 0 && $endTs < $now,
+                'usage_count' => (int) ($usages[$c->id] ?? 0),
+            ];
+        })->values();
+
+        return $this->successResponse($rows);
     }
 
     public function storeCoupon(Request $request)
     {
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:60', 'unique:coupons,code'],
-            'type' => ['nullable', 'in:cart_base,product_base'],
+            'type' => ['nullable', 'in:cart_base,product_base,welcome_base'],
             'discount' => ['required', 'numeric', 'min:0'],
             'discount_type' => ['required', 'in:amount,percent'],
             'min_buy' => ['nullable', 'numeric', 'min:0'],
             'max_discount' => ['nullable', 'numeric', 'min:0'],
+            'product_ids' => ['nullable', 'array'],
+            'product_ids.*' => ['integer'],
+            'usage_limit' => ['nullable', 'integer', 'min:0'],
+            'per_user_limit' => ['nullable', 'integer', 'min:0'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'voucher_color' => ['nullable', 'string', 'max:32'],
+            'banner' => ['nullable', 'string', 'max:500'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date'],
+            'status' => ['nullable', 'boolean'],
         ]);
 
         $coupon = new Coupon();
         $coupon->user_id = $request->user()->id;
         $coupon->type = $validated['type'] ?? 'cart_base';
-        $coupon->code = strtoupper($validated['code']);
+        $coupon->code = strtoupper(trim($validated['code']));
         $coupon->discount = $validated['discount'];
         $coupon->discount_type = $validated['discount_type'];
         $coupon->start_date = !empty($validated['start_date']) ? strtotime($validated['start_date']) : time();
-        $coupon->end_date = !empty($validated['end_date']) ? strtotime($validated['end_date']) : strtotime('+90 days');
+        $coupon->end_date = !empty($validated['end_date']) ? strtotime($validated['end_date'] . ' 23:59:59') : strtotime('+90 days');
         $coupon->details = json_encode([
             'min_buy' => (float) ($validated['min_buy'] ?? 0),
             'max_discount' => (float) ($validated['max_discount'] ?? 0),
+            'product_ids' => array_values(array_map('intval', (array) ($validated['product_ids'] ?? []))),
+            'usage_limit' => (int) ($validated['usage_limit'] ?? 0),
+            'per_user_limit' => (int) ($validated['per_user_limit'] ?? 0),
+            'note' => (string) ($validated['note'] ?? ''),
+            'voucher_color' => (string) ($validated['voucher_color'] ?? '#4F46E5'),
+            'banner' => (string) ($validated['banner'] ?? ''),
         ]);
-        $coupon->status = 1;
+        $coupon->status = array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1;
         $coupon->save();
 
+        \App\Services\HomepageService::clearCache();
         return $this->successResponse($coupon, translate('Coupon created.'), 201);
+    }
+
+    public function updateCoupon(int $id, Request $request)
+    {
+        $coupon = Coupon::findOrFail($id);
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:60', 'unique:coupons,code,' . $id],
+            'type' => ['nullable', 'in:cart_base,product_base,welcome_base'],
+            'discount' => ['required', 'numeric', 'min:0'],
+            'discount_type' => ['required', 'in:amount,percent'],
+            'min_buy' => ['nullable', 'numeric', 'min:0'],
+            'max_discount' => ['nullable', 'numeric', 'min:0'],
+            'product_ids' => ['nullable', 'array'],
+            'product_ids.*' => ['integer'],
+            'usage_limit' => ['nullable', 'integer', 'min:0'],
+            'per_user_limit' => ['nullable', 'integer', 'min:0'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'voucher_color' => ['nullable', 'string', 'max:32'],
+            'banner' => ['nullable', 'string', 'max:500'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'status' => ['nullable', 'boolean'],
+        ]);
+
+        $coupon->type = $validated['type'] ?? $coupon->type;
+        $coupon->code = strtoupper(trim($validated['code']));
+        $coupon->discount = $validated['discount'];
+        $coupon->discount_type = $validated['discount_type'];
+        if (!empty($validated['start_date'])) {
+            $coupon->start_date = strtotime($validated['start_date']);
+        }
+        if (!empty($validated['end_date'])) {
+            $coupon->end_date = strtotime($validated['end_date'] . ' 23:59:59');
+        }
+        $coupon->details = json_encode([
+            'min_buy' => (float) ($validated['min_buy'] ?? 0),
+            'max_discount' => (float) ($validated['max_discount'] ?? 0),
+            'product_ids' => array_values(array_map('intval', (array) ($validated['product_ids'] ?? []))),
+            'usage_limit' => (int) ($validated['usage_limit'] ?? 0),
+            'per_user_limit' => (int) ($validated['per_user_limit'] ?? 0),
+            'note' => (string) ($validated['note'] ?? ''),
+            'voucher_color' => (string) ($validated['voucher_color'] ?? '#4F46E5'),
+            'banner' => (string) ($validated['banner'] ?? ''),
+        ]);
+        if (array_key_exists('status', $validated)) {
+            $coupon->status = $validated['status'] ? 1 : 0;
+        }
+        $coupon->save();
+
+        \App\Services\HomepageService::clearCache();
+        return $this->successResponse($coupon, translate('Coupon updated.'));
+    }
+
+    public function toggleCoupon(int $id)
+    {
+        $coupon = Coupon::findOrFail($id);
+        $coupon->status = $coupon->status ? 0 : 1;
+        $coupon->save();
+        \App\Services\HomepageService::clearCache();
+        return $this->successResponse($coupon, translate('Coupon status updated.'));
     }
 
     public function deleteCoupon(int $id)
     {
         Coupon::findOrFail($id)->delete();
+        \App\Services\HomepageService::clearCache();
         return $this->successResponse(null, translate('Coupon deleted.'));
+    }
+
+    public function duplicateCoupon(int $id, Request $request)
+    {
+        $src = Coupon::findOrFail($id);
+        $copy = $src->replicate();
+        $copy->user_id = $request->user()->id;
+        $copy->code = strtoupper($src->code . '_' . Str::random(3));
+        $copy->status = 0;
+        $copy->save();
+        \App\Services\HomepageService::clearCache();
+        return $this->successResponse($copy, translate('Coupon duplicated.'), 201);
     }
 
     public function subscribers()
     {
-        return $this->successResponse(Subscriber::latest()->limit(200)->get());
+        return $this->successResponse(
+            Subscriber::latest()->limit(500)->get()->map(fn ($s) => [
+                'id' => (int) $s->id,
+                'email' => (string) $s->email,
+                'created_at' => optional($s->created_at)->format('Y-m-d H:i'),
+            ])->values()
+        );
+    }
+
+    public function storeSubscriber(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:190'],
+        ]);
+        $existing = Subscriber::where('email', strtolower(trim($validated['email'])))->first();
+        if ($existing) {
+            return $this->successResponse($existing, translate('Subscriber already exists.'));
+        }
+        $sub = Subscriber::create(['email' => strtolower(trim($validated['email']))]);
+        return $this->successResponse($sub, translate('Subscriber added.'), 201);
+    }
+
+    public function updateSubscriber(int $id, Request $request)
+    {
+        $sub = Subscriber::findOrFail($id);
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:190', 'unique:subscribers,email,' . $id],
+        ]);
+        $sub->email = strtolower(trim($validated['email']));
+        $sub->save();
+        return $this->successResponse($sub, translate('Subscriber updated.'));
+    }
+
+    public function deleteSubscriber(int $id)
+    {
+        Subscriber::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Subscriber removed.'));
+    }
+
+    public function bulkImportSubscribers(Request $request)
+    {
+        $validated = $request->validate([
+            'emails' => ['required', 'string', 'max:20000'],
+        ]);
+        $parts = preg_split('/[\s,;]+/', $validated['emails']) ?: [];
+        $added = 0;
+        foreach ($parts as $raw) {
+            $email = strtolower(trim($raw));
+            if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                if (!Subscriber::where('email', $email)->exists()) {
+                    Subscriber::create(['email' => $email]);
+                    $added++;
+                }
+            }
+        }
+        return $this->successResponse(['added' => $added], translate('Imported :count new subscriber(s).', ['count' => $added]), 201);
+    }
+
+    public function bulkDeleteSubscribers(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+        $deleted = Subscriber::whereIn('id', $validated['ids'])->delete();
+        return $this->successResponse(['deleted' => $deleted], translate('Removed :count subscriber(s).', ['count' => $deleted]));
     }
 
     public function pages()
@@ -1990,24 +2177,71 @@ class AdminExtendedController extends Controller
     public function blogs()
     {
         $blogs = Blog::with('category')->latest()->get()->map(fn ($b) => [
-            'id' => $b->id,
-            'title' => $b->title,
-            'slug' => $b->slug,
-            'category_id' => $b->category_id,
+            'id' => (int) $b->id,
+            'title' => (string) $b->title,
+            'slug' => (string) $b->slug,
+            'category_id' => (int) $b->category_id,
             'category_name' => $b->category?->category_name,
-            'short_description' => $b->short_description,
-            'description' => $b->description,
-            'banner' => $b->banner ? uploaded_asset($b->banner) : null,
+            'short_description' => (string) ($b->short_description ?? ''),
+            'description' => (string) ($b->description ?? ''),
+            'meta_title' => (string) ($b->meta_title ?? ''),
+            'meta_description' => (string) ($b->meta_description ?? ''),
+            'tags' => (string) ($b->tags ?? ''),
+            'is_featured' => (bool) ($b->is_featured ?? false),
+            'banner' => $b->banner ? (is_numeric($b->banner) ? uploaded_asset($b->banner) : $b->banner) : null,
+            'banner_raw' => $b->banner ? (string) $b->banner : '',
             'status' => (bool) $b->status,
             'created_at' => optional($b->created_at)->format('Y-m-d'),
         ])->values();
 
-        $categories = BlogCategory::orderBy('category_name')->get(['id', 'category_name', 'slug']);
+        $catCounts = Blog::select('category_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('category_id')
+            ->pluck('total', 'category_id');
+
+        $categories = BlogCategory::orderBy('category_name')->get(['id', 'category_name', 'slug'])->map(fn ($c) => [
+            'id' => (int) $c->id,
+            'category_name' => (string) $c->category_name,
+            'slug' => (string) $c->slug,
+            'posts_count' => (int) ($catCounts[$c->id] ?? 0),
+        ])->values();
 
         return $this->successResponse([
             'blogs' => $blogs,
             'categories' => $categories,
         ]);
+    }
+
+    private function resolveBlogBannerId(?string $raw, int $userId): ?int
+    {
+        $val = trim((string) ($raw ?? ''));
+        if ($val === '') {
+            return null;
+        }
+        if (is_numeric($val)) {
+            return (int) $val > 0 ? (int) $val : null;
+        }
+        // Extract relative path like "uploads/..." from full URL or leading slash
+        $path = ltrim((string) parse_url($val, PHP_URL_PATH), '/');
+        if (preg_match('#(uploads/.+)$#', $path, $m)) {
+            $rel = $m[1];
+            $existing = \App\Models\Upload::where('file_name', $rel)->first();
+            if ($existing) {
+                return (int) $existing->id;
+            }
+            $full = public_path($rel);
+            if (file_exists($full)) {
+                $upload = \App\Models\Upload::create([
+                    'file_original_name' => pathinfo($rel, PATHINFO_FILENAME),
+                    'file_name' => $rel,
+                    'user_id' => $userId,
+                    'file_size' => filesize($full) ?: 0,
+                    'extension' => strtolower(pathinfo($rel, PATHINFO_EXTENSION) ?: 'jpg'),
+                    'type' => 'image',
+                ]);
+                return (int) $upload->id;
+            }
+        }
+        return null;
     }
 
     public function storeBlog(Request $request)
@@ -2017,7 +2251,12 @@ class AdminExtendedController extends Controller
             'category_id' => ['required', 'integer', 'exists:blog_categories,id'],
             'short_description' => ['nullable', 'string', 'max:1000'],
             'description' => ['required', 'string'],
-            'banner' => ['nullable', 'integer'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+            'tags' => ['nullable', 'string', 'max:255'],
+            'is_featured' => ['nullable', 'boolean'],
+            'banner' => ['nullable', 'string', 'max:500'],
+            'status' => ['nullable', 'boolean'],
         ]);
 
         $blog = new Blog();
@@ -2026,12 +2265,56 @@ class AdminExtendedController extends Controller
         $blog->slug = Str::slug($validated['title']) . '-' . Str::random(4);
         $blog->short_description = $validated['short_description'] ?? '';
         $blog->description = $validated['description'];
-        $blog->banner = $validated['banner'] ?? null;
-        $blog->meta_title = $validated['title'];
-        $blog->status = 1;
+        $blog->banner = $this->resolveBlogBannerId($validated['banner'] ?? null, (int) ($request->user()->id ?? 1));
+        $blog->meta_title = !empty($validated['meta_title']) ? $validated['meta_title'] : $validated['title'];
+        $blog->meta_description = $validated['meta_description'] ?? ($validated['short_description'] ?? '');
+        $blog->tags = $validated['tags'] ?? '';
+        $blog->is_featured = !empty($validated['is_featured']) ? 1 : 0;
+        $blog->status = array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1;
         $blog->save();
 
         return $this->successResponse($blog, translate('Blog post published.'), 201);
+    }
+
+    public function updateBlog(int $id, Request $request)
+    {
+        $blog = Blog::findOrFail($id);
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'integer', 'exists:blog_categories,id'],
+            'short_description' => ['nullable', 'string', 'max:1000'],
+            'description' => ['required', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+            'tags' => ['nullable', 'string', 'max:255'],
+            'is_featured' => ['nullable', 'boolean'],
+            'banner' => ['nullable', 'string', 'max:500'],
+            'status' => ['nullable', 'boolean'],
+        ]);
+
+        $blog->category_id = $validated['category_id'];
+        $blog->title = $validated['title'];
+        $blog->short_description = $validated['short_description'] ?? '';
+        $blog->description = $validated['description'];
+        if (array_key_exists('banner', $validated)) {
+            $blog->banner = $this->resolveBlogBannerId($validated['banner'] ?? null, (int) ($request->user()->id ?? 1));
+        }
+        $blog->meta_title = !empty($validated['meta_title']) ? $validated['meta_title'] : $validated['title'];
+        $blog->meta_description = $validated['meta_description'] ?? ($validated['short_description'] ?? '');
+        if (array_key_exists('status', $validated)) {
+            $blog->status = $validated['status'] ? 1 : 0;
+        }
+        $blog->save();
+
+        return $this->successResponse($blog, translate('Blog post updated.'));
+    }
+
+    public function toggleBlog(int $id)
+    {
+        $blog = Blog::findOrFail($id);
+        $blog->status = $blog->status ? 0 : 1;
+        $blog->save();
+        return $this->successResponse($blog, translate('Blog status updated.'));
     }
 
     public function deleteBlog(int $id)
@@ -2050,9 +2333,96 @@ class AdminExtendedController extends Controller
         return $this->successResponse($cat, translate('Blog category created.'), 201);
     }
 
+    public function updateBlogCategory(int $id, Request $request)
+    {
+        $cat = BlogCategory::findOrFail($id);
+        $validated = $request->validate(['category_name' => ['required', 'string', 'max:191']]);
+        $cat->category_name = $validated['category_name'];
+        $cat->slug = Str::slug($validated['category_name']);
+        $cat->save();
+        return $this->successResponse($cat, translate('Blog category updated.'));
+    }
+
+    public function deleteBlogCategory(int $id)
+    {
+        BlogCategory::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Blog category deleted.'));
+    }
+
     public function flashDeals()
     {
-        return $this->successResponse(FlashDeal::latest()->get());
+        $now = time();
+        $dealProducts = DB::table('flash_deal_products')
+            ->join('products', 'products.id', '=', 'flash_deal_products.product_id')
+            ->select(
+                'flash_deal_products.flash_deal_id',
+                'flash_deal_products.product_id',
+                'flash_deal_products.discount',
+                'flash_deal_products.discount_type',
+                'products.name as product_name',
+                'products.unit_price',
+                'products.thumbnail_img'
+            )
+            ->get()
+            ->groupBy('flash_deal_id');
+
+        $deals = FlashDeal::latest()->get()->map(function ($d) use ($dealProducts, $now) {
+            $startTs = (int) ($d->start_date ?: 0);
+            $endTs = (int) ($d->end_date ?: 0);
+            $state = 'active';
+            if ($endTs > 0 && $endTs < $now) {
+                $state = 'expired';
+            } elseif ($startTs > $now) {
+                $state = 'scheduled';
+            }
+            $bannerUrl = $d->banner
+                ? (is_numeric($d->banner) ? uploaded_asset($d->banner) : (string) $d->banner)
+                : null;
+            $attached = collect($dealProducts->get($d->id, []))->map(fn ($p) => [
+                'product_id' => (int) $p->product_id,
+                'name' => (string) $p->product_name,
+                'price_formatted' => single_price((float) $p->unit_price),
+                'image' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
+                'discount' => (float) ($p->discount ?? 0),
+                'discount_type' => (string) ($p->discount_type ?: 'percent'),
+            ])->values();
+
+            return [
+                'id' => (int) $d->id,
+                'title' => (string) $d->title,
+                'slug' => (string) $d->slug,
+                'start_date' => $startTs,
+                'end_date' => $endTs,
+                'start_date_iso' => $startTs ? date('Y-m-d', $startTs) : '',
+                'end_date_iso' => $endTs ? date('Y-m-d', $endTs) : '',
+                'status' => (bool) $d->status,
+                'featured' => (bool) $d->featured,
+                'background_color' => (string) ($d->background_color ?: '#111827'),
+                'text_color' => (string) ($d->text_color ?: 'white'),
+                'banner' => $bannerUrl,
+                'banner_raw' => $d->banner ? (string) $d->banner : '',
+                'state' => $state,
+                'products' => $attached,
+            ];
+        })->values();
+
+        $catalogProducts = Product::with('thumbnail')
+            ->where('published', 1)
+            ->orderByDesc('featured')
+            ->orderByDesc('num_of_sale')
+            ->limit(150)
+            ->get(['id', 'name', 'unit_price', 'thumbnail_img'])
+            ->map(fn ($p) => [
+                'id' => (int) $p->id,
+                'name' => (string) $p->name,
+                'price_formatted' => single_price((float) $p->unit_price),
+                'image' => $p->thumbnail?->file_name ? my_asset($p->thumbnail->file_name) : null,
+            ])->values();
+
+        return $this->successResponse([
+            'deals' => $deals,
+            'catalog_products' => $catalogProducts,
+        ]);
     }
 
     public function storeFlashDeal(Request $request)
@@ -2060,19 +2430,99 @@ class AdminExtendedController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'start_date' => ['required', 'date'],
-            'end_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'background_color' => ['nullable', 'string', 'max:32'],
+            'text_color' => ['nullable', 'string', 'max:32'],
+            'banner' => ['nullable', 'string', 'max:500'],
+            'featured' => ['nullable', 'boolean'],
+            'status' => ['nullable', 'boolean'],
+            'products' => ['nullable', 'array'],
+            'products.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'products.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'products.*.discount_type' => ['nullable', 'in:percent,amount'],
         ]);
 
         $deal = new FlashDeal();
         $deal->title = $validated['title'];
         $deal->slug = Str::slug($validated['title']) . '-' . Str::random(4);
         $deal->start_date = strtotime($validated['start_date']);
-        $deal->end_date = strtotime($validated['end_date']);
-        $deal->status = 1;
-        $deal->featured = 1;
+        $deal->end_date = strtotime($validated['end_date'] . ' 23:59:59');
+        $deal->background_color = $validated['background_color'] ?? '#111827';
+        $deal->text_color = $validated['text_color'] ?? 'white';
+        $deal->banner = $validated['banner'] ?? null;
+        $deal->status = array_key_exists('status', $validated) ? ($validated['status'] ? 1 : 0) : 1;
+        $deal->featured = array_key_exists('featured', $validated) ? ($validated['featured'] ? 1 : 0) : 1;
         $deal->save();
 
+        if (!empty($validated['products'])) {
+            $now = now();
+            foreach ($validated['products'] as $item) {
+                DB::table('flash_deal_products')->insert([
+                    'flash_deal_id' => $deal->id,
+                    'product_id' => (int) $item['product_id'],
+                    'discount' => (float) ($item['discount'] ?? 10),
+                    'discount_type' => (string) ($item['discount_type'] ?? 'percent'),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
+
+        \App\Services\HomepageService::clearCache();
         return $this->successResponse($deal, translate('Flash deal created.'), 201);
+    }
+
+    public function updateFlashDeal(int $id, Request $request)
+    {
+        $deal = FlashDeal::findOrFail($id);
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'background_color' => ['nullable', 'string', 'max:32'],
+            'text_color' => ['nullable', 'string', 'max:32'],
+            'banner' => ['nullable', 'string', 'max:500'],
+            'featured' => ['nullable', 'boolean'],
+            'status' => ['nullable', 'boolean'],
+            'products' => ['nullable', 'array'],
+            'products.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'products.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'products.*.discount_type' => ['nullable', 'in:percent,amount'],
+        ]);
+
+        $deal->title = $validated['title'];
+        $deal->start_date = strtotime($validated['start_date']);
+        $deal->end_date = strtotime($validated['end_date'] . ' 23:59:59');
+        $deal->background_color = $validated['background_color'] ?? $deal->background_color;
+        $deal->text_color = $validated['text_color'] ?? $deal->text_color;
+        if (array_key_exists('banner', $validated)) {
+            $deal->banner = $validated['banner'] ?: null;
+        }
+        if (array_key_exists('status', $validated)) {
+            $deal->status = $validated['status'] ? 1 : 0;
+        }
+        if (array_key_exists('featured', $validated)) {
+            $deal->featured = $validated['featured'] ? 1 : 0;
+        }
+        $deal->save();
+
+        if (array_key_exists('products', $validated)) {
+            DB::table('flash_deal_products')->where('flash_deal_id', $deal->id)->delete();
+            $now = now();
+            foreach ((array) $validated['products'] as $item) {
+                DB::table('flash_deal_products')->insert([
+                    'flash_deal_id' => $deal->id,
+                    'product_id' => (int) $item['product_id'],
+                    'discount' => (float) ($item['discount'] ?? 10),
+                    'discount_type' => (string) ($item['discount_type'] ?? 'percent'),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
+
+        \App\Services\HomepageService::clearCache();
+        return $this->successResponse($deal, translate('Flash deal updated.'));
     }
 
     public function toggleFlashDeal(int $id)
@@ -2080,7 +2530,176 @@ class AdminExtendedController extends Controller
         $deal = FlashDeal::findOrFail($id);
         $deal->status = $deal->status ? 0 : 1;
         $deal->save();
+        \App\Services\HomepageService::clearCache();
         return $this->successResponse($deal, translate('Flash deal status updated.'));
+    }
+
+    public function toggleFlashDealFeatured(int $id)
+    {
+        $deal = FlashDeal::findOrFail($id);
+        $deal->featured = $deal->featured ? 0 : 1;
+        $deal->save();
+        \App\Services\HomepageService::clearCache();
+        return $this->successResponse($deal, translate('Flash deal featured status updated.'));
+    }
+
+    public function deleteFlashDeal(int $id)
+    {
+        DB::table('flash_deal_products')->where('flash_deal_id', $id)->delete();
+        FlashDeal::findOrFail($id)->delete();
+        \App\Services\HomepageService::clearCache();
+        return $this->successResponse(null, translate('Flash deal deleted.'));
+    }
+
+    public function duplicateFlashDeal(int $id)
+    {
+        $src = FlashDeal::findOrFail($id);
+        $copy = $src->replicate();
+        $copy->title = $src->title . ' (Copy)';
+        $copy->slug = Str::slug($copy->title) . '-' . Str::random(4);
+        $copy->status = 0;
+        $copy->featured = 0;
+        $copy->save();
+
+        $prods = DB::table('flash_deal_products')->where('flash_deal_id', $src->id)->get();
+        $now = now();
+        foreach ($prods as $p) {
+            DB::table('flash_deal_products')->insert([
+                'flash_deal_id' => $copy->id,
+                'product_id' => $p->product_id,
+                'discount' => $p->discount,
+                'discount_type' => $p->discount_type,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+        \App\Services\HomepageService::clearCache();
+        return $this->successResponse($copy, translate('Flash deal duplicated.'), 201);
+    }
+
+    public function affiliateOverview()
+    {
+        $affiliates = Schema::hasTable('affiliate_users')
+            ? DB::table('affiliate_users')
+                ->leftJoin('users', 'users.id', '=', 'affiliate_users.user_id')
+                ->select('affiliate_users.id', 'users.name as user_name', 'users.email as user_email', 'affiliate_users.balance', 'affiliate_users.status', 'affiliate_users.created_at')
+                ->orderByDesc('affiliate_users.id')
+                ->limit(100)
+                ->get()
+            : collect();
+
+        return $this->successResponse([
+            'config' => [
+                'affiliate_signup_enabled' => (bool) get_setting('affiliate_signup_enabled', '1'),
+                'affiliate_auto_approve' => (bool) get_setting('affiliate_auto_approve', '0'),
+                'affiliate_commission_rate' => (float) get_setting('affiliate_commission_rate', '5'),
+                'affiliate_min_withdraw' => (float) get_setting('affiliate_min_withdraw', '500'),
+                'affiliate_cookie_days' => (int) get_setting('affiliate_cookie_days', '30'),
+            ],
+            'affiliates' => $affiliates,
+        ]);
+    }
+
+    public function updateAffiliateConfig(Request $request)
+    {
+        $validated = $request->validate([
+            'affiliate_signup_enabled' => ['boolean'],
+            'affiliate_auto_approve' => ['boolean'],
+            'affiliate_commission_rate' => ['required', 'numeric', 'min:0', 'max:80'],
+            'affiliate_min_withdraw' => ['required', 'numeric', 'min:0'],
+            'affiliate_cookie_days' => ['required', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        foreach ($validated as $k => $v) {
+            BusinessSetting::updateOrCreate(
+                ['type' => $k],
+                ['value' => is_bool($v) ? ($v ? '1' : '0') : (string) $v]
+            );
+        }
+        Cache::forget('business_settings');
+        return $this->successResponse($validated, translate('Affiliate settings saved.'));
+    }
+
+    public function clubPointsOverview()
+    {
+        $points = Schema::hasTable('club_points')
+            ? DB::table('club_points')
+                ->leftJoin('users', 'users.id', '=', 'club_points.user_id')
+                ->select('club_points.id', 'users.name as user_name', 'users.email as user_email', 'club_points.points', 'club_points.convert_status', 'club_points.created_at')
+                ->orderByDesc('club_points.id')
+                ->limit(100)
+                ->get()
+            : collect();
+
+        return $this->successResponse([
+            'config' => [
+                'club_point_enabled' => (bool) get_setting('club_point_enabled', '1'),
+                'club_point_per_currency' => (float) get_setting('club_point_per_currency', '1'),
+                'club_point_convert_rate' => (float) get_setting('club_point_convert_rate', '10'),
+                'club_point_min_convert' => (int) get_setting('club_point_min_convert', '100'),
+            ],
+            'points' => $points,
+        ]);
+    }
+
+    public function updateClubPointConfig(Request $request)
+    {
+        $validated = $request->validate([
+            'club_point_enabled' => ['boolean'],
+            'club_point_per_currency' => ['required', 'numeric', 'min:0'],
+            'club_point_convert_rate' => ['required', 'numeric', 'min:1'],
+            'club_point_min_convert' => ['required', 'integer', 'min:1'],
+        ]);
+
+        foreach ($validated as $k => $v) {
+            BusinessSetting::updateOrCreate(
+                ['type' => $k],
+                ['value' => is_bool($v) ? ($v ? '1' : '0') : (string) $v]
+            );
+        }
+        Cache::forget('business_settings');
+        return $this->successResponse($validated, translate('Club Point settings saved.'));
+    }
+
+    public function awardClubPoints(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'points' => ['required', 'numeric', 'min:1'],
+        ]);
+        $user = User::where('email', strtolower(trim($validated['email'])))->first();
+        if (!$user) {
+            return $this->errorResponse(translate('No customer found with that email.'), 404);
+        }
+        if (!Schema::hasTable('club_points')) {
+            return $this->errorResponse(translate('Club points table not available.'), 422);
+        }
+        $id = DB::table('club_points')->insertGetId([
+            'user_id' => $user->id,
+            'points' => (float) $validated['points'],
+            'order_id' => 0,
+            'convert_status' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        return $this->successResponse(['id' => $id], translate('Bonus points awarded to :name.', ['name' => $user->name]), 201);
+    }
+
+    public function redeemClubPoint(int $id)
+    {
+        if (!Schema::hasTable('club_points')) {
+            return $this->errorResponse(translate('Club points table not available.'), 422);
+        }
+        $row = DB::table('club_points')->where('id', $id)->first();
+        if (!$row) {
+            return $this->errorResponse(translate('Club point entry not found.'), 404);
+        }
+        $next = $row->convert_status ? 0 : 1;
+        DB::table('club_points')->where('id', $id)->update([
+            'convert_status' => $next,
+            'updated_at' => now(),
+        ]);
+        return $this->successResponse(['id' => $id, 'convert_status' => $next], $next ? translate('Marked as redeemed for checkout discount.') : translate('Restored to available points.'));
     }
 
     /* =====================================================================
@@ -2516,5 +3135,71 @@ class AdminExtendedController extends Controller
         $status = $request->boolean('status', true) ? 1 : 0;
         DB::table('affiliate_users')->where('id', $id)->update(['status' => $status, 'updated_at' => now()]);
         return $this->successResponse(null, translate('Affiliate status updated.'));
+    }
+
+    public function bulkMarketingAction(Request $request)
+    {
+        $validated = $request->validate([
+            'entity' => ['required', 'in:flash_deals,coupons,affiliates,club_points,blogs,blog_categories'],
+            'action' => ['required', 'in:activate,deactivate,delete'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
+        $entity = $validated['entity'];
+        $action = $validated['action'];
+        $affected = 0;
+
+        if ($entity === 'flash_deals') {
+            if ($action === 'delete') {
+                FlashDealProduct::whereIn('flash_deal_id', $ids)->delete();
+                $affected = FlashDeal::whereIn('id', $ids)->delete();
+            } else {
+                $affected = FlashDeal::whereIn('id', $ids)->update(['status' => $action === 'activate' ? 1 : 0]);
+            }
+            \App\Services\HomepageService::clearCache();
+        } elseif ($entity === 'coupons') {
+            if ($action === 'delete') {
+                $affected = Coupon::whereIn('id', $ids)->delete();
+            } else {
+                $affected = Coupon::whereIn('id', $ids)->update(['status' => $action === 'activate' ? 1 : 0]);
+            }
+            \App\Services\HomepageService::clearCache();
+        } elseif ($entity === 'affiliates' && Schema::hasTable('affiliate_users')) {
+            if ($action === 'delete') {
+                $affected = DB::table('affiliate_users')->whereIn('id', $ids)->delete();
+            } else {
+                $affected = DB::table('affiliate_users')->whereIn('id', $ids)->update([
+                    'status' => $action === 'activate' ? 1 : 0,
+                    'updated_at' => now(),
+                ]);
+            }
+        } elseif ($entity === 'club_points' && Schema::hasTable('club_points')) {
+            if ($action === 'delete') {
+                $affected = DB::table('club_points')->whereIn('id', $ids)->delete();
+            } else {
+                // activate = Mark Redeemed (1), deactivate = Mark Available (0)
+                $affected = DB::table('club_points')->whereIn('id', $ids)->update([
+                    'convert_status' => $action === 'activate' ? 1 : 0,
+                    'updated_at' => now(),
+                ]);
+            }
+        } elseif ($entity === 'blogs') {
+            if ($action === 'delete') {
+                $affected = Blog::whereIn('id', $ids)->delete();
+            } else {
+                $affected = Blog::whereIn('id', $ids)->update(['status' => $action === 'activate' ? 1 : 0]);
+            }
+        } elseif ($entity === 'blog_categories') {
+            if ($action === 'delete') {
+                $affected = BlogCategory::whereIn('id', $ids)->delete();
+            }
+        }
+
+        return $this->successResponse(
+            ['affected' => $affected],
+            translate('Bulk action applied successfully.')
+        );
     }
 }

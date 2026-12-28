@@ -33,8 +33,10 @@ const MODULE_ROUTES: ModuleRoute[] = [
   { module: "affiliate_system", path: "/admin/affiliates" },
   { module: "affiliate_system", path: "/admin/affiliate" },
   { module: "affiliate_system", path: "/admin/addons", tabs: ["affiliate", "affiliate-users"] },
+  { module: "affiliate_system", path: "/admin/marketing", tabs: ["affiliate"] },
   { module: "club_point", path: "/admin/club-points" },
   { module: "club_point", path: "/admin/addons", tabs: ["club-points", "user-points"] },
+  { module: "club_point", path: "/admin/marketing", tabs: ["club-points"] },
 
   // Sellers & POS
   { module: "sellers", path: "/admin/sellers" },

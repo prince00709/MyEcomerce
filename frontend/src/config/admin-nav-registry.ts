@@ -246,7 +246,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
     },
     {
       id: "marketing",
-      href: "/admin/marketing",
+      href: "/admin/marketing?tab=flash-deals",
       label: tr("Marketing"),
       icon: ico(Megaphone),
       inSidebar: true,
@@ -258,37 +258,19 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
           icon: ico(Megaphone),
           children: [
             { id: "mkt-flash", href: "/admin/marketing?tab=flash-deals", label: tr("Flash Deals"), group: 1 },
-            { id: "mkt-coupons", href: "/admin/marketing?tab=coupons", label: tr("Coupons"), group: 2 },
-            { id: "mkt-subs", href: "/admin/marketing?tab=subscribers", label: tr("Subscribers"), group: 3 },
-          ],
-        },
-        {
-          id: "affiliate-main",
-          href: "/admin/addons?tab=affiliate",
-          label: tr("Affiliate System"),
-          icon: ico(UsersRound),
-          children: [
-            { id: "aff-config", href: "/admin/addons?tab=affiliate", label: tr("Affiliate Configurations"), group: 1 },
-            { id: "aff-users", href: "/admin/addons?tab=affiliate-users", label: tr("Affiliate Users"), group: 2 },
-          ],
-        },
-        {
-          id: "club-point-main",
-          href: "/admin/addons?tab=club-points",
-          label: tr("Club Point System"),
-          icon: ico(Coins),
-          children: [
-            { id: "cp-config", href: "/admin/addons?tab=club-points", label: tr("Club Point Configurations"), group: 1 },
-            { id: "cp-users", href: "/admin/addons?tab=user-points", label: tr("User Points"), group: 2 },
+            { id: "mkt-coupons", href: "/admin/marketing?tab=coupons", label: tr("Coupons"), group: 1 },
+            { id: "mkt-subs", href: "/admin/marketing?tab=subscribers", label: tr("Subscribers"), group: 2 },
+            { id: "mkt-affiliate", href: "/admin/marketing?tab=affiliate", label: tr("Affiliate System"), group: 3 },
+            { id: "mkt-club-points", href: "/admin/marketing?tab=club-points", label: tr("Club Points"), group: 3 },
           ],
         },
         {
           id: "blog-main",
-          href: "/admin/blogs",
+          href: "/admin/blogs?tab=posts",
           label: tr("Blog System"),
           icon: ico(BookOpen),
           children: [
-            { id: "blog-posts", href: "/admin/blogs", label: tr("All Posts"), group: 1 },
+            { id: "blog-posts", href: "/admin/blogs?tab=posts", label: tr("All Posts"), group: 1 },
             { id: "blog-cats", href: "/admin/blogs?tab=categories", label: tr("Categories"), group: 2 },
           ],
         },
@@ -490,18 +472,6 @@ export function resolveNavContext(
 
   // Explicit /admin/addons routing rules (#3)
   if (pathname === "/admin/addons" || pathname.startsWith("/admin/addons/")) {
-    if (tab.startsWith("affiliate")) {
-      const mod = findMod("marketing");
-      const main = findMain(mod, "affiliate-main");
-      const pill = main.children.find((c) => pillIsCurrent(c, pathname, search)) || main.children[0] || null;
-      return { module: mod, main, pill };
-    }
-    if (tab.startsWith("club-points") || tab === "user-points") {
-      const mod = findMod("marketing");
-      const main = findMain(mod, "club-point-main");
-      const pill = main.children.find((c) => pillIsCurrent(c, pathname, search)) || main.children[0] || null;
-      return { module: mod, main, pill };
-    }
     const mod = findMod("settings");
     const main = findMain(mod, "system-main");
     const pill = main.children.find((c) => c.id === "sys-addons") || main.children[0] || null;

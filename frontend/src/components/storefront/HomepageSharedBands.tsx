@@ -5,8 +5,11 @@ import Link from "next/link";
 import {
   ArrowRight,
   Building2,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Copy,
   Flame,
   Loader2,
   Mail,
@@ -19,7 +22,9 @@ import {
   Ticket,
   Truck,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { notifyError, notifySuccess } from "@/lib/alert";
 import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import type { ProductCardItem } from "@/types";
@@ -181,12 +186,37 @@ export function HeroSlidesCarouselBand({
   );
 }
 
-/** 2. Coupon & Voucher Spotlight Strip powered by Homepage Settings -> Hero Slider & Coupons */
+interface PublicCouponCard {
+  id: number;
+  code: string;
+  discount: number;
+  discount_type: string;
+  min_buy?: number;
+  end_date?: string | null;
+}
+
+/** 2. Interactive Coupon & Voucher Spotlight Showcase powered by live Coupons + Homepage Settings */
 export function CouponSpotlightBand({
   hpSettings,
 }: {
   hpSettings: Record<string, unknown>;
 }) {
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const { data: liveCoupons = [] } = useQuery<PublicCouponCard[]>({
+    queryKey: ["public-coupons-homepage"],
+    queryFn: async () => {
+      try {
+        const res = await apiClient.get("/coupons");
+        const raw = res.data?.data;
+        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.coupons) ? raw.coupons : [];
+        return list.slice(0, 4);
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 120_000,
+  });
+
   if (hpSettings.show_promo_banners === false) return null;
   const title =
     (typeof hpSettings.coupon_title === "string" && hpSettings.coupon_title.trim()) ||
@@ -197,29 +227,72 @@ export function CouponSpotlightBand({
   const bg =
     (typeof hpSettings.coupon_bg_color === "string" && hpSettings.coupon_bg_color.trim()) || "#111827";
 
+  const copyCode = (code: string) => {
+    navigator.clipboard?.writeText(code);
+    setCopiedCode(code);
+    void notifySuccess(tr("Coupon {code} copied!", { code }));
+    setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
+  };
+
   return (
     <section className="sg-container mt-8" aria-label={tr("Coupons & Vouchers")}>
       <div
         data-sg-follow="1"
-        style={{ backgroundColor: bg }}
-        className="sg-follow flex flex-col items-start justify-between gap-4 rounded-3xl px-6 py-6 text-white shadow-sm sm:flex-row sm:items-center sm:px-8"
+        style={{ background: `linear-gradient(135deg, ${bg} 0%, #0f172a 100%)` }}
+        className="sg-follow overflow-hidden rounded-3xl px-6 py-6 text-white shadow-md sm:px-8"
       >
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white">
-            <Ticket className="h-5 w-5" />
-          </span>
-          <div>
-            <h3 className="text-base font-black tracking-tight sm:text-lg">{title}</h3>
-            <p className="mt-0.5 text-xs text-white/80 sm:text-sm">{subtitle}</p>
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-amber-300 backdrop-blur-xs">
+              <Ticket className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-base font-black tracking-tight sm:text-lg">{title}</h3>
+              <p className="mt-0.5 text-xs text-white/80 sm:text-sm">{subtitle}</p>
+            </div>
           </div>
+          <Link
+            href="/coupons"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-xs font-black text-slate-950 shadow-xs transition hover:bg-slate-100 active:scale-[0.97]"
+          >
+            <span>{tr("All Vouchers")}</span>
+            <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+          </Link>
         </div>
-        <Link
-          href="/coupons"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-xs font-black text-slate-950 shadow-xs transition hover:bg-slate-100 active:scale-[0.97]"
-        >
-          <span>{tr("Claim Vouchers")}</span>
-          <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-        </Link>
+
+        {liveCoupons.length > 0 && (
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {liveCoupons.map((c) => {
+              const isCopied = copiedCode === c.code;
+              return (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-white/30 bg-white/10 px-4 py-3 backdrop-blur-xs transition hover:bg-white/15"
+                >
+                  <div className="min-w-0">
+                    <div className="text-base font-black text-amber-300">
+                      {c.discount_type === "percent" ? `${c.discount}% OFF` : `${baseCurrencySymbol()}${c.discount} OFF`}
+                    </div>
+                    <div className="font-mono text-xs font-bold tracking-wider text-white">{c.code}</div>
+                    {Number(c.min_buy) > 0 && (
+                      <div className="text-[10px] text-white/70">
+                        {tr("Min")} {baseCurrencySymbol()}{c.min_buy}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyCode(c.code)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 text-[11px] font-black text-slate-950 transition hover:bg-amber-300 active:scale-[0.96] cursor-pointer"
+                  >
+                    {isCopied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                    <span>{isCopied ? tr("Copied") : tr("Copy")}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -393,37 +466,102 @@ export function PromoAndLevelBannersBand({
   );
 }
 
-/** 4. Flash Deals / Special Offers Band (`wholesale_deals`) */
+/** 4. Flash Deals / Special Offers Band (`wholesale_deals`) with Live Countdown & Homepage Settings Theme */
 export function FlashDealsBand({
   products,
   hpSettings,
   title,
+  flashDeal,
 }: {
   products: ProductCardItem[];
   hpSettings: Record<string, unknown>;
   title?: string;
+  flashDeal?: {
+    title?: string;
+    slug?: string;
+    end_date?: number;
+    background_color?: string;
+    text_color?: string;
+    banner?: string | null;
+  } | null;
 }) {
+  const [remaining, setRemaining] = useState<{ d: number; h: number; m: number; s: number } | null>(null);
+  const endTs = flashDeal?.end_date || 0;
+
+  useEffect(() => {
+    if (!endTs) return;
+    const tick = () => {
+      const diff = Math.max(0, endTs - Math.floor(Date.now() / 1000));
+      setRemaining({
+        d: Math.floor(diff / 86400),
+        h: Math.floor((diff % 86400) / 3600),
+        m: Math.floor((diff % 3600) / 60),
+        s: diff % 60,
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [endTs]);
+
   if (hpSettings.show_flash_deals === false || products.length === 0) return null;
   const gridCls = getDensityGridClass(hpSettings.product_grid_density);
+  const dealBg =
+    flashDeal?.background_color ||
+    (typeof hpSettings.todays_deal_bg_color === "string" && hpSettings.todays_deal_bg_color.trim()) ||
+    "#111827";
+  const dealBanner =
+    flashDeal?.banner ||
+    (typeof hpSettings.todays_deal_large_banner === "string" && hpSettings.todays_deal_large_banner.trim()) ||
+    null;
 
   return (
     <section className="sg-container mt-10" aria-label={tr("Flash Deals & Special Offers")}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-rose-600">
-            <Flame className="h-3.5 w-3.5" /> {tr("Limited Time Offers")}
-          </span>
-          <h2 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
-            {title || tr("Special Offers & Flash Deals")}
-          </h2>
+      <div
+        data-sg-follow="1"
+        style={{ background: `linear-gradient(125deg, ${dealBg} 0%, #be123c 100%)` }}
+        className="sg-follow relative mb-5 overflow-hidden rounded-3xl px-6 py-5 text-white shadow-sm"
+      >
+        {dealBanner && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={dealBanner} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
+        )}
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-300 backdrop-blur-xs">
+              <Flame className="h-3 w-3" /> {tr("Limited Time Flash Deals")}
+            </span>
+            <h2 className="mt-1.5 text-xl font-black tracking-tight sm:text-2xl">
+              {flashDeal?.title || title || tr("Special Offers & Flash Deals")}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {remaining && (
+              <div className="flex items-center gap-1.5 font-mono text-xs font-black">
+                <Clock className="h-4 w-4 text-amber-300" />
+                {[
+                  { v: remaining.d, u: "D" },
+                  { v: remaining.h, u: "H" },
+                  { v: remaining.m, u: "M" },
+                  { v: remaining.s, u: "S" },
+                ].map((unit) => (
+                  <span key={unit.u} className="rounded-xl bg-black/35 px-2.5 py-1.5 backdrop-blur-xs">
+                    {String(unit.v).padStart(2, "0")}{unit.u}
+                  </span>
+                ))}
+              </div>
+            )}
+            <Link
+              href={flashDeal?.slug ? `/flash-deal/${flashDeal.slug}` : "/flash-deals"}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-black text-slate-950 shadow-xs transition hover:bg-slate-100 active:scale-[0.97]"
+            >
+              {tr("All Flash Deals")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+            </Link>
+          </div>
         </div>
-        <Link
-          href="/flash-deals"
-          className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-900 hover:underline"
-        >
-          {tr("All Flash Deals")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-        </Link>
       </div>
+
       <div className={gridCls}>
         {products.map((p) => (
           <EcomerceNextProductCard key={p.id} product={p} />

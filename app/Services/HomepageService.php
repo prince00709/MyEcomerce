@@ -203,14 +203,26 @@ class HomepageService
                     $items = $this->baseProductQuery()->whereIn('id', $selectedIds)->get()->keyBy('id');
                     $products = collect($selectedIds)->map(fn ($id) => $items->get($id))->filter()->values();
                 } else {
-                    $products = $this->baseProductQuery()
-                        ->where(function ($q) {
-                            $q->where('discount', '>', 0)->orWhere('todays_deal', 1);
-                        })
-                        ->orderByDesc('discount')
-                        ->orderByDesc('num_of_sale')
-                        ->limit($limit)
-                        ->get();
+                    $attachedIds = $flashDeal
+                        ? DB::table('flash_deal_products')
+                            ->where('flash_deal_id', $flashDeal->id)
+                            ->pluck('product_id')
+                            ->map(fn ($id) => (int) $id)
+                            ->all()
+                        : [];
+                    if (!empty($attachedIds)) {
+                        $items = $this->baseProductQuery()->whereIn('id', $attachedIds)->get()->keyBy('id');
+                        $products = collect($attachedIds)->map(fn ($id) => $items->get($id))->filter()->take($limit)->values();
+                    } else {
+                        $products = $this->baseProductQuery()
+                            ->where(function ($q) {
+                                $q->where('discount', '>', 0)->orWhere('todays_deal', 1);
+                            })
+                            ->orderByDesc('discount')
+                            ->orderByDesc('num_of_sale')
+                            ->limit($limit)
+                            ->get();
+                    }
                 }
                 return ['flashDeal' => $flashDeal, 'products' => $products];
 

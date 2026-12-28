@@ -1723,3 +1723,39 @@ body:not(.admin-portal) textarea.sg-field-follow.is-typing-b {
     animation: none !important;
   }
 }
+
+/* Animated Flip / Rolling Digit Timer (composite-only, prefers-reduced-motion aware) */
+@keyframes sgDigitRollIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -45%, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sgTimerColonPulse {
+  0%, 100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.sg-digit-roll {
+  animation: sgDigitRollIn 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.sg-timer-colon {
+  animation: sgTimerColonPulse 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-digit-roll,
+  .sg-timer-colon {
+    animation: none;
+  }
+}

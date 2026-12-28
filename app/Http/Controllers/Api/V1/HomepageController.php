@@ -52,8 +52,31 @@ class HomepageController extends Controller
             ? ($homeSettings['home_meta_description_ar'] ?? $homePage?->meta_description ?? null)
             : ($homePage?->meta_description ?: ($homeSettings['home_meta_description_en'] ?? null));
 
+        $activeCoupons = \App\Services\ModuleManager::isEnabled('coupons')
+            ? \App\Models\Coupon::where('status', 1)
+                ->where(function ($q) {
+                    $q->whereNull('end_date')->orWhere('end_date', '>=', time());
+                })
+                ->orderByDesc('id')
+                ->limit(6)
+                ->get()
+                ->map(function ($c) {
+                    $details = is_string($c->details) ? (json_decode($c->details, true) ?: []) : [];
+                    return [
+                        'id' => (int) $c->id,
+                        'code' => (string) $c->code,
+                        'discount' => (float) $c->discount,
+                        'discount_type' => (string) ($c->discount_type ?: 'percent'),
+                        'min_buy' => (float) ($details['min_buy'] ?? 0),
+                        'max_discount' => (float) ($details['max_discount'] ?? 0),
+                        'end_date' => $c->end_date ? date('Y-m-d', (int) $c->end_date) : null,
+                    ];
+                })->values()
+            : collect();
+
         return $this->successResponse([
             'sections' => $sections,
+            'active_coupons' => $activeCoupons,
             'seo' => [
                 'title' => $seoTitle ?: null,
                 'description' => $seoDesc ?: null,
@@ -136,13 +159,19 @@ class HomepageController extends Controller
 
             case 'wholesale_deals':
                 $flashDeal = $data['flashDeal'] ?? null;
+                $bannerUrl = $flashDeal && $flashDeal->banner
+                    ? (is_numeric($flashDeal->banner) ? uploaded_asset($flashDeal->banner) : (string) $flashDeal->banner)
+                    : null;
                 return [
                     'flash_deal' => $flashDeal ? [
-                        'id' => $flashDeal->id,
+                        'id' => (int) $flashDeal->id,
                         'title' => $flashDeal->getTranslation('title'),
                         'slug' => $flashDeal->slug,
+                        'start_date' => (int) $flashDeal->start_date,
                         'end_date' => (int) $flashDeal->end_date,
-                        'banner' => $flashDeal->banner ? uploaded_asset($flashDeal->banner) : null,
+                        'background_color' => (string) ($flashDeal->background_color ?: '#111827'),
+                        'text_color' => (string) ($flashDeal->text_color ?: 'white'),
+                        'banner' => $bannerUrl,
                     ] : null,
                     'products' => ProductCardResource::collection($data['products'] ?? collect())->resolve(),
                 ];
@@ -292,17 +321,30 @@ class HomepageController extends Controller
         if ($request->filled('category')) {
             $query->whereHas('category', fn ($q) => $q->where('slug', $request->category));
         }
-        $blogs = $query->orderByDesc('created_at')->paginate(min(24, max(6, (int) $request->input('per_page', 12))));
+        $blogs = $query->orderByDesc('is_featured')->orderByDesc('created_at')->paginate(min(24, max(6, (int) $request->input('per_page', 12))));
 
-        $items = $blogs->getCollection()->map(fn ($b) => [
-            'id' => $b->id,
-            'title' => $b->title,
-            'slug' => $b->slug,
-            'short_description' => $b->short_description,
-            'banner' => $b->banner ? uploaded_asset($b->banner) : null,
-            'category' => $b->category ? ['id' => $b->category->id, 'name' => $b->category->category_name, 'slug' => $b->category->slug] : null,
-            'created_at' => optional($b->created_at)->toIso8601String(),
-        ])->values();
+        $resolveBanner = static function ($raw): ?string {
+            $val = trim((string) ($raw ?? ''));
+            if ($val === '') return null;
+            if (is_numeric($val)) return uploaded_asset($val);
+            return $val;
+        };
+
+        $items = $blogs->getCollection()->map(function ($b) use ($resolveBanner) {
+            $words = str_word_count(strip_tags((string) ($b->description ?: $b->short_description ?: '')));
+            return [
+                'id' => (int) $b->id,
+                'title' => (string) $b->title,
+                'slug' => (string) $b->slug,
+                'short_description' => (string) ($b->short_description ?? ''),
+                'banner' => $resolveBanner($b->banner),
+                'tags' => array_values(array_filter(array_map('trim', explode(',', (string) ($b->tags ?? ''))))),
+                'is_featured' => (bool) ($b->is_featured ?? false),
+                'reading_time_mins' => max(1, (int) ceil($words / 200)),
+                'category' => $b->category ? ['id' => (int) $b->category->id, 'name' => (string) $b->category->category_name, 'slug' => (string) $b->category->slug] : null,
+                'created_at' => optional($b->created_at)->toIso8601String(),
+            ];
+        })->values();
 
         return $this->paginatedResponse($blogs, $items, 'Blogs retrieved successfully');
     }
@@ -310,25 +352,38 @@ class HomepageController extends Controller
     public function blogDetail(string $slug)
     {
         $blog = Blog::with(['category'])->where('slug', $slug)->where('status', 1)->firstOrFail();
-        $recent = Blog::where('status', 1)->where('id', '!=', $blog->id)->latest()->limit(4)->get()->map(fn ($b) => [
-            'id' => $b->id,
-            'title' => $b->title,
-            'slug' => $b->slug,
-            'banner' => $b->banner ? uploaded_asset($b->banner) : null,
+        $resolveBanner = static function ($raw): ?string {
+            $val = trim((string) ($raw ?? ''));
+            if ($val === '') return null;
+            if (is_numeric($val)) return uploaded_asset($val);
+            return $val;
+        };
+        $words = str_word_count(strip_tags((string) ($blog->description ?: $blog->short_description ?: '')));
+
+        $recent = Blog::with('category')->where('status', 1)->where('id', '!=', $blog->id)->latest()->limit(4)->get()->map(fn ($b) => [
+            'id' => (int) $b->id,
+            'title' => (string) $b->title,
+            'slug' => (string) $b->slug,
+            'short_description' => (string) ($b->short_description ?? ''),
+            'banner' => $resolveBanner($b->banner),
+            'category' => $b->category ? ['id' => (int) $b->category->id, 'name' => (string) $b->category->category_name, 'slug' => (string) $b->category->slug] : null,
             'created_at' => optional($b->created_at)->toIso8601String(),
         ]);
 
         return $this->successResponse([
             'blog' => [
-                'id' => $blog->id,
-                'title' => $blog->title,
-                'slug' => $blog->slug,
-                'short_description' => $blog->short_description,
-                'description' => $blog->description,
-                'banner' => $blog->banner ? uploaded_asset($blog->banner) : null,
+                'id' => (int) $blog->id,
+                'title' => (string) $blog->title,
+                'slug' => (string) $blog->slug,
+                'short_description' => (string) ($blog->short_description ?? ''),
+                'description' => CmsHtmlSanitizer::clean((string) ($blog->description ?? '')),
+                'banner' => $resolveBanner($blog->banner),
+                'tags' => array_values(array_filter(array_map('trim', explode(',', (string) ($blog->tags ?? ''))))),
+                'is_featured' => (bool) ($blog->is_featured ?? false),
+                'reading_time_mins' => max(1, (int) ceil($words / 200)),
                 'meta_title' => $blog->meta_title ?: $blog->title,
                 'meta_description' => $blog->meta_description ?: $blog->short_description,
-                'category' => $blog->category ? ['id' => $blog->category->id, 'name' => $blog->category->category_name, 'slug' => $blog->category->slug] : null,
+                'category' => $blog->category ? ['id' => (int) $blog->category->id, 'name' => (string) $blog->category->category_name, 'slug' => (string) $blog->category->slug] : null,
                 'created_at' => optional($blog->created_at)->toIso8601String(),
             ],
             'recent' => $recent,
@@ -337,45 +392,101 @@ class HomepageController extends Controller
 
     public function flashDeals()
     {
-        $deals = FlashDeal::where('status', 1)
+        $deals = FlashDeal::with(['flash_deal_products.product.thumbnail'])
+            ->where('status', 1)
             ->where('end_date', '>=', now()->timestamp)
             ->orderByDesc('featured')
             ->orderByDesc('id')
             ->get()
-            ->map(fn ($d) => [
-                'id' => $d->id,
-                'title' => $d->getTranslation('title'),
-                'slug' => $d->slug,
-                'banner' => $d->banner ? uploaded_asset($d->banner) : null,
-                'start_date' => (int) $d->start_date,
-                'end_date' => (int) $d->end_date,
-                'products_count' => $d->flash_deal_products()->count(),
-            ]);
+            ->map(function ($d) {
+                $bannerVal = trim((string) ($d->banner ?? ''));
+                $banner = $bannerVal === '' ? null : (is_numeric($bannerVal) ? uploaded_asset($bannerVal) : $bannerVal);
+                $fdProds = $d->flash_deal_products;
+                $maxPct = $fdProds->where('discount_type', 'percent')->max('discount');
+                $previewImages = $fdProds->map(fn ($fp) => $fp->product?->thumbnail?->file_name ? my_asset($fp->product->thumbnail->file_name) : null)
+                    ->filter()->take(4)->values();
+                return [
+                    'id' => (int) $d->id,
+                    'title' => $d->getTranslation('title'),
+                    'slug' => (string) $d->slug,
+                    'banner' => $banner,
+                    'background_color' => (string) ($d->background_color ?: '#111827'),
+                    'text_color' => (string) ($d->text_color ?: 'white'),
+                    'featured' => (bool) $d->featured,
+                    'start_date' => (int) $d->start_date,
+                    'end_date' => (int) $d->end_date,
+                    'products_count' => $fdProds->count(),
+                    'max_discount_pct' => $maxPct ? (float) $maxPct : null,
+                    'preview_images' => $previewImages,
+                ];
+            });
 
         return $this->successResponse($deals, 'Flash deals retrieved successfully');
     }
 
     public function flashDealDetail(string $slug)
     {
-        $deal = FlashDeal::with(['flash_deal_products.product.stocks.wholesalePrices', 'flash_deal_products.product.brand'])
+        $deal = FlashDeal::with([
+            'flash_deal_products.product.stocks.wholesalePrices',
+            'flash_deal_products.product.brand',
+            'flash_deal_products.product.main_category',
+            'flash_deal_products.product.thumbnail',
+        ])
             ->where('slug', $slug)
             ->where('status', 1)
             ->firstOrFail();
 
+        $bannerVal = trim((string) ($deal->banner ?? ''));
+        $banner = $bannerVal === '' ? null : (is_numeric($bannerVal) ? uploaded_asset($bannerVal) : $bannerVal);
+
         $products = $deal->flash_deal_products
             ->pluck('product')
-            ->filter(fn ($p) => $p && $p->published && $p->approved);
+            ->filter(fn ($p) => $p && $p->published && $p->approved)
+            ->values();
+
+        // Fallback to discounted products if no specific flash_deal_products attached yet
+        if ($products->isEmpty()) {
+            $products = filter_products(
+                \App\Models\Product::with(['product_translations', 'thumbnail', 'brand', 'main_category', 'taxes', 'stocks.wholesalePrices'])
+            )->where(function ($q) {
+                $q->where('discount', '>', 0)->orWhere('todays_deal', 1);
+            })->orderByDesc('discount')->limit(24)->get();
+        }
+
+        $categories = $products
+            ->map(fn ($p) => $p->main_category ? ['id' => (int) $p->main_category->id, 'name' => (string) $p->main_category->getTranslation('name')] : null)
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        $brands = $products
+            ->map(fn ($p) => $p->brand ? ['id' => (int) $p->brand->id, 'name' => (string) $p->brand->getTranslation('name')] : null)
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        $serialized = ProductCardResource::collection($products)->resolve();
+        $prices = collect($serialized)->pluck('price')->map(fn ($v) => (float) $v)->filter();
 
         return $this->successResponse([
             'deal' => [
-                'id' => $deal->id,
+                'id' => (int) $deal->id,
                 'title' => $deal->getTranslation('title'),
-                'slug' => $deal->slug,
-                'banner' => $deal->banner ? uploaded_asset($deal->banner) : null,
+                'slug' => (string) $deal->slug,
+                'banner' => $banner,
+                'background_color' => (string) ($deal->background_color ?: '#111827'),
+                'text_color' => (string) ($deal->text_color ?: 'white'),
+                'featured' => (bool) $deal->featured,
                 'start_date' => (int) $deal->start_date,
                 'end_date' => (int) $deal->end_date,
             ],
-            'products' => ProductCardResource::collection($products)->resolve(),
+            'facets' => [
+                'categories' => $categories,
+                'brands' => $brands,
+                'min_price' => $prices->isNotEmpty() ? floor($prices->min()) : 0,
+                'max_price' => $prices->isNotEmpty() ? ceil($prices->max()) : 0,
+            ],
+            'products' => $serialized,
         ], 'Flash deal retrieved successfully');
     }
 
