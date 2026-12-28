@@ -465,8 +465,10 @@ function ProviderCard({
                   {isSecret && (
                     <button
                       type="button"
+                      tabIndex={-1}
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => setShownSecrets((prev) => ({ ...prev, [fieldKey]: !prev[fieldKey] }))}
-                      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
+                      className="absolute end-1.5 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)] cursor-pointer"
                       aria-label={shown ? tr("Hide value") : tr("Show value")}
                     >
                       {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

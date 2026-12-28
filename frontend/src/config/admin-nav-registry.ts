@@ -5,6 +5,7 @@ import {
   Bot,
   Coins,
   CreditCard,
+  Globe,
   Image as ImageIcon,
   LayoutDashboard,
   LayoutTemplate,
@@ -357,20 +358,32 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
       mains: [
         {
           id: "setup-main",
-          href: "/admin/languages",
-          label: tr("Setup & Configurations"),
+          href: "/admin/settings?tab=general",
+          label: tr("Store & Commerce"),
           icon: ico(Settings),
           children: [
+            { id: "set-general", href: "/admin/settings?tab=general", label: tr("General"), group: 1 },
             { id: "set-languages", href: "/admin/languages", label: tr("Languages"), group: 1 },
             { id: "set-currency", href: "/admin/settings?tab=currency", label: tr("Currency"), group: 1 },
-            { id: "set-tax", href: "/admin/settings?tab=tax", label: tr("Vat & TAX"), group: 1 },
-            { id: "set-smtp", href: "/admin/settings?tab=smtp", label: tr("SMTP Settings"), group: 2 },
-            { id: "set-order", href: "/admin/settings?tab=order-configuration", label: tr("Order Configuration"), group: 2 },
-            { id: "set-social", href: "/admin/settings?tab=social-logins", label: tr("Social media Logins"), group: 4 },
-            { id: "set-fb", href: "/admin/settings?tab=facebook", label: tr("Facebook"), group: 4 },
-            { id: "set-google", href: "/admin/settings?tab=google", label: tr("Google"), group: 4 },
-            { id: "set-general", href: "/admin/settings?tab=general", label: tr("General Configuration"), group: 5 },
-            { id: "set-color-presets", href: "/admin/color-presets", label: tr("Color Presets"), group: 5 },
+            { id: "set-tax", href: "/admin/settings?tab=tax", label: tr("VAT & Tax"), group: 1 },
+            { id: "set-order", href: "/admin/settings?tab=order-configuration", label: tr("Order Rules"), group: 1 },
+            { id: "set-watermark", href: "/admin/website/appearance?tab=watermark", label: tr("Image Watermark"), group: 2 },
+            { id: "set-seo", href: "/admin/website/appearance?tab=seo", label: tr("Global SEO"), group: 2 },
+            { id: "set-cookies", href: "/admin/website/appearance?tab=engagement", label: tr("Cookies & Popup"), group: 2 },
+            { id: "set-scripts", href: "/admin/website/appearance?tab=custom_code", label: tr("Custom CSS & Scripts"), group: 2 },
+            { id: "set-color-presets", href: "/admin/color-presets", label: tr("Color Presets"), group: 3 },
+          ],
+        },
+        {
+          id: "integrations-main",
+          href: "/admin/settings?tab=smtp",
+          label: tr("Mail & Integrations"),
+          icon: ico(Globe),
+          children: [
+            { id: "set-smtp", href: "/admin/settings?tab=smtp", label: tr("SMTP Mail"), group: 1 },
+            { id: "set-social", href: "/admin/settings?tab=social-logins", label: tr("Social Logins"), group: 2 },
+            { id: "set-google", href: "/admin/settings?tab=google", label: tr("Google & Maps"), group: 3 },
+            { id: "set-fb", href: "/admin/settings?tab=facebook", label: tr("Meta / Facebook"), group: 3 },
           ],
         },
         {
@@ -428,9 +441,9 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
           label: tr("System"),
           icon: ico(Server),
           children: [
-            { id: "sys-status", href: "/admin/settings?tab=system", label: tr("File System & Cache Configuration"), group: 1 },
+            { id: "sys-status", href: "/admin/settings?tab=system", label: tr("File System & Cache"), group: 1 },
             ...(isAdmin ? [{ id: "sys-migrations", href: "/admin/settings?tab=database-migrations", label: tr("Database Migrations"), group: 2 as const }] : []),
-            { id: "sys-addons", href: "/admin/addons", label: tr("Addons Manager"), group: 2 },
+            { id: "sys-addons", href: "/admin/addons", label: tr("Modules & Addons"), group: 2 },
           ],
         },
         {
@@ -496,11 +509,27 @@ export function resolveNavContext(
   }
 
   // Explicit system settings tabs -> Settings / System
-  if (pathname === "/admin/settings" && ["system", "database-migrations"].includes(tab)) {
+  if (pathname === "/admin/settings" && ["system", "file-system", "database-migrations"].includes(tab)) {
     const mod = findMod("settings");
     const main = findMain(mod, "system-main");
     const pillId = tab === "database-migrations" ? "sys-migrations" : "sys-status";
     const pill = main.children.find((c) => c.id === pillId) || main.children[0] || null;
+    return { module: mod, main, pill };
+  }
+
+  // Explicit appearance sub-tabs linked from Store & Commerce (Watermark, Global SEO, Cookies & Popup, Custom CSS/Scripts)
+  if (pathname === "/admin/website/appearance" && ["watermark", "seo", "engagement", "custom_code"].includes(tab)) {
+    const mod = findMod("settings");
+    const main = findMain(mod, "setup-main");
+    const pill = main.children.find((c) => pillIsCurrent(c, pathname, search)) || main.children[0] || null;
+    return { module: mod, main, pill };
+  }
+
+  // Explicit mail & integrations settings tabs -> Settings / Mail & Integrations
+  if (pathname === "/admin/settings" && ["smtp", "social-logins", "google", "facebook"].includes(tab)) {
+    const mod = findMod("settings");
+    const main = findMain(mod, "integrations-main");
+    const pill = main.children.find((c) => pillIsCurrent(c, pathname, search)) || main.children[0] || null;
     return { module: mod, main, pill };
   }
 

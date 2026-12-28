@@ -32,6 +32,15 @@ import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 import { ContentTranslationsPanel } from "@/components/admin/translations/ContentTranslationsPanel";
+import {
+  SectionLivePreview,
+  SectionMiniThumb,
+  type CatalogMetaBrand,
+  type CatalogMetaCategory,
+  type CatalogMetaProduct,
+  type CategoryShowcaseEntry,
+} from "./SectionPreviewCard";
+import { CategoryShowcaseBuilder, SectionCatalogPicker } from "./SectionCatalogPicker";
 
 interface HomepageSectionItem {
   id: number;
@@ -92,6 +101,11 @@ interface HomepageAdminResponse {
   top_banners?: TopBannerItem[];
   testimonials?: TestimonialItem[];
   partners?: PartnerItem[];
+  catalog_meta?: {
+    categories: CatalogMetaCategory[];
+    brands: CatalogMetaBrand[];
+    products: CatalogMetaProduct[];
+  };
 }
 
 type TabKey = "sections" | "banners" | "testimonials" | "partners";
@@ -158,6 +172,8 @@ export default function AdminHomepageManagerPage() {
     cta_label: "",
     cta_url: "",
     banner_image: "",
+    selected_ids: [] as number[],
+    category_showcases: [] as CategoryShowcaseEntry[],
   });
 
   // Banner add/edit state
@@ -257,6 +273,7 @@ export default function AdminHomepageManagerPage() {
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["admin-ecomercenext-homepage"] }),
       qc.invalidateQueries({ queryKey: ["bootstrap"] }),
+      qc.invalidateQueries({ queryKey: ["homepage"] }),
     ]);
   };
 
@@ -356,6 +373,12 @@ export default function AdminHomepageManagerPage() {
       cta_label: typeof cfg.cta_label === "string" ? cfg.cta_label : "",
       cta_url: typeof cfg.cta_url === "string" ? cfg.cta_url : "",
       banner_image: typeof cfg.banner_image === "string" ? cfg.banner_image : "",
+      selected_ids: Array.isArray(cfg.selected_ids)
+        ? cfg.selected_ids.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0)
+        : [],
+      category_showcases: Array.isArray(cfg.categories)
+        ? (cfg.categories as CategoryShowcaseEntry[])
+        : [],
     });
   };
 
@@ -381,6 +404,13 @@ export default function AdminHomepageManagerPage() {
         cta_label: sectionDraft.cta_label.trim() || null,
         cta_url: sectionDraft.cta_url.trim() || null,
         banner_image: sectionDraft.banner_image.trim() || null,
+        selected_ids:
+          sec.key === "category_product_showcase"
+            ? sectionDraft.category_showcases.map((c) => c.category_id)
+            : sectionDraft.selected_ids,
+        ...(sec.key === "category_product_showcase"
+          ? { categories: sectionDraft.category_showcases }
+          : {}),
       };
       if (sectionDraft.limit.trim() !== "") {
         const parsed = Number(sectionDraft.limit);
@@ -765,10 +795,15 @@ export default function AdminHomepageManagerPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="flex min-w-0 flex-1 items-start gap-2.5">
                     {layoutScopeFilter === "all" && (
-                      <span className="mt-1 cursor-grab text-[var(--admin-muted)] active:cursor-grabbing">
+                      <span className="mt-2 cursor-grab text-[var(--admin-muted)] active:cursor-grabbing">
                         <GripVertical className="h-4 w-4" />
                       </span>
                     )}
+                    <SectionMiniThumb
+                      sectionKey={sec.key}
+                      bgTone={typeof sec.config?.bg_tone === "string" ? sec.config.bg_tone : undefined}
+                      enabled={sec.is_enabled}
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-lg bg-[var(--admin-bg)] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--admin-ink)]">
@@ -1044,6 +1079,54 @@ export default function AdminHomepageManagerPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Product / Category / Brand Picker or Multi-Category Showcase Builder */}
+                    {sec.key === "category_product_showcase" ? (
+                      <CategoryShowcaseBuilder
+                        entries={sectionDraft.category_showcases}
+                        onChange={(next) => setSectionDraft((d) => ({ ...d, category_showcases: next }))}
+                        categories={data.catalog_meta?.categories || []}
+                        products={data.catalog_meta?.products || []}
+                      />
+                    ) : sec.key === "categories" ? (
+                      <SectionCatalogPicker
+                        entityType="categories"
+                        selectedIds={sectionDraft.selected_ids}
+                        onChange={(next) => setSectionDraft((d) => ({ ...d, selected_ids: next }))}
+                        categories={data.catalog_meta?.categories || []}
+                      />
+                    ) : sec.key === "parts_manufacturers" ? (
+                      <SectionCatalogPicker
+                        entityType="brands"
+                        selectedIds={sectionDraft.selected_ids}
+                        onChange={(next) => setSectionDraft((d) => ({ ...d, selected_ids: next }))}
+                        brands={data.catalog_meta?.brands || []}
+                      />
+                    ) : ["featured_products", "best_selling", "new_arrivals", "wholesale_deals"].includes(sec.key) ? (
+                      <SectionCatalogPicker
+                        entityType="products"
+                        selectedIds={sectionDraft.selected_ids}
+                        onChange={(next) => setSectionDraft((d) => ({ ...d, selected_ids: next }))}
+                        products={data.catalog_meta?.products || []}
+                      />
+                    ) : null}
+
+                    {/* Live Per-Section Visual Preview */}
+                    <SectionLivePreview
+                      sectionKey={sec.key}
+                      title={sectionDraft.title_en || sec.title_en || sec.key}
+                      subtitle={sectionDraft.subtitle_en || sec.subtitle_en || ""}
+                      badge={sectionDraft.badge}
+                      cardStyle={sectionDraft.card_style}
+                      layoutStyle={sectionDraft.layout_style}
+                      columns={Number(sectionDraft.columns) || 4}
+                      bgTone={sectionDraft.bg_tone}
+                      ctaLabel={sectionDraft.cta_label}
+                      bannerImage={sectionDraft.banner_image}
+                      selectedIds={sectionDraft.selected_ids}
+                      categoryShowcases={sectionDraft.category_showcases}
+                      catalogMeta={data.catalog_meta}
+                    />
 
                     <div className="flex justify-end gap-2">
                       <button

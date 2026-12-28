@@ -147,6 +147,24 @@ class HomepageController extends Controller
                     'products' => ProductCardResource::collection($data['products'] ?? collect())->resolve(),
                 ];
 
+            case 'category_product_showcase':
+                $showcases = collect($data['showcases'] ?? [])->map(function ($item) {
+                    $banner = trim((string) ($item['banner_image'] ?? ''));
+                    if ($banner !== '' && is_numeric($banner)) {
+                        $banner = (string) uploaded_asset($banner);
+                    }
+                    return [
+                        'category' => (new CategoryResource($item['category']))->resolve(),
+                        'design_style' => (string) ($item['design_style'] ?? 'editorial_split'),
+                        'accent_color' => (string) ($item['accent_color'] ?? '#4F46E5'),
+                        'banner_image' => $banner ?: null,
+                        'tagline' => (string) ($item['tagline'] ?? ''),
+                        'product_limit' => (int) ($item['product_limit'] ?? 8),
+                        'products' => ProductCardResource::collection($item['products'] ?? collect())->resolve(),
+                    ];
+                })->values();
+                return ['showcases' => $showcases];
+
             case 'parts_manufacturers':
                 $counts = $data['brandCounts'] ?? collect();
                 $brands = collect($data['brands'] ?? [])->map(function ($b) use ($counts) {

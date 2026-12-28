@@ -37,6 +37,7 @@ import { NapaProHomepage } from "@/components/storefront/NapaProHomepage";
 import { HomepageSkeleton } from "@/components/skeletons";
 import { LazyRevealSection } from "@/components/ui/LazyRevealSection";
 import {
+  CategoryWiseProductShowcaseBands,
   CouponSpotlightBand,
   getMotionIntensity,
   PromoAndLevelBannersBand,
@@ -223,6 +224,10 @@ export function HomepageRenderer({
               return (
                 <>
                   <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual />
+                  <CategoryWiseProductShowcaseBands
+                    section={visibleSections.find((s) => s.key === "category_product_showcase")}
+                    hpSettings={hpSettings}
+                  />
                   <CouponSpotlightBand hpSettings={hpSettings} />
                   <PartnersSection section={section} />
                 </>

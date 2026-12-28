@@ -35,6 +35,7 @@ import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
 import { Button, Input } from "@/components/ui/primitives";
+import { SecretInput as BaseSecretInput } from "@/components/ui/SecretInput";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import { ClearCacheOverlay, type ClearCacheResult } from "@/components/admin/ClearCacheOverlay";
@@ -303,30 +304,38 @@ function SecretInput({
   value,
   onChange,
   placeholder,
+  secretKey,
+  copyable = false,
 }: {
   value: string;
   onChange: (val: string) => void;
   placeholder?: string;
+  secretKey?: string;
+  copyable?: boolean;
 }) {
-  const [visible, setVisible] = useState(false);
   return (
-    <div className="relative">
-      <Input
-        type={visible ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="pr-10"
-      />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-        aria-label={visible ? tr("Hide secret") : tr("Show secret")}
-      >
-        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </button>
-    </div>
+    <BaseSecretInput
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      copyable={copyable}
+      onReveal={
+        secretKey
+          ? async () => {
+              try {
+                const res = await apiClient.post<ApiResponse<{ key: string; value: string }>>(
+                  "/admin/settings/reveal-secret",
+                  { key: secretKey }
+                );
+                return res.data?.data?.value ?? null;
+              } catch (err) {
+                await notifyError(getApiErrorMessage(err));
+                return null;
+              }
+            }
+          : undefined
+      }
+    />
   );
 }
 
@@ -678,8 +687,6 @@ function AdminSettingsHubInner() {
           }}
         />
       )}
-
-      {/* In-page tab bar superseded by shared AdminModuleTabs */}
 
       {isError ? (
         <AdminQueryError
@@ -1589,6 +1596,7 @@ function AdminSettingsHubInner() {
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Mail Password")}</label>
                       <SecretInput
+                        secretKey="mail_password"
                         placeholder="••••••••••••"
                         value={settings.mail_password || ""}
                         onChange={(v) => setField("mail_password", v)}
@@ -2066,6 +2074,7 @@ function AdminSettingsHubInner() {
                       <div>
                         <label className="mb-1 block text-xs font-bold text-slate-700">{tr("AWS Secret Access Key")}</label>
                         <SecretInput
+                          secretKey="AWS_SECRET_ACCESS_KEY"
                           value={settings.AWS_SECRET_ACCESS_KEY || ""}
                           onChange={(v) => setField("AWS_SECRET_ACCESS_KEY", v)}
                         />
@@ -2172,6 +2181,7 @@ function AdminSettingsHubInner() {
                       <div>
                         <label className="mb-1 block text-xs font-bold text-slate-700">{tr("Redis Password")}</label>
                         <SecretInput
+                          secretKey="REDIS_PASSWORD"
                           value={settings.REDIS_PASSWORD || ""}
                           onChange={(v) => setField("REDIS_PASSWORD", v)}
                         />
@@ -2326,6 +2336,8 @@ function AdminSettingsHubInner() {
                     <div>
                       <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Client Secret")}</label>
                       <SecretInput
+                        secretKey={provider.secretKey}
+                        copyable
                         value={settings[provider.secretKey] || ""}
                         onChange={(v) => setField(provider.secretKey, v)}
                       />
@@ -2501,10 +2513,11 @@ function AdminSettingsHubInner() {
                   />
                   <div>
                     <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Measurement / Tracking ID")}</label>
-                    <Input
+                    <SecretInput
                       placeholder={tr("G-XXXXXXXXXX")}
                       value={settings.TRACKING_ID || ""}
-                      onChange={(e) => setField("TRACKING_ID", e.target.value)}
+                      onChange={(v) => setField("TRACKING_ID", v)}
+                      copyable
                     />
                   </div>
                   <button
@@ -2553,6 +2566,8 @@ function AdminSettingsHubInner() {
                     <div>
                       <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Secret Key")}</label>
                       <SecretInput
+                        secretKey="RECAPTCHA_SECRET_KEY"
+                        copyable
                         value={settings.RECAPTCHA_SECRET_KEY || ""}
                         onChange={(v) => setField("RECAPTCHA_SECRET_KEY", v)}
                       />
@@ -2627,6 +2642,8 @@ function AdminSettingsHubInner() {
                   <div>
                     <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("Maps API Key")}</label>
                     <SecretInput
+                      secretKey="MAP_API_KEY"
+                      copyable
                       value={settings.MAP_API_KEY || ""}
                       onChange={(v) => setField("MAP_API_KEY", v)}
                     />
@@ -2671,6 +2688,8 @@ function AdminSettingsHubInner() {
                   <div>
                     <label className="mb-1 block text-xs font-bold text-[var(--admin-ink)]">{tr("FCM Server Key")}</label>
                     <SecretInput
+                      secretKey="FCM_SERVER_KEY"
+                      copyable
                       value={settings.FCM_SERVER_KEY || ""}
                       onChange={(v) => setField("FCM_SERVER_KEY", v)}
                     />

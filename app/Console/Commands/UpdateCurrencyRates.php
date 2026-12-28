@@ -14,6 +14,11 @@ class UpdateCurrencyRates extends Command
 
     public function handle(CurrencyRateService $rates): int
     {
+        if (!\App\Services\ModuleManager::isEnabled('shipping.currency_rates')) {
+            $this->info('Module shipping.currency_rates is disabled; skipping.');
+            return self::SUCCESS;
+        }
+
         if (!$this->option('force') && (string) get_setting('currency_auto_update', '0') !== '1') {
             $this->info('Currency auto update is disabled.');
             return self::SUCCESS;

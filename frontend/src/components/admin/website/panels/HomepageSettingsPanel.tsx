@@ -352,6 +352,7 @@ export default function HomepageSettingsPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-website-homepage-settings"] }),
         queryClient.invalidateQueries({ queryKey: ["bootstrap"] }),
+        queryClient.invalidateQueries({ queryKey: ["homepage"] }),
       ]);
       await notifySuccess(
         tr("Homepage settings saved"),

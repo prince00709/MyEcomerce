@@ -695,3 +695,236 @@ export function NewsletterBand({
     </section>
   );
 }
+
+export interface CategoryShowcaseItemData {
+  category: {
+    id: number;
+    name: string;
+    slug: string;
+    banner?: string | null;
+    icon?: string | null;
+    products_count?: number;
+  };
+  design_style?: "editorial_split" | "gradient_banner" | "bento_spotlight" | string;
+  accent_color?: string;
+  banner_image?: string | null;
+  tagline?: string;
+  product_limit?: number;
+  products: ProductCardItem[];
+}
+
+/** 10. Multi-Category Product Showcase Bands (`category_product_showcase`) — works across ALL 8 homepage themes */
+export function CategoryWiseProductShowcaseBands({
+  section,
+  hpSettings,
+}: {
+  section?: {
+    title?: string | null;
+    subtitle?: string | null;
+    badge?: string | null;
+    data?: Record<string, unknown>;
+  } | null;
+  hpSettings: Record<string, unknown>;
+}) {
+  if (!section) return null;
+  const showcases = Array.isArray(section.data?.showcases)
+    ? (section.data?.showcases as CategoryShowcaseItemData[])
+    : [];
+  if (showcases.length === 0) return null;
+
+  const gridClass = getDensityGridClass(hpSettings.product_grid_density);
+
+  return (
+    <div className="space-y-10 mt-10">
+      {showcases.map((sc, idx) => {
+        const cat = sc.category;
+        if (!cat || !Array.isArray(sc.products) || sc.products.length === 0) return null;
+        const accent = sc.accent_color || "#4F46E5";
+        const style = sc.design_style || "editorial_split";
+        const heroImg = sc.banner_image || cat.banner || cat.icon || null;
+        const tagline =
+          sc.tagline ||
+          tr("Explore hand-picked {name} essentials with fast shipping and verified warranty.", {
+            name: cat.name,
+          });
+
+        if (style === "editorial_split") {
+          return (
+            <section
+              key={`cat-showcase-${cat.id}-${idx}`}
+              className="sg-container"
+              aria-label={cat.name}
+            >
+              <div className="grid gap-5 lg:grid-cols-12">
+                {/* Category Editorial Banner Column */}
+                <div
+                  data-sg-follow="1"
+                  className="sg-follow relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-3xl p-6 text-white shadow-md lg:col-span-4"
+                  style={{
+                    background: `linear-gradient(155deg, ${accent} 0%, #0f172a 100%)`,
+                  }}
+                >
+                  {heroImg && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={heroImg}
+                      alt={cat.name}
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity"
+                    />
+                  )}
+                  <div className="relative space-y-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest backdrop-blur-md">
+                      <Sparkles className="h-3 w-3 text-amber-300" />
+                      {section.badge || tr("CATEGORY SPOTLIGHT")}
+                    </span>
+                    <h2 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+                      {cat.name}
+                    </h2>
+                    <p className="text-xs leading-relaxed text-white/85">{tagline}</p>
+                  </div>
+
+                  <div className="relative mt-6 flex items-center justify-between gap-3 border-t border-white/15 pt-4">
+                    <span className="text-[11px] font-bold text-white/80">
+                      {sc.products.length} {tr("Featured Picks")}
+                    </span>
+                    <Link
+                      href={`/category/${cat.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-black text-slate-950 shadow-sm transition hover:bg-slate-100 active:scale-[0.97]"
+                    >
+                      {tr("Shop All")}
+                      <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Matching Category Products Grid */}
+                <div className="lg:col-span-8">
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    {sc.products.slice(0, 6).map((product) => (
+                      <EcomerceNextProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        }
+
+        if (style === "bento_spotlight") {
+          const [lead, ...rest] = sc.products;
+          return (
+            <section
+              key={`cat-showcase-${cat.id}-${idx}`}
+              className="sg-container"
+              aria-label={cat.name}
+            >
+              <div
+                className="overflow-hidden rounded-3xl border bg-white p-5 shadow-2xs sm:p-6"
+                style={{ borderColor: `${accent}33` }}
+              >
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-sm"
+                      style={{ background: `linear-gradient(135deg, ${accent}, #0f172a)` }}
+                    >
+                      <Sparkles className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <div
+                        className="text-[10px] font-black uppercase tracking-widest"
+                        style={{ color: accent }}
+                      >
+                        {tr("BENTO CATEGORY SPOTLIGHT")}
+                      </div>
+                      <h2 className="text-lg font-black tracking-tight text-slate-950 sm:text-xl">
+                        {cat.name}
+                      </h2>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/category/${cat.slug}`}
+                    className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black text-white shadow-xs transition hover:brightness-110 active:scale-[0.97]"
+                    style={{ backgroundColor: accent }}
+                  >
+                    {tr("View {name}", { name: cat.name })}
+                    <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                  </Link>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-12">
+                  {lead && (
+                    <div
+                      data-sg-follow="1"
+                      className="sg-follow flex flex-col justify-between rounded-2xl p-4 lg:col-span-4"
+                      style={{ background: `linear-gradient(160deg, ${accent}14, ${accent}05)` }}
+                    >
+                      <div className="mb-2 text-[10px] font-black uppercase tracking-wider" style={{ color: accent }}>
+                        {tr("Lead Pick")}
+                      </div>
+                      <EcomerceNextProductCard product={lead} />
+                    </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-8">
+                    {rest.slice(0, 6).map((product) => (
+                      <EcomerceNextProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        }
+
+        // Default: gradient_banner
+        return (
+          <section
+            key={`cat-showcase-${cat.id}-${idx}`}
+            className="sg-container"
+            aria-label={cat.name}
+          >
+            <div
+              data-sg-follow="1"
+              className="sg-follow relative mb-5 overflow-hidden rounded-3xl p-6 text-white shadow-sm sm:p-7"
+              style={{
+                background: `linear-gradient(125deg, ${accent} 0%, #0f172a 85%)`,
+              }}
+            >
+              {heroImg && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={heroImg}
+                  alt={cat.name}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+                />
+              )}
+              <div className="relative flex flex-wrap items-center justify-between gap-4">
+                <div className="max-w-xl space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest backdrop-blur-xs">
+                    <Sparkles className="h-3 w-3 text-amber-300" />
+                    {tr("CATEGORY COLLECTION")}
+                  </span>
+                  <h2 className="text-xl font-black tracking-tight sm:text-2xl">{cat.name}</h2>
+                  <p className="text-xs text-white/85">{tagline}</p>
+                </div>
+                <Link
+                  href={`/category/${cat.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-black text-slate-950 shadow-sm transition hover:bg-slate-100 active:scale-[0.97]"
+                >
+                  {tr("Explore {name}", { name: cat.name })}
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                </Link>
+              </div>
+            </div>
+
+            <div className={gridClass}>
+              {sc.products.map((product) => (
+                <EcomerceNextProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

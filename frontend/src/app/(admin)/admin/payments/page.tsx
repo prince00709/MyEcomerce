@@ -428,8 +428,10 @@ function PaymentMethodCard({
                     {isSecret && (
                       <button
                         type="button"
+                        tabIndex={-1}
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => setVisibleSecrets((prev) => ({ ...prev, [fieldKey]: !prev[fieldKey] }))}
-                        className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-muted)] hover:text-[var(--admin-ink)] cursor-pointer"
+                        className="absolute end-1.5 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)] cursor-pointer"
                         title={isShown ? tr("Hide secret") : tr("Show secret")}
                       >
                         {isShown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}

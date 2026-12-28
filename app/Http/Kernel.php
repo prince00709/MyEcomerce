@@ -101,6 +101,7 @@ class Kernel extends HttpKernel
         'prevent-back-history' => \App\Http\Middleware\PreventBackHistory::class,
         'handle-demo-login' => \App\Http\Middleware\HandleDemoLogin::class,
         'api_v1_role' => \App\Http\Middleware\ApiV1RoleMiddleware::class,
+        'module' => \App\Http\Middleware\CheckModuleEnabled::class,
     ];
 
     /**

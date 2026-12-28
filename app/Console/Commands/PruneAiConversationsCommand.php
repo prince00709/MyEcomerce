@@ -13,6 +13,11 @@ class PruneAiConversationsCommand extends Command
 
     public function handle(AiConfigService $config): int
     {
+        if (!\App\Services\ModuleManager::isEnabled('ai')) {
+            $this->info('Module ai is disabled; skipping conversation pruning.');
+            return self::SUCCESS;
+        }
+
         $retentionDays = max(1, (int) ($config->getSetting('retention_days', 90) ?: 90));
         $cutoff = now()->subDays($retentionDays);
 

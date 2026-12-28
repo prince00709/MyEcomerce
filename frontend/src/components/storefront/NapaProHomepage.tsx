@@ -27,6 +27,7 @@ import {
   BrandPartnersBand,
   CouponSpotlightBand,
   HeroSlidesCarouselBand,
+  CategoryWiseProductShowcaseBands,
   PromoAndLevelBannersBand,
   WholesaleB2bCtaBand,
   type HomepagePartnerItem,
@@ -722,6 +723,10 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
 
       <HeroSlidesCarouselBand hpSettings={hpSettings} />
       <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual={false} />
+      <CategoryWiseProductShowcaseBands
+        section={sections.find((s) => s.key === "category_product_showcase")}
+        hpSettings={hpSettings}
+      />
       <CouponSpotlightBand hpSettings={hpSettings} />
       <WholesaleB2bCtaBand hpSettings={hpSettings} />
       <BrandPartnersBand partners={dbPartners} hpSettings={hpSettings} />

@@ -1366,13 +1366,15 @@ export function StorefrontHeader({
                 {cat.name}
               </Link>
             ))}
-            <Link
-              href="/flash-deals"
-              className="whitespace-nowrap rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-extrabold text-[var(--sg-red)]"
-            >
-              {tr("Flash Deals")}
-            </Link>
-            {isFeatureEnabled("bulk_ordering") && (
+            {isFeatureEnabled("flash_deals") && (
+              <Link
+                href="/flash-deals"
+                className="whitespace-nowrap rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-extrabold text-[var(--sg-red)]"
+              >
+                {tr("Flash Deals")}
+              </Link>
+            )}
+            {isFeatureEnabled("bulk_ordering") && isFeatureEnabled("quick_order") && (
               <Link
                 href="/quick-order"
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--sg-ink)]"
@@ -1380,7 +1382,7 @@ export function StorefrontHeader({
                 {tr("Quick Order")}
               </Link>
             )}
-            {isFeatureEnabled("rfq") && (
+            {isFeatureEnabled("rfq") && isFeatureEnabled("b2b_rfq") && (
               <Link
                 href="/rfq"
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--sg-ink)]"
@@ -1529,14 +1531,14 @@ export function StorefrontHeader({
               <nav className="space-y-1 border-t border-[var(--sg-border)] pt-3 text-sm font-semibold">
                 {[
                   { href: "/search", label: tr("Shop All Products"), show: true },
-                  { href: "/brands", label: tr("Shop by Brand"), show: true },
-                  { href: "/quick-order", label: tr("Quick Order by SKU"), show: isFeatureEnabled("bulk_ordering") },
-                  { href: "/rfq", label: tr("Request Quote (RFQ)"), show: isFeatureEnabled("rfq") },
-                  { href: "/flash-deals", label: tr("Flash Deals"), show: isFeatureEnabled("promotions") },
-                  { href: "/sellers", label: tr("Verified Sellers"), show: isFeatureEnabled("seller_storefronts") },
+                  { href: "/brands", label: tr("Shop by Brand"), show: isFeatureEnabled("catalog.brands") },
+                  { href: "/quick-order", label: tr("Quick Order by SKU"), show: isFeatureEnabled("bulk_ordering") && isFeatureEnabled("quick_order") },
+                  { href: "/rfq", label: tr("Request Quote (RFQ)"), show: isFeatureEnabled("rfq") && isFeatureEnabled("b2b_rfq") },
+                  { href: "/flash-deals", label: tr("Flash Deals"), show: isFeatureEnabled("promotions") && isFeatureEnabled("flash_deals") },
+                  { href: "/sellers", label: tr("Verified Sellers"), show: isFeatureEnabled("seller_storefronts") && isFeatureEnabled("sellers") },
                   { href: "/track-your-order", label: tr("Track Order"), show: true },
-                  { href: "/compare", label: tr("Compare"), show: true },
-                  { href: "/blogs", label: tr("Journal & Guides"), show: true },
+                  { href: "/compare", label: tr("Compare"), show: isFeatureEnabled("catalog.compare") },
+                  { href: "/blogs", label: tr("Journal & Guides"), show: isFeatureEnabled("blog") },
                   { href: "/contact-us", label: tr("Contact Us"), show: true },
                 ]
                   .filter((item) => item.show)

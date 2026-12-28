@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminCatalogToolsController;
 use App\Http\Controllers\Api\V1\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\AdminExtendedController;
 use App\Http\Controllers\Api\V1\Admin\AdminLocationController;
+use App\Http\Controllers\Api\V1\Admin\AdminModuleController;
 use App\Http\Controllers\Api\V1\Admin\AdminOperationsController;
 use App\Http\Controllers\Api\V1\Admin\AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\AdminSellerController;
@@ -43,7 +44,7 @@ Route::post('/locale', [BootstrapController::class, 'setLocale']);
 Route::post('/currency', [BootstrapController::class, 'setCurrency']);
 
 // Storefront AI Assistant
-Route::prefix('ai')->group(function () {
+Route::prefix('ai')->middleware('module:ai.assistant')->group(function () {
     Route::get('/status', [AiAssistantController::class, 'status']);
     Route::get('/conversations', [AiAssistantController::class, 'listConversations'])->middleware('throttle:60,1');
     Route::post('/conversations', [AiAssistantController::class, 'createConversation'])->middleware('throttle:30,1');
@@ -82,26 +83,27 @@ Route::prefix('auth')->group(function () {
 
 // Public Storefront & Content
 Route::get('/homepage', [HomepageController::class, 'index']);
-Route::post('/newsletter/subscribe', [HomepageController::class, 'subscribe']);
+Route::post('/newsletter/subscribe', [HomepageController::class, 'subscribe'])->middleware('module:newsletter');
 Route::post('/contact', [HomepageController::class, 'contact']);
-Route::get('/pages/{slug}', [HomepageController::class, 'page']);
-Route::get('/blogs', [HomepageController::class, 'blogs']);
-Route::get('/blogs/{slug}', [HomepageController::class, 'blogDetail']);
-Route::get('/flash-deals', [HomepageController::class, 'flashDeals']);
-Route::get('/flash-deals/{slug}', [HomepageController::class, 'flashDealDetail']);
-Route::get('/todays-deal', [ExtendedPortalController::class, 'todaysDeal']);
-Route::get('/coupons', [ExtendedPortalController::class, 'publicCoupons']);
-Route::get('/sellers', [HomepageController::class, 'sellers']);
-Route::get('/shops', [HomepageController::class, 'sellers']);
-Route::post('/shops/register', [ExtendedPortalController::class, 'registerSeller'])->middleware('throttle:15,1');
-Route::get('/shops/{slug}', [HomepageController::class, 'shopDetail']);
+Route::get('/pages/{slug}', [HomepageController::class, 'page'])->middleware('module:cms.pages');
+Route::get('/blogs', [HomepageController::class, 'blogs'])->middleware('module:blog');
+Route::get('/blogs/{slug}', [HomepageController::class, 'blogDetail'])->middleware('module:blog');
+Route::get('/flash-deals', [HomepageController::class, 'flashDeals'])->middleware('module:flash_deals');
+Route::get('/flash-deals/{slug}', [HomepageController::class, 'flashDealDetail'])->middleware('module:flash_deals');
+Route::get('/todays-deal', [ExtendedPortalController::class, 'todaysDeal'])->middleware('module:flash_deals');
+Route::get('/coupons', [ExtendedPortalController::class, 'publicCoupons'])->middleware('module:coupons');
+Route::get('/sellers', [HomepageController::class, 'sellers'])->middleware('module:sellers');
+Route::get('/shops', [HomepageController::class, 'sellers'])->middleware('module:sellers');
+Route::post('/shops/register', [ExtendedPortalController::class, 'registerSeller'])->middleware(['throttle:15,1', 'module:sellers']);
+Route::get('/shops/{slug}', [HomepageController::class, 'shopDetail'])->middleware('module:sellers');
 Route::get('/seo/sitemap', [HomepageController::class, 'seoSitemap']);
 Route::get('/feeds/meta-catalog.{format}', [AdminCatalogToolsController::class, 'metaCatalogPublicFeed'])
-    ->where('format', 'csv|xml');
+    ->where('format', 'csv|xml')
+    ->middleware('module:meta_catalog');
 Route::get('/orders/track', [ExtendedPortalController::class, 'trackOrderGet']);
 
 // Automotive Vehicle Fitment Selector
-Route::prefix('vehicles')->group(function () {
+Route::prefix('vehicles')->middleware('module:vehicle')->group(function () {
     Route::get('/makes', [VehicleController::class, 'makes']);
     Route::get('/makes/{makeId}/models', [VehicleController::class, 'models']);
     Route::get('/models/{modelId}/years', [VehicleController::class, 'years']);
@@ -112,35 +114,35 @@ Route::prefix('vehicles')->group(function () {
 // Catalog, Search, Product Details & Compare
 Route::get('/categories', [CatalogController::class, 'categories']);
 Route::get('/categories/{slug}', [CatalogController::class, 'categoryDetail']);
-Route::get('/brands', [CatalogController::class, 'brands']);
+Route::get('/brands', [CatalogController::class, 'brands'])->middleware('module:catalog.brands');
 Route::get('/products/search', [CatalogController::class, 'search']);
 Route::get('/products/suggestions', [CatalogController::class, 'suggestions']);
-Route::get('/products/compare', [ExtendedPortalController::class, 'compareByIds']);
+Route::get('/products/compare', [ExtendedPortalController::class, 'compareByIds'])->middleware('module:catalog.compare');
 Route::get('/products/{slug}', [CatalogController::class, 'productDetail']);
 Route::post('/products/{slug}/variant-price', [CatalogController::class, 'variantPrice']);
-Route::post('/products/{slug}/queries', [CatalogController::class, 'submitQuery'])->middleware('auth:sanctum');
+Route::post('/products/{slug}/queries', [CatalogController::class, 'submitQuery'])->middleware(['auth:sanctum', 'module:product_queries']);
 
-Route::get('/compare', [CatalogController::class, 'compareList']);
-Route::post('/compare/toggle', [CatalogController::class, 'toggleCompare']);
-Route::post('/compare/reset', [CatalogController::class, 'resetCompare']);
+Route::get('/compare', [CatalogController::class, 'compareList'])->middleware('module:catalog.compare');
+Route::post('/compare/toggle', [CatalogController::class, 'toggleCompare'])->middleware('module:catalog.compare');
+Route::post('/compare/reset', [CatalogController::class, 'resetCompare'])->middleware('module:catalog.compare');
 
 // ecomerceNext B2B Public Endpoints
-Route::prefix('b2b')->group(function () {
+Route::prefix('b2b')->middleware('module:wholesale')->group(function () {
     Route::get('/groups', [B2BController::class, 'customerGroups']);
-    Route::get('/quick-order/samples', [B2BController::class, 'quickOrderSamples']);
-    Route::get('/quick-order/lookup', [B2BController::class, 'quickOrderLookup']);
-    Route::post('/quick-order/add-bulk', [B2BController::class, 'quickOrderAddBulk']);
-    Route::post('/rfq', [B2BController::class, 'storeRfq']);
+    Route::get('/quick-order/samples', [B2BController::class, 'quickOrderSamples'])->middleware('module:quick_order');
+    Route::get('/quick-order/lookup', [B2BController::class, 'quickOrderLookup'])->middleware('module:quick_order');
+    Route::post('/quick-order/add-bulk', [B2BController::class, 'quickOrderAddBulk'])->middleware('module:quick_order');
+    Route::post('/rfq', [B2BController::class, 'storeRfq'])->middleware('module:b2b_rfq');
 });
 
 // Shopping Cart (Guest + Authenticated)
 Route::prefix('cart')->group(function () {
     Route::get('/', [CartController::class, 'index']);
-    Route::post('/items', [CartController::class, 'addItem']);
-    Route::patch('/items/{id}', [CartController::class, 'updateItem']);
+    Route::post('/items', [CartController::class, 'addItem'])->middleware('module:orders');
+    Route::patch('/items/{id}', [CartController::class, 'updateItem'])->middleware('module:orders');
     Route::delete('/items/{id}', [CartController::class, 'removeItem']);
     Route::delete('/clear', [CartController::class, 'clear']);
-    Route::post('/coupon', [CartController::class, 'applyCoupon']);
+    Route::post('/coupon', [CartController::class, 'applyCoupon'])->middleware('module:coupons');
     Route::delete('/coupon', [CartController::class, 'removeCoupon']);
 });
 
@@ -155,7 +157,7 @@ Route::prefix('checkout')->group(function () {
     Route::get('/locations/cities-by-country/{countryId}', [CheckoutController::class, 'citiesByCountry']);
     Route::get('/locations/areas/{cityId}', [CheckoutController::class, 'areas']);
     Route::get('/locations/districts/{cityId}', [CheckoutController::class, 'districts']);
-    Route::post('/place-order', [CheckoutController::class, 'placeOrder']);
+    Route::post('/place-order', [CheckoutController::class, 'placeOrder'])->middleware('module:orders');
     Route::get('/confirmation/{code}', [CheckoutController::class, 'confirmation']);
     Route::post('/track-order', [CheckoutController::class, 'trackOrder']);
 });
@@ -182,38 +184,39 @@ Route::middleware(['auth:sanctum', 'api_v1_role:customer,seller,admin,staff'])->
     Route::post('/addresses/{id}/default', [CustomerController::class, 'setDefaultAddress']);
     Route::delete('/addresses/{id}', [CustomerController::class, 'deleteAddress']);
 
-    Route::get('/wishlist', [CustomerController::class, 'wishlist']);
-    Route::post('/wishlist/toggle', [CustomerController::class, 'toggleWishlist']);
-    Route::get('/wishlists', [CustomerController::class, 'wishlist']);
-    Route::post('/wishlists/toggle', [CustomerController::class, 'toggleWishlist']);
+    Route::get('/wishlist', [CustomerController::class, 'wishlist'])->middleware('module:catalog.wishlist');
+    Route::post('/wishlist/toggle', [CustomerController::class, 'toggleWishlist'])->middleware('module:catalog.wishlist');
+    Route::get('/wishlists', [CustomerController::class, 'wishlist'])->middleware('module:catalog.wishlist');
+    Route::post('/wishlists/toggle', [CustomerController::class, 'toggleWishlist'])->middleware('module:catalog.wishlist');
 
-    Route::get('/reviews', [CustomerController::class, 'reviews']);
-    Route::post('/reviews', [CustomerController::class, 'submitReview']);
+    Route::get('/reviews', [CustomerController::class, 'reviews'])->middleware('module:catalog.reviews');
+    Route::post('/reviews', [CustomerController::class, 'submitReview'])->middleware('module:catalog.reviews');
 
-    Route::get('/rfqs', [CustomerController::class, 'rfqs']);
-    Route::get('/conversations', [CustomerController::class, 'conversations']);
-    Route::post('/conversations', [CustomerController::class, 'startConversation']);
-    Route::get('/conversations/{id}/messages', [CustomerController::class, 'conversationMessages']);
-    Route::post('/conversations/{id}/messages', [CustomerController::class, 'sendMessage']);
+    Route::get('/rfqs', [CustomerController::class, 'rfqs'])->middleware('module:b2b_rfq');
+    Route::get('/conversations', [CustomerController::class, 'conversations'])->middleware('module:conversations');
+    Route::post('/conversations', [CustomerController::class, 'startConversation'])->middleware('module:conversations');
+    Route::get('/conversations/{id}/messages', [CustomerController::class, 'conversationMessages'])->middleware('module:conversations');
+    Route::post('/conversations/{id}/messages', [CustomerController::class, 'sendMessage'])->middleware('module:conversations');
 
-    Route::get('/support-tickets', [CustomerController::class, 'supportTickets']);
-    Route::get('/support-tickets/{id}', [ExtendedPortalController::class, 'customerTicketDetail']);
-    Route::post('/support-tickets', [CustomerController::class, 'storeSupportTicket']);
-    Route::post('/support-tickets/{id}/reply', [CustomerController::class, 'replySupportTicket']);
+    Route::get('/support-tickets', [CustomerController::class, 'supportTickets'])->middleware('module:support_tickets');
+    Route::get('/support-tickets/{id}', [ExtendedPortalController::class, 'customerTicketDetail'])->middleware('module:support_tickets');
+    Route::post('/support-tickets', [CustomerController::class, 'storeSupportTicket'])->middleware('module:support_tickets');
+    Route::post('/support-tickets/{id}/reply', [CustomerController::class, 'replySupportTicket'])->middleware('module:support_tickets');
 
-    Route::get('/queries', [CustomerController::class, 'queries']);
-    Route::get('/club-points', [CustomerController::class, 'clubPoints']);
+    Route::get('/queries', [CustomerController::class, 'queries'])->middleware('module:product_queries');
+    Route::get('/club-points', [CustomerController::class, 'clubPoints'])->middleware('module:club_point');
     Route::get('/notifications', [CustomerController::class, 'notifications']);
     Route::post('/notifications/read-all', [CustomerController::class, 'markNotificationsRead']);
 
     // Extended Customer Modules (Refunds, Followed Sellers, Affiliate)
+    // Note: GET /refunds stays open so customers can track pending refunds even if new refund creation is paused.
     Route::get('/refunds', [ExtendedPortalController::class, 'customerRefunds']);
-    Route::post('/refunds', [ExtendedPortalController::class, 'storeCustomerRefund']);
-    Route::get('/followed-sellers', [ExtendedPortalController::class, 'followedSellers']);
-    Route::post('/followed-sellers/{shopId}/toggle', [ExtendedPortalController::class, 'toggleFollowSeller']);
-    Route::get('/affiliate', [ExtendedPortalController::class, 'customerAffiliate']);
-    Route::post('/affiliate/apply', [ExtendedPortalController::class, 'applyAffiliate']);
-    Route::post('/affiliate/withdraw', [ExtendedPortalController::class, 'withdrawAffiliate']);
+    Route::post('/refunds', [ExtendedPortalController::class, 'storeCustomerRefund'])->middleware('module:refund_request');
+    Route::get('/followed-sellers', [ExtendedPortalController::class, 'followedSellers'])->middleware('module:sellers');
+    Route::post('/followed-sellers/{shopId}/toggle', [ExtendedPortalController::class, 'toggleFollowSeller'])->middleware('module:sellers');
+    Route::get('/affiliate', [ExtendedPortalController::class, 'customerAffiliate'])->middleware('module:affiliate_system');
+    Route::post('/affiliate/apply', [ExtendedPortalController::class, 'applyAffiliate'])->middleware('module:affiliate_system');
+    Route::post('/affiliate/withdraw', [ExtendedPortalController::class, 'withdrawAffiliate'])->middleware('module:affiliate_system');
 
     Route::put('/profile', [CustomerController::class, 'updateProfile']);
     Route::post('/change-password', [CustomerController::class, 'changePassword']);
@@ -245,49 +248,51 @@ Route::middleware(['auth:sanctum', 'api_v1_role:seller,admin'])->prefix('seller'
     Route::get('/queries', [SellerController::class, 'queries']);
     Route::post('/queries/{id}/reply', [SellerController::class, 'replyQuery']);
 
-    Route::get('/coupons', [SellerController::class, 'coupons']);
-    Route::post('/coupons', [SellerController::class, 'storeCoupon']);
-    Route::delete('/coupons/{id}', [SellerController::class, 'deleteCoupon']);
+    Route::get('/coupons', [SellerController::class, 'coupons'])->middleware('module:coupons');
+    Route::post('/coupons', [SellerController::class, 'storeCoupon'])->middleware('module:coupons');
+    Route::delete('/coupons/{id}', [SellerController::class, 'deleteCoupon'])->middleware('module:coupons');
 
     Route::get('/shop', [SellerController::class, 'shopSettings']);
     Route::put('/shop', [SellerController::class, 'updateShopSettings']);
 
     // Extended Seller Modules (Conversations, Tickets, Notifications, Verification, Profile, POS, Packages)
-    Route::get('/conversations', [ExtendedPortalController::class, 'sellerConversations']);
-    Route::get('/conversations/{id}/messages', [ExtendedPortalController::class, 'sellerConversationMessages']);
-    Route::post('/conversations/{id}/messages', [ExtendedPortalController::class, 'replySellerConversation']);
-    Route::get('/support-tickets', [ExtendedPortalController::class, 'sellerTickets']);
-    Route::post('/support-tickets', [ExtendedPortalController::class, 'storeSellerTicket']);
-    Route::post('/support-tickets/{id}/reply', [ExtendedPortalController::class, 'replySellerTicket']);
+    Route::get('/conversations', [ExtendedPortalController::class, 'sellerConversations'])->middleware('module:conversations');
+    Route::get('/conversations/{id}/messages', [ExtendedPortalController::class, 'sellerConversationMessages'])->middleware('module:conversations');
+    Route::post('/conversations/{id}/messages', [ExtendedPortalController::class, 'replySellerConversation'])->middleware('module:conversations');
+    Route::get('/support-tickets', [ExtendedPortalController::class, 'sellerTickets'])->middleware('module:support_tickets');
+    Route::post('/support-tickets', [ExtendedPortalController::class, 'storeSellerTicket'])->middleware('module:support_tickets');
+    Route::post('/support-tickets/{id}/reply', [ExtendedPortalController::class, 'replySellerTicket'])->middleware('module:support_tickets');
     Route::get('/notifications', [ExtendedPortalController::class, 'sellerNotifications']);
     Route::post('/notifications/read-all', [ExtendedPortalController::class, 'markSellerNotificationsRead']);
-    Route::get('/verification', [ExtendedPortalController::class, 'sellerVerification']);
-    Route::post('/verification', [ExtendedPortalController::class, 'submitSellerVerification']);
+    Route::get('/verification', [ExtendedPortalController::class, 'sellerVerification'])->middleware('module:sellers.verification');
+    Route::post('/verification', [ExtendedPortalController::class, 'submitSellerVerification'])->middleware('module:sellers.verification');
     Route::get('/profile', [ExtendedPortalController::class, 'sellerProfile']);
     Route::put('/profile', [ExtendedPortalController::class, 'updateSellerProfile']);
-    Route::get('/pos/products', [ExtendedPortalController::class, 'sellerPosProducts']);
-    Route::post('/pos/orders', [ExtendedPortalController::class, 'sellerPosPlaceOrder']);
-    Route::get('/packages', [ExtendedPortalController::class, 'sellerPackages']);
+    Route::get('/pos/products', [ExtendedPortalController::class, 'sellerPosProducts'])->middleware('module:pos');
+    Route::post('/pos/orders', [ExtendedPortalController::class, 'sellerPosPlaceOrder'])->middleware('module:pos');
+    Route::get('/packages', [ExtendedPortalController::class, 'sellerPackages'])->middleware('module:seller_subscription');
 });
 
 // Admin Dashboard APIs
 Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'overview']);
-    Route::get('/reports', [AdminDashboardController::class, 'reports']);
-    Route::get('/reports/summary', [AdminDashboardController::class, 'reports']);
-    Route::get('/reports/filters-meta', [AdminReportController::class, 'filtersMeta']);
-    Route::get('/reports/earning-payout', [AdminReportController::class, 'earningPayout']);
-    Route::get('/reports/earning-payout/net-sales', [AdminReportController::class, 'netSales']);
-    Route::get('/reports/earning-payout/payouts', [AdminReportController::class, 'payoutsBreakdown']);
-    Route::get('/reports/earning-payout/sale-analytic', [AdminReportController::class, 'saleAnalytic']);
-    Route::get('/reports/earning-payout/payout-analytic', [AdminReportController::class, 'payoutAnalytic']);
-    Route::get('/reports/inhouse-sales', [AdminReportController::class, 'inhouseSales']);
-    Route::get('/reports/seller-sales', [AdminReportController::class, 'sellerSales']);
-    Route::get('/reports/stock', [AdminReportController::class, 'stockReport']);
-    Route::get('/reports/wishlist', [AdminReportController::class, 'wishlistReport']);
-    Route::get('/reports/user-searches', [AdminReportController::class, 'userSearches']);
-    Route::get('/reports/commission-history', [AdminReportController::class, 'commissionHistory']);
-    Route::get('/reports/orders-analytics', [AdminReportController::class, 'ordersAnalytics']);
+    Route::prefix('reports')->middleware('module:reports')->group(function () {
+        Route::get('/', [AdminDashboardController::class, 'reports']);
+        Route::get('/summary', [AdminDashboardController::class, 'reports']);
+        Route::get('/filters-meta', [AdminReportController::class, 'filtersMeta']);
+        Route::get('/earning-payout', [AdminReportController::class, 'earningPayout']);
+        Route::get('/earning-payout/net-sales', [AdminReportController::class, 'netSales']);
+        Route::get('/earning-payout/payouts', [AdminReportController::class, 'payoutsBreakdown']);
+        Route::get('/earning-payout/sale-analytic', [AdminReportController::class, 'saleAnalytic']);
+        Route::get('/earning-payout/payout-analytic', [AdminReportController::class, 'payoutAnalytic']);
+        Route::get('/inhouse-sales', [AdminReportController::class, 'inhouseSales']);
+        Route::get('/seller-sales', [AdminReportController::class, 'sellerSales']);
+        Route::get('/stock', [AdminReportController::class, 'stockReport']);
+        Route::get('/wishlist', [AdminReportController::class, 'wishlistReport']);
+        Route::get('/user-searches', [AdminReportController::class, 'userSearches']);
+        Route::get('/commission-history', [AdminReportController::class, 'commissionHistory']);
+        Route::get('/orders-analytics', [AdminReportController::class, 'ordersAnalytics']);
+    });
 
     Route::get('/products', [AdminCatalogController::class, 'products']);
     Route::get('/products/meta', [AdminCatalogController::class, 'productMeta']);
@@ -313,9 +318,10 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::put('/categories/{id}', [AdminCatalogController::class, 'updateCategory']);
     Route::delete('/categories/{id}', [AdminCatalogController::class, 'deleteCategory']);
 
-    Route::get('/meta-catalog/summary', [AdminCatalogToolsController::class, 'metaCatalogSummary']);
+    Route::get('/meta-catalog/summary', [AdminCatalogToolsController::class, 'metaCatalogSummary'])->middleware('module:meta_catalog');
     Route::get('/meta-catalog/download/{format}', [AdminCatalogToolsController::class, 'metaCatalogDownload'])
-        ->where('format', 'csv|xml');
+        ->where('format', 'csv|xml')
+        ->middleware('module:meta_catalog');
 
     Route::get('/brands', [AdminCatalogController::class, 'brands']);
     Route::post('/brands', [AdminCatalogController::class, 'storeBrand']);
@@ -332,11 +338,11 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::get('/reviews', [AdminExtendedController::class, 'reviews']);
     Route::post('/reviews/{id}/toggle', [AdminExtendedController::class, 'toggleReview']);
 
-    Route::get('/vehicles/makes', [AdminCatalogController::class, 'vehicleMakes']);
-    Route::post('/vehicles/makes', [AdminCatalogController::class, 'storeVehicleMake']);
-    Route::put('/vehicles/makes/{id}', [AdminCatalogController::class, 'updateVehicleMake']);
-    Route::delete('/vehicles/makes/{id}', [AdminCatalogController::class, 'deleteVehicleMake']);
-    Route::post('/vehicles/makes/{makeId}/models', [AdminCatalogController::class, 'storeVehicleModel']);
+    Route::get('/vehicles/makes', [AdminCatalogController::class, 'vehicleMakes'])->middleware('module:vehicle');
+    Route::post('/vehicles/makes', [AdminCatalogController::class, 'storeVehicleMake'])->middleware('module:vehicle');
+    Route::put('/vehicles/makes/{id}', [AdminCatalogController::class, 'updateVehicleMake'])->middleware('module:vehicle');
+    Route::delete('/vehicles/makes/{id}', [AdminCatalogController::class, 'deleteVehicleMake'])->middleware('module:vehicle');
+    Route::post('/vehicles/makes/{makeId}/models', [AdminCatalogController::class, 'storeVehicleModel'])->middleware('module:vehicle');
 
     Route::get('/orders', [AdminOperationsController::class, 'orders']);
     Route::get('/orders/{id}', [AdminOperationsController::class, 'orderDetail']);
@@ -396,18 +402,19 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::put('/ecomercenext/homepage/partners/{id}', [AdminOperationsController::class, 'updatePartner']);
     Route::delete('/ecomercenext/homepage/partners/{id}', [AdminOperationsController::class, 'deletePartner']);
 
-    Route::get('/ecomercenext/b2b', [AdminOperationsController::class, 'b2bOverview']);
-    Route::get('/ecomercenext/b2b-accounts', [AdminExtendedController::class, 'b2bAccountsList']);
-    Route::match(['post', 'patch'], '/ecomercenext/b2b/accounts/{id}', [AdminOperationsController::class, 'updateB2BAccount']);
-    Route::match(['post', 'patch'], '/ecomercenext/b2b-accounts/{id}/status', [AdminOperationsController::class, 'updateB2BAccount']);
-    Route::get('/ecomercenext/rfqs', [AdminExtendedController::class, 'rfqsList']);
-    Route::post('/ecomercenext/rfqs', [AdminOperationsController::class, 'storeRfq']);
-    Route::match(['put', 'patch'], '/ecomercenext/b2b/rfqs/{id}', [AdminOperationsController::class, 'updateRfq']);
-    Route::match(['put', 'patch'], '/ecomercenext/rfqs/{id}', [AdminOperationsController::class, 'updateRfq']);
-    Route::delete('/ecomercenext/rfqs/{id}', [AdminOperationsController::class, 'deleteRfq']);
+    Route::get('/ecomercenext/b2b', [AdminOperationsController::class, 'b2bOverview'])->middleware('module:b2b_rfq');
+    Route::get('/ecomercenext/b2b-accounts', [AdminExtendedController::class, 'b2bAccountsList'])->middleware('module:b2b_rfq');
+    Route::match(['post', 'patch'], '/ecomercenext/b2b/accounts/{id}', [AdminOperationsController::class, 'updateB2BAccount'])->middleware('module:b2b_rfq');
+    Route::match(['post', 'patch'], '/ecomercenext/b2b-accounts/{id}/status', [AdminOperationsController::class, 'updateB2BAccount'])->middleware('module:b2b_rfq');
+    Route::get('/ecomercenext/rfqs', [AdminExtendedController::class, 'rfqsList'])->middleware('module:b2b_rfq');
+    Route::post('/ecomercenext/rfqs', [AdminOperationsController::class, 'storeRfq'])->middleware('module:b2b_rfq');
+    Route::match(['put', 'patch'], '/ecomercenext/b2b/rfqs/{id}', [AdminOperationsController::class, 'updateRfq'])->middleware('module:b2b_rfq');
+    Route::match(['put', 'patch'], '/ecomercenext/rfqs/{id}', [AdminOperationsController::class, 'updateRfq'])->middleware('module:b2b_rfq');
+    Route::delete('/ecomercenext/rfqs/{id}', [AdminOperationsController::class, 'deleteRfq'])->middleware('module:b2b_rfq');
 
     Route::get('/settings', [AdminSettingsController::class, 'settings']);
     Route::put('/settings', [AdminSettingsController::class, 'updateSettings']);
+    Route::post('/settings/reveal-secret', [AdminSettingsController::class, 'revealSecret'])->middleware('throttle:30,1');
     Route::post('/settings/test-smtp', [AdminSettingsController::class, 'testSmtp']);
 
     // Website Setup Suite
@@ -436,22 +443,22 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         Route::post('/pages/{id}/revisions/{revisionId}/restore', [AdminWebsiteSetupController::class, 'restorePageRevision']);
         Route::delete('/pages/{id}', [AdminWebsiteSetupController::class, 'deletePage']);
     });
-    Route::get('/marketing', [AdminSettingsController::class, 'marketing']);
-    Route::get('/coupons', [AdminExtendedController::class, 'coupons']);
-    Route::post('/coupons', [AdminExtendedController::class, 'storeCoupon']);
-    Route::delete('/coupons/{id}', [AdminExtendedController::class, 'deleteCoupon']);
-    Route::get('/subscribers', [AdminExtendedController::class, 'subscribers']);
-    Route::get('/pages', [AdminExtendedController::class, 'pages']);
-    Route::post('/pages', [AdminSettingsController::class, 'storePage']);
-    Route::put('/pages/{id}', [AdminExtendedController::class, 'updatePage']);
-    Route::delete('/pages/{id}', [AdminExtendedController::class, 'deletePage']);
-    Route::get('/blogs', [AdminExtendedController::class, 'blogs']);
-    Route::post('/blogs', [AdminExtendedController::class, 'storeBlog']);
-    Route::delete('/blogs/{id}', [AdminExtendedController::class, 'deleteBlog']);
-    Route::post('/blog-categories', [AdminExtendedController::class, 'storeBlogCategory']);
-    Route::get('/flash-deals', [AdminExtendedController::class, 'flashDeals']);
-    Route::post('/flash-deals', [AdminExtendedController::class, 'storeFlashDeal']);
-    Route::post('/flash-deals/{id}/toggle', [AdminExtendedController::class, 'toggleFlashDeal']);
+    Route::get('/marketing', [AdminSettingsController::class, 'marketing'])->middleware('module:marketing');
+    Route::get('/coupons', [AdminExtendedController::class, 'coupons'])->middleware('module:coupons');
+    Route::post('/coupons', [AdminExtendedController::class, 'storeCoupon'])->middleware('module:coupons');
+    Route::delete('/coupons/{id}', [AdminExtendedController::class, 'deleteCoupon'])->middleware('module:coupons');
+    Route::get('/subscribers', [AdminExtendedController::class, 'subscribers'])->middleware('module:newsletter');
+    Route::get('/pages', [AdminExtendedController::class, 'pages'])->middleware('module:cms.pages');
+    Route::post('/pages', [AdminSettingsController::class, 'storePage'])->middleware('module:cms.pages');
+    Route::put('/pages/{id}', [AdminExtendedController::class, 'updatePage'])->middleware('module:cms.pages');
+    Route::delete('/pages/{id}', [AdminExtendedController::class, 'deletePage'])->middleware('module:cms.pages');
+    Route::get('/blogs', [AdminExtendedController::class, 'blogs'])->middleware('module:blog');
+    Route::post('/blogs', [AdminExtendedController::class, 'storeBlog'])->middleware('module:blog');
+    Route::delete('/blogs/{id}', [AdminExtendedController::class, 'deleteBlog'])->middleware('module:blog');
+    Route::post('/blog-categories', [AdminExtendedController::class, 'storeBlogCategory'])->middleware('module:blog');
+    Route::get('/flash-deals', [AdminExtendedController::class, 'flashDeals'])->middleware('module:flash_deals');
+    Route::post('/flash-deals', [AdminExtendedController::class, 'storeFlashDeal'])->middleware('module:flash_deals');
+    Route::post('/flash-deals/{id}/toggle', [AdminExtendedController::class, 'toggleFlashDeal'])->middleware('module:flash_deals');
 
     Route::get('/shipping', [AdminExtendedController::class, 'shippingOverview']);
     Route::post('/shipping/provider-toggle', [AdminExtendedController::class, 'toggleShippingProvider']);
@@ -514,9 +521,9 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::put('/manual-payments/{id}', [AdminExtendedController::class, 'updateManualPayment']);
     Route::delete('/manual-payments/{id}', [AdminExtendedController::class, 'deleteManualPayment']);
 
-    Route::get('/support', [AdminExtendedController::class, 'supportOverview']);
-    Route::post('/support/tickets/{id}/reply', [AdminExtendedController::class, 'replyTicket']);
-    Route::post('/support/queries/{id}/reply', [AdminExtendedController::class, 'replyQuery']);
+    Route::get('/support', [AdminExtendedController::class, 'supportOverview'])->middleware('module:support_tickets');
+    Route::post('/support/tickets/{id}/reply', [AdminExtendedController::class, 'replyTicket'])->middleware('module:support_tickets');
+    Route::post('/support/queries/{id}/reply', [AdminExtendedController::class, 'replyQuery'])->middleware('module:product_queries');
 
     Route::get('/uploads', [AdminExtendedController::class, 'uploads']);
     Route::delete('/uploads/{id}', [AdminExtendedController::class, 'deleteUpload']);
@@ -550,17 +557,26 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::put('/roles/{id}', [AdminExtendedController::class, 'updateRole']);
     Route::delete('/roles/{id}', [AdminExtendedController::class, 'deleteRole']);
 
+    // Central Module Registry & Addons Switchboard (Core — Always Enabled)
+    Route::get('/modules', [AdminModuleController::class, 'index']);
+    Route::post('/modules', [AdminModuleController::class, 'store']);
+    Route::put('/modules/{key}', [AdminModuleController::class, 'update']);
+    Route::delete('/modules/{key}', [AdminModuleController::class, 'destroy']);
+    Route::get('/modules/logs', [AdminModuleController::class, 'logs']);
+    Route::post('/modules/{key}/preview', [AdminModuleController::class, 'preview']);
+    Route::post('/modules/{key}/toggle', [AdminModuleController::class, 'toggle']);
+
     Route::get('/addons', [AdminExtendedController::class, 'addonsOverview']);
     Route::post('/addons/{id}/toggle', [AdminExtendedController::class, 'toggleAddon']);
     Route::post('/refunds/{id}/status', [AdminExtendedController::class, 'updateRefundStatus']);
-    Route::post('/affiliates/{id}/status', [AdminExtendedController::class, 'updateAffiliateUser']);
+    Route::post('/affiliates/{id}/status', [AdminExtendedController::class, 'updateAffiliateUser'])->middleware('module:affiliate_system');
 
     Route::post('/system/clear-cache', [AdminSettingsController::class, 'clearCache']);
     Route::get('/system/migrations', [AdminSettingsController::class, 'migrationStatus']);
     Route::post('/system/migrations/run', [AdminSettingsController::class, 'runMigrations'])->middleware('throttle:3,1');
 
     // Admin AI Management Suite
-    Route::prefix('ai')->group(function () {
+    Route::prefix('ai')->middleware('module:ai')->group(function () {
         Route::get('/dashboard', [AdminAiDashboardController::class, 'dashboard']);
         Route::patch('/master-toggle', [AdminAiDashboardController::class, 'toggleMaster']);
         Route::get('/settings', [AdminAiDashboardController::class, 'getSettings']);
@@ -591,7 +607,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         Route::post('/prompts/{templateId}/versions/{versionId}/rollback', [AdminAiPromptController::class, 'rollbackVersion']);
         Route::post('/prompts/{templateId}/versions/{versionId}/test', [AdminAiPromptController::class, 'testVersion']);
 
-        Route::prefix('reports')->group(function () {
+        Route::prefix('reports')->middleware('module:ai.reports')->group(function () {
             Route::get('/', [AdminAiReportController::class, 'index']);
             Route::post('/generate', [AdminAiReportController::class, 'generate']);
             Route::get('/schema', [AdminAiReportController::class, 'listSchema']);

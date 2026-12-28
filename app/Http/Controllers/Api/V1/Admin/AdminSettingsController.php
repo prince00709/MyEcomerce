@@ -82,7 +82,48 @@ class AdminSettingsController extends Controller
         'mail_password', 'AWS_SECRET_ACCESS_KEY', 'REDIS_PASSWORD',
         'GOOGLE_CLIENT_SECRET', 'FACEBOOK_CLIENT_SECRET', 'TWITTER_CLIENT_SECRET',
         'SIGN_IN_WITH_APPLE_CLIENT_SECRET', 'RECAPTCHA_SECRET_KEY', 'FCM_SERVER_KEY',
+        'MAP_API_KEY',
     ];
+
+    public function revealSecret(Request $request)
+    {
+        abort_unless($request->user()?->user_type === 'admin', 403, 'Only super administrators can reveal secrets.');
+
+        $validated = $request->validate([
+            'key' => ['required', 'string', 'max:120'],
+        ]);
+
+        $key = $validated['key'];
+        if (!in_array($key, self::SECRET_SETTING_KEYS, true)) {
+            return $this->errorResponse('Requested key is not a revealable secret.', 422);
+        }
+
+        $envDefaults = $this->activeEnvSettings();
+        $row = BusinessSetting::where('type', $key)->first();
+        $value = $row && trim((string) $row->value) !== ''
+            ? (string) $row->value
+            : (string) ($envDefaults[$key] ?? '');
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('module_logs')) {
+                \Illuminate\Support\Facades\DB::table('module_logs')->insert([
+                    'module_key' => 'system',
+                    'action' => 'secret_revealed',
+                    'user_id' => $request->user()?->id,
+                    'user_name' => $request->user()?->name,
+                    'details' => json_encode(['key' => $key]),
+                    'created_at' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Best-effort audit logging
+        }
+
+        return $this->successResponse([
+            'key' => $key,
+            'value' => $value,
+        ], 'Secret revealed.');
+    }
 
     protected const ENV_SETTING_KEYS = [
         'FILESYSTEM_DRIVER', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_DEFAULT_REGION',

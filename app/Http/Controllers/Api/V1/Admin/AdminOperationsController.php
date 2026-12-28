@@ -765,11 +765,59 @@ class AdminOperationsController extends Controller
     // --- ecomerceNext Dynamic Homepage Manager ---
     public function homepageConfig()
     {
+        HomepageService::ensureCategoryShowcaseSection();
+
         $banners = TopBanner::orderBy('sort_order')->orderBy('id')->get();
         $sections = HomepageSection::whereNotIn('key', ['vehicle_finder', 'vehicle_manufacturers', 'featured_garages'])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
+
+        $categories = \App\Models\Category::with(['bannerImage', 'catIcon'])
+            ->orderBy('level')
+            ->orderByDesc('order_level')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'parent_id', 'level', 'featured', 'banner', 'icon'])
+            ->map(fn ($c) => [
+                'id' => (int) $c->id,
+                'name' => (string) $c->name,
+                'slug' => (string) $c->slug,
+                'parent_id' => (int) ($c->parent_id ?? 0),
+                'level' => (int) ($c->level ?? 0),
+                'featured' => (bool) $c->featured,
+                'image' => $c->bannerImage?->file_name
+                    ? my_asset($c->bannerImage->file_name)
+                    : ($c->catIcon?->file_name ? my_asset($c->catIcon->file_name) : null),
+            ])->values();
+
+        $brands = \App\Models\Brand::orderByDesc('top')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'logo', 'top'])
+            ->map(fn ($b) => [
+                'id' => (int) $b->id,
+                'name' => (string) $b->name,
+                'slug' => (string) $b->slug,
+                'logo' => $b->logo ? (is_numeric($b->logo) ? uploaded_asset($b->logo) : $b->logo) : null,
+                'top' => (bool) $b->top,
+            ])->values();
+
+        $products = \App\Models\Product::with('thumbnail')
+            ->where('published', 1)
+            ->orderByDesc('featured')
+            ->orderByDesc('num_of_sale')
+            ->orderByDesc('id')
+            ->limit(250)
+            ->get(['id', 'name', 'slug', 'unit_price', 'thumbnail_img', 'category_id', 'featured'])
+            ->map(fn ($p) => [
+                'id' => (int) $p->id,
+                'name' => (string) $p->name,
+                'slug' => (string) $p->slug,
+                'price' => (float) $p->unit_price,
+                'price_formatted' => single_price((float) $p->unit_price),
+                'category_id' => (int) ($p->category_id ?? 0),
+                'featured' => (bool) $p->featured,
+                'image' => $p->thumbnail?->file_name ? my_asset($p->thumbnail->file_name) : null,
+            ])->values();
 
         return $this->successResponse([
             'homepage_select' => get_setting('homepage_select', 'metro'),
@@ -778,6 +826,11 @@ class AdminOperationsController extends Controller
             'top_banners' => $banners,
             'testimonials' => Testimonial::orderBy('sort_order')->orderBy('id')->get(),
             'partners' => Partner::orderBy('sort_order')->orderBy('id')->get(),
+            'catalog_meta' => [
+                'categories' => $categories,
+                'brands' => $brands,
+                'products' => $products,
+            ],
         ]);
     }
 

@@ -16,6 +16,7 @@ import {
 import { AiAdminNavBar } from "@/components/admin/ai/AiAdminNavBar";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState, Input, Select } from "@/components/ui/primitives";
+import { SecretInput } from "@/components/ui/SecretInput";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
@@ -235,11 +236,10 @@ export default function AdminAiProvidersPage() {
               onChange={(e) => setForm({ ...form, display_name: e.target.value })}
               placeholder={tr("e.g. Google AI Studio (Production)")}
             />
-            <Input
+            <SecretInput
               label={editing ? tr("New API Key (leave blank to keep existing)") : tr("API Key (Encrypted at Rest)")}
-              type="password"
               value={form.api_key}
-              onChange={(e) => setForm({ ...form, api_key: e.target.value })}
+              onChange={(v) => setForm({ ...form, api_key: v })}
               placeholder={editing?.masked_api_key || tr("Enter API key")}
             />
             <Input

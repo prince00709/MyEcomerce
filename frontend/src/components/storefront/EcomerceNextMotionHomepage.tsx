@@ -39,6 +39,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notifyError, notifySuccess } from "@/lib/alert";
 import { toArabicDigits } from "@/lib/utils";
 import {
+  CategoryWiseProductShowcaseBands,
   PromoAndLevelBannersBand,
   WholesaleB2bCtaBand,
 } from "@/components/storefront/HomepageSharedBands";
@@ -750,6 +751,10 @@ export function EcomerceNextMotionHomepage({
 
         {/* 8. TIER BANNERS & B2B CTA + PARTNERS */}
         <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual={false} />
+        <CategoryWiseProductShowcaseBands
+          section={sections.find((s) => s.key === "category_product_showcase")}
+          hpSettings={hpSettings}
+        />
         <WholesaleB2bCtaBand hpSettings={hpSettings} />
 
         {partners.length > 0 && (

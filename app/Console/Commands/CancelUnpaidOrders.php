@@ -16,6 +16,11 @@ class CancelUnpaidOrders extends Command
 
     public function handle(): int
     {
+        if (!\App\Services\ModuleManager::isEnabled('orders.auto_cancel')) {
+            $this->info('Module orders.auto_cancel is disabled; skipping.');
+            return self::SUCCESS;
+        }
+
         $hours = (int) get_setting('auto_cancel_unpaid_hours', 0);
         if ($hours <= 0) {
             $this->info('Auto cancel unpaid orders is disabled.');

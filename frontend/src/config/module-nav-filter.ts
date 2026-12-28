@@ -9,29 +9,80 @@ interface ModuleRoute {
 }
 
 const MODULE_ROUTES: ModuleRoute[] = [
+  // Product & Catalog
+  { module: "products", path: "/admin/products" },
+  { module: "catalog.bulk_tools", path: "/admin/products/bulk-import" },
+  { module: "catalog.bulk_tools", path: "/admin/products/bulk-export" },
+  { module: "catalog.categories", path: "/admin/categories" },
+  { module: "catalog.brands", path: "/admin/brands" },
+  { module: "catalog.attributes", path: "/admin/attributes" },
+  { module: "catalog.reviews", path: "/admin/reviews" },
+
+  // Wholesale & B2B
   { module: "wholesale", path: "/admin/wholesale-products" },
   { module: "wholesale", path: "/admin/wholesale-product" },
+  { module: "b2b_rfq", path: "/admin/ecomercenext/b2b" },
+
+  // Orders & Refunds
+  { module: "orders", path: "/admin/orders" },
+  { module: "refund_request", path: "/admin/refunds" },
+  { module: "refund_request", path: "/admin/addons", tabs: ["refunds", "refund-requests"] },
+
+  // Customers & Loyalty
+  { module: "customers", path: "/admin/customers" },
   { module: "affiliate_system", path: "/admin/affiliates" },
   { module: "affiliate_system", path: "/admin/affiliate" },
   { module: "affiliate_system", path: "/admin/addons", tabs: ["affiliate", "affiliate-users"] },
   { module: "club_point", path: "/admin/club-points" },
   { module: "club_point", path: "/admin/addons", tabs: ["club-points", "user-points"] },
-  { module: "refund_request", path: "/admin/refunds" },
-  { module: "refund_request", path: "/admin/addons", tabs: ["refunds", "refund-requests"] },
-  { module: "offline_payment", path: "/admin/payments", tabs: ["offline"] },
-  { module: "pos_system", path: "/admin/pos" },
+
+  // Sellers & POS
+  { module: "sellers", path: "/admin/sellers" },
   { module: "seller_subscription", path: "/admin/seller-packages" },
   { module: "seller_subscription", path: "/admin/seller-subscriptions" },
+  { module: "pos", path: "/admin/pos" },
+
+  // Payments & Shipping
+  { module: "payments", path: "/admin/payments" },
+  { module: "offline_payment", path: "/admin/payments", tabs: ["offline"] },
+  { module: "shipping", path: "/admin/shipping" },
+
+  // Marketing & Meta Catalog
+  { module: "marketing", path: "/admin/marketing" },
+  { module: "coupons", path: "/admin/marketing", tabs: ["coupons"] },
+  { module: "flash_deals", path: "/admin/marketing", tabs: ["flash-deals"] },
+  { module: "newsletter", path: "/admin/marketing", tabs: ["subscribers"] },
+  { module: "meta_catalog", path: "/admin/meta-catalog" },
+
+  // Support & Messaging
+  { module: "support_tickets", path: "/admin/support" },
+  { module: "conversations", path: "/admin/support", tabs: ["conversations"] },
+  { module: "product_queries", path: "/admin/support", tabs: ["queries"] },
+
+  // CMS & Website Setup
+  { module: "website", path: "/admin/website" },
+  { module: "website", path: "/admin/ecomercenext/homepage" },
+  { module: "cms.pages", path: "/admin/website/pages" },
+  { module: "blog", path: "/admin/blogs" },
+
+  // AI Suite
+  { module: "ai", path: "/admin/ai" },
+  { module: "ai.reports", path: "/admin/ai/reports" },
+
+  // Reports
+  { module: "reports", path: "/admin/reports" },
+
+  // Integrations (within Settings)
+  { module: "integrations", path: "/admin/settings", tabs: ["social-logins", "facebook", "google"] },
 ];
 
-const CORE_MODULES: AdminNavModule["id"][] = [
+const TOGGLEABLE_NAV_GROUPS: AdminNavModule["id"][] = [
   "orders",
   "products",
   "customers",
   "sellers",
   "marketing",
   "reports",
-  "settings",
   "ai",
 ];
 
@@ -57,7 +108,7 @@ function checkRoute(
   const inlineParams = new URLSearchParams(inlineSearch);
   const tab = params.get("tab") ?? inlineParams.get("tab") ?? "";
 
-  // The Modules Hub must remain reachable so administrators can re-enable modules.
+  // Core routes (Dashboard, Modules Hub, Settings base, Staff, Uploads, Languages) stay reachable.
   if (allowHub && matchesPath(path, "/admin/addons")) return true;
 
   for (const route of MODULE_ROUTES) {
@@ -70,7 +121,7 @@ function checkRoute(
     }
   }
 
-  for (const module of CORE_MODULES) {
+  for (const module of TOGGLEABLE_NAV_GROUPS) {
     if (matchesPath(path, `/admin/${module}`) && isDisabled(modules, module)) {
       return false;
     }
@@ -98,7 +149,9 @@ export function filterAdminNavByModules(
   const visible = (href: string) => checkRoute(href, "", modules, false);
 
   return registry.flatMap((module) => {
-    if (module.id !== "dashboard" && isDisabled(modules, module.id)) return [];
+    if (module.id !== "dashboard" && module.id !== "settings" && isDisabled(modules, module.id)) {
+      return [];
+    }
 
     const mains = module.mains.flatMap((main) => {
       const children = main.children.filter((child) => visible(child.href));

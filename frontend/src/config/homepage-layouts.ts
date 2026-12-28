@@ -41,6 +41,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "best_selling",
       "new_arrivals",
@@ -60,6 +61,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "wholesale_deals",
       "best_selling",
@@ -83,6 +85,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "wholesale_deals",
       "best_selling",
@@ -106,6 +109,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "best_selling",
       "new_arrivals",
@@ -124,6 +128,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "best_selling",
       "new_arrivals",
@@ -142,6 +147,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "parts_manufacturers",
       "newsletter",
@@ -158,6 +164,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "best_selling",
       "wholesale_deals",
@@ -176,6 +183,7 @@ export const HOMEPAGE_LAYOUT_REGISTRY: Record<HomepageTemplateId, HomepageLayout
     supportedSections: [
       "hero",
       "categories",
+      "category_product_showcase",
       "featured_products",
       "best_selling",
       "new_arrivals",

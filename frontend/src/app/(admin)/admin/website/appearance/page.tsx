@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Code2,
@@ -344,14 +345,31 @@ const WATERMARK_POS_CLASSES: Record<AppearanceForm["watermark_position"], string
   center: "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
 };
 
-export default function AppearanceSettingsPage() {
+function AppearanceSettingsPageInner() {
   const { isArabic, refreshBootstrap } = useApp();
   const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const urlTabParam = searchParams.get("tab") as TabKey | null;
+  const validTabs: TabKey[] = ["theme", "watermark", "seo", "engagement", "custom_code"];
+  const initialTab: TabKey = urlTabParam && validTabs.includes(urlTabParam) ? urlTabParam : "theme";
 
   const [form, setForm] = useState<AppearanceForm>(DEFAULT_FORM);
   const [savedSnapshot, setSavedSnapshot] = useState<AppearanceForm>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>("theme");
+  const [activeTab, setActiveTabState] = useState<TabKey>(initialTab);
+
+  useEffect(() => {
+    if (urlTabParam && validTabs.includes(urlTabParam) && urlTabParam !== activeTab) {
+      setActiveTabState(urlTabParam);
+    }
+  }, [urlTabParam]);
+
+  const setActiveTab = (next: TabKey) => {
+    setActiveTabState(next);
+    router.replace(next === "theme" ? "/admin/website/appearance" : `/admin/website/appearance?tab=${next}`, { scroll: false });
+  };
   const [previewCartQty, setPreviewCartQty] = useState(0);
   const [imagePreviews, setImagePreviews] = useState<Partial<Record<ImageFieldKey, string>>>({});
 
@@ -1546,5 +1564,13 @@ export default function AppearanceSettingsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AppearanceSettingsPage() {
+  return (
+    <Suspense fallback={<TableSkeleton rows={6} />}>
+      <AppearanceSettingsPageInner />
+    </Suspense>
   );
 }

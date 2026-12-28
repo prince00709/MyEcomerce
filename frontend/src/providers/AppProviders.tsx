@@ -40,6 +40,7 @@ interface AppContextValue {
   refreshBootstrap: () => Promise<void>;
   hasPermission: (perm: string) => boolean;
   isFeatureEnabled: (featureKey: string) => boolean;
+  isModuleEnabled: (moduleKey: string) => boolean;
   isAiEnabled: boolean;
   isAiFeatureEnabled: (featureKey: string) => boolean;
 }
@@ -347,8 +348,23 @@ function BootstrapProviderInner({
     [bootstrap?.user]
   );
 
+  const isModuleEnabled = useCallback(
+    (moduleKey: string) => {
+      const mods = bootstrap?.modules;
+      if (!mods) return true;
+      if (Object.prototype.hasOwnProperty.call(mods, moduleKey)) {
+        return Boolean(mods[moduleKey]);
+      }
+      return true;
+    },
+    [bootstrap?.modules]
+  );
+
   const isFeatureEnabled = useCallback(
     (featureKey: string) => {
+      if (bootstrap?.modules && Object.prototype.hasOwnProperty.call(bootstrap.modules, featureKey)) {
+        if (!bootstrap.modules[featureKey]) return false;
+      }
       const mp = (bootstrap as BootstrapData & { marketplace?: { features?: Record<string, boolean> } } | null)?.marketplace?.features;
       if (mp && featureKey in mp) return Boolean(mp[featureKey]);
       const ff = bootstrap?.feature_flags as Record<string, boolean> | undefined;
@@ -358,16 +374,21 @@ function BootstrapProviderInner({
     [bootstrap]
   );
 
-  const isAiEnabled = Boolean(bootstrap?.ai?.enabled && bootstrap?.ai?.has_active_provider);
+  const isAiEnabled = Boolean(
+    isModuleEnabled("ai") &&
+    isModuleEnabled("ai.assistant") &&
+    bootstrap?.ai?.enabled &&
+    bootstrap?.ai?.has_active_provider
+  );
 
   const isAiFeatureEnabled = useCallback(
     (featureKey: string) => {
-      if (!bootstrap?.ai?.enabled) return false;
+      if (!isModuleEnabled("ai") || !bootstrap?.ai?.enabled) return false;
       const features = bootstrap.ai.features;
       if (!features || !(featureKey in features)) return false;
       return Boolean(features[featureKey]);
     },
-    [bootstrap?.ai]
+    [bootstrap?.ai, isModuleEnabled]
   );
 
   const [returningAdmin, setReturningAdmin] = useState(false);
@@ -403,10 +424,11 @@ function BootstrapProviderInner({
       refreshBootstrap,
       hasPermission,
       isFeatureEnabled,
+      isModuleEnabled,
       isAiEnabled,
       isAiFeatureEnabled,
     }),
-    [bootstrap, isLoading, isArabic, dir, t, locale, isSwitchingLocale, switchLocale, switchCurrency, logout, stopImpersonation, refreshBootstrap, hasPermission, isFeatureEnabled, isAiEnabled, isAiFeatureEnabled]
+    [bootstrap, isLoading, isArabic, dir, t, locale, isSwitchingLocale, switchLocale, switchCurrency, logout, stopImpersonation, refreshBootstrap, hasPermission, isFeatureEnabled, isModuleEnabled, isAiEnabled, isAiFeatureEnabled]
   );
 
   const impersonating = Boolean(bootstrap?.impersonation?.active && bootstrap?.user);

@@ -104,6 +104,7 @@ export default function SelectHomepagePage() {
         queryClient.invalidateQueries({ queryKey: ["admin-website-homepage-settings"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-ecomercenext-homepage"] }),
         queryClient.invalidateQueries({ queryKey: ["bootstrap"] }),
+        queryClient.invalidateQueries({ queryKey: ["homepage"] }),
       ]);
       await notifySuccess(
         tr("Homepage layout applied"),

@@ -35,6 +35,7 @@ import {
   getMotionIntensity,
   HeroSlidesCarouselBand,
   NewsletterBand,
+  CategoryWiseProductShowcaseBands,
   PromoAndLevelBannersBand,
   TestimonialsBand,
   WholesaleB2bCtaBand,
@@ -406,17 +407,23 @@ function ModernCommerceLowerSections({
   testimonials,
   partners = [],
   flashDeals = [],
+  categoryShowcaseSection = null,
 }: {
   hpSettings: Record<string, unknown>;
   testimonials: Array<{ id: number; author_name: string; company?: string; role?: string; quote: string; rating?: number }>;
   partners?: HomepagePartnerItem[];
   flashDeals?: ProductCardItem[];
+  categoryShowcaseSection?: HomepageSectionEntry | null;
 }) {
   return (
     <div className="space-y-4">
       <HeroSlidesCarouselBand hpSettings={hpSettings} />
       <FlashDealsBand products={flashDeals} hpSettings={hpSettings} />
       <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual />
+      <CategoryWiseProductShowcaseBands
+        section={categoryShowcaseSection}
+        hpSettings={hpSettings}
+      />
       <CouponSpotlightBand hpSettings={hpSettings} />
       <WhyTrustPillarsBand hpSettings={hpSettings} />
       <WholesaleB2bCtaBand hpSettings={hpSettings} />
@@ -590,6 +597,7 @@ export function DynamicHomepageTemplate({
           )}
         </div>
         <ModernCommerceLowerSections
+        categoryShowcaseSection={sections.find((s) => s.key === "category_product_showcase") || null}
           hpSettings={hpSettings}
           testimonials={testimonials}
           partners={partners}
@@ -773,6 +781,10 @@ export function DynamicHomepageTemplate({
         <HeroSlidesCarouselBand hpSettings={hpSettings} />
         <FlashDealsBand products={flashDeals} hpSettings={hpSettings} />
         <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual />
+      <CategoryWiseProductShowcaseBands
+        section={sections.find((s) => s.key === "category_product_showcase")}
+        hpSettings={hpSettings}
+      />
         <CouponSpotlightBand hpSettings={hpSettings} />
 
         {(() => {
@@ -924,6 +936,7 @@ export function DynamicHomepageTemplate({
           )}
         </div>
         <ModernCommerceLowerSections
+        categoryShowcaseSection={sections.find((s) => s.key === "category_product_showcase") || null}
           hpSettings={hpSettings}
           testimonials={testimonials}
           partners={partners}
@@ -1113,6 +1126,7 @@ export function DynamicHomepageTemplate({
       </div>
 
       <ModernCommerceLowerSections
+        categoryShowcaseSection={sections.find((s) => s.key === "category_product_showcase") || null}
         hpSettings={hpSettings}
         testimonials={testimonials}
         partners={partners}
