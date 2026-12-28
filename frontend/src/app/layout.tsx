@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { cookies } from "next/headers";
-import { Cairo, Hind_Siliguri, Manrope, Plus_Jakarta_Sans, Tajawal } from "next/font/google";
+import {
+  Baloo_2,
+  Baloo_Bhaijaan_2,
+  Baloo_Da_2,
+  Cairo,
+  Hind_Siliguri,
+  IBM_Plex_Sans_Arabic,
+  Manrope,
+  Plus_Jakarta_Sans,
+  Tajawal,
+} from "next/font/google";
 import { htmlLanguage, normalizeLocale } from "@/lib/i18n";
 import "./globals.css";
 import { AppProviders } from "@/providers/AppProviders";
 import ModalMotion from "@/components/ui/ModalMotion";
+import { GlobalCursor } from "@/components/ui/GlobalCursor";
 import { serverFetchApi } from "@/lib/server-api";
 import type { BootstrapData } from "@/types";
 import { buildRootMetadata, globalSeoFromBootstrap } from "@/lib/seo";
@@ -43,6 +54,34 @@ const hindSiliguri = Hind_Siliguri({
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-bengali",
+  display: "swap",
+});
+
+const baloo2 = Baloo_2({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-baloo-en",
+  display: "swap",
+});
+
+const balooDa2 = Baloo_Da_2({
+  subsets: ["bengali", "latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-baloo-bd",
+  display: "swap",
+});
+
+const balooBhaijaan2 = Baloo_Bhaijaan_2({
+  subsets: ["arabic", "latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-baloo-ar",
+  display: "swap",
+});
+
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-arabic",
   display: "swap",
 });
 
@@ -134,7 +173,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={htmlLang}
       dir={isRtl ? "rtl" : "ltr"}
-      className={`${jakarta.variable} ${manrope.variable} ${cairo.variable} ${tajawal.variable} ${hindSiliguri.variable}`}
+      className={`${jakarta.variable} ${manrope.variable} ${cairo.variable} ${tajawal.variable} ${hindSiliguri.variable} ${baloo2.variable} ${balooDa2.variable} ${balooBhaijaan2.variable} ${ibmPlexArabic.variable}`}
       data-scroll-behavior="smooth"
       style={brandVars as React.CSSProperties}
       suppressHydrationWarning
@@ -145,6 +184,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </Script>
         <AppProviders initialBootstrap={initialBootstrap}>{children}</AppProviders>
         <ModalMotion />
+        <GlobalCursor />
       </body>
     </html>
   );

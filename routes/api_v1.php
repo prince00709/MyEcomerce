@@ -431,6 +431,9 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         Route::get('/pages', [AdminWebsiteSetupController::class, 'getPages']);
         Route::post('/pages', [AdminWebsiteSetupController::class, 'storePage']);
         Route::put('/pages/{id}', [AdminWebsiteSetupController::class, 'updatePage']);
+        Route::post('/pages/{id}/draft', [AdminWebsiteSetupController::class, 'savePageDraft']);
+        Route::get('/pages/{id}/revisions', [AdminWebsiteSetupController::class, 'getPageRevisions']);
+        Route::post('/pages/{id}/revisions/{revisionId}/restore', [AdminWebsiteSetupController::class, 'restorePageRevision']);
         Route::delete('/pages/{id}', [AdminWebsiteSetupController::class, 'deletePage']);
     });
     Route::get('/marketing', [AdminSettingsController::class, 'marketing']);

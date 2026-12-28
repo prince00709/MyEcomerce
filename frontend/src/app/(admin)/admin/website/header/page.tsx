@@ -235,6 +235,13 @@ export default function HeaderSettingsPage() {
   );
 
   const handleSave = async () => {
+    const ok = await confirmAction({
+      title: tr("Save header settings?"),
+      text: tr("Your storefront header branding, colors, and discovery controls will update immediately."),
+      confirmButtonText: tr("Yes, Save"),
+      icon: "question",
+    });
+    if (!ok) return;
     setSaving(true);
     try {
       const payload = { ...form, show_vehicle_selector: false };

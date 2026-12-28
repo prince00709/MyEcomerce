@@ -3,10 +3,12 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowRight,
-  ChevronRight,
+  Check,
   Clock,
-  Headphones,
+  Copy,
+  ExternalLink,
   Loader2,
   Mail,
   MapPin,
@@ -21,8 +23,8 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notifyError, notifySuccess } from "@/lib/alert";
 import { sanitizeCmsHtml } from "@/lib/sanitize-html";
 import { useApp } from "@/providers/AppProviders";
-import { Button, Input, Textarea } from "@/components/ui/primitives";
 import type { StorefrontCmsPageData } from "./StorefrontPolicyPage";
+import { StorefrontCmsShell } from "./StorefrontCmsShell";
 import { tr } from "@/lib/i18n";
 
 const TOPICS = [
@@ -39,27 +41,65 @@ function isJsonString(val?: string | null): boolean {
   return (s.startsWith("{") && s.endsWith("}")) || (s.startsWith("[") && s.endsWith("]"));
 }
 
+interface FormErrors {
+  name?: string;
+  email?: string;
+  content?: string;
+}
+
 export function StorefrontContactPage({ cmsPage }: { cmsPage?: StorefrontCmsPageData | null }) {
   const { bootstrap } = useApp();
   const [submitting, setSubmitting] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [topic, setTopic] = useState(TOPICS[0]);
   const [form, setForm] = useState({ name: "", email: "", phone: "", content: "" });
+  const [errors, setErrors] = useState<FormErrors>({});
 
   const siteName = bootstrap?.site?.name || "ecomerceNext";
-  const address =
+  const rawAddress = (
     bootstrap?.localized_site?.contact_address ||
     bootstrap?.site?.contact_address ||
-    tr("House 42, Road 11, Banani, Dhaka 1213, Bangladesh");
-  const phone = bootstrap?.site?.contact_phone || "+880 1700-000000";
-  const email = bootstrap?.site?.contact_email || "support@ecomercenext.com";
+    ""
+  ).trim();
+  const phone = (bootstrap?.site?.contact_phone || "").trim();
+  const email = (bootstrap?.site?.contact_email || "").trim();
 
   const sanitizedIntro = useMemo(() => {
     if (!cmsPage?.content || isJsonString(cmsPage.content)) return "";
     return sanitizeCmsHtml(cmsPage.content);
   }, [cmsPage?.content]);
 
+  const validate = (): FormErrors => {
+    const next: FormErrors = {};
+    if (form.name.trim().length < 2) {
+      next.name = tr("Please enter your full name (at least 2 characters).");
+    }
+    const emailVal = form.email.trim();
+    if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+      next.email = tr("Please enter a valid email address.");
+    }
+    if (form.content.trim().length < 10) {
+      next.content = tr("Please enter a message of at least 10 characters so our team can assist you.");
+    }
+    return next;
+  };
+
+  const handleCopy = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(key);
+      window.setTimeout(() => setCopiedField(null), 1600);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validationErrors = validate();
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
+
     setSubmitting(true);
     try {
       const payload = {
@@ -74,6 +114,7 @@ export function StorefrontContactPage({ cmsPage }: { cmsPage?: StorefrontCmsPage
         res.data?.message || tr("Thank you for contacting us. Our support team will respond shortly.")
       );
       setForm({ name: "", email: "", phone: "", content: "" });
+      setErrors({});
       setTopic(TOPICS[0]);
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -82,237 +123,375 @@ export function StorefrontContactPage({ cmsPage }: { cmsPage?: StorefrontCmsPage
     }
   };
 
+  const mapEmbedUrl = rawAddress
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(rawAddress)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
+    : null;
+  const mapOpenUrl = rawAddress
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rawAddress)}`
+    : null;
+
   return (
-    <div className="min-h-screen bg-[#F8F9FB] text-slate-900">
-      {/* Header Band */}
-      <div className="border-b border-slate-200/90 bg-white">
-        <div className="sg-container max-w-6xl py-10 sm:py-14">
-          <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
-            <Link href="/" className="transition hover:text-slate-950">
-              {tr("Home")}
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-            <span className="font-semibold text-slate-800">{cmsPage?.title || tr("Contact Us")}</span>
-          </nav>
-
-          <div className="max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">
-              <Headphones className="h-3.5 w-3.5 text-slate-900" />
-              {tr("Customer & Seller Support")}
-            </span>
-            <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              {cmsPage?.title || tr("Contact {siteName}", { siteName })}
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-600">
-              {tr("Reach our customer care, order tracking, or seller support specialists. Send a message below or use any of our direct channels.")}
-            </p>
-          </div>
-
-          {/* Direct Contact Channels Row */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            <a
-              href={`tel:${phone.replace(/\s+/g, "")}`}
-              className="group flex items-start gap-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 transition hover:border-slate-900 hover:bg-white"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
-                <Phone className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-500">{tr("Phone Support")}</p>
-                <p dir="ltr" className="mt-0.5 truncate text-sm font-black text-slate-950">
+    <StorefrontCmsShell
+      slug="contact-us"
+      title={cmsPage?.title || tr("Contact {siteName}", { siteName })}
+      subtitle={
+        cmsPage?.meta_description ||
+        tr("Reach our customer care, order tracking, or seller support specialists. Send a message below or use any of our direct store channels.")
+      }
+      bannerUrl={cmsPage?.style_config?.banner_url}
+      customHeaderColor={cmsPage?.style_config?.header_color}
+      animationsEnabled={cmsPage?.style_config?.animations_enabled !== false}
+      containerWidth={cmsPage?.style_config?.layout_width || "standard"}
+    >
+      <div className="space-y-8">
+        {/* Store Contact Info Cards (from Store Settings) */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {phone && (
+            <div className="cms-card-interactive group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
+              <div className="flex items-start justify-between gap-2">
+                <span
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-xs"
+                  style={{ background: "var(--cms-accent)" }}
+                >
+                  <Phone className="h-5 w-5" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("phone", phone)}
+                  aria-label={tr("Copy phone number")}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:border-slate-400 hover:text-slate-900 cursor-pointer"
+                >
+                  {copiedField === "phone" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+              <div className="mt-4">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                  {tr("Call Support")}
+                </p>
+                <a
+                  href={`tel:${phone.replace(/\s+/g, "")}`}
+                  dir="ltr"
+                  className="mt-1 block truncate text-sm font-extrabold text-slate-900 hover:underline"
+                >
                   {phone}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">{tr("Sat – Thu, 9:00 AM – 8:00 PM")}</p>
+                </a>
               </div>
-            </a>
+            </div>
+          )}
 
-            <a
-              href={`mailto:${email}`}
-              className="group flex items-start gap-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 transition hover:border-slate-900 hover:bg-white"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
-                <Mail className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-500">{tr("Email Desk")}</p>
-                <p dir="ltr" className="mt-0.5 truncate text-sm font-black text-slate-950">
+          {email && (
+            <div className="cms-card-interactive group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
+              <div className="flex items-start justify-between gap-2">
+                <span
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-xs"
+                  style={{ background: "var(--cms-accent)" }}
+                >
+                  <Mail className="h-5 w-5" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("email", email)}
+                  aria-label={tr("Copy email address")}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:border-slate-400 hover:text-slate-900 cursor-pointer"
+                >
+                  {copiedField === "email" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+              <div className="mt-4">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                  {tr("Email Us")}
+                </p>
+                <a
+                  href={`mailto:${email}`}
+                  dir="ltr"
+                  className="mt-1 block truncate text-sm font-extrabold text-slate-900 hover:underline"
+                >
                   {email}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">{tr("Orders, returns & partnerships")}</p>
+                </a>
               </div>
-            </a>
+            </div>
+          )}
 
-            <div className="flex items-start gap-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
-                <MapPin className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-500">{tr("Head Office")}</p>
-                <p className="mt-0.5 text-xs font-bold leading-relaxed text-slate-900">{address}</p>
+          {rawAddress && (
+            <div className="cms-card-interactive group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
+              <div className="flex items-start justify-between gap-2">
+                <span
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-xs"
+                  style={{ background: "var(--cms-accent)" }}
+                >
+                  <MapPin className="h-5 w-5" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("address", rawAddress)}
+                  aria-label={tr("Copy office address")}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:border-slate-400 hover:text-slate-900 cursor-pointer"
+                >
+                  {copiedField === "address" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
               </div>
+              <div className="mt-4">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                  {tr("Store Address")}
+                </p>
+                <p className="mt-1 line-clamp-2 text-xs font-bold leading-relaxed text-slate-800">
+                  {rawAddress}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="cms-card-interactive flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
+            <span
+              className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-xs"
+              style={{ background: "var(--cms-accent)" }}
+            >
+              <Clock className="h-5 w-5" />
+            </span>
+            <div className="mt-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                {tr("Response Time")}
+              </p>
+              <p className="mt-1 text-sm font-extrabold text-slate-900">
+                {tr("Within 24 Business Hours")}
+              </p>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Main Two-Column Contact Studio */}
-      <div className="sg-container max-w-6xl py-10 sm:py-12">
-        <div className="grid gap-8 lg:grid-cols-12">
-          {/* Interactive Message Form */}
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-8 lg:col-span-7"
-          >
-            <div>
-              <h2 className="text-lg font-black tracking-tight text-slate-950">
-                {tr("Send Us a Message")}
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                {tr("Include your order number if asking about a delivery or return.")}
-              </p>
+        {/* Optional CMS Intro HTML (if admin wrote custom copy on contact-us page) */}
+        {sanitizedIntro && (
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_6px_24px_rgba(15,23,42,0.04)] sm:p-8">
+            <div className="cms-prose max-w-[70ch]" dangerouslySetInnerHTML={{ __html: sanitizedIntro }} />
+          </div>
+        )}
+
+        {/* Main Grid: Validated Form + Quick Self-Service & Map */}
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          {/* Contact Form Card */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-8 lg:col-span-7">
+            <h2 className="cms-heading text-xl font-extrabold text-slate-950">
+              {tr("Send us a message")}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              {tr("Select a topic and share your details. Fields marked with * are required.")}
+            </p>
+
+            {/* Topic Pills */}
+            <div className="mt-5 flex flex-wrap gap-2">
+              {TOPICS.map((t) => {
+                const selected = topic === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTopic(t)}
+                    className="rounded-full border px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] cursor-pointer"
+                    style={
+                      selected
+                        ? {
+                            background: "var(--cms-accent)",
+                            borderColor: "var(--cms-accent)",
+                            color: "#ffffff",
+                          }
+                        : {
+                            background: "#f8fafc",
+                            borderColor: "#e2e8f0",
+                            color: "#475569",
+                          }
+                    }
+                  >
+                    {tr(t)}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-800">{tr("Full Name *")}</label>
-                <Input
-                  required
-                  placeholder={tr("Your name")}
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-800">{tr("Email Address *")}</label>
-                <Input
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
-              </div>
-            </div>
+            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="contact-name" className="mb-1.5 block text-xs font-bold text-slate-800">
+                    {tr("Full Name *")}
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => {
+                      setForm({ ...form, name: e.target.value });
+                      if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                    }}
+                    placeholder={tr("Your full name")}
+                    aria-invalid={Boolean(errors.name)}
+                    className={`h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm text-slate-900 transition focus:bg-white focus:outline-none ${
+                      errors.name ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--cms-accent)]"
+                    }`}
+                  />
+                  {errors.name && (
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
+                      <AlertCircle className="h-3 w-3" /> {errors.name}
+                    </p>
+                  )}
+                </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="contact-email" className="mb-1.5 block text-xs font-bold text-slate-800">
+                    {tr("Email Address *")}
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    required
+                    dir="ltr"
+                    value={form.email}
+                    onChange={(e) => {
+                      setForm({ ...form, email: e.target.value });
+                      if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+                    }}
+                    placeholder="you@example.com"
+                    aria-invalid={Boolean(errors.email)}
+                    className={`h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm text-slate-900 transition focus:bg-white focus:outline-none ${
+                      errors.email ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--cms-accent)]"
+                    }`}
+                  />
+                  {errors.email && (
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
+                      <AlertCircle className="h-3 w-3" /> {errors.email}
+                    </p>
+                  )}
+                </div>
+              </div>
+
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-800">{tr("Phone Number")}</label>
-                <Input
+                <label htmlFor="contact-phone" className="mb-1.5 block text-xs font-bold text-slate-800">
+                  {tr("Phone Number (Optional)")}
+                </label>
+                <input
+                  id="contact-phone"
+                  type="tel"
                   dir="ltr"
-                  placeholder="+880 1700-000000"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  placeholder="+880 1XXX-XXXXXX"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-900 transition focus:border-[var(--cms-accent)] focus:bg-white focus:outline-none"
                 />
               </div>
+
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-800">{tr("Topic")}</label>
-                <select
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[var(--sg-border)] bg-white px-3 text-sm text-slate-900 focus:border-slate-950 focus:outline-none"
-                >
-                  {TOPICS.map((tItem) => (
-                    <option key={tItem} value={tItem}>
-                      {tr(tItem)}
-                    </option>
-                  ))}
-                </select>
+                <label htmlFor="contact-message" className="mb-1.5 block text-xs font-bold text-slate-800">
+                  {tr("How can we help? *")}
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={5}
+                  required
+                  value={form.content}
+                  onChange={(e) => {
+                    setForm({ ...form, content: e.target.value });
+                    if (errors.content) setErrors((prev) => ({ ...prev, content: undefined }));
+                  }}
+                  placeholder={tr("Include your order number or details so we can resolve your request faster...")}
+                  aria-invalid={Boolean(errors.content)}
+                  className={`w-full rounded-xl border bg-slate-50/70 p-3.5 text-sm text-slate-900 transition focus:bg-white focus:outline-none ${
+                    errors.content ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--cms-accent)]"
+                  }`}
+                />
+                {errors.content && (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
+                    <AlertCircle className="h-3 w-3" /> {errors.content}
+                  </p>
+                )}
               </div>
-            </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-800">{tr("How can we help? *")}</label>
-              <Textarea
-                rows={5}
-                required
-                placeholder={tr("Share details about your order, product question, or seller request...")}
-                value={form.content}
-                onChange={(e) => setForm({ ...form, content: e.target.value })}
-              />
-            </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-6 text-sm font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60 sm:w-auto cursor-pointer"
+                style={{ background: "var(--cms-accent)" }}
+              >
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <span>{submitting ? tr("Sending...") : tr("Send Message")}</span>
+              </button>
+            </form>
+          </div>
 
-            <Button
-              type="submit"
-              disabled={submitting}
-              size="lg"
-              className="w-full sm:w-auto active:scale-[0.98]"
-            >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              <span>{submitting ? tr("Sending...") : tr("Send Message")}</span>
-            </Button>
-          </form>
-
-          {/* Right Rail: Self-Service Quick Links + CMS Details */}
+          {/* Right Column: Embedded Map (when address exists) + Self-Service Links */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-3xl border border-slate-200/90 bg-white p-6">
-              <h2 className="text-sm font-black tracking-tight text-slate-950">
+            {mapEmbedUrl && (
+              <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4" style={{ color: "var(--cms-accent)" }} />
+                    <h3 className="cms-heading text-sm font-extrabold text-slate-900">
+                      {tr("Find Us on Map")}
+                    </h3>
+                  </div>
+                  {mapOpenUrl && (
+                    <a
+                      href={mapOpenUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold hover:underline"
+                      style={{ color: "var(--cms-accent-deep)" }}
+                    >
+                      {tr("Open Maps")} <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+                <iframe
+                  title={tr("Store location map")}
+                  src={mapEmbedUrl}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-64 w-full border-0"
+                />
+                <div className="bg-slate-50/70 px-5 py-3 text-xs font-medium text-slate-600">
+                  {rawAddress}
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+              <h3 className="cms-heading text-base font-extrabold text-slate-900">
                 {tr("Quick Self-Service")}
-              </h2>
+              </h3>
               <p className="mt-1 text-xs text-slate-500">
-                {tr("Find instant answers or check your order status right away.")}
+                {tr("Find instant answers without waiting for a reply.")}
               </p>
 
-              <div className="mt-4 space-y-2">
+              <div className="mt-4 space-y-2.5">
                 {[
-                  { href: "/track-your-order", icon: Package, label: tr("Track Your Order"), hint: tr("Check real-time shipment status") },
-                  { href: "/return-policy", icon: RotateCcw, label: tr("Return Policy"), hint: tr("Eligibility and return guidelines") },
-                  { href: "/support-policy", icon: ShieldCheck, label: tr("Support Policy"), hint: tr("Service hours & response guidance") },
-                  { href: "/seller/register", icon: Store, label: tr("Become a Seller"), hint: tr("Open your verified vendor storefront") },
-                ].map((link) => {
-                  const Icon = link.icon;
+                  { href: "/track-your-order", label: tr("Track Your Order"), icon: Package },
+                  { href: "/return-policy", label: tr("Return & Refund Policy"), icon: RotateCcw },
+                  { href: "/support-policy", label: tr("Customer Support Policy"), icon: ShieldCheck },
+                  { href: "/seller-policy", label: tr("Seller Policy & Onboarding"), icon: Store },
+                ].map((item) => {
+                  const Icon = item.icon;
                   return (
                     <Link
-                      key={link.href}
-                      href={link.href}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 transition hover:border-slate-900 hover:bg-white"
+                      key={item.href}
+                      href={item.href}
+                      className="cms-card-interactive group flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs font-bold text-slate-800 transition hover:bg-white"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-2xs ring-1 ring-slate-200/80">
+                      <span className="flex items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 items-center justify-center rounded-xl"
+                          style={{ background: "var(--cms-accent-soft)", color: "var(--cms-accent-deep)" }}
+                        >
                           <Icon className="h-4 w-4" />
                         </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-extrabold text-slate-950">{link.label}</p>
-                          <p className="truncate text-[11px] text-slate-500">{link.hint}</p>
-                        </div>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                        <span>{item.label}</span>
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-900 rtl:rotate-180" />
                     </Link>
                   );
                 })}
               </div>
             </div>
-
-            {sanitizedIntro && (
-              <div className="rounded-3xl border border-slate-200/90 bg-white p-6">
-                <div className="mb-3 flex items-center gap-2 text-xs font-black text-slate-950">
-                  <Clock className="h-4 w-4 text-slate-700" />
-                  <span>{tr("Additional Support Notes")}</span>
-                </div>
-                <div
-                  className="prose prose-xs max-w-none text-slate-600 prose-headings:text-slate-900 prose-a:text-indigo-600"
-                  dangerouslySetInnerHTML={{ __html: sanitizedIntro }}
-                />
-              </div>
-            )}
           </div>
-
-          {/* Optional Map Embed */}
-          {bootstrap?.integrations?.google_map && (
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white lg:col-span-12">
-              <iframe
-                title={tr("Store Location")}
-                src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(
-                  bootstrap.integrations.google_map
-                )}&q=${encodeURIComponent(address)}`}
-                className="h-80 w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
-            </div>
-          )}
         </div>
       </div>
-    </div>
+    </StorefrontCmsShell>
   );
 }

@@ -10,14 +10,32 @@ class CmsHtmlSanitizer
         'ul', 'ol', 'li', 'dl', 'dt', 'dd',
         'strong', 'b', 'em', 'i', 'u', 's', 'small', 'mark', 'sub', 'sup',
         'a', 'span', 'div', 'section', 'article', 'header', 'aside',
-        'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+        'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'colgroup', 'col',
         'img', 'figure', 'figcaption',
+        'details', 'summary',
     ];
 
     private const ALLOWED_ATTRS = [
-        'a' => ['href', 'title', 'target', 'rel'],
+        'a' => ['href', 'title', 'target', 'rel', 'data-cms-button'],
         'img' => ['src', 'alt', 'title', 'width', 'height'],
-        '*' => ['id', 'class', 'dir', 'lang'],
+        'td' => ['colspan', 'rowspan'],
+        'th' => ['colspan', 'rowspan'],
+        'details' => ['open'],
+        '*' => ['id', 'class', 'dir', 'lang', 'style', 'data-cms-block'],
+    ];
+
+    private const ALLOWED_STYLE_PROPS = [
+        'color',
+        'background-color',
+        'text-align',
+        'font-family',
+        'font-size',
+        'font-weight',
+        'line-height',
+        'width',
+        'max-width',
+        'border-color',
+        'border-radius',
     ];
 
     /**
@@ -110,11 +128,42 @@ class CmsHtmlSanitizer
                     } else {
                         $child->removeAttribute('target');
                     }
+                } elseif ($lower === 'style') {
+                    $cleanStyle = self::sanitizeStyle($val);
+                    if ($cleanStyle === '') {
+                        $child->removeAttribute($name);
+                    } else {
+                        $child->setAttribute('style', $cleanStyle);
+                    }
                 }
             }
 
             self::sanitizeNode($child);
         }
+    }
+
+    private static function sanitizeStyle(string $style): string
+    {
+        if (preg_match('/(expression|javascript:|vbscript:|url\s*\(|@import|behavior\s*:)/i', $style)) {
+            return '';
+        }
+        $safe = [];
+        foreach (explode(';', $style) as $decl) {
+            $parts = explode(':', $decl, 2);
+            if (count($parts) !== 2) {
+                continue;
+            }
+            $prop = strtolower(trim($parts[0]));
+            $val = trim($parts[1]);
+            if ($prop === '' || $val === '' || !in_array($prop, self::ALLOWED_STYLE_PROPS, true)) {
+                continue;
+            }
+            if (preg_match('/[<>"`\\\\]/', $val)) {
+                continue;
+            }
+            $safe[] = $prop . ': ' . $val;
+        }
+        return implode('; ', $safe);
     }
 
     private static function isSafeUrl(string $url, bool $isImage): bool

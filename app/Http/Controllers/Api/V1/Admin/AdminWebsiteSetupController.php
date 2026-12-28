@@ -1067,6 +1067,21 @@ class AdminWebsiteSetupController extends Controller
                     ?: $page->page_translations->firstWhere('lang', 'ar');
                 $bd = $page->page_translations->firstWhere('lang', 'bd');
 
+                $styleConfig = null;
+                if (!empty($page->style_config)) {
+                    $decoded = is_string($page->style_config) ? json_decode($page->style_config, true) : $page->style_config;
+                    if (is_array($decoded)) {
+                        $styleConfig = $decoded;
+                    }
+                }
+                $draftPayload = null;
+                if (!empty($page->draft_payload)) {
+                    $decodedDraft = is_string($page->draft_payload) ? json_decode($page->draft_payload, true) : $page->draft_payload;
+                    if (is_array($decodedDraft)) {
+                        $draftPayload = $decodedDraft;
+                    }
+                }
+
                 return [
                     'id' => $page->id,
                     'type' => $page->type,
@@ -1080,6 +1095,12 @@ class AdminWebsiteSetupController extends Controller
                     'meta_title' => $page->meta_title ?? '',
                     'meta_description' => $page->meta_description ?? '',
                     'keywords' => $page->keywords ?? '',
+                    'meta_image' => $page->meta_image ?? '',
+                    'meta_image_url' => resolve_media_setting_url($page->meta_image),
+                    'style_config' => $styleConfig,
+                    'status' => $page->status ?? 'published',
+                    'draft_payload' => $draftPayload,
+                    'has_original_backup' => !empty($page->original_html_backup),
                     'is_system' => $page->type !== 'custom_page',
                     'updated_at' => $page->updated_at,
                 ];
@@ -1103,6 +1124,9 @@ class AdminWebsiteSetupController extends Controller
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'keywords' => ['nullable', 'string', 'max:500'],
+            'meta_image' => ['nullable', 'string', 'max:500'],
+            'style_config' => ['nullable', 'array'],
+            'status' => ['nullable', 'string', 'in:published,draft'],
         ]);
 
         $baseSlug = $validated['slug'] ? Str::slug($validated['slug']) : Str::slug($validated['title']);
@@ -1123,6 +1147,13 @@ class AdminWebsiteSetupController extends Controller
         $page->meta_title = $validated['meta_title'] ?? $validated['title'];
         $page->meta_description = $validated['meta_description'] ?? '';
         $page->keywords = $validated['keywords'] ?? '';
+        if (array_key_exists('meta_image', $validated)) {
+            $page->meta_image = $validated['meta_image'] ?: null;
+        }
+        if (array_key_exists('style_config', $validated)) {
+            $page->style_config = $validated['style_config'] ? json_encode($validated['style_config']) : null;
+        }
+        $page->status = $validated['status'] ?? 'published';
         $page->save();
 
         if (!empty($validated['title_ar']) || $cleanContentAr !== '') {
@@ -1139,6 +1170,7 @@ class AdminWebsiteSetupController extends Controller
             $validated['content_bd'] = CmsHtmlSanitizer::clean($validated['content_bd']);
         }
         $this->saveBanglaPage($page, $validated);
+        $this->recordPageRevision($page, 'Initial version');
         $this->clearWebsiteCaches();
 
         return $this->successResponse($page, translate('Page created successfully.'), 201);
@@ -1159,7 +1191,27 @@ class AdminWebsiteSetupController extends Controller
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'keywords' => ['nullable', 'string', 'max:500'],
+            'meta_image' => ['nullable', 'string', 'max:500'],
+            'style_config' => ['nullable', 'array'],
+            'status' => ['nullable', 'string', 'in:published,draft'],
+            'backup_original_html' => ['nullable', 'boolean'],
+            'revision_label' => ['nullable', 'string', 'max:140'],
         ]);
+
+        if (!empty($validated['backup_original_html']) && empty($page->original_html_backup)) {
+            $page->loadMissing('page_translations');
+            $arPrev = $page->page_translations->firstWhere('lang', 'sa') ?: $page->page_translations->firstWhere('lang', 'ar');
+            $bdPrev = $page->page_translations->firstWhere('lang', 'bd');
+            $page->original_html_backup = json_encode([
+                'saved_at' => now()->toIso8601String(),
+                'en' => $page->content ?? '',
+                'ar' => $arPrev?->content ?? '',
+                'bd' => $bdPrev?->content ?? '',
+            ]);
+        }
+
+        // Snapshot previous published version before overwriting
+        $this->recordPageRevision($page, $validated['revision_label'] ?? 'Before update');
 
         $cleanContent = CmsHtmlSanitizer::clean($validated['content'] ?? '');
         $cleanContentAr = array_key_exists('content_ar', $validated)
@@ -1177,6 +1229,16 @@ class AdminWebsiteSetupController extends Controller
         $page->meta_title = $validated['meta_title'] ?? $page->title;
         $page->meta_description = $validated['meta_description'] ?? '';
         $page->keywords = $validated['keywords'] ?? '';
+        if (array_key_exists('meta_image', $validated)) {
+            $page->meta_image = $validated['meta_image'] ?: null;
+        }
+        if (array_key_exists('style_config', $validated)) {
+            $page->style_config = $validated['style_config'] ? json_encode($validated['style_config']) : null;
+        }
+        if (array_key_exists('status', $validated)) {
+            $page->status = $validated['status'] ?: 'published';
+        }
+        $page->draft_payload = null;
         $page->save();
 
         PageTranslation::where('page_id', $page->id)->where('lang', 'en')->update([
@@ -1220,6 +1282,160 @@ class AdminWebsiteSetupController extends Controller
             $translation->content = '';
         }
         $translation->save();
+    }
+
+    public function savePageDraft(Request $request, int $id)
+    {
+        $page = Page::findOrFail($id);
+        $validated = $request->validate([
+            'draft' => ['required', 'array'],
+        ]);
+
+        $draft = $validated['draft'];
+        foreach (['content', 'content_ar', 'content_bd'] as $field) {
+            if (isset($draft[$field]) && is_string($draft[$field])) {
+                $draft[$field] = CmsHtmlSanitizer::clean($draft[$field]);
+            }
+        }
+        $draft['saved_at'] = now()->toIso8601String();
+
+        $page->draft_payload = json_encode($draft);
+        $page->save();
+
+        return $this->successResponse([
+            'saved_at' => $draft['saved_at'],
+        ], translate('Draft autosaved.'));
+    }
+
+    public function getPageRevisions(int $id)
+    {
+        $page = Page::findOrFail($id);
+        $revisions = \Illuminate\Support\Facades\DB::table('page_revisions')
+            ->where('page_id', $page->id)
+            ->orderByDesc('id')
+            ->limit(25)
+            ->get()
+            ->map(function ($row) {
+                $snap = json_decode((string) $row->snapshot, true) ?: [];
+                return [
+                    'id' => (int) $row->id,
+                    'label' => (string) $row->label,
+                    'title' => (string) ($snap['title'] ?? ''),
+                    'created_at' => $row->created_at,
+                ];
+            })
+            ->values();
+
+        return $this->successResponse([
+            'revisions' => $revisions,
+            'has_original_backup' => !empty($page->original_html_backup),
+        ]);
+    }
+
+    public function restorePageRevision(int $id, int $revisionId)
+    {
+        $page = Page::findOrFail($id);
+        $rev = \Illuminate\Support\Facades\DB::table('page_revisions')
+            ->where('page_id', $page->id)
+            ->where('id', $revisionId)
+            ->first();
+
+        if (!$rev) {
+            return $this->errorResponse(translate('Revision not found.'), 404);
+        }
+
+        $snap = json_decode((string) $rev->snapshot, true);
+        if (!is_array($snap)) {
+            return $this->errorResponse(translate('Invalid revision snapshot.'), 422);
+        }
+
+        $this->recordPageRevision($page, 'Before restore');
+
+        $page->title = (string) ($snap['title'] ?? $page->title);
+        $page->content = CmsHtmlSanitizer::clean((string) ($snap['content'] ?? ''));
+        $page->meta_title = (string) ($snap['meta_title'] ?? $page->meta_title);
+        $page->meta_description = (string) ($snap['meta_description'] ?? $page->meta_description);
+        $page->keywords = (string) ($snap['keywords'] ?? $page->keywords);
+        if (array_key_exists('meta_image', $snap)) {
+            $page->meta_image = $snap['meta_image'] ?: null;
+        }
+        if (array_key_exists('style_config', $snap)) {
+            $page->style_config = $snap['style_config'] ? json_encode($snap['style_config']) : null;
+        }
+        $page->draft_payload = null;
+        $page->save();
+
+        PageTranslation::where('page_id', $page->id)->where('lang', 'en')->update([
+            'title' => $page->title,
+            'content' => $page->content ?? '',
+        ]);
+
+        if (array_key_exists('title_ar', $snap) || array_key_exists('content_ar', $snap)) {
+            PageTranslation::updateOrCreate(
+                ['page_id' => $page->id, 'lang' => 'sa'],
+                [
+                    'title' => (string) ($snap['title_ar'] ?? $page->title),
+                    'content' => CmsHtmlSanitizer::clean((string) ($snap['content_ar'] ?? '')),
+                ]
+            );
+        }
+
+        if (array_key_exists('title_bd', $snap) || array_key_exists('content_bd', $snap)) {
+            $this->saveBanglaPage($page, [
+                'title_bd' => (string) ($snap['title_bd'] ?? ''),
+                'content_bd' => CmsHtmlSanitizer::clean((string) ($snap['content_bd'] ?? '')),
+            ]);
+        }
+
+        $this->clearWebsiteCaches();
+
+        return $this->successResponse([
+            'restored_revision_id' => (int) $rev->id,
+        ], translate('Version restored successfully.'));
+    }
+
+    private function recordPageRevision(Page $page, string $label): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('page_revisions')) {
+            return;
+        }
+        $page->loadMissing('page_translations');
+        $ar = $page->page_translations->firstWhere('lang', 'sa') ?: $page->page_translations->firstWhere('lang', 'ar');
+        $bd = $page->page_translations->firstWhere('lang', 'bd');
+        $styleConfig = is_string($page->style_config) ? json_decode($page->style_config, true) : $page->style_config;
+
+        \Illuminate\Support\Facades\DB::table('page_revisions')->insert([
+            'page_id' => $page->id,
+            'user_id' => auth()->id(),
+            'label' => substr($label, 0, 140),
+            'snapshot' => json_encode([
+                'title' => $page->title,
+                'title_ar' => $ar?->title ?? '',
+                'title_bd' => $bd?->title ?? '',
+                'content' => $page->content ?? '',
+                'content_ar' => $ar?->content ?? '',
+                'content_bd' => $bd?->content ?? '',
+                'meta_title' => $page->meta_title ?? '',
+                'meta_description' => $page->meta_description ?? '',
+                'keywords' => $page->keywords ?? '',
+                'meta_image' => $page->meta_image ?? null,
+                'style_config' => is_array($styleConfig) ? $styleConfig : null,
+            ]),
+            'created_at' => now(),
+        ]);
+
+        // Keep at most 30 recent revisions per page
+        $keepIds = \Illuminate\Support\Facades\DB::table('page_revisions')
+            ->where('page_id', $page->id)
+            ->orderByDesc('id')
+            ->limit(30)
+            ->pluck('id');
+        if ($keepIds->isNotEmpty()) {
+            \Illuminate\Support\Facades\DB::table('page_revisions')
+                ->where('page_id', $page->id)
+                ->whereNotIn('id', $keepIds)
+                ->delete();
+        }
     }
 
     public function deletePage(int $id)

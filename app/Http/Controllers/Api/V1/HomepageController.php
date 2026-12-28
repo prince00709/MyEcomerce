@@ -42,8 +42,24 @@ class HomepageController extends Controller
             ];
         })->values();
 
+        $homePage = Page::where('type', 'home_page')->first();
+        $rawHomeSettings = get_setting('website_homepage_settings');
+        $homeSettings = is_string($rawHomeSettings) ? (json_decode($rawHomeSettings, true) ?: []) : (is_array($rawHomeSettings) ? $rawHomeSettings : []);
+        $seoTitle = $isAr
+            ? ($homeSettings['home_meta_title_ar'] ?? $homePage?->meta_title ?? $homePage?->getTranslation('title') ?? null)
+            : ($homePage?->meta_title ?: ($homeSettings['home_meta_title_en'] ?? $homePage?->getTranslation('title') ?? null));
+        $seoDesc = $isAr
+            ? ($homeSettings['home_meta_description_ar'] ?? $homePage?->meta_description ?? null)
+            : ($homePage?->meta_description ?: ($homeSettings['home_meta_description_en'] ?? null));
+
         return $this->successResponse([
             'sections' => $sections,
+            'seo' => [
+                'title' => $seoTitle ?: null,
+                'description' => $seoDesc ?: null,
+                'keywords' => $homePage?->keywords ?: null,
+                'image' => $homePage?->meta_image ? resolve_media_setting_url($homePage->meta_image) : null,
+            ],
         ], 'Homepage retrieved successfully');
     }
 
@@ -217,6 +233,13 @@ class HomepageController extends Controller
     public function page(string $slug)
     {
         $page = Page::where('slug', $slug)->firstOrFail();
+        $styleConfig = null;
+        if (!empty($page->style_config)) {
+            $decoded = is_string($page->style_config) ? json_decode($page->style_config, true) : $page->style_config;
+            if (is_array($decoded)) {
+                $styleConfig = $decoded;
+            }
+        }
 
         return $this->successResponse([
             'id' => $page->id,
@@ -228,6 +251,7 @@ class HomepageController extends Controller
             'meta_description' => $page->meta_description,
             'keywords' => $page->keywords,
             'meta_image' => resolve_media_setting_url($page->meta_image),
+            'style_config' => $styleConfig,
             'updated_at' => optional($page->updated_at)->toIso8601String(),
         ], 'Page retrieved successfully');
     }

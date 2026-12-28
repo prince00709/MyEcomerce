@@ -277,6 +277,13 @@ export default function AdminHomepageManagerPage() {
   };
 
   const applyReorder = async (reordered: HomepageSectionItem[], movedId: number) => {
+    const ok = await confirmAction({
+      title: tr("Update homepage section order?"),
+      text: tr("The storefront homepage will display sections in this new order."),
+      confirmButtonText: tr("Yes, Reorder"),
+      icon: "question",
+    });
+    if (!ok) return;
     setBusyId(`sec-move-${movedId}`);
     try {
       const r = await apiClient.post("/admin/ecomercenext/homepage/sections/reorder", {

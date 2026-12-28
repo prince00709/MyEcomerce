@@ -1454,7 +1454,7 @@ export function AdminDashboardShell({
       }`}
       data-rail-side={railEdge}
     >
-      <AdminCursor nativeCursor={fx === "lite" || !motionAllowed} />
+      {/* GlobalCursor is mounted once in root layout.tsx across the whole project */}
 
       <aside
         ref={asideRef}

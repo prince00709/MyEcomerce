@@ -2,18 +2,42 @@ import React from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { serverFetchApi } from "@/lib/server-api";
+import { buildPageMetadata, globalSeoFromBootstrap, stripHtml } from "@/lib/seo";
 import { HomepageRenderer } from "@/components/storefront/HomepageRenderer";
 import type { BootstrapData, HomepageSectionEntry } from "@/types";
 
-export const metadata: Metadata = {
-  alternates: {
-    canonical: "/",
-    languages: {
-      "ar-SA": "/",
-      en: "/",
+interface HomepageSeoPayload {
+  title?: string | null;
+  description?: string | null;
+  keywords?: string | null;
+  image?: string | null;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const localeCookie = cookieStore.get("sg_locale")?.value;
+  const fetchOpts = {
+    locale: localeCookie,
+    noStore: Boolean(localeCookie),
+    revalidate: 60,
+  };
+  const [homepageData, bootstrap] = await Promise.all([
+    serverFetchApi<{ sections: HomepageSectionEntry[]; seo?: HomepageSeoPayload }>("/homepage", fetchOpts),
+    serverFetchApi<BootstrapData>("/bootstrap", fetchOpts),
+  ]);
+  const global = globalSeoFromBootstrap(bootstrap);
+  const seo = homepageData?.seo;
+  return buildPageMetadata(
+    {
+      title: seo?.title || global.title,
+      description: stripHtml(seo?.description) || global.description,
+      keywords: seo?.keywords || global.keywords,
+      image: seo?.image || global.image,
+      path: "/",
     },
-  },
-};
+    global
+  );
+}
 
 export default async function HomePage({
   searchParams,

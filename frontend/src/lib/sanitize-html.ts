@@ -29,6 +29,10 @@ export function sanitizeCmsHtml(raw?: string | null): string {
             el.removeAttribute(attr.name);
             continue;
           }
+          if (name === "style" && /(expression|javascript:|vbscript:|url\s*\(|@import|behavior\s*:)/i.test(val)) {
+            el.removeAttribute(attr.name);
+            continue;
+          }
           if (name === "href" || name === "src") {
             const norm = val.replace(/\s+/g, "").toLowerCase();
             const safe =
