@@ -315,13 +315,13 @@ class AdminWebsiteSetupController extends Controller
             'best_selling_limit' => 8,
             'product_grid_density' => 'balanced',
             'motion_intensity' => 'standard',
-            'home_banner1_image' => '',
-            'home_banner1_link' => '/search',
-            'home_banner2_image' => '',
-            'home_banner2_link' => '/flash-deals',
+            'home_banner1_image' => '/images/homepage/promo-flash.jpg',
+            'home_banner1_link' => '/flash-deals',
+            'home_banner2_image' => '/images/homepage/promo-brands.jpg',
+            'home_banner2_link' => '/brands',
             'motion_hero_media_type' => 'image',
             'motion_hero_video_url' => '',
-            'motion_hero_image_url' => '',
+            'motion_hero_image_url' => '/images/homepage/promo-flash.jpg',
             'motion_hero_show_search' => true,
             'motion_hero_badge' => 'CURATED MULTI-VENDOR MARKETPLACE',
             'motion_hero_title' => 'Discover Electronics, Fashion & Everyday Essentials',
@@ -330,21 +330,101 @@ class AdminWebsiteSetupController extends Controller
             'home_meta_title_ar' => 'إيكوميرس نكست — متجر إلكتروني حديث متعدد البائعين',
             'home_meta_description_en' => get_setting('meta_description', 'Shop verified electronics, fashion, home & living, beauty, and lifestyle brands with fast delivery and secure checkout.'),
             'home_meta_description_ar' => 'تسوق الإلكترونيات والأزياء والمنزل والجمال من بائعين موثوقين مع توصيل سريع ودفع آمن.',
-            'home_slides' => [],
-            'todays_deal_large_banner' => '',
-            'todays_deal_small_banner' => '',
+            'home_slides' => [
+                ['image' => '/images/homepage/promo-flash.jpg', 'link' => '/flash-deals', 'title' => 'Flagship Audio, Tech & Flash Drops'],
+                ['image' => '/images/homepage/promo-brands.jpg', 'link' => '/brands', 'title' => 'Official Verified Brand Stores'],
+                ['image' => '/images/homepage/promo-home.jpg', 'link' => '/categories', 'title' => 'Smart Home, Coffee & Living Essentials'],
+            ],
+            'todays_deal_large_banner' => '/images/homepage/promo-flash.jpg',
+            'todays_deal_small_banner' => '/images/homepage/promo-brands.jpg',
             'todays_deal_bg_color' => '#111111',
             'todays_deal_text_color' => 'light',
-            'banner_level_1' => [],
+            'banner_level_1' => [
+                ['image' => '/images/homepage/promo-home.jpg', 'link' => '/categories'],
+            ],
             'banner_level_2' => [],
             'banner_level_3' => [],
             'coupon_bg_color' => '#111827',
             'coupon_title' => 'Unlock Exclusive Member & Seasonal Vouchers',
             'coupon_subtitle' => 'Apply verified store coupons at checkout for extra savings across top categories.',
+            'metro_showcase' => [
+                'enabled' => true,
+                'badge' => 'CURATED FLAGSHIP PICKS',
+                'title' => '3D Product Showcase',
+                'subtitle' => 'Interactive real-catalog showcase — hover any product to inspect in 3D depth',
+                'theme' => 'dark',
+                'source' => 'all',
+                'limit' => 5,
+                'show_theme_toggle' => true,
+                'cta_label' => 'Explore Full Catalog',
+                'cta_url' => '/search',
+            ],
+            'metro_cinematic' => [
+                'enabled' => true,
+                'chapters' => [
+                    [
+                        'tag' => 'FLAGSHIP AUDIO & TECH',
+                        'title' => 'Studio-Grade Sound & Pro Devices',
+                        'desc' => 'Sony WH-1000XM5, Apple iPhone 16 Pro Max, Samsung Galaxy S25 Ultra and Bose Ultra — authentic warranty-sealed tech delivered fast.',
+                        'cta' => 'Shop Electronics',
+                        'href' => '/category/electronics-audio',
+                        'image' => '/images/homepage/promo-flash.jpg',
+                        'accent' => '#7C3AED',
+                    ],
+                    [
+                        'tag' => 'CURATED FASHION & SNEAKERS',
+                        'title' => 'Minimalist Silhouettes & Everyday Motion',
+                        'desc' => 'Tailored outerwear, performance sneakers, and seasonal drops from verified global brands ready to ship.',
+                        'cta' => 'Explore Fashion',
+                        'href' => '/category/fashion-apparel',
+                        'image' => '/images/homepage/promo-brands.jpg',
+                        'accent' => '#C9321F',
+                    ],
+                    [
+                        'tag' => 'SMART HOME & LIVING',
+                        'title' => 'Elevated Spaces, Effortless Daily Rituals',
+                        'desc' => 'Smart coffee makers, ambient lighting, and curated Scandinavian home essentials designed to transform your space.',
+                        'cta' => 'Shop Home & Living',
+                        'href' => '/category/home-living',
+                        'image' => '/images/homepage/promo-home.jpg',
+                        'accent' => '#0EA5E9',
+                    ],
+                ],
+            ],
         ];
 
         $saved = $this->getJsonSetting('website_homepage_settings', []);
         $merged = array_merge($defaults, $saved);
+        if (!is_array($merged['metro_showcase'] ?? null)) {
+            $merged['metro_showcase'] = $defaults['metro_showcase'];
+        } else {
+            $merged['metro_showcase'] = array_merge($defaults['metro_showcase'], $merged['metro_showcase']);
+        }
+        if (!is_array($merged['metro_cinematic'] ?? null)) {
+            $merged['metro_cinematic'] = $defaults['metro_cinematic'];
+        } else {
+            $merged['metro_cinematic'] = array_merge($defaults['metro_cinematic'], $merged['metro_cinematic']);
+            if (empty($merged['metro_cinematic']['chapters']) || !is_array($merged['metro_cinematic']['chapters'])) {
+                $merged['metro_cinematic']['chapters'] = $defaults['metro_cinematic']['chapters'];
+            }
+        }
+        // Backfill empty starter media slots so admin tabs are immediately rich and actionable
+        if (empty($merged['home_slides'])) {
+            $merged['home_slides'] = $defaults['home_slides'];
+        }
+        if (empty($merged['home_banner1_image'])) {
+            $merged['home_banner1_image'] = $defaults['home_banner1_image'];
+        }
+        if (empty($merged['home_banner2_image'])) {
+            $merged['home_banner2_image'] = $defaults['home_banner2_image'];
+        }
+        if (empty($merged['motion_hero_image_url'])) {
+            $merged['motion_hero_image_url'] = $defaults['motion_hero_image_url'];
+        }
+        if (empty($merged['banner_level_1']) && empty($merged['banner_level_2']) && empty($merged['banner_level_3'])) {
+            $merged['banner_level_1'] = $defaults['banner_level_1'];
+            $merged['banner_level_2'] = $defaults['banner_level_2'];
+        }
         $merged['show_vehicle_finder'] = false;
 
         return $this->successResponse([
@@ -408,6 +488,27 @@ class AdminWebsiteSetupController extends Controller
             'settings.coupon_bg_color' => ['nullable', 'string', 'max:32'],
             'settings.coupon_title' => ['nullable', 'string', 'max:255'],
             'settings.coupon_subtitle' => ['nullable', 'string', 'max:500'],
+            'settings.metro_showcase' => ['nullable', 'array'],
+            'settings.metro_showcase.enabled' => ['nullable', 'boolean'],
+            'settings.metro_showcase.badge' => ['nullable', 'string', 'max:120'],
+            'settings.metro_showcase.title' => ['nullable', 'string', 'max:180'],
+            'settings.metro_showcase.subtitle' => ['nullable', 'string', 'max:300'],
+            'settings.metro_showcase.theme' => ['nullable', 'string', 'in:dark,light'],
+            'settings.metro_showcase.source' => ['nullable', 'string', 'in:all,featured,best_selling,new_arrivals'],
+            'settings.metro_showcase.limit' => ['nullable', 'integer', 'min:3', 'max:10'],
+            'settings.metro_showcase.show_theme_toggle' => ['nullable', 'boolean'],
+            'settings.metro_showcase.cta_label' => ['nullable', 'string', 'max:80'],
+            'settings.metro_showcase.cta_url' => ['nullable', 'string', 'max:255'],
+            'settings.metro_cinematic' => ['nullable', 'array'],
+            'settings.metro_cinematic.enabled' => ['nullable', 'boolean'],
+            'settings.metro_cinematic.chapters' => ['nullable', 'array', 'max:6'],
+            'settings.metro_cinematic.chapters.*.tag' => ['nullable', 'string', 'max:120'],
+            'settings.metro_cinematic.chapters.*.title' => ['nullable', 'string', 'max:180'],
+            'settings.metro_cinematic.chapters.*.desc' => ['nullable', 'string', 'max:500'],
+            'settings.metro_cinematic.chapters.*.cta' => ['nullable', 'string', 'max:80'],
+            'settings.metro_cinematic.chapters.*.href' => ['nullable', 'string', 'max:255'],
+            'settings.metro_cinematic.chapters.*.image' => ['nullable', 'string', 'max:500'],
+            'settings.metro_cinematic.chapters.*.accent' => ['nullable', 'string', 'max:32'],
         ]);
 
         $settingsToSave = $validated['settings'];
@@ -427,13 +528,18 @@ class AdminWebsiteSetupController extends Controller
     // -------------------------------------------------------------------------
     public function getAuthLayout()
     {
+        $defaultImg = function (string $key, string $fallback): string {
+            $val = trim((string) (get_setting($key, '') ?? ''));
+            return $val !== '' ? $val : $fallback;
+        };
+
         return $this->successResponse([
             'authentication_layout_select' => get_setting('authentication_layout_select', 'boxed'),
             'images' => [
-                'customer_login_page_image' => (string) (get_setting('customer_login_page_image', '') ?? ''),
-                'customer_register_page_image' => (string) (get_setting('customer_register_page_image', '') ?? ''),
-                'seller_login_page_image' => (string) (get_setting('seller_login_page_image', '') ?? ''),
-                'forgot_password_page_image' => (string) (get_setting('forgot_password_page_image', '') ?? ''),
+                'customer_login_page_image' => $defaultImg('customer_login_page_image', '/images/auth/customer-login.jpg'),
+                'customer_register_page_image' => $defaultImg('customer_register_page_image', '/images/auth/customer-register.jpg'),
+                'seller_login_page_image' => $defaultImg('seller_login_page_image', '/images/auth/seller-login.jpg'),
+                'forgot_password_page_image' => $defaultImg('forgot_password_page_image', '/images/auth/forgot-password.jpg'),
             ],
             'options' => [
                 [
@@ -457,6 +563,13 @@ class AdminWebsiteSetupController extends Controller
                     'description' => 'Distraction-free single-column card with subtle surface backdrop for fastest sign-in.',
                     'description_ar' => 'بطاقة عمود واحد خالية من التشتيت لتسجيل دخول سريع ومباشر.',
                 ],
+                [
+                    'id' => 'glass_panel',
+                    'name' => 'Authentication Layout 4 — Liquid Glass Panel',
+                    'name_ar' => 'تخطيط المصادقة 4 — لوح زجاجي حديث',
+                    'description' => 'Frosted liquid-glass panel floating over ambient artwork and radial lighting for a modern premium sign-in.',
+                    'description_ar' => 'لوح زجاجي مصنفر مع إضاءة محيطة وصورة خلفية عصرية لتجربة تسجيل دخول فاخرة.',
+                ],
             ],
         ]);
     }
@@ -464,7 +577,7 @@ class AdminWebsiteSetupController extends Controller
     public function updateAuthLayout(Request $request)
     {
         $validated = $request->validate([
-            'authentication_layout_select' => ['required', 'string', 'in:boxed,free,focused'],
+            'authentication_layout_select' => ['required', 'string', 'in:boxed,free,focused,glass_panel'],
             'images' => ['nullable', 'array'],
             'images.customer_login_page_image' => ['nullable', 'string', 'max:500'],
             'images.customer_register_page_image' => ['nullable', 'string', 'max:500'],
@@ -608,14 +721,18 @@ class AdminWebsiteSetupController extends Controller
                 'childrenCategories.childrenCategories' => fn ($q) => $q->orderByDesc('order_level')->orderBy('id'),
                 'childrenCategories.childrenCategories.category_translations',
                 'childrenCategories.childrenCategories.catIcon',
+                'childrenCategories.childrenCategories.bannerImage',
                 'childrenCategories.childrenCategories.childrenCategories' => fn ($q) => $q->orderByDesc('order_level')->orderBy('id'),
                 'childrenCategories.childrenCategories.childrenCategories.category_translations',
+                'childrenCategories.childrenCategories.childrenCategories.catIcon',
             ])
             ->get();
 
         $mapNode = function ($node) use (&$mapNode, $counts) {
-            $iconId = $node->icon ?: $node->banner;
-            $iconUrl = $iconId ? uploaded_asset($iconId) : null;
+            $iconUrl = $node->icon ? uploaded_asset($node->icon) : null;
+            $bannerUrl = $node->banner ? uploaded_asset($node->banner) : null;
+            $coverUrl = !empty($node->cover_image) ? uploaded_asset($node->cover_image) : null;
+            $bestImage = $iconUrl ?: ($bannerUrl ?: $coverUrl);
             $children = $node->relationLoaded('childrenCategories')
                 ? $node->childrenCategories->map(fn ($ch) => $mapNode($ch))->values()->all()
                 : [];
@@ -624,7 +741,9 @@ class AdminWebsiteSetupController extends Controller
                 'id' => (int) $node->id,
                 'name' => $node->getTranslation('name'),
                 'slug' => $node->slug,
-                'icon' => $iconUrl,
+                'icon' => $bestImage,
+                'banner' => $bannerUrl,
+                'cover_image' => $coverUrl,
                 'products_count' => (int) ($counts[$node->id] ?? 0),
                 'children_count' => count($children),
                 'children' => $children,
@@ -639,6 +758,7 @@ class AdminWebsiteSetupController extends Controller
             'mega_menu_disabled_category_ids' => [],
             'hidden_subcategory_ids' => [],
             'subcategory_order' => (object) [],
+            'show_all_categories' => true,
             'show_shop_by_brand' => true,
             'show_quick_order' => true,
             'show_rfq' => true,
@@ -686,6 +806,7 @@ class AdminWebsiteSetupController extends Controller
             'config.hidden_subcategory_ids' => ['nullable', 'array'],
             'config.hidden_subcategory_ids.*' => ['integer'],
             'config.subcategory_order' => ['nullable', 'array'],
+            'config.show_all_categories' => ['boolean'],
             'config.show_shop_by_brand' => ['boolean'],
             'config.show_quick_order' => ['boolean'],
             'config.show_rfq' => ['boolean'],
@@ -709,6 +830,7 @@ class AdminWebsiteSetupController extends Controller
                 'mega_menu_disabled_category_ids' => array_values(array_map('intval', $validated['config']['mega_menu_disabled_category_ids'] ?? [])),
                 'hidden_subcategory_ids' => array_values(array_map('intval', $validated['config']['hidden_subcategory_ids'] ?? [])),
                 'subcategory_order' => $subOrderClean,
+                'show_all_categories' => (bool) ($validated['config']['show_all_categories'] ?? true),
                 'show_shop_by_brand' => (bool) ($validated['config']['show_shop_by_brand'] ?? true),
                 'show_quick_order' => (bool) ($validated['config']['show_quick_order'] ?? true),
                 'show_rfq' => (bool) ($validated['config']['show_rfq'] ?? true),
@@ -718,9 +840,10 @@ class AdminWebsiteSetupController extends Controller
         }
 
         $this->saveSettingsMap($toSave);
-        Cache::forget('api_v1_mega_categories_v4_en');
-        Cache::forget('api_v1_mega_categories_v4_sa');
-        Cache::forget('api_v1_mega_categories_v4_ar');
+        foreach (['en', 'bd', 'sa', 'ar'] as $loc) {
+            Cache::forget('api_v1_mega_categories_v4_' . $loc);
+            Cache::forget('api_v1_mega_categories_v5_' . $loc);
+        }
 
         return $this->successResponse([
             'items' => array_values($validated['items']),
@@ -766,9 +889,25 @@ class AdminWebsiteSetupController extends Controller
         ];
 
         $saved = $this->getJsonSetting('website_footer_settings', []);
+        $cmsPages = Page::with('page_translations')
+            ->orderByRaw("CASE WHEN type = 'home_page' THEN 0 WHEN type != 'custom_page' THEN 1 ELSE 2 END")
+            ->orderBy('id')
+            ->get()
+            ->map(function (Page $p) {
+                $ar = $p->page_translations->firstWhere('lang', 'sa') ?: $p->page_translations->firstWhere('lang', 'ar');
+                return [
+                    'id' => (int) $p->id,
+                    'type' => $p->type,
+                    'title' => $p->title,
+                    'title_ar' => $ar?->title ?: $p->title,
+                    'slug' => $p->slug,
+                ];
+            })
+            ->values();
 
         return $this->successResponse([
             'settings' => array_merge($defaults, $saved),
+            'pages' => $cmsPages,
             'templates' => [
                 [
                     'id' => 'classic_dark',
@@ -810,6 +949,14 @@ class AdminWebsiteSetupController extends Controller
                     'description' => 'Warm Gold (#F6BE13) newsletter band above a crisp white 5-column directory with Royal Navy (#0B1B7A) headings.',
                     'description_ar' => 'شريط اشتراك ذهبي بارز فوق تذييل أبيض منظم بعناوين زرقاء ملكية.',
                 ],
+                [
+                    'id' => 'glass',
+                    'name' => 'Footer 6 — Liquid Glass Studio',
+                    'name_ar' => 'تذييل 6 — زجاجي شفاف عصري',
+                    'badge' => 'Glass • Modern',
+                    'description' => 'Frosted translucent liquid-glass footer with ambient radial lighting, centered mobile layout, and crisp glass cards.',
+                    'description_ar' => 'تذييل زجاجي مصنفر مع إضاءة محيطة وتنسيق متمركز للجوال وبطاقات زجاجية أنيقة.',
+                ],
             ],
         ]);
     }
@@ -837,7 +984,7 @@ class AdminWebsiteSetupController extends Controller
             'settings.linkedin_link' => ['nullable', 'string', 'max:500'],
             'settings.show_newsletter' => ['boolean'],
             'settings.copyright_text' => ['nullable', 'string', 'max:500'],
-            'settings.footer_template' => ['nullable', 'string', 'in:classic_dark,modern_newsletter,compact_minimal,enterprise_b2b,napa_pro'],
+            'settings.footer_template' => ['nullable', 'string', 'in:classic_dark,modern_newsletter,compact_minimal,enterprise_b2b,napa_pro,glass'],
             'settings.footer_bg_color' => ['nullable', 'string', 'max:32'],
             'settings.footer_text_color' => ['nullable', 'string', 'max:32'],
             'settings.footer_heading_color' => ['nullable', 'string', 'max:32'],

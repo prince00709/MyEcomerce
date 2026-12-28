@@ -38,6 +38,10 @@ import {
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notifyError, notifySuccess } from "@/lib/alert";
 import { toArabicDigits } from "@/lib/utils";
+import {
+  PromoAndLevelBannersBand,
+  WholesaleB2bCtaBand,
+} from "@/components/storefront/HomepageSharedBands";
 import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
@@ -185,48 +189,67 @@ export function EcomerceNextMotionHomepage({
   // Categories
   const categoriesSection = byKey.get("categories");
   const rawCategories: CategoryItem[] =
-    (categoriesSection?.data?.categories as CategoryItem[] | undefined) ||
-    bootstrap?.mega_categories ||
-    [];
-  const categories = (rawCategories.length > 0 ? rawCategories : isPreview ? toDemoCategories(isArabic) : []).slice(0, 8);
+    hpSettings.show_featured_categories === false
+      ? []
+      : (categoriesSection?.data?.categories as CategoryItem[] | undefined) ||
+        bootstrap?.mega_categories ||
+        [];
+  const categories =
+    hpSettings.show_featured_categories === false
+      ? []
+      : (rawCategories.length > 0 ? rawCategories : isPreview ? toDemoCategories(isArabic) : []).slice(0, 8);
 
   // Products
   const demoCards = toDemoProductCards(isArabic);
   const featured = (
     ((byKey.get("featured_products")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
   ).slice(0, featuredLimit);
-  const bestSelling = (
-    ((byKey.get("best_selling")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
-  ).slice(0, bestSellingLimit);
-  const newArrivals = (
-    ((byKey.get("new_arrivals")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
-  ).slice(0, featuredLimit);
-  const wholesaleDeals = (
-    ((byKey.get("wholesale_deals")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
-  ).slice(0, featuredLimit);
+  const bestSelling =
+    hpSettings.show_best_selling === false
+      ? []
+      : (
+          ((byKey.get("best_selling")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
+        ).slice(0, bestSellingLimit);
+  const newArrivals =
+    hpSettings.show_new_arrivals === false
+      ? []
+      : (
+          ((byKey.get("new_arrivals")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
+        ).slice(0, featuredLimit);
+  const wholesaleDeals =
+    hpSettings.show_flash_deals === false
+      ? []
+      : (
+          ((byKey.get("wholesale_deals")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
+        ).slice(0, featuredLimit);
 
   const [activeTab, setActiveTab] = useState<ShowcaseTab>("featured");
   const tabProducts: Record<ShowcaseTab, ProductCardItem[]> = {
     featured: featured.length > 0 ? featured : isPreview ? demoCards.slice(0, 8) : [],
-    best_selling: bestSelling.length > 0 ? bestSelling : featured.length > 0 ? featured : isPreview ? demoCards.slice(0, 8) : [],
-    new_arrivals: newArrivals.length > 0 ? newArrivals : featured.length > 0 ? featured : isPreview ? demoCards.slice(0, 8) : [],
-    wholesale: wholesaleDeals.length > 0 ? wholesaleDeals : featured.length > 0 ? featured : isPreview ? demoCards.slice(0, 8) : [],
+    best_selling: bestSelling.length > 0 ? bestSelling : isPreview ? demoCards.slice(0, 8) : [],
+    new_arrivals: newArrivals.length > 0 ? newArrivals : isPreview ? demoCards.slice(0, 8) : [],
+    wholesale: wholesaleDeals.length > 0 ? wholesaleDeals : isPreview ? demoCards.slice(0, 8) : [],
   };
 
   const tabs: Array<{ id: ShowcaseTab; label: string }> = [
     { id: "featured", label: tr("Featured") },
-    { id: "best_selling", label: tr("Best Selling") },
-    { id: "new_arrivals", label: tr("New Arrivals") },
-    { id: "wholesale", label: tr("Flash Deals") },
+    ...(hpSettings.show_best_selling !== false ? [{ id: "best_selling" as const, label: tr("Best Selling") }] : []),
+    ...(hpSettings.show_new_arrivals !== false ? [{ id: "new_arrivals" as const, label: tr("New Arrivals") }] : []),
+    ...(hpSettings.show_flash_deals !== false ? [{ id: "wholesale" as const, label: tr("Flash Deals") }] : []),
   ];
 
   // Brands
   type MotionBrandItem = { id: number; name: string; slug: string; logo?: string | null; products_count?: number };
   const rawBrands: MotionBrandItem[] =
-    (byKey.get("parts_manufacturers")?.data?.brands as MotionBrandItem[] | undefined) ||
-    (bootstrap?.brands as MotionBrandItem[] | undefined) ||
-    [];
-  const brands: MotionBrandItem[] = (rawBrands.length > 0 ? rawBrands : isPreview ? (DEMO_BRANDS as MotionBrandItem[]) : []).slice(0, 12);
+    hpSettings.show_top_brands === false
+      ? []
+      : (byKey.get("parts_manufacturers")?.data?.brands as MotionBrandItem[] | undefined) ||
+        (bootstrap?.brands as MotionBrandItem[] | undefined) ||
+        [];
+  const brands: MotionBrandItem[] =
+    hpSettings.show_top_brands === false
+      ? []
+      : (rawBrands.length > 0 ? rawBrands : isPreview ? (DEMO_BRANDS as MotionBrandItem[]) : []).slice(0, 12);
 
   // Pillars
   const whySection = byKey.get("why_ecomercenext");
@@ -725,7 +748,10 @@ export function EcomerceNextMotionHomepage({
           </section>
         )}
 
-        {/* 8. PARTNERS */}
+        {/* 8. TIER BANNERS & B2B CTA + PARTNERS */}
+        <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual={false} />
+        <WholesaleB2bCtaBand hpSettings={hpSettings} />
+
         {partners.length > 0 && (
           <section className="border-t border-slate-100 py-10">
             <div className="sg-container grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">

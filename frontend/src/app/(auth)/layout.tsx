@@ -9,9 +9,9 @@ import { useApp } from "@/providers/AppProviders";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { tr } from "@/lib/i18n";
 
-type AuthLayoutId = "boxed" | "free" | "focused";
+type AuthLayoutId = "boxed" | "free" | "focused" | "glass_panel";
 
-const AUTH_LAYOUTS: AuthLayoutId[] = ["boxed", "free", "focused"];
+const AUTH_LAYOUTS: AuthLayoutId[] = ["boxed", "free", "focused", "glass_panel"];
 const FALLBACK_LOGO = "/images/ecomercenext-logo.png";
 const FALLBACK_LOGO_WHITE = "/images/ecomercenext-logo-white.png";
 
@@ -20,13 +20,16 @@ function resolveAuthImage(
   portal: string | null,
   images: Record<string, string> | undefined
 ): string {
-  if (!images) return "";
-  if (pathname.startsWith("/register")) return images.customer_register_page_image || "";
-  if (pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password")) {
-    return images.forgot_password_page_image || "";
+  if (pathname.startsWith("/register")) {
+    return images?.customer_register_page_image || "/images/auth/customer-register.jpg";
   }
-  if (portal === "seller") return images.seller_login_page_image || "";
-  return images.customer_login_page_image || "";
+  if (pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password")) {
+    return images?.forgot_password_page_image || "/images/auth/forgot-password.jpg";
+  }
+  if (portal === "seller") {
+    return images?.seller_login_page_image || "/images/auth/seller-login.jpg";
+  }
+  return images?.customer_login_page_image || "/images/auth/customer-login.jpg";
 }
 
 function AuthShowcasePanel({
@@ -195,6 +198,67 @@ function AuthShell({ children }: { children: React.ReactNode }) {
       {children}
     </motion.div>
   );
+
+  if (layout === "glass_panel") {
+    return (
+      <div
+        dir={previewDir}
+        className="relative flex min-h-screen flex-col overflow-hidden bg-slate-950"
+      >
+        {/* Full-bleed Ambient Artwork Backdrop */}
+        {imageUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={imageUrl}
+            alt=""
+            className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-50 blur-[2px]"
+          />
+        ) : null}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 18% 22%, rgba(99, 102, 241, 0.45), transparent 46%), radial-gradient(circle at 82% 78%, rgba(14, 165, 233, 0.36), transparent 48%), linear-gradient(155deg, rgba(7, 11, 20, 0.72) 0%, rgba(15, 23, 42, 0.84) 100%)",
+          }}
+        />
+
+        {!isEmbed && (
+          <header className="relative z-10 flex items-center justify-between gap-3 px-5 py-5 sm:px-8">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2 backdrop-blur-xl transition active:scale-[0.98]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bootstrap?.site?.logo_white || FALLBACK_LOGO_WHITE}
+                alt={bootstrap?.site?.name || "ecomerceNext"}
+                className="h-7 w-auto max-w-[150px] object-contain"
+              />
+            </Link>
+            <div className="flex items-center gap-2.5">
+              <LanguageSwitcher />
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xl transition hover:bg-white/20"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                {tr("Storefront")}
+              </Link>
+            </div>
+          </header>
+        )}
+
+        <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
+          <div className="w-full max-w-[460px] rounded-[2rem] border border-white/25 bg-white/15 p-3 shadow-[0_28px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:p-4">
+            <div className="rounded-[1.45rem] bg-white/92 shadow-inner backdrop-blur-md">
+              {animatedChildren}
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   if (layout === "free") {
     return (

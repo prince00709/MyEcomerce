@@ -91,17 +91,23 @@ function specsForUrl(url: URL): PrefetchSpec[] {
   const websiteMap: Record<string, PrefetchSpec[]> = {
     "/admin/website/select-homepage": [
       { queryKey: ["admin-website-select-homepage"], endpoint: "/admin/website/select-homepage", extract: extractData },
+      { queryKey: ["admin-ecomercenext-homepage"], endpoint: "/admin/ecomercenext/homepage", extract: extractData },
+      { queryKey: ["admin-website-homepage-settings"], endpoint: "/admin/website/homepage-settings", extract: extractData },
     ],
     "/admin/website/select-header": [
       { queryKey: ["admin-website-select-header"], endpoint: "/admin/website/select-header", extract: extractData },
+      { queryKey: ["admin-website-header"], endpoint: "/admin/website/header", extract: extractData },
+      { queryKey: ["admin-website-header-menu"], endpoint: "/admin/website/header-menu", extract: extractData },
     ],
     "/admin/ecomercenext/homepage": [
       { queryKey: ["admin-ecomercenext-homepage"], endpoint: "/admin/ecomercenext/homepage", extract: extractData },
       { queryKey: ["admin-website-select-homepage"], endpoint: "/admin/website/select-homepage", extract: extractData },
+      { queryKey: ["admin-website-homepage-settings"], endpoint: "/admin/website/homepage-settings", extract: extractData },
     ],
     "/admin/website/homepage-settings": [
       { queryKey: ["admin-website-homepage-settings"], endpoint: "/admin/website/homepage-settings", extract: extractData },
       { queryKey: ["admin-website-select-homepage"], endpoint: "/admin/website/select-homepage", extract: extractData },
+      { queryKey: ["admin-ecomercenext-homepage"], endpoint: "/admin/ecomercenext/homepage", extract: extractData },
     ],
     "/admin/website/auth-layout": [
       { queryKey: ["admin-website-auth-layout"], endpoint: "/admin/website/auth-layout", extract: extractData },
@@ -109,9 +115,12 @@ function specsForUrl(url: URL): PrefetchSpec[] {
     "/admin/website/header": [
       { queryKey: ["admin-website-header"], endpoint: "/admin/website/header", extract: extractData },
       { queryKey: ["admin-website-select-header"], endpoint: "/admin/website/select-header", extract: extractData },
+      { queryKey: ["admin-website-header-menu"], endpoint: "/admin/website/header-menu", extract: extractData },
     ],
     "/admin/website/header-menu": [
       { queryKey: ["admin-website-header-menu"], endpoint: "/admin/website/header-menu", extract: extractData },
+      { queryKey: ["admin-website-header"], endpoint: "/admin/website/header", extract: extractData },
+      { queryKey: ["admin-website-select-header"], endpoint: "/admin/website/select-header", extract: extractData },
     ],
     "/admin/website/footer": [
       { queryKey: ["admin-website-footer"], endpoint: "/admin/website/footer", extract: extractData },

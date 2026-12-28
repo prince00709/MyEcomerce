@@ -67,7 +67,16 @@ class BootstrapController extends Controller
             'link' => $b->link,
         ])->values();
 
-        $megaCategories = Cache::remember('api_v1_mega_categories_v4_' . $locale, 600, function () {
+        $decodeJsonSetting = static function (string $key, array $default = []): array {
+            $raw = get_setting($key, '');
+            if (!is_string($raw) || trim($raw) === '') {
+                return $default;
+            }
+            $decoded = json_decode($raw, true);
+            return is_array($decoded) ? $decoded : $default;
+        };
+
+        $rawAllMegaCategories = Cache::remember('api_v1_mega_categories_v5_' . $locale, 600, function () {
             $counts = \Illuminate\Support\Facades\DB::table('product_categories')
                 ->join('products', 'products.id', '=', 'product_categories.product_id')
                 ->where('products.published', 1)
@@ -87,15 +96,14 @@ class BootstrapController extends Controller
                 'childrenCategories.childrenCategories' => fn ($q) => $q->orderByDesc('order_level')->orderBy('id'),
                 'childrenCategories.childrenCategories.category_translations',
                 'childrenCategories.childrenCategories.catIcon',
+                'childrenCategories.childrenCategories.bannerImage',
                 'childrenCategories.childrenCategories.childrenCategories' => fn ($q) => $q->orderByDesc('order_level')->orderBy('id'),
                 'childrenCategories.childrenCategories.childrenCategories.category_translations',
                 'childrenCategories.childrenCategories.childrenCategories.catIcon',
             ])
-                ->where('level', 0)
-                ->where('featured', 1)
+                ->where('parent_id', 0)
                 ->orderByDesc('order_level')
                 ->orderBy('id')
-                ->limit(10)
                 ->get();
 
             $attachCounts = function ($nodes) use (&$attachCounts, $counts) {
@@ -110,6 +118,75 @@ class BootstrapController extends Controller
 
             return CategoryResource::collection($cats)->resolve();
         });
+
+        $savedHeaderMegaConfig = $decodeJsonSetting('header_mega_menu_config', []);
+        $hasExplicitVisibleConfig = is_array($savedHeaderMegaConfig) && array_key_exists('visible_category_ids', $savedHeaderMegaConfig);
+        $headerMegaMenuConfig = array_merge([
+            'visible_category_ids' => [],
+            'mega_menu_disabled_category_ids' => [],
+            'hidden_subcategory_ids' => [],
+            'subcategory_order' => [],
+            'show_all_categories' => true,
+            'show_shop_by_brand' => true,
+            'show_quick_order' => true,
+            'show_rfq' => true,
+            'show_select_vehicle' => false,
+            'show_custom_links' => true,
+        ], $savedHeaderMegaConfig);
+        $headerMegaMenuConfig['visible_categories_configured'] = $hasExplicitVisibleConfig;
+
+        $hiddenSubSet = array_flip(array_map('intval', (array) ($headerMegaMenuConfig['hidden_subcategory_ids'] ?? [])));
+        $subOrderMap = is_array($headerMegaMenuConfig['subcategory_order'] ?? null)
+            ? $headerMegaMenuConfig['subcategory_order']
+            : [];
+
+        $filterChildren = static function (array $nodes, int $parentId) use (&$filterChildren, $hiddenSubSet, $subOrderMap): array {
+            $filtered = [];
+            foreach ($nodes as $child) {
+                $cid = (int) ($child['id'] ?? 0);
+                if (isset($hiddenSubSet[$cid])) {
+                    continue;
+                }
+                if (!empty($child['children']) && is_array($child['children'])) {
+                    $child['children'] = $filterChildren($child['children'], $cid);
+                }
+                $filtered[] = $child;
+            }
+            $orderIds = $subOrderMap[(string) $parentId] ?? null;
+            if (is_array($orderIds) && count($orderIds) > 0) {
+                $rank = array_flip(array_map('intval', $orderIds));
+                usort($filtered, static function ($a, $b) use ($rank) {
+                    $ra = $rank[(int) ($a['id'] ?? 0)] ?? PHP_INT_MAX;
+                    $rb = $rank[(int) ($b['id'] ?? 0)] ?? PHP_INT_MAX;
+                    return $ra <=> $rb;
+                });
+            }
+            return array_values($filtered);
+        };
+
+        $allMegaCategories = array_values(array_map(static function ($cat) use ($filterChildren) {
+            if (!empty($cat['children']) && is_array($cat['children'])) {
+                $cat['children'] = $filterChildren($cat['children'], (int) ($cat['id'] ?? 0));
+            }
+            return $cat;
+        }, is_array($rawAllMegaCategories) ? $rawAllMegaCategories : []));
+
+        if ($hasExplicitVisibleConfig) {
+            $visibleIds = array_values(array_map('intval', (array) ($headerMegaMenuConfig['visible_category_ids'] ?? [])));
+            $byId = [];
+            foreach ($allMegaCategories as $cat) {
+                $byId[(int) ($cat['id'] ?? 0)] = $cat;
+            }
+            $megaCategories = [];
+            foreach ($visibleIds as $vid) {
+                if (isset($byId[$vid])) {
+                    $megaCategories[] = $byId[$vid];
+                }
+            }
+        } else {
+            $featuredCats = array_values(array_filter($allMegaCategories, static fn ($c) => !empty($c['featured'])));
+            $megaCategories = array_slice(count($featuredCats) > 0 ? $featuredCats : $allMegaCategories, 0, 10);
+        }
 
         $selectedVehicle = Session::get('selected_vehicle', []);
         $vehicleBadge = null;
@@ -173,15 +250,6 @@ class BootstrapController extends Controller
             $translationOverrides[$translationLocale] = (object) \App\Services\Localization::publicOverrides($translationLocale);
         }
 
-        $decodeJsonSetting = static function (string $key, array $default = []): array {
-            $raw = get_setting($key, '');
-            if (!is_string($raw) || trim($raw) === '') {
-                return $default;
-            }
-            $decoded = json_decode($raw, true);
-            return is_array($decoded) ? $decoded : $default;
-        };
-
         $resolveLogoUrl = static function ($value, string $fallbackAsset): string {
             $raw = trim((string) ($value ?? ''));
             if ($raw === '') {
@@ -244,19 +312,125 @@ class BootstrapController extends Controller
         $websiteFooter['footer_logo'] = $resolveLogoUrl($websiteFooter['footer_logo'] ?? '', 'assets/img/ecomercenext-logo-white.png');
 
         $websiteAppearanceExtra = $decodeJsonSetting('website_appearance_extra', []);
-        $websiteHomepageSettings = $decodeJsonSetting('website_homepage_settings', []);
+        $homepageDefaults = [
+            'show_hero_slider' => true,
+            'show_vehicle_finder' => false,
+            'show_featured_categories' => true,
+            'show_flash_deals' => true,
+            'show_best_selling' => true,
+            'show_new_arrivals' => true,
+            'show_top_brands' => true,
+            'show_promo_banners' => true,
+            'show_b2b_banner' => true,
+            'show_trust_bar' => true,
+            'show_testimonials' => true,
+            'show_newsletter' => true,
+            'featured_products_limit' => 12,
+            'best_selling_limit' => 8,
+            'product_grid_density' => 'balanced',
+            'motion_intensity' => 'standard',
+            'home_banner1_image' => '/images/homepage/promo-flash.jpg',
+            'home_banner1_link' => '/flash-deals',
+            'home_banner2_image' => '/images/homepage/promo-brands.jpg',
+            'home_banner2_link' => '/brands',
+            'motion_hero_media_type' => 'image',
+            'motion_hero_video_url' => '',
+            'motion_hero_image_url' => '/images/homepage/promo-flash.jpg',
+            'motion_hero_show_search' => true,
+            'motion_hero_badge' => 'CURATED MULTI-VENDOR MARKETPLACE',
+            'motion_hero_title' => 'Discover Electronics, Fashion & Everyday Essentials',
+            'motion_hero_subtitle' => 'Shop verified brands and independent sellers with fast nationwide and international delivery.',
+            'home_slides' => [
+                ['image' => '/images/homepage/promo-flash.jpg', 'link' => '/flash-deals', 'title' => 'Flagship Audio, Tech & Flash Drops'],
+                ['image' => '/images/homepage/promo-brands.jpg', 'link' => '/brands', 'title' => 'Official Verified Brand Stores'],
+                ['image' => '/images/homepage/promo-home.jpg', 'link' => '/categories', 'title' => 'Smart Home, Coffee & Living Essentials'],
+            ],
+            'banner_level_1' => [
+                ['image' => '/images/homepage/promo-home.jpg', 'link' => '/categories'],
+            ],
+            'banner_level_2' => [],
+            'banner_level_3' => [],
+            'coupon_bg_color' => '#111827',
+            'coupon_title' => 'Unlock Exclusive Member & Seasonal Vouchers',
+            'coupon_subtitle' => 'Apply verified store coupons at checkout for extra savings across top categories.',
+            'metro_showcase' => [
+                'enabled' => true,
+                'badge' => 'CURATED FLAGSHIP PICKS',
+                'title' => '3D Product Showcase',
+                'subtitle' => 'Interactive real-catalog showcase — hover any product to inspect in 3D depth',
+                'theme' => 'dark',
+                'source' => 'all',
+                'limit' => 5,
+                'show_theme_toggle' => true,
+                'cta_label' => 'Explore Full Catalog',
+                'cta_url' => '/search',
+            ],
+            'metro_cinematic' => [
+                'enabled' => true,
+                'chapters' => [
+                    [
+                        'tag' => 'FLAGSHIP AUDIO & TECH',
+                        'title' => 'Studio-Grade Sound & Pro Devices',
+                        'desc' => 'Sony WH-1000XM5, Apple iPhone 16 Pro Max, Samsung Galaxy S25 Ultra and Bose Ultra — authentic warranty-sealed tech delivered fast.',
+                        'cta' => 'Shop Electronics',
+                        'href' => '/category/electronics-audio',
+                        'image' => '/images/homepage/promo-flash.jpg',
+                        'accent' => '#7C3AED',
+                    ],
+                    [
+                        'tag' => 'CURATED FASHION & SNEAKERS',
+                        'title' => 'Minimalist Silhouettes & Everyday Motion',
+                        'desc' => 'Tailored outerwear, performance sneakers, and seasonal drops from verified global brands ready to ship.',
+                        'cta' => 'Explore Fashion',
+                        'href' => '/category/fashion-apparel',
+                        'image' => '/images/homepage/promo-brands.jpg',
+                        'accent' => '#C9321F',
+                    ],
+                    [
+                        'tag' => 'SMART HOME & LIVING',
+                        'title' => 'Elevated Spaces, Effortless Daily Rituals',
+                        'desc' => 'Smart coffee makers, ambient lighting, and curated Scandinavian home essentials designed to transform your space.',
+                        'cta' => 'Shop Home & Living',
+                        'href' => '/category/home-living',
+                        'image' => '/images/homepage/promo-home.jpg',
+                        'accent' => '#0EA5E9',
+                    ],
+                ],
+            ],
+        ];
+        $savedHomepageSettings = $decodeJsonSetting('website_homepage_settings', []);
+        $websiteHomepageSettings = array_merge($homepageDefaults, $savedHomepageSettings);
+        if (!is_array($websiteHomepageSettings['metro_showcase'] ?? null)) {
+            $websiteHomepageSettings['metro_showcase'] = $homepageDefaults['metro_showcase'];
+        } else {
+            $websiteHomepageSettings['metro_showcase'] = array_merge($homepageDefaults['metro_showcase'], $websiteHomepageSettings['metro_showcase']);
+        }
+        if (!is_array($websiteHomepageSettings['metro_cinematic'] ?? null)) {
+            $websiteHomepageSettings['metro_cinematic'] = $homepageDefaults['metro_cinematic'];
+        } else {
+            $websiteHomepageSettings['metro_cinematic'] = array_merge($homepageDefaults['metro_cinematic'], $websiteHomepageSettings['metro_cinematic']);
+            if (empty($websiteHomepageSettings['metro_cinematic']['chapters']) || !is_array($websiteHomepageSettings['metro_cinematic']['chapters'])) {
+                $websiteHomepageSettings['metro_cinematic']['chapters'] = $homepageDefaults['metro_cinematic']['chapters'];
+            }
+        }
+        if (empty($websiteHomepageSettings['home_slides'])) {
+            $websiteHomepageSettings['home_slides'] = $homepageDefaults['home_slides'];
+        }
+        if (empty($websiteHomepageSettings['home_banner1_image'])) {
+            $websiteHomepageSettings['home_banner1_image'] = $homepageDefaults['home_banner1_image'];
+        }
+        if (empty($websiteHomepageSettings['home_banner2_image'])) {
+            $websiteHomepageSettings['home_banner2_image'] = $homepageDefaults['home_banner2_image'];
+        }
+        if (empty($websiteHomepageSettings['motion_hero_image_url'])) {
+            $websiteHomepageSettings['motion_hero_image_url'] = $homepageDefaults['motion_hero_image_url'];
+        }
+        if (empty($websiteHomepageSettings['banner_level_1']) && empty($websiteHomepageSettings['banner_level_2']) && empty($websiteHomepageSettings['banner_level_3'])) {
+            $websiteHomepageSettings['banner_level_1'] = $homepageDefaults['banner_level_1'];
+            $websiteHomepageSettings['banner_level_2'] = $homepageDefaults['banner_level_2'];
+        }
+        $websiteHomepageSettings['show_vehicle_finder'] = false;
         $websiteHeaderMenu = $decodeJsonSetting('header_menu_items', []);
-        $headerMegaMenuConfig = array_merge([
-            'visible_category_ids' => [],
-            'mega_menu_disabled_category_ids' => [],
-            'hidden_subcategory_ids' => [],
-            'subcategory_order' => [],
-            'show_shop_by_brand' => true,
-            'show_quick_order' => true,
-            'show_rfq' => true,
-            'show_select_vehicle' => true,
-            'show_custom_links' => true,
-        ], $decodeJsonSetting('header_mega_menu_config', []));
 
         $fillTranslations = fn ($data) => \App\Services\ContentTranslations::fillJson((array) $data);
         $websiteHomepageSettings = $fillTranslations($websiteHomepageSettings);
@@ -380,6 +554,7 @@ class BootstrapController extends Controller
             ],
             'top_banners' => $topBanners,
             'mega_categories' => $megaCategories,
+            'all_mega_categories' => $allMegaCategories,
             'brands' => $brands,
             'footer_pages' => $footerPages,
             'selected_vehicle' => $vehicleBadge,

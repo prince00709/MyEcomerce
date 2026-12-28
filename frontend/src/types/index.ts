@@ -329,6 +329,7 @@ export interface WebsiteConfigPayload {
     mega_menu_disabled_category_ids?: number[];
     hidden_subcategory_ids?: number[];
     subcategory_order?: Record<string, number[]>;
+    show_all_categories?: boolean;
     show_shop_by_brand?: boolean;
     show_quick_order?: boolean;
     show_rfq?: boolean;
@@ -347,14 +348,14 @@ export interface WebsiteConfigPayload {
     show_social_links?: boolean;
     show_newsletter?: boolean;
     copyright_text?: string;
-      footer_template?: "classic_dark" | "modern_newsletter" | "compact_minimal" | "enterprise_b2b" | "napa_pro";
+      footer_template?: "classic_dark" | "modern_newsletter" | "compact_minimal" | "enterprise_b2b" | "napa_pro" | "glass";
     footer_bg_color?: string;
     footer_text_color?: string;
     footer_heading_color?: string;
     footer_accent_color?: string;
   };
   auth_layout?: {
-    layout?: "boxed" | "free" | "focused";
+    layout?: "boxed" | "free" | "focused" | "glass_panel";
     images?: Record<string, string>;
   };
   appearance?: {
@@ -418,6 +419,7 @@ export interface BootstrapData {
   buyer_eligibility?: BuyerEligibilitySummary | null;
   top_banners: TopBannerItem[];
   mega_categories: CategoryItem[];
+  all_mega_categories?: CategoryItem[];
   brands?: BrandItem[];
   footer_pages: Array<{ id: number; title: string; slug: string; type: string }>;
   selected_vehicle: SelectedVehicle | null;

@@ -23,6 +23,14 @@ import {
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notifyError, notifySuccess } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
+import {
+  BrandPartnersBand,
+  CouponSpotlightBand,
+  HeroSlidesCarouselBand,
+  PromoAndLevelBannersBand,
+  WholesaleB2bCtaBand,
+  type HomepagePartnerItem,
+} from "@/components/storefront/HomepageSharedBands";
 import type { HomepageSectionEntry } from "@/types";
 import { tr, localizePair, intlLocale } from "@/lib/i18n";
 
@@ -156,6 +164,10 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
     }>) || []
   );
 
+  const dbPartners = (
+    (sectionMap.partners?.partners as HomepagePartnerItem[] | undefined) || []
+  );
+
   const filterTabs = useMemo(() => {
     const tabs = [{ id: "all", label: t("ALL ITEMS", "جميع المنتجات") }];
     categories.slice(0, 6).forEach((cat) => {
@@ -205,14 +217,14 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
 
   const banner1Img =
     (typeof hpSettings.home_banner1_image === "string" && hpSettings.home_banner1_image) ||
-    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1000&q=80";
+    "/images/homepage/promo-flash.svg";
   const banner1Link =
     (typeof hpSettings.home_banner1_link === "string" && hpSettings.home_banner1_link) || "/flash-deals";
   const banner2Img =
     (typeof hpSettings.home_banner2_image === "string" && hpSettings.home_banner2_image) ||
-    "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1000&q=80";
+    "/images/homepage/promo-brands.svg";
   const banner2Link =
-    (typeof hpSettings.home_banner2_link === "string" && hpSettings.home_banner2_link) || "/search?sort_by=newest";
+    (typeof hpSettings.home_banner2_link === "string" && hpSettings.home_banner2_link) || "/brands";
 
   return (
     <div className="min-h-screen bg-white text-slate-900" data-homepage-layout="napa_pro">
@@ -707,6 +719,12 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
           ))}
         </div>
       </section>
+
+      <HeroSlidesCarouselBand hpSettings={hpSettings} />
+      <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual={false} />
+      <CouponSpotlightBand hpSettings={hpSettings} />
+      <WholesaleB2bCtaBand hpSettings={hpSettings} />
+      <BrandPartnersBand partners={dbPartners} hpSettings={hpSettings} />
 
       {/* 8. REAL DATABASE TESTIMONIALS ONLY (No fabricated quotes) */}
       {hpSettings.show_testimonials !== false && dbTestimonials.length > 0 && (

@@ -10,20 +10,26 @@ import {
   CheckCircle2,
   ExternalLink,
   Eye,
+  FileText,
   LayoutTemplate,
   Link2,
   Mail,
   MapPin,
+  Monitor,
   Palette,
   Phone,
   Plus,
   RotateCcw,
   Share2,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { SubTabs, type SubTabItem } from "@/components/ui/SubTabs";
+import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import { ImagePickButton } from "@/components/media/ImagePickButton";
 import {
   WebsiteSaveBar,
@@ -43,7 +49,16 @@ type FooterTemplateId =
   | "modern_newsletter"
   | "compact_minimal"
   | "enterprise_b2b"
-  | "napa_pro";
+  | "napa_pro"
+  | "glass";
+
+interface FooterCmsPageOption {
+  id: number;
+  type: string;
+  title: string;
+  title_ar: string;
+  slug: string;
+}
 
 interface FooterTemplateOption {
   id: FooterTemplateId;
@@ -172,6 +187,69 @@ function LiveFooterRender({
   const text = form.footer_text_color || "#CBD5E1";
   const heading = form.footer_heading_color || "#FFFFFF";
   const accent = form.footer_accent_color || "#0B1B7A";
+
+  if (template === "glass") {
+    return (
+      <div
+        dir={previewDir}
+        style={{
+          background: `radial-gradient(circle at 12% 20%, color-mix(in srgb, ${accent} 34%, transparent), transparent 46%), radial-gradient(circle at 88% 80%, rgba(56, 189, 248, 0.24), transparent 44%), linear-gradient(160deg, color-mix(in srgb, ${bg} 92%, #0f172a) 0%, #0f172a 100%)`,
+          color: text,
+        }}
+        className="select-none p-5 transition-colors"
+      >
+        <div className="rounded-2xl border border-white/20 bg-white/[0.08] p-5 backdrop-blur-xl">
+          <div className="grid gap-5 border-b border-white/15 pb-5 text-center md:grid-cols-12 md:text-start">
+            <div className="flex flex-col items-center space-y-2 md:col-span-4 md:items-start">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewLogo}
+                alt={tr("Footer Logo")}
+                onError={(e) => {
+                  if (e.currentTarget.src !== defaultWhiteLogo) e.currentTarget.src = defaultWhiteLogo;
+                }}
+                className="h-7 w-auto object-contain"
+              />
+              <p className="text-[11px] leading-relaxed opacity-85">
+                {previewIsAr
+                  ? form.about_ar || "متجر إلكتروني حديث متعدد البائعين بتصميم زجاجي عصري."
+                  : form.about_en || tr("Modern liquid-glass multi-vendor storefront footer with centered mobile layout.")}
+              </p>
+            </div>
+            <div className="space-y-1.5 md:col-span-4">
+              <h4 className="text-xs font-extrabold" style={{ color: heading }}>
+                {previewIsAr ? form.widget_one_title_ar || "روابط سريعة" : form.widget_one_title_en || tr("Quick Links")}
+              </h4>
+              <ul className="space-y-1 text-[11px] opacity-85">
+                {(form.widget_one_links.length > 0 ? form.widget_one_links.slice(0, 4) : [
+                  { label_en: "Return Policy", label_ar: "سياسة الإرجاع", url: "/return-policy" },
+                  { label_en: "Privacy Policy", label_ar: "سياسة الخصوصية", url: "/privacy-policy" },
+                  { label_en: "Terms & Conditions", label_ar: "الشروط والأحكام", url: "/terms" },
+                ]).map((l, i) => (
+                  <li key={i}>{previewIsAr && l.label_ar ? l.label_ar : l.label_en}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3 text-[11px] md:col-span-4">
+              <h4 className="mb-1.5 text-xs font-extrabold" style={{ color: heading }}>
+                {previewIsAr ? "الدعم" : tr("Support")}
+              </h4>
+              <p dir="ltr" className="font-semibold opacity-90">{form.contact_phone || "+880 1700-000000"}</p>
+              <p dir="ltr" className="opacity-80">{form.contact_email || "support@ecomercenext.com"}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-col items-center justify-between gap-2 text-[10px] opacity-80 md:flex-row">
+            <span>{form.copyright_text || tr("© ecomerceNext. All rights reserved.")}</span>
+            <div className="flex flex-wrap justify-center gap-1.5 font-bold">
+              <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5">bKash</span>
+              <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5">Nagad</span>
+              <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5">Visa</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (template === "napa_pro") {
     return (
@@ -455,6 +533,8 @@ export default function FooterSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("templates");
   const [previewDir, setPreviewDir] = useState<"ltr" | "rtl">("ltr");
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  const [selectedCmsSlug, setSelectedCmsSlug] = useState("");
   const [viewingTemplate, setViewingTemplate] = useState<FooterTemplateOption | null>(null);
 
   const { data, isLoading } = useQuery({
@@ -466,6 +546,7 @@ export default function FooterSettingsPage() {
           ApiResponse<{
             settings: FooterSettingsForm;
             templates?: FooterTemplateOption[];
+            pages?: FooterCmsPageOption[];
           }>
         >("/admin/website/footer")
       ).data.data,
@@ -519,11 +600,47 @@ export default function FooterSettingsPage() {
     [form, savedSnapshot]
   );
 
-  const addLink = () => {
+  const addLink = async () => {
+    const ok = await confirmAction({
+      title: tr("Add a new custom footer link?"),
+      text: tr("A new editable link row will be added to the Quick Links column."),
+      confirmButtonText: tr("Yes, Add Link"),
+      icon: "question",
+    });
+    if (!ok) return;
     setForm((prev) => ({
       ...prev,
       widget_one_links: [...prev.widget_one_links, { label_en: "New Link", label_ar: "رابط جديد", url: "/" }],
     }));
+  };
+
+  const addCmsPageLink = async (page: FooterCmsPageOption) => {
+    const url = page.type === "home_page" ? "/" : `/${page.slug.replace(/^\/+/, "")}`;
+    const alreadyExists = form.widget_one_links.some((l) => l.url === url);
+    if (alreadyExists) {
+      await notifyError(tr('"{title}" is already in the footer Quick Links list.', { title: page.title }));
+      return;
+    }
+    const ok = await confirmAction({
+      title: tr('Add "{title}" to footer?', { title: page.title }),
+      text: tr("This CMS page link ({url}) will be added to the Quick Links column.", { url }),
+      confirmButtonText: tr("Yes, Add CMS Link"),
+      icon: "question",
+    });
+    if (!ok) return;
+    setForm((prev) => ({
+      ...prev,
+      widget_one_links: [
+        ...prev.widget_one_links,
+        {
+          label_en: page.title,
+          label_ar: page.title_ar || page.title,
+          url,
+        },
+      ],
+    }));
+    setSelectedCmsSlug("");
+    await notifySuccess(tr("CMS page link added"), tr("Click Save Changes below to publish it to the storefront footer."));
   };
 
   const updateLink = (idx: number, field: keyof FooterLinkItem, value: string) => {
@@ -617,12 +734,25 @@ export default function FooterSettingsPage() {
     form.footer_logo.startsWith("/");
   const previewLogo = isDirectLogoUrl ? form.footer_logo : defaultWhiteLogo;
   const templates = data?.templates || [];
+  const cmsPages = data?.pages || [];
+
+  const footerSubTabs: SubTabItem[] = [
+    { id: "templates", label: tr("Templates & Colors"), icon: <LayoutTemplate className="h-3.5 w-3.5" /> },
+    { id: "brand", label: tr("Logo & Contact"), icon: <Building2 className="h-3.5 w-3.5" /> },
+    {
+      id: "links",
+      label: tr("Quick Links & CMS Pages"),
+      icon: <Link2 className="h-3.5 w-3.5" />,
+      badge: form.widget_one_links.length,
+    },
+    { id: "social", label: tr("Social & Newsletter"), icon: <Share2 className="h-3.5 w-3.5" /> },
+  ];
 
   return (
     <div className="space-y-6 pb-24">
       <AdminPageHeader
         title={tr("Website Footer & Template Studio")}
-        subtitle={tr("Select from 5 modern footer templates, customize palette tokens, edit quick links, and preview live in LTR/RTL.")}
+        subtitle={tr("Select from 6 modern footer templates (including Liquid Glass), attach CMS page links, and preview Desktop & centered Mobile layouts.")}
         badge={form.footer_template.replace(/_/g, " ")}
         actions={
           <Link
@@ -647,75 +777,80 @@ export default function FooterSettingsPage() {
               {form.footer_template}
             </span>
           </div>
-          <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5 text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setPreviewDir("ltr")}
-              className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
-                previewDir === "ltr"
-                  ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
-                  : "text-[var(--admin-muted)]"
-              }`}
-            >
-              {tr("LTR (EN)")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewDir("rtl")}
-              className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
-                previewDir === "rtl"
-                  ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
-                  : "text-[var(--admin-muted)]"
-              }`}
-            >
-              {tr("RTL (AR)")}
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5 text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => setPreviewDevice("desktop")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition cursor-pointer ${
+                  previewDevice === "desktop"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
+                }`}
+              >
+                <Monitor className="h-3 w-3" /> {tr("Desktop")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewDevice("mobile")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition cursor-pointer ${
+                  previewDevice === "mobile"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
+                }`}
+              >
+                <Smartphone className="h-3 w-3" /> {tr("Mobile (Centered)")}
+              </button>
+            </div>
+            <div className="inline-flex rounded-lg border border-[var(--admin-line)] bg-[var(--admin-card)] p-0.5 text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => setPreviewDir("ltr")}
+                className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                  previewDir === "ltr"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
+                }`}
+              >
+                {tr("LTR (EN)")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewDir("rtl")}
+                className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
+                  previewDir === "rtl"
+                    ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]"
+                    : "text-[var(--admin-muted)]"
+                }`}
+              >
+                {tr("RTL (AR)")}
+              </button>
+            </div>
           </div>
         </div>
 
-        <LiveFooterRender
-          template={form.footer_template}
-          form={form}
-          previewLogo={previewLogo}
-          defaultWhiteLogo={defaultWhiteLogo}
-          previewDir={previewDir}
-        />
+        <div className={previewDevice === "mobile" ? "bg-[var(--admin-bg)]/60 p-4" : ""}>
+          <div className={previewDevice === "mobile" ? "mx-auto max-w-[390px] overflow-hidden rounded-2xl border border-[var(--admin-line)] shadow-lg" : ""}>
+            <LiveFooterRender
+              template={form.footer_template}
+              form={form}
+              previewLogo={previewLogo}
+              defaultWhiteLogo={defaultWhiteLogo}
+              previewDir={previewDir}
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-2 shadow-2xs">
-        {(
-          [
-            { id: "templates", label: tr("Templates & Colors"), icon: LayoutTemplate },
-            { id: "brand", label: tr("Logo & Contact"), icon: Building2 },
-            {
-              id: "links",
-              label: tr("Quick Links ({widget_one_links})", { widget_one_links: form.widget_one_links.length }),
-              icon: Link2,
-            },
-            { id: "social", label: tr("Social & Newsletter"), icon: Share2 },
-          ] as const
-        ).map((t) => {
-          const Icon = t.icon;
-          const active = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition active:scale-[0.98] cursor-pointer ${
-                active
-                  ? "admin-accent-btn shadow-xs"
-                  : "text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)]"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Smooth Sliding SubTabs */}
+      <SubTabs
+        items={footerSubTabs}
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id as TabKey)}
+        ariaLabel={tr("Footer studio sections")}
+      />
 
+      <AdminTabPanel tabKey={activeTab} className="space-y-6">
       {/* TAB 1: TEMPLATES & COLORS */}
       {activeTab === "templates" && (
         <div className="space-y-6">
@@ -724,7 +859,7 @@ export default function FooterSettingsPage() {
             description={tr("Click any template card to preview live above, inspect full-width in View, or apply immediately.")}
             icon={<LayoutTemplate className="h-4 w-4" />}
           >
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {templates.map((tpl) => {
                 const isSelected = form.footer_template === tpl.id;
                 const isApplied = savedSnapshot.footer_template === tpl.id;
@@ -1042,21 +1177,92 @@ export default function FooterSettingsPage() {
       {/* TAB 3: QUICK LINKS WIDGET */}
       {activeTab === "links" && (
         <WebsiteSectionCard
-          title={tr("Footer Quick Links Column")}
-          description={tr("Manage bilingual navigation links shown in the Quick Links footer column.")}
+          title={tr("Footer Quick Links & CMS Pages")}
+          description={tr("Pick any CMS policy/custom page with 1 click or add custom bilingual navigation links.")}
           icon={<Link2 className="h-4 w-4" />}
           actions={
             <button
               type="button"
-              onClick={addLink}
+              onClick={() => void addLink()}
               className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold active:scale-[0.97] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              {tr("Add Link")}
+              {tr("Add Custom Link")}
             </button>
           }
         >
-          <div className="space-y-4">
+          <div className="space-y-5">
+            {/* CMS Page Quick-Add Picker */}
+            <div className="rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/55 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-[var(--admin-accent-strong)]" />
+                  <h4 className="text-xs font-black text-[var(--admin-ink)]">
+                    {tr("Add CMS Page Link to Footer")}
+                  </h4>
+                </div>
+                <span className="text-[11px] font-semibold text-[var(--admin-muted)]">
+                  {tr("{count} CMS pages available", { count: cmsPages.length })}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={selectedCmsSlug}
+                  onChange={(e) => setSelectedCmsSlug(e.target.value)}
+                  className="h-9 min-w-[220px] flex-1 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3 text-xs font-semibold text-[var(--admin-ink)]"
+                >
+                  <option value="">{tr("Select a CMS page (Policy, Contact, Custom)...")}</option>
+                  {cmsPages
+                    .filter((p) => p.type !== "home_page")
+                    .map((p) => (
+                      <option key={p.id} value={p.slug}>
+                        {p.title} (/{p.slug})
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!selectedCmsSlug}
+                  onClick={() => {
+                    const found = cmsPages.find((p) => p.slug === selectedCmsSlug);
+                    if (found) void addCmsPageLink(found);
+                  }}
+                  className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold active:scale-[0.97] disabled:opacity-45 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {tr("Add CMS Page")}
+                </button>
+              </div>
+
+              {cmsPages.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {cmsPages
+                    .filter((p) => p.type !== "home_page")
+                    .slice(0, 8)
+                    .map((p) => {
+                      const url = `/${p.slug.replace(/^\/+/, "")}`;
+                      const added = form.widget_one_links.some((l) => l.url === url);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={added}
+                          onClick={() => void addCmsPageLink(p)}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            added
+                              ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 cursor-default"
+                              : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] hover:border-[var(--admin-accent-strong)]"
+                          }`}
+                        >
+                          {added ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                          <span>{p.title}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[var(--admin-ink)]">{tr("Column Heading (EN)")}</label>
@@ -1175,11 +1381,12 @@ export default function FooterSettingsPage() {
           </div>
         </WebsiteSectionCard>
       )}
+      </AdminTabPanel>
 
       <WebsiteSaveBar
         saving={saving}
         dirty={isDirty}
-        onSave={() => void handleSave(undefined, true)}
+        onSave={() => void handleSave(undefined, false)}
         onReset={() => void handleDiscard()}
         label={tr("Save Footer Settings")}
         hint={

@@ -32,8 +32,10 @@ import { TableSkeleton } from "@/components/skeletons";
 import type { ApiResponse } from "@/types";
 import { tr, localizePair } from "@/lib/i18n";
 
+type AuthLayoutType = "boxed" | "free" | "focused" | "glass_panel";
+
 interface AuthLayoutOption {
-  id: "boxed" | "free" | "focused";
+  id: AuthLayoutType;
   name: string;
   name_ar: string;
   description: string;
@@ -48,24 +50,25 @@ interface AuthImagesMap {
 }
 
 const DEFAULT_IMAGES: AuthImagesMap = {
-  customer_login_page_image: "",
-  customer_register_page_image: "",
-  seller_login_page_image: "",
-  forgot_password_page_image: "",
+  customer_login_page_image: "/images/auth/customer-login.jpg",
+  customer_register_page_image: "/images/auth/customer-register.jpg",
+  seller_login_page_image: "/images/auth/seller-login.jpg",
+  forgot_password_page_image: "/images/auth/forgot-password.jpg",
 };
 
-const LAYOUT_BADGES: Record<"boxed" | "free" | "focused", string> = {
+const LAYOUT_BADGES: Record<AuthLayoutType, string> = {
   boxed: "Split Card",
   free: "Full-Height 50/50",
   focused: "Minimal Focused",
+  glass_panel: "Liquid Glass Panel",
 };
 
 export default function AuthLayoutSettingsPage() {
   const { isArabic } = useApp();
   const queryClient = useQueryClient();
 
-  const [layout, setLayout] = useState<"boxed" | "free" | "focused">("boxed");
-  const [savedLayout, setSavedLayout] = useState<"boxed" | "free" | "focused">("boxed");
+  const [layout, setLayout] = useState<AuthLayoutType>("boxed");
+  const [savedLayout, setSavedLayout] = useState<AuthLayoutType>("boxed");
   const [images, setImages] = useState<AuthImagesMap>(DEFAULT_IMAGES);
   const [savedImages, setSavedImages] = useState<AuthImagesMap>(DEFAULT_IMAGES);
   const [saving, setSaving] = useState(false);
@@ -81,7 +84,7 @@ export default function AuthLayoutSettingsPage() {
       (
         await apiClient.get<
           ApiResponse<{
-            authentication_layout_select: "boxed" | "free" | "focused";
+            authentication_layout_select: AuthLayoutType;
             images: AuthImagesMap;
             options: AuthLayoutOption[];
           }>
@@ -120,13 +123,14 @@ export default function AuthLayoutSettingsPage() {
     [layout, savedLayout, images, savedImages]
   );
 
-  const handleSave = async (overrideLayout?: "boxed" | "free" | "focused", skipConfirm = false) => {
+  const handleSave = async (overrideLayout?: AuthLayoutType, skipConfirm = false) => {
     const targetLayout = overrideLayout || layout;
-    if (!skipConfirm && overrideLayout && overrideLayout !== savedLayout) {
+    if (!skipConfirm) {
       const ok = await confirmAction({
-        title: tr("Apply authentication layout?"),
-        text: tr("Shoppers, sellers, and admins will immediately see this layout on Sign In, Register, and Password Reset pages."),
-        confirmButtonText: tr("Apply Layout"),
+        title: tr("Save authentication layout & artworks?"),
+        text: tr("Shoppers, sellers, and admins will immediately see this layout and artwork on Sign In, Register, and Password Reset pages."),
+        confirmButtonText: tr("Yes, Save"),
+        icon: "question",
       });
       if (!ok) return;
     }
@@ -474,7 +478,7 @@ export default function AuthLayoutSettingsPage() {
       <WebsiteSaveBar
         saving={saving}
         dirty={isDirty}
-        onSave={() => void handleSave(undefined, true)}
+        onSave={() => void handleSave(undefined, false)}
         onReset={() => void handleDiscard()}
         label={tr("Save Authentication Settings")}
         hint={

@@ -25,8 +25,19 @@ import {
 } from "framer-motion";
 import { tr } from "@/lib/i18n";
 
+export interface FlyChapterInput {
+  tag?: string;
+  title?: string;
+  desc?: string;
+  cta?: string;
+  href?: string;
+  image?: string;
+  accent?: string;
+}
+
 interface FlyChapter {
   num: string;
+  total: string;
   tag: string;
   title: string;
   desc: string;
@@ -39,35 +50,35 @@ interface FlyChapter {
 const FLY_CHAPTERS: FlyChapter[] = [
   {
     num: "01",
+    total: "03",
     get tag() { return tr("FLAGSHIP AUDIO & TECH"); },
     get title() { return tr("Studio-Grade Sound & Pro Devices"); },
     get desc() { return tr("Sony WH-1000XM5, Apple iPhone 16 Pro Max, Samsung Galaxy S25 Ultra and Bose Ultra — authentic warranty-sealed tech delivered fast."); },
     get cta() { return tr("Shop Electronics"); },
     href: "/category/electronics-audio",
-    image:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&q=85",
+    image: "/images/homepage/promo-flash.jpg",
     accent: "#7C3AED",
   },
   {
     num: "02",
+    total: "03",
     get tag() { return tr("CURATED FASHION & SNEAKERS"); },
     get title() { return tr("Minimalist Silhouettes & Everyday Motion"); },
     get desc() { return tr("Zara tailored outerwear, Nike Air Zoom Pegasus 41, and Adidas Ultraboost Light — curated seasonal drops ready to ship."); },
     get cta() { return tr("Explore Fashion"); },
     href: "/category/fashion-apparel",
-    image:
-      "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1600&q=85",
+    image: "/images/homepage/promo-brands.jpg",
     accent: "#C9321F",
   },
   {
     num: "03",
+    total: "03",
     get tag() { return tr("SMART HOME & LIVING"); },
     get title() { return tr("Elevated Spaces, Effortless Daily Rituals"); },
     get desc() { return tr("Dyson cordless home tech, Philips Hue ambient lighting, and KitchenAid Artisan essentials designed to transform your space."); },
     get cta() { return tr("Shop Home & Living"); },
     href: "/category/home-living",
-    image:
-      "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1600&q=85",
+    image: "/images/homepage/promo-home.jpg",
     accent: "#0EA5E9",
   },
 ];
@@ -75,17 +86,19 @@ const FLY_CHAPTERS: FlyChapter[] = [
 function FlyTowardsChapterCard({
   chapter,
   index,
+  isLast,
   progress,
   range,
 }: {
   chapter: FlyChapter;
   index: number;
+  isLast: boolean;
   progress: ReturnType<typeof useSpring>;
   range: [number, number, number, number];
 }) {
   const [enterStart, peakStart, peakEnd, exitEnd] = range;
 
-  // Cinematic full-bleed horizontal curtain-wipe reveal (Chapter 01 starts 100% open; 02 & 03 wipe edge-to-edge with zero black gap)
+  // Cinematic full-bleed horizontal curtain-wipe reveal (Chapter 01 starts 100% open; subsequent chapters wipe edge-to-edge)
   const clipLeft = useTransform(
     progress,
     index === 0 ? [0, 1] : [enterStart, peakStart],
@@ -100,20 +113,24 @@ function FlyTowardsChapterCard({
   const textY = useTransform(
     progress,
     index === 0
-      ? [0, 0.1, peakEnd, exitEnd]
-      : index === 2
-      ? [enterStart, peakStart, 1]
-      : [enterStart, peakStart, peakEnd, exitEnd],
-    index === 0 ? [0, 0, 0, -24] : index === 2 ? [36, 0, 0] : [36, 0, 0, -24]
+      ? isLast
+        ? [0, 1]
+        : [0, 0.1, peakEnd, exitEnd]
+      : isLast
+        ? [enterStart, peakStart, 1]
+        : [enterStart, peakStart, peakEnd, exitEnd],
+    index === 0 ? (isLast ? [0, 0] : [0, 0, 0, -24]) : isLast ? [36, 0, 0] : [36, 0, 0, -24]
   );
   const textOpacity = useTransform(
     progress,
     index === 0
-      ? [0, peakEnd, exitEnd]
-      : index === 2
-      ? [enterStart, peakStart, 1]
-      : [enterStart, peakStart, peakEnd, exitEnd],
-    index === 0 ? [1, 1, 0] : index === 2 ? [0, 1, 1] : [0, 1, 1, 0]
+      ? isLast
+        ? [0, 1]
+        : [0, peakEnd, exitEnd]
+      : isLast
+        ? [enterStart, peakStart, 1]
+        : [enterStart, peakStart, peakEnd, exitEnd],
+    index === 0 ? (isLast ? [1, 1] : [1, 1, 0]) : isLast ? [0, 1, 1] : [0, 1, 1, 0]
   );
 
   const pointerEvents = useTransform(progress, (v) =>
@@ -150,7 +167,7 @@ function FlyTowardsChapterCard({
             style={{ backgroundColor: chapter.accent }}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {chapter.num} / 03
+            {chapter.num} / {chapter.total}
           </span>
 
           <div className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.22em] text-amber-300">
@@ -180,7 +197,11 @@ function FlyTowardsChapterCard({
 /**
  * Sticky Z-Space Fly-Toward-You Section with full-bleed zooming images
  */
-export function FlyTowardsYouSection() {
+export function FlyTowardsYouSection({
+  chapters,
+}: {
+  chapters?: FlyChapterInput[];
+} = {}) {
   const reduced = useReducedMotion();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -190,11 +211,37 @@ export function FlyTowardsYouSection() {
   const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: 0.45 });
   const barWidth = useTransform(smooth, [0, 1], ["0%", "100%"]);
 
+  const activeChapters: FlyChapter[] =
+    Array.isArray(chapters) && chapters.length > 0
+      ? chapters.map((c, i) => ({
+          num: String(i + 1).padStart(2, "0"),
+          total: String(chapters.length).padStart(2, "0"),
+          tag: c.tag || tr("FEATURED STORY"),
+          title: c.title || tr("Curated Collection"),
+          desc: c.desc || "",
+          cta: c.cta || tr("Explore"),
+          href: c.href || "/search",
+          image: c.image || "/images/homepage/promo-flash.jpg",
+          accent: c.accent || "#6366F1",
+        }))
+      : FLY_CHAPTERS;
+
+  const totalCount = activeChapters.length;
+  const computeRange = (i: number): [number, number, number, number] => {
+    if (totalCount <= 1) return [0, 0.1, 0.9, 1];
+    const step = 1 / totalCount;
+    const enterStart = i === 0 ? 0 : Math.max(0, i * step - 0.03);
+    const peakStart = i === 0 ? 0.06 : Math.min(0.95, enterStart + step * 0.35);
+    const peakEnd = i === totalCount - 1 ? 0.98 : Math.min(0.96, (i + 1) * step - 0.04);
+    const exitEnd = i === totalCount - 1 ? 1.05 : Math.min(1, peakEnd + 0.09);
+    return [enterStart, peakStart, peakEnd, exitEnd];
+  };
+
   if (reduced) {
     return (
       <section className="bg-[#07090F] py-14 text-white">
         <div className="sg-container grid gap-6 md:grid-cols-3">
-          {FLY_CHAPTERS.map((c) => (
+          {activeChapters.map((c) => (
             <Link key={c.num} href={c.href} className="relative overflow-hidden rounded-3xl border border-white/10 p-6 min-h-[260px] flex flex-col justify-end">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={c.image} alt={c.title} className="absolute inset-0 h-full w-full object-cover opacity-55" />
@@ -213,14 +260,22 @@ export function FlyTowardsYouSection() {
     <section
       ref={trackRef}
       aria-label={tr("Immersive Full-Bleed Spotlight")}
-      className="relative h-[260vh] w-full"
+      style={{ height: `${Math.max(130, totalCount * 86)}vh` }}
+      className="relative w-full"
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         {/* Full-bleed edge-to-edge chapter layers */}
         <div className="relative h-full w-full">
-          <FlyTowardsChapterCard index={0} chapter={FLY_CHAPTERS[0]} progress={smooth} range={[0.0, 0.08, 0.28, 0.38]} />
-          <FlyTowardsChapterCard index={1} chapter={FLY_CHAPTERS[1]} progress={smooth} range={[0.32, 0.44, 0.62, 0.72]} />
-          <FlyTowardsChapterCard index={2} chapter={FLY_CHAPTERS[2]} progress={smooth} range={[0.66, 0.78, 0.96, 1.05]} />
+          {activeChapters.map((ch, idx) => (
+            <FlyTowardsChapterCard
+              key={`${ch.num}-${idx}`}
+              index={idx}
+              isLast={idx === totalCount - 1}
+              chapter={ch}
+              progress={smooth}
+              range={computeRange(idx)}
+            />
+          ))}
         </div>
 
         {/* Floating glass progress indicator over the top of the image (no black bar) */}

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
 import { AiContextualTrigger } from "@/components/ai/AiContextualTrigger";
+import { AllCategoriesMegaDropdown } from "@/components/layout/AllCategoriesMegaDropdown";
 import type { BrandItem, CategoryItem } from "@/types";
 import { tr } from "@/lib/i18n";
 import { localizePair } from "@/lib/i18n";
@@ -27,10 +28,22 @@ function getPillarIcon(index: number) {
 
 export function MegaMenuBar({
   categories,
+  allCategories,
   brands = [],
+  accentColor,
+  bgColor,
+  textColor,
+  darkMode = false,
+  compact = false,
 }: {
   categories: CategoryItem[];
+  allCategories?: CategoryItem[];
   brands?: BrandItem[];
+  accentColor?: string;
+  bgColor?: string;
+  textColor?: string;
+  darkMode?: boolean;
+  compact?: boolean;
 }) {
   const { bootstrap, isArabic, t, isFeatureEnabled } = useApp();
 
@@ -39,10 +52,12 @@ export function MegaMenuBar({
     menuCfg?.show_custom_links !== false
       ? (bootstrap?.website?.header_menu || []).filter((item) => item.enabled !== false && item.url !== "/garages")
       : [];
+  const showAllCategories = menuCfg?.show_all_categories !== false;
   const showShopByBrand = menuCfg?.show_shop_by_brand !== false;
   const showQuickOrder = menuCfg?.show_quick_order !== false && isFeatureEnabled("bulk_ordering");
   const showRfq = menuCfg?.show_rfq !== false && isFeatureEnabled("rfq");
   const megaDisabledIds = new Set(menuCfg?.mega_menu_disabled_category_ids || []);
+  const dropdownCategories = allCategories && allCategories.length > 0 ? allCategories : categories;
 
   const [activePillarIndex, setActivePillarIndex] = useState<number | null>(null);
   const [brandsOpen, setBrandsOpen] = useState(false);
@@ -142,14 +157,44 @@ export function MegaMenuBar({
   const childGroups = activeSub?.children || [];
   const hasDeepGrandchildren = childGroups.some((g) => (g.children?.length || 0) > 0);
 
+  const hasAnyBarContent =
+    (showAllCategories && dropdownCategories.length > 0) ||
+    categories.length > 0 ||
+    customLinks.length > 0 ||
+    showShopByBrand ||
+    showQuickOrder ||
+    showRfq;
+
+  if (!hasAnyBarContent) return null;
+
   return (
     <div
       ref={barRef}
       onMouseLeave={scheduleClose}
-      className="relative hidden border-t border-[var(--sg-border)] bg-white text-[var(--sg-ink)] lg:block"
+      style={{
+        ...(bgColor ? { backgroundColor: bgColor } : {}),
+        ...(textColor ? ({ color: textColor, "--sg-ink": textColor, "--sg-ink-2": textColor } as React.CSSProperties) : {}),
+        ...(accentColor ? ({ "--sg-red": accentColor } as React.CSSProperties) : {}),
+      }}
+      className={`relative hidden border-t lg:block ${
+        darkMode
+          ? "border-white/10 bg-[#1A1D24] text-white"
+          : bgColor
+            ? "border-white/15"
+            : "border-[var(--sg-border)] bg-white text-[var(--sg-ink)]"
+      }`}
     >
       <div className="sg-container">
-        <div className="flex h-14 items-center justify-between gap-2">
+        <div className={`flex items-center justify-between gap-2 ${compact ? "h-11" : "h-14"}`}>
+          {showAllCategories && dropdownCategories.length > 0 && (
+            <div className="shrink-0 pe-1.5">
+              <AllCategoriesMegaDropdown
+                categories={dropdownCategories}
+                accentColor={accentColor}
+                compact={compact}
+              />
+            </div>
+          )}
           {/* Primary Top-Level Category Pillars with Left/Right Scroll Arrows & Wheel Scroll */}
           <div className="relative flex min-w-0 flex-1 items-center">
             {canScrollLeft && (

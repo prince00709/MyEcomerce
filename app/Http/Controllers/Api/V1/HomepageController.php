@@ -187,7 +187,13 @@ class HomepageController extends Controller
                 $items = collect($data['partners'] ?? [])->map(fn ($p) => [
                     'id' => $p->id,
                     'name' => $p->localizedName(),
-                    'logo' => $p->logo ? uploaded_asset($p->logo) : null,
+                    'logo' => $p->logo
+                        ? (is_numeric($p->logo)
+                            ? uploaded_asset($p->logo)
+                            : (str_starts_with((string) $p->logo, '/') || str_starts_with((string) $p->logo, 'http')
+                                ? $p->logo
+                                : my_asset($p->logo)))
+                        : null,
                     'url' => $p->url,
                 ])->values();
                 return ['partners' => $items];

@@ -22,7 +22,8 @@ export type FooterTemplateId =
   | "modern_newsletter"
   | "compact_minimal"
   | "enterprise_b2b"
-  | "napa_pro";
+  | "napa_pro"
+  | "glass";
 
 const PAYMENT_BADGES = ["bKash", "Nagad", "SSLCommerz", "Visa", "Mastercard", "Stripe", "PayPal"];
 
@@ -118,7 +119,8 @@ export function StorefrontFooter() {
       param === "modern_newsletter" ||
       param === "compact_minimal" ||
       param === "enterprise_b2b" ||
-      param === "napa_pro"
+      param === "napa_pro" ||
+      param === "glass"
     ) {
       setPreviewTemplate(param);
     }
@@ -184,6 +186,159 @@ export function StorefrontFooter() {
     ["--sg-red" as string]: accentColor,
   };
 
+  /* TEMPLATE 6: LIQUID GLASS STUDIO (Frosted translucent glass + centered mobile alignment) */
+  if (template === "glass") {
+    return (
+      <footer
+        data-footer-template="glass"
+        className="relative mt-16 overflow-hidden border-t border-white/25 pt-14 pb-8"
+        style={{
+          background: `radial-gradient(circle at 12% 18%, color-mix(in srgb, ${accentColor} 32%, transparent), transparent 46%), radial-gradient(circle at 88% 82%, rgba(56, 189, 248, 0.24), transparent 44%), linear-gradient(160deg, color-mix(in srgb, ${bgColor} 92%, #0f172a) 0%, #0f172a 100%)`,
+          color: textColor,
+          ["--sg-red" as string]: accentColor,
+        }}
+      >
+        <div className="sg-container relative z-10">
+          {footerCfg?.show_newsletter !== false && (
+            <div className="mb-10 flex flex-col items-center justify-between gap-5 rounded-3xl border border-white/20 bg-white/[0.08] p-6 text-center shadow-[0_18px_50px_rgba(15,23,42,0.28)] backdrop-blur-2xl md:flex-row md:text-start">
+              <div className="space-y-1">
+                <span
+                  style={{ color: accentColor }}
+                  className="inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider md:justify-start"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {tr("Liquid Glass Dispatch")}
+                </span>
+                <h3 className="text-lg font-black tracking-tight" style={{ color: headingColor }}>
+                  {tr("Get early access to curated launches and exclusive store offers")}
+                </h3>
+              </div>
+              <div className="flex w-full justify-center md:w-auto md:justify-end">
+                <NewsletterInlineForm variant="dark" accentColor={accentColor} />
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-3xl border border-white/20 bg-white/[0.07] p-6 shadow-[0_20px_60px_rgba(15,23,42,0.3)] backdrop-blur-2xl sm:p-8">
+            <div className="grid gap-10 border-b border-white/15 pb-10 text-center md:grid-cols-2 md:text-start lg:grid-cols-12">
+              <div className="flex flex-col items-center space-y-4 md:items-start lg:col-span-4">
+                <Link href="/" className="inline-flex items-center gap-2.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={logoSrc}
+                    alt={siteName}
+                    onError={(e) => {
+                      if (e.currentTarget.src !== fallbackLogoWhite) e.currentTarget.src = fallbackLogoWhite;
+                    }}
+                    className="h-10 w-auto max-w-[180px] object-contain"
+                  />
+                </Link>
+                <p className="max-w-sm text-xs leading-relaxed opacity-85">{aboutText}</p>
+                {(crNumber || vatNumber) && (
+                  <div className="flex flex-wrap justify-center gap-2 text-[11px] font-semibold opacity-85 md:justify-start">
+                    {crNumber && (
+                      <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1">
+                        {tr("Reg:")} {crNumber}
+                      </span>
+                    )}
+                    {vatNumber && (
+                      <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1">
+                        {tr("VAT:")} {vatNumber}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col items-center md:items-start lg:col-span-2">
+                <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
+                  {t("Shop Departments", "الأقسام")}
+                </h3>
+                <ul className="space-y-2.5 text-xs">
+                  {categories.map((cat) => (
+                    <li key={cat.id}>
+                      <Link href={`/category/${cat.slug}`} className="opacity-85 transition hover:opacity-100 hover:underline">
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))}
+                  <li>
+                    <Link href="/categories" style={{ color: accentColor }} className="font-bold hover:underline">
+                      {t("View All Categories", "عرض جميع الأقسام")}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col items-center md:items-start lg:col-span-3">
+                <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
+                  {isArabic
+                    ? footerCfg?.widget_one_title_ar || "روابط وسياسات"
+                    : footerCfg?.widget_one_title_en || tr("Quick Links & Pages")}
+                </h3>
+                <ul className="space-y-2.5 text-xs">
+                  {customQuickLinks.map((item, idx) => (
+                    <li key={idx}>
+                      <Link href={item.url} className="opacity-85 transition hover:opacity-100 hover:underline">
+                        {isArabic && item.label_ar ? item.label_ar : item.label_en}
+                      </Link>
+                    </li>
+                  ))}
+                  {policyLinks.slice(0, 4).map((item) => (
+                    <li key={item.href}>
+                      <Link href={item.href} className="opacity-85 transition hover:opacity-100 hover:underline">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-col items-center rounded-2xl border border-white/15 bg-white/[0.06] p-5 md:items-start lg:col-span-3">
+                <h3 className="mb-4 text-sm font-extrabold" style={{ color: headingColor }}>
+                  {tr("Contact & Support")}
+                </h3>
+                <ul className="space-y-3 text-xs">
+                  <li className="flex items-start justify-center gap-2.5 opacity-90 md:justify-start">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accentColor }} />
+                    <span>{address}</span>
+                  </li>
+                  <li className="flex items-center justify-center gap-2.5 opacity-90 md:justify-start">
+                    <Phone className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
+                    <a href={`tel:${phone.replace(/\s+/g, "")}`} dir="ltr" className="hover:underline">
+                      {phone}
+                    </a>
+                  </li>
+                  <li className="flex items-center justify-center gap-2.5 opacity-90 md:justify-start">
+                    <Mail className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
+                    <a href={`mailto:${email}`} dir="ltr" className="hover:underline">
+                      {email}
+                    </a>
+                  </li>
+                  <li className="flex items-center justify-center gap-2.5 opacity-90 md:justify-start">
+                    <Clock className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
+                    <span>{tr("Sat – Thu: 9:00 AM – 8:00 PM")}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col items-center justify-between gap-4 text-center text-xs opacity-85 md:flex-row md:text-start">
+              <p>{copyrightText}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold">
+                {PAYMENT_BADGES.map((badge) => (
+                  <span key={badge} className="rounded-full border border-white/20 bg-white/10 px-3 py-1 backdrop-blur-xs">
+                    {badge}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   /* TEMPLATE 5: ROYAL NAVY & GOLD LIGHT */
   if (template === "napa_pro") {
     return (
@@ -193,7 +348,7 @@ export function StorefrontFooter() {
       >
         {footerCfg?.show_newsletter !== false && (
           <div style={{ backgroundColor: "#F6BE13", color: "#081259" }} className="py-7">
-            <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-4 px-4 md:flex-row md:items-center">
+            <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-4 text-center md:flex-row md:items-center md:text-start">
               <div>
                 <p className="text-sm font-black tracking-tight">
                   {t("Join the Marketplace Dispatch", "اشترك للحصول على العروض الحصرية")}
@@ -211,8 +366,8 @@ export function StorefrontFooter() {
         )}
 
         <div className="mx-auto max-w-[1320px] px-4 py-12">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="space-y-3.5 lg:col-span-4">
+          <div className="grid gap-8 text-center sm:grid-cols-2 md:text-start lg:grid-cols-12">
+            <div className="flex flex-col items-center space-y-3.5 md:items-start lg:col-span-4">
               <Link href="/" className="inline-block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -226,19 +381,19 @@ export function StorefrontFooter() {
               </Link>
               <p className="max-w-sm text-xs leading-relaxed text-slate-600">{aboutText}</p>
               <div className="space-y-1.5 pt-1 text-xs font-semibold text-slate-700">
-                <p className="flex items-center gap-2">
+                <p className="flex items-center justify-center gap-2 md:justify-start">
                   <Phone className="h-3.5 w-3.5 text-[#0B1B7A]" />
                   <a href={`tel:${phone.replace(/\s+/g, "")}`} dir="ltr" className="hover:underline">
                     {phone}
                   </a>
                 </p>
-                <p className="flex items-center gap-2">
+                <p className="flex items-center justify-center gap-2 md:justify-start">
                   <Mail className="h-3.5 w-3.5 text-[#0B1B7A]" />
                   <a href={`mailto:${email}`} dir="ltr" className="hover:underline">
                     {email}
                   </a>
                 </p>
-                <p className="flex items-start gap-2">
+                <p className="flex items-start justify-center gap-2 md:justify-start">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B1B7A]" />
                   <span>{address}</span>
                 </p>
@@ -305,9 +460,9 @@ export function StorefrontFooter() {
         </div>
 
         <div className="border-t border-slate-200 bg-[#F6F7FB] py-4">
-          <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 text-xs text-slate-500">
+          <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 md:flex-row md:text-start">
             <p>{copyrightText}</p>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#0B1B7A]">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold text-[#0B1B7A]">
               {PAYMENT_BADGES.map((m) => (
                 <span key={m} className="rounded-md border border-slate-200 bg-white px-2 py-0.5">
                   {m}
@@ -328,9 +483,9 @@ export function StorefrontFooter() {
         style={footerStyle}
         className="border-t border-white/10 py-10"
       >
-        <div className="sg-container space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-6 border-b border-current/15 pb-6">
-            <div className="flex items-center gap-4">
+        <div className="sg-container space-y-6 text-center md:text-start">
+          <div className="flex flex-col items-center justify-between gap-6 border-b border-current/15 pb-6 md:flex-row">
+            <div className="flex flex-col items-center gap-3 md:flex-row md:gap-4">
               <Link href="/" className="inline-block shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -350,7 +505,7 @@ export function StorefrontFooter() {
               )}
             </div>
 
-            <nav className="flex flex-wrap items-center gap-5 text-xs font-bold">
+            <nav className="flex flex-wrap items-center justify-center gap-5 text-xs font-bold">
               <Link href="/categories" className="opacity-85 transition hover:opacity-100">
                 {t("Categories", "الأقسام")}
               </Link>
@@ -379,9 +534,9 @@ export function StorefrontFooter() {
             </a>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs opacity-80">
+          <div className="flex flex-col items-center justify-between gap-3 text-center text-xs opacity-80 md:flex-row md:text-start">
             <p>{copyrightText}</p>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold">
               {PAYMENT_BADGES.map((m) => (
                 <span key={m} className="rounded border border-current/15 px-2 py-0.5">
                   {m}
@@ -404,11 +559,11 @@ export function StorefrontFooter() {
       <div className="sg-container">
         {/* Newsletter Banner Band */}
         {(template === "modern_newsletter" || footerCfg?.show_newsletter !== false) && (
-          <div className="mb-12 flex flex-col items-start justify-between gap-5 rounded-2xl border border-current/15 bg-white/[0.04] p-6 backdrop-blur-xs md:flex-row md:items-center">
+          <div className="mb-12 flex flex-col items-center justify-between gap-5 rounded-2xl border border-current/15 bg-white/[0.04] p-6 text-center backdrop-blur-xs md:flex-row md:items-center md:text-start">
             <div className="space-y-1">
               <span
                 style={{ color: accentColor }}
-                className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
+                className="inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider md:justify-start"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {tr("Newsletter & Exclusive Drops")}
@@ -417,13 +572,15 @@ export function StorefrontFooter() {
                 {tr("Stay ahead on flash sales, curated arrivals, and verified store offers")}
               </h3>
             </div>
-            <NewsletterInlineForm variant="dark" accentColor={accentColor} />
+            <div className="flex w-full justify-center md:w-auto md:justify-end">
+              <NewsletterInlineForm variant="dark" accentColor={accentColor} />
+            </div>
           </div>
         )}
 
-        <div className="grid gap-10 border-b border-current/15 pb-12 md:grid-cols-2 lg:grid-cols-12">
+        <div className="grid gap-10 border-b border-current/15 pb-12 text-center md:grid-cols-2 md:text-start lg:grid-cols-12">
           {/* Col 1: Brand Identity */}
-          <div className="space-y-4 lg:col-span-4">
+          <div className="flex flex-col items-center space-y-4 md:items-start lg:col-span-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -437,7 +594,7 @@ export function StorefrontFooter() {
             </Link>
             <p className="max-w-sm text-xs leading-relaxed opacity-80">{aboutText}</p>
             {(crNumber || vatNumber) && (
-              <div className="flex flex-wrap gap-2 text-[11px] font-semibold opacity-80">
+              <div className="flex flex-wrap justify-center gap-2 text-[11px] font-semibold opacity-80 md:justify-start">
                 {crNumber && (
                   <span className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
                     {tr("Reg:")} {crNumber}
@@ -519,28 +676,28 @@ export function StorefrontFooter() {
               {tr("Contact & Support")}
             </h3>
             <ul className="space-y-3 text-xs">
-              <li className="flex items-start gap-2.5 opacity-85">
+              <li className="flex items-start justify-center gap-2.5 opacity-85 md:justify-start">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accentColor }} />
                 <span>{address}</span>
               </li>
-              <li className="flex items-center gap-2.5 opacity-85">
+              <li className="flex items-center justify-center gap-2.5 opacity-85 md:justify-start">
                 <Phone className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
                 <a href={`tel:${phone.replace(/\s+/g, "")}`} dir="ltr" className="hover:underline">
                   {phone}
                 </a>
               </li>
-              <li className="flex items-center gap-2.5 opacity-85">
+              <li className="flex items-center justify-center gap-2.5 opacity-85 md:justify-start">
                 <Mail className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
                 <a href={`mailto:${email}`} dir="ltr" className="hover:underline">
                   {email}
                 </a>
               </li>
-              <li className="flex items-center gap-2.5 opacity-85">
+              <li className="flex items-center justify-center gap-2.5 opacity-85 md:justify-start">
                 <Clock className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
                 <span>{tr("Sat – Thu: 9:00 AM – 8:00 PM")}</span>
               </li>
             </ul>
-            <div className="mt-5 flex flex-wrap gap-3 text-xs opacity-80">
+            <div className="mt-5 flex flex-wrap justify-center gap-3 text-xs opacity-80 md:justify-start">
               <Link href="/seller-terms-and-conditions" className="transition hover:opacity-100 hover:underline">
                 {t("Seller Terms", "شروط البائع")}
               </Link>
@@ -555,9 +712,9 @@ export function StorefrontFooter() {
         </div>
 
         {/* Bottom Copyright + Payment Badges */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-4 text-xs opacity-80 sm:flex-row">
+        <div className="mt-6 flex flex-col items-center justify-between gap-4 text-center text-xs opacity-80 sm:flex-row md:text-start">
           <p>{copyrightText}</p>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold">
             {PAYMENT_BADGES.map((badge) => (
               <span key={badge} className="rounded-md border border-current/20 bg-white/5 px-2.5 py-1">
                 {badge}

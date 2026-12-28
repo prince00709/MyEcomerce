@@ -18,6 +18,9 @@ interface CategoryLike {
   id: number;
   name: string;
   slug: string;
+  icon?: string | null;
+  banner?: string | null;
+  cover_image?: string | null;
   products_count?: number;
 }
 
@@ -28,9 +31,12 @@ interface ShopByCategorySectionProps {
   accentColor?: string;
 }
 
+function getCatImage(cat: CategoryLike): string | null {
+  return cat.icon || cat.banner || cat.cover_image || null;
+}
+
 export function ShopByCategorySection({
   categories,
-  isArabic,
   accentColor = "#C9321F",
 }: ShopByCategorySectionProps) {
   const visibleCategories = categories.slice(0, 6);
@@ -70,70 +76,109 @@ export function ShopByCategorySection({
 
   return (
     <CategoryClipSection>
-      {/* Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      {/* Editorial Section Header */}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex items-center gap-3">
           <span
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-xs"
-            style={{ backgroundColor: accentColor }}
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm"
+            style={{ background: `linear-gradient(135deg, ${accentColor}, #111827)` }}
           >
-            <Layers className="h-3.5 w-3.5" />
+            <Layers className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-base font-black uppercase tracking-wider text-zinc-950">
+            <h2 className="text-lg font-black uppercase tracking-tight text-zinc-950">
               {tr("Shop by Category")}
             </h2>
-            <p className="text-[11px] font-medium text-zinc-500">
-              {tr("Click any category to preview products live on this page")}
+            <p className="text-xs font-medium text-zinc-500">
+              {tr("Select any department to preview curated products live")}
             </p>
           </div>
         </div>
         <Link
           href="/categories"
-          className="text-xs font-bold text-[var(--sg-red)] hover:underline"
+          className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-zinc-900 shadow-2xs transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white active:scale-[0.97]"
         >
-          {tr("All Categories")}
+          <span>{tr("All Categories")}</span>
+          <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
         </Link>
       </div>
 
-      {/* Category Selector Tiles */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
+      {/* Visual Category Cards with Images & Mouse Hover Stretch/Tilt (.sg-follow) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {visibleCategories.map((cat, idx, arr) => {
           const isActive = activeCategory?.slug === cat.slug;
+          const img = getCatImage(cat);
+          const countLabel =
+            cat.products_count && cat.products_count > 0
+              ? `${cat.products_count} ${tr("items")}`
+              : isActive && products.length > 0
+                ? `${products.length} ${tr("items")}`
+                : tr("Explore");
+
           return (
             <CategoryRippleTile key={cat.id} index={idx} total={arr.length}>
               <button
                 type="button"
+                data-sg-follow="1"
                 onClick={() => setSelectedSlug(cat.slug)}
-                className={`relative w-full overflow-hidden rounded-xl border p-4 text-center transition-all duration-200 cursor-pointer ${
+                style={
                   isActive
-                    ? "border-transparent text-white shadow-lg scale-[1.02]"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-900 hover:border-zinc-900 hover:bg-white"
+                    ? {
+                        background: `linear-gradient(145deg, #0F172A 0%, #1E1B4B 55%, ${accentColor} 100%)`,
+                      }
+                    : undefined
+                }
+                className={`sg-follow group relative flex w-full flex-col items-center gap-2.5 overflow-hidden rounded-2xl border p-3.5 text-center transition-[border-color,box-shadow,background-color] duration-200 cursor-pointer ${
+                  isActive
+                    ? "border-transparent text-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.45)] ring-2 ring-zinc-950/15"
+                    : "border-zinc-200/90 bg-white text-zinc-900 shadow-2xs hover:border-zinc-400 hover:shadow-md"
                 }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="shop-cat-active-bg"
-                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                    className="absolute inset-0 rounded-xl"
-                    style={{
-                      background: `linear-gradient(135deg, ${accentColor}, #111827)`,
-                    }}
-                  />
-                )}
-                <div className="relative z-10">
-                  <p className="text-xs font-extrabold truncate">{cat.name}</p>
+                {/* Category Thumbnail */}
+                <div
+                  className={`relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border transition-transform duration-300 group-hover:scale-105 ${
+                    isActive
+                      ? "border-white/25 bg-white/15 shadow-inner"
+                      : "border-zinc-200/80 bg-zinc-50"
+                  }`}
+                >
+                  {img ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={img}
+                      alt={cat.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span
+                      className={`text-lg font-black ${
+                        isActive ? "text-white" : "text-zinc-500"
+                      }`}
+                    >
+                      {(cat.name || "?").trim().charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                {/* Title & Count */}
+                <div className="w-full min-w-0">
                   <p
-                    className={`mt-1 text-[10px] font-semibold ${
-                      isActive ? "text-white/80" : "text-zinc-500"
+                    className={`truncate text-xs font-extrabold leading-snug ${
+                      isActive ? "text-white" : "text-zinc-950"
                     }`}
                   >
-                    {cat.products_count && cat.products_count > 0
-                      ? `${cat.products_count} ${tr("items")}`
-                      : isActive && products.length > 0
-                      ? `${products.length} ${tr("items")}`
-                      : tr("Explore")}
+                    {cat.name}
                   </p>
+                  <span
+                    className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-zinc-100 text-zinc-500 group-hover:bg-zinc-900 group-hover:text-white transition-colors"
+                    }`}
+                  >
+                    {countLabel}
+                  </span>
                 </div>
               </button>
             </CategoryRippleTile>
@@ -142,9 +187,17 @@ export function ShopByCategorySection({
       </div>
 
       {/* Animated Same-Page Category Products Grid */}
-      <div className="mt-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4 sm:p-5">
+      <div className="mt-6 rounded-3xl border border-zinc-200/80 bg-zinc-50/75 p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            {activeCategory && getCatImage(activeCategory) && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={getCatImage(activeCategory)!}
+                alt={activeCategory.name}
+                className="h-8 w-8 rounded-lg border border-zinc-200 object-cover"
+              />
+            )}
             <Sparkles className="h-4 w-4 text-[var(--sg-red)]" />
             <h3 className="text-sm font-black tracking-tight text-zinc-950">
               {activeCategory?.name}
@@ -159,12 +212,12 @@ export function ShopByCategorySection({
           {activeCategory && (
             <Link
               href={`/category/${activeCategory.slug}`}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sg-red)] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--sg-red)] hover:underline"
             >
               <span>
                 {tr("View all in {name}", { name: activeCategory.name })}
               </span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </Link>
           )}
         </div>
@@ -179,40 +232,34 @@ export function ShopByCategorySection({
               transition={{ duration: 0.18 }}
               className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
             >
-              {Array.from({ length: 8 }).map((_, i) => (
+              {Array.from({ length: 4 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-[310px] animate-pulse rounded-xl border border-zinc-200 bg-white p-3"
-                >
-                  <div className="aspect-[4/3] rounded-lg bg-zinc-100" />
-                  <div className="mt-3 h-3.5 w-3/4 rounded bg-zinc-100" />
-                  <div className="mt-2 h-3 w-1/2 rounded bg-zinc-100" />
-                  <div className="mt-5 h-10 w-full rounded-lg bg-zinc-100" />
-                </div>
+                  className="h-72 animate-pulse rounded-2xl bg-zinc-200/70"
+                />
               ))}
+            </motion.div>
+          ) : products.length === 0 ? (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center text-xs font-semibold text-zinc-500"
+            >
+              {tr("No products found in this category yet.")}
             </motion.div>
           ) : (
             <motion.div
-              key={activeCategory?.slug || "empty"}
-              initial={{ opacity: 0, y: 18, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.985 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+              key={activeCategory?.slug}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+              className="grid gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
             >
-              {products.slice(0, 8).map((product, idx) => (
-                <motion.div
-                  key={product.id}
-                  initial={{ opacity: 0, y: 16, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{
-                    duration: 0.28,
-                    delay: idx * 0.035,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                >
-                  <EcomerceNextProductCard product={product} />
-                </motion.div>
+              {products.slice(0, 8).map((p) => (
+                <EcomerceNextProductCard key={p.id} product={p} />
               ))}
             </motion.div>
           )}

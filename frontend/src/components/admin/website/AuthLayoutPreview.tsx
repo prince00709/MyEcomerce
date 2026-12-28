@@ -59,7 +59,19 @@ export function AuthLayoutThumbnail({
       aria-label={alt || `${layout} auth layout miniature`}
       className="flex h-full w-full items-center justify-center bg-slate-100 p-4 select-none"
     >
-      {layout === "free" ? (
+      {layout === "glass_panel" ? (
+        <div
+          className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-700/60 p-4"
+          style={{
+            background:
+              "radial-gradient(circle at 20% 20%, rgba(99,102,241,0.55), transparent 52%), radial-gradient(circle at 80% 80%, rgba(14,165,233,0.45), transparent 52%), #0F172A",
+          }}
+        >
+          <div className="w-4/5 max-w-[195px] rounded-2xl border border-white/30 bg-white/15 p-2 shadow-xl backdrop-blur-md">
+            {formMock}
+          </div>
+        </div>
+      ) : layout === "free" ? (
         <div className="grid h-full w-full grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="h-full p-2">{artworkMock}</div>
           <div className="flex items-center justify-center p-3">{formMock}</div>

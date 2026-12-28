@@ -36,6 +36,11 @@ import { EcomerceNextMotionHomepage } from "@/components/storefront/EcomerceNext
 import { NapaProHomepage } from "@/components/storefront/NapaProHomepage";
 import { HomepageSkeleton } from "@/components/skeletons";
 import { LazyRevealSection } from "@/components/ui/LazyRevealSection";
+import {
+  CouponSpotlightBand,
+  getMotionIntensity,
+  PromoAndLevelBannersBand,
+} from "@/components/storefront/HomepageSharedBands";
 import type { ApiResponse, HomepageSectionEntry, ProductCardItem } from "@/types";
 import { tr } from "@/lib/i18n";
 
@@ -163,8 +168,10 @@ export function HomepageRenderer({
       ? hpSettings.product_grid_density
       : "balanced";
 
+  const motionIntensity = getMotionIntensity(hpSettings);
+
   return (
-    <div className="bg-white" data-homepage-layout={activeTemplate}>
+    <div className="bg-white" data-homepage-layout={activeTemplate} data-motion-intensity={motionIntensity}>
       {Boolean(previewHomepage) && !isEmbeddedPreview && (
         <div className="border-b border-white/10 bg-slate-950 text-white">
           <div className="sg-container flex flex-wrap items-center justify-between gap-3 py-2 text-xs">
@@ -213,7 +220,13 @@ export function HomepageRenderer({
             case "testimonials":
               return <TestimonialsSection section={section} />;
             case "partners":
-              return <PartnersSection section={section} />;
+              return (
+                <>
+                  <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual />
+                  <CouponSpotlightBand hpSettings={hpSettings} />
+                  <PartnersSection section={section} />
+                </>
+              );
             case "newsletter":
               return <NewsletterSection section={section} />;
             default:

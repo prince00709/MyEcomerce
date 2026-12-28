@@ -28,6 +28,20 @@ import { notifyError, notifySuccess } from "@/lib/alert";
 import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
 import { ProductCard3DDemo } from "@/components/product/ProductCard3DDemo";
 import {
+  BrandPartnersBand,
+  CouponSpotlightBand,
+  FlashDealsBand,
+  getDensityGridClass,
+  getMotionIntensity,
+  HeroSlidesCarouselBand,
+  NewsletterBand,
+  PromoAndLevelBannersBand,
+  TestimonialsBand,
+  WholesaleB2bCtaBand,
+  WhyTrustPillarsBand,
+  type HomepagePartnerItem,
+} from "@/components/storefront/HomepageSharedBands";
+import {
   FlyTowardsYouSection,
   PageTurnDeckSection,
 } from "@/components/storefront/HomepageCinematicScrollSections";
@@ -99,41 +113,105 @@ function extractSectionsData(
     cta2_url: "/categories",
   };
 
-  const rawCategories = (
-    ((byKey.get("categories")?.data as { categories?: CategoryItem[] } | undefined)?.categories) ||
-    bootstrap?.mega_categories ||
-    []
-  ).slice(0, 12);
+  const rawCategories =
+    hpSettings.show_featured_categories === false
+      ? []
+      : (
+          ((byKey.get("categories")?.data as { categories?: CategoryItem[] } | undefined)?.categories) ||
+          bootstrap?.mega_categories ||
+          []
+        ).slice(0, 12);
 
   const rawFeatured = (
     ((byKey.get("featured_products")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
   ).slice(0, featuredLimit);
 
-  const rawBestSelling = (
-    ((byKey.get("best_selling")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
-  ).slice(0, bestSellingLimit);
+  const rawBestSelling =
+    hpSettings.show_best_selling === false
+      ? []
+      : (
+          ((byKey.get("best_selling")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
+        ).slice(0, bestSellingLimit);
 
-  const rawNewArrivals = (
-    ((byKey.get("new_arrivals")?.data as { products?: ProductCardItem[] } | undefined)?.products) ||
-    ((byKey.get("wholesale_deals")?.data as { products?: ProductCardItem[] } | undefined)?.products) ||
-    []
-  ).slice(0, featuredLimit);
+  const rawNewArrivals =
+    hpSettings.show_new_arrivals === false
+      ? []
+      : (
+          ((byKey.get("new_arrivals")?.data as { products?: ProductCardItem[] } | undefined)?.products) ||
+          (hpSettings.show_flash_deals === false
+            ? []
+            : ((byKey.get("wholesale_deals")?.data as { products?: ProductCardItem[] } | undefined)?.products)) ||
+          []
+        ).slice(0, featuredLimit);
 
-  const rawBrands = (bootstrap?.brands || []).slice(0, 12);
+  const rawBrands = hpSettings.show_top_brands === false ? [] : (bootstrap?.brands || []).slice(0, 12);
 
   const demoProducts = toDemoProductCards(isArabic);
-  const categories = rawCategories.length > 0 ? rawCategories : isPreview ? toDemoCategories(isArabic) : [];
+  const categories =
+    hpSettings.show_featured_categories === false
+      ? []
+      : rawCategories.length > 0
+        ? rawCategories
+        : isPreview
+          ? toDemoCategories(isArabic)
+          : [];
   const featuredProducts = rawFeatured.length > 0 ? rawFeatured : isPreview ? demoProducts : [];
-  const bestSelling = rawBestSelling.length > 0 ? rawBestSelling : isPreview ? demoProducts.slice(2, 8) : [];
-  const newArrivals = rawNewArrivals.length > 0 ? rawNewArrivals : isPreview ? demoProducts.slice(0, 6) : [];
-  const brands = rawBrands.length > 0 ? rawBrands : isPreview ? DEMO_BRANDS : [];
-  const testimonials = (
-    ((byKey.get("testimonials")?.data as {
-      testimonials?: Array<{ id: number; author_name: string; company?: string; role?: string; quote: string; rating?: number }>;
-    } | undefined)?.testimonials) || []
+  const bestSelling =
+    hpSettings.show_best_selling === false
+      ? []
+      : rawBestSelling.length > 0
+        ? rawBestSelling
+        : isPreview
+          ? demoProducts.slice(2, 8)
+          : [];
+  const newArrivals =
+    hpSettings.show_new_arrivals === false
+      ? []
+      : rawNewArrivals.length > 0
+        ? rawNewArrivals
+        : isPreview
+          ? demoProducts.slice(0, 6)
+          : [];
+  const brands =
+    hpSettings.show_top_brands === false
+      ? []
+      : rawBrands.length > 0
+        ? rawBrands
+        : isPreview
+          ? DEMO_BRANDS
+          : [];
+  const testimonials =
+    hpSettings.show_testimonials === false
+      ? []
+      : (
+          ((byKey.get("testimonials")?.data as {
+            testimonials?: Array<{ id: number; author_name: string; company?: string; role?: string; quote: string; rating?: number }>;
+          } | undefined)?.testimonials) || []
+        );
+
+  const partners = (
+    ((byKey.get("partners")?.data as { partners?: HomepagePartnerItem[] } | undefined)?.partners) || []
   );
 
-  return { leadSlide, categories, featuredProducts, bestSelling, newArrivals, brands, testimonials, hpSettings };
+  const flashDeals =
+    hpSettings.show_flash_deals === false
+      ? []
+      : (
+          ((byKey.get("wholesale_deals")?.data as { products?: ProductCardItem[] } | undefined)?.products) || []
+        ).slice(0, featuredLimit);
+
+  return {
+    leadSlide,
+    categories,
+    featuredProducts,
+    bestSelling,
+    newArrivals,
+    flashDeals,
+    brands,
+    testimonials,
+    partners,
+    hpSettings,
+  };
 }
 
 /**
@@ -326,138 +404,25 @@ function StorefrontSharedLowerSections({ isArabic: _isArabic }: { isArabic: bool
 function ModernCommerceLowerSections({
   hpSettings,
   testimonials,
+  partners = [],
+  flashDeals = [],
 }: {
   hpSettings: Record<string, unknown>;
   testimonials: Array<{ id: number; author_name: string; company?: string; role?: string; quote: string; rating?: number }>;
+  partners?: HomepagePartnerItem[];
+  flashDeals?: ProductCardItem[];
 }) {
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubscribe = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubmitting(true);
-    try {
-      const res = await apiClient.post("/newsletter/subscribe", { email: email.trim() });
-      await notifySuccess(tr("Subscribed"), res.data?.message || tr("You are now subscribed."));
-      setEmail("");
-    } catch (err) {
-      await notifyError(getApiErrorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="sg-container mt-12 space-y-10">
-      {hpSettings.show_promo_banners !== false && (
-        <div className="grid gap-5 md:grid-cols-2">
-          <Link
-            href={(typeof hpSettings.home_banner1_link === "string" && hpSettings.home_banner1_link) || "/flash-deals"}
-            className="group flex items-center justify-between gap-4 rounded-3xl bg-slate-950 p-7 text-white transition hover:bg-slate-900"
-          >
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-                <Tag className="h-3.5 w-3.5" />
-                {tr("Seasonal Deals")}
-              </span>
-              <h3 className="mt-1.5 text-xl font-black tracking-tight">
-                {tr("Explore Limited-Time Flash Drops")}
-              </h3>
-              <p className="mt-1 text-xs text-slate-300">
-                {tr("Curated offers across electronics, fashion, home & lifestyle.")}
-              </p>
-            </div>
-            <span className="shrink-0 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-950 transition group-hover:scale-[1.02]">
-              {tr("Shop Deals")}
-            </span>
-          </Link>
-
-          <Link
-            href={(typeof hpSettings.home_banner2_link === "string" && hpSettings.home_banner2_link) || "/seller/register"}
-            className="group flex items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-7 text-slate-950 transition hover:border-slate-950"
-          >
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
-                <Store className="h-3.5 w-3.5" />
-                {tr("Marketplace Sellers")}
-              </span>
-              <h3 className="mt-1.5 text-xl font-black tracking-tight">
-                {tr("Sell to Shoppers Nationwide")}
-              </h3>
-              <p className="mt-1 text-xs text-slate-500">
-                {tr("Launch your verified storefront with integrated courier shipping and payouts.")}
-              </p>
-            </div>
-            <span className="shrink-0 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-extrabold text-white transition group-hover:bg-slate-800">
-              {tr("Join Now")}
-            </span>
-          </Link>
-        </div>
-      )}
-
-      {hpSettings.show_testimonials !== false && testimonials.length > 0 && (
-        <section>
-          <div className="mb-5 flex items-center gap-2">
-            <Quote className="h-4 w-4 text-slate-900" />
-            <h2 className="text-lg font-black tracking-tight text-slate-950">
-              {tr("What Our Customers Say")}
-            </h2>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {testimonials.map((t) => (
-              <div key={t.id} className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex gap-0.5 text-amber-400">
-                  {Array.from({ length: Math.min(5, Math.max(1, t.rating || 5)) }).map((_, s) => (
-                    <Star key={s} className="h-3.5 w-3.5 fill-amber-400" />
-                  ))}
-                </div>
-                <p className="mt-3 text-xs leading-relaxed text-slate-600">&ldquo;{t.quote}&rdquo;</p>
-                <div className="mt-4 border-t border-slate-100 pt-3">
-                  <p className="text-xs font-extrabold text-slate-950">{t.author_name}</p>
-                  {(t.role || t.company) && (
-                    <p className="text-[11px] text-slate-500">{[t.role, t.company].filter(Boolean).join(" · ")}</p>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {hpSettings.show_newsletter !== false && (
-        <section className="flex flex-col items-start justify-between gap-5 rounded-3xl bg-slate-950 p-7 text-white lg:flex-row lg:items-center">
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-white">
-              <Mail className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="text-base font-black">{tr("Subscribe for Exclusive Deals & New Arrivals")}</h3>
-              <p className="text-xs text-slate-300">
-                {tr("Weekly flash drops, new brand launches, and curated member offers.")}
-              </p>
-            </div>
-          </div>
-          <form onSubmit={handleSubscribe} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={tr("Enter your email address")}
-              className="h-11 flex-1 rounded-xl border border-white/15 bg-white/10 px-4 text-xs text-white placeholder:text-white/50 focus:border-white/40 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-xs font-extrabold text-slate-950 transition hover:bg-slate-100 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
-            >
-              {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-              {tr("Subscribe")}
-            </button>
-          </form>
-        </section>
-      )}
+    <div className="space-y-4">
+      <HeroSlidesCarouselBand hpSettings={hpSettings} />
+      <FlashDealsBand products={flashDeals} hpSettings={hpSettings} />
+      <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual />
+      <CouponSpotlightBand hpSettings={hpSettings} />
+      <WhyTrustPillarsBand hpSettings={hpSettings} />
+      <WholesaleB2bCtaBand hpSettings={hpSettings} />
+      <BrandPartnersBand partners={partners} hpSettings={hpSettings} />
+      <TestimonialsBand testimonials={testimonials} hpSettings={hpSettings} />
+      <NewsletterBand hpSettings={hpSettings} />
     </div>
   );
 }
@@ -493,8 +458,20 @@ export function DynamicHomepageTemplate({
 }: TemplateProps) {
   const router = useRouter();
   const [quickQuery, setQuickQuery] = useState("");
-  const { leadSlide, categories, featuredProducts, bestSelling, newArrivals, brands, testimonials, hpSettings } =
-    extractSectionsData(sections, bootstrap, isArabic, isPreview);
+  const {
+    leadSlide,
+    categories,
+    featuredProducts,
+    bestSelling,
+    newArrivals,
+    flashDeals,
+    brands,
+    testimonials,
+    partners,
+    hpSettings,
+  } = extractSectionsData(sections, bootstrap, isArabic, isPreview);
+  const densityGridCls = getDensityGridClass(hpSettings.product_grid_density);
+  const motionIntensity = getMotionIntensity(hpSettings);
 
   const trustItems = [
     { icon: ShieldCheck, title: tr("Authentic Marketplace"), sub: tr("Vetted brands & sellers") },
@@ -612,7 +589,12 @@ export function DynamicHomepageTemplate({
             </section>
           )}
         </div>
-        <ModernCommerceLowerSections hpSettings={hpSettings} testimonials={testimonials} />
+        <ModernCommerceLowerSections
+          hpSettings={hpSettings}
+          testimonials={testimonials}
+          partners={partners}
+          flashDeals={flashDeals}
+        />
       </div>
     );
   }
@@ -622,7 +604,11 @@ export function DynamicHomepageTemplate({
   // ===========================================================================
   if (template === "metro") {
     return (
-      <div className="bg-white pb-16 overflow-x-clip" data-homepage-layout="metro">
+      <div
+        className="bg-white pb-16 overflow-x-clip"
+        data-homepage-layout="metro"
+        data-motion-intensity={motionIntensity}
+      >
         <ScrollProgressHairline />
         {showPreviewBar && <PreviewNoticeBar template="metro" isArabic={isArabic} />}
         <div className="sg-container pt-6 space-y-10">
@@ -735,7 +721,7 @@ export function DynamicHomepageTemplate({
                   </Link>
                 }
               />
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+              <div className={densityGridCls}>
                 {featuredProducts.slice(0, 10).map((p, idx) => (
                   <DiagonalWaveItem key={p.id} index={idx}>
                     <EcomerceNextProductCard product={p} />
@@ -745,7 +731,7 @@ export function DynamicHomepageTemplate({
             </section>
           )}
 
-          {featuredProducts.length > 5 && (
+          {hpSettings.show_best_selling !== false && (bestSelling.length > 0 || featuredProducts.length > 5) && (
             <ScrubbedDriftSection>
               <AnimatedSectionHeader
                 title={tr("Trending & Best Sellers")}
@@ -755,15 +741,15 @@ export function DynamicHomepageTemplate({
                   </Link>
                 }
               />
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                {featuredProducts.slice(5, 15).map((p) => (
+              <div className={densityGridCls}>
+                {(bestSelling.length > 0 ? bestSelling : featuredProducts.slice(5, 15)).map((p) => (
                   <EcomerceNextProductCard key={`trend-${p.id}`} product={p} />
                 ))}
               </div>
             </ScrubbedDriftSection>
           )}
 
-          {featuredProducts.length > 10 && (
+          {hpSettings.show_new_arrivals !== false && (newArrivals.length > 0 || featuredProducts.length > 10) && (
             <section>
               <AnimatedSectionHeader
                 title={tr("New Arrivals")}
@@ -773,8 +759,8 @@ export function DynamicHomepageTemplate({
                   </Link>
                 }
               />
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                {featuredProducts.slice(10, 20).map((p, idx) => (
+              <div className={densityGridCls}>
+                {(newArrivals.length > 0 ? newArrivals : featuredProducts.slice(10, 20)).map((p, idx) => (
                   <PerspectiveUnfoldItem key={`new-${p.id}`} index={idx}>
                     <EcomerceNextProductCard product={p} />
                   </PerspectiveUnfoldItem>
@@ -784,21 +770,82 @@ export function DynamicHomepageTemplate({
           )}
         </div>
 
-        <div className="mt-12">
-          <FlyTowardsYouSection />
-        </div>
+        <HeroSlidesCarouselBand hpSettings={hpSettings} />
+        <FlashDealsBand products={flashDeals} hpSettings={hpSettings} />
+        <PromoAndLevelBannersBand hpSettings={hpSettings} includePrimaryDual />
+        <CouponSpotlightBand hpSettings={hpSettings} />
 
-        <ShowcaseStageElevation className="mt-0">
-          <ProductCard3DDemo
-            catalogProducts={[...featuredProducts, ...bestSelling, ...newArrivals]}
-            defaultTheme="dark"
-            defaultImageStyle="pop-out"
-            title={tr("3D Product Showcase")}
-          />
-        </ShowcaseStageElevation>
+        {(() => {
+          const metroCinematic = (hpSettings.metro_cinematic || {}) as {
+            enabled?: boolean;
+            chapters?: Array<{
+              tag?: string;
+              title?: string;
+              desc?: string;
+              cta?: string;
+              href?: string;
+              image?: string;
+              accent?: string;
+            }>;
+          };
+          const metroShowcase = (hpSettings.metro_showcase || {}) as {
+            enabled?: boolean;
+            badge?: string;
+            title?: string;
+            subtitle?: string;
+            theme?: "dark" | "light";
+            source?: "all" | "featured" | "best_selling" | "new_arrivals";
+            limit?: number;
+            show_theme_toggle?: boolean;
+            cta_label?: string;
+            cta_url?: string;
+          };
+          const showcaseCatalog =
+            metroShowcase.source === "featured"
+              ? featuredProducts
+              : metroShowcase.source === "best_selling"
+                ? bestSelling
+                : metroShowcase.source === "new_arrivals"
+                  ? newArrivals
+                  : [...featuredProducts, ...bestSelling, ...newArrivals];
+
+          return (
+            <>
+              {metroCinematic.enabled !== false && (
+                <div className="mt-12">
+                  <FlyTowardsYouSection chapters={metroCinematic.chapters} />
+                </div>
+              )}
+
+              {metroShowcase.enabled !== false && (
+                <ShowcaseStageElevation className="mt-0">
+                  <ProductCard3DDemo
+                    catalogProducts={showcaseCatalog}
+                    defaultTheme={metroShowcase.theme === "light" ? "light" : "dark"}
+                    badge={metroShowcase.badge || tr("CURATED FLAGSHIP PICKS")}
+                    title={metroShowcase.title || tr("3D Product Showcase")}
+                    subtitle={
+                      metroShowcase.subtitle ||
+                      tr("Interactive real-catalog showcase — hover any product to inspect in 3D depth")
+                    }
+                    limit={Number(metroShowcase.limit) || 5}
+                    showThemeToggle={metroShowcase.show_theme_toggle !== false}
+                    ctaLabel={metroShowcase.cta_label || tr("Explore Full Catalog")}
+                    ctaUrl={metroShowcase.cta_url || "/search"}
+                  />
+                </ShowcaseStageElevation>
+              )}
+            </>
+          );
+        })()}
 
         <PageTurnDeckSection />
 
+        <BrandPartnersBand partners={partners} hpSettings={hpSettings} />
+        <WhyTrustPillarsBand hpSettings={hpSettings} />
+        <WholesaleB2bCtaBand hpSettings={hpSettings} />
+        <TestimonialsBand testimonials={testimonials} hpSettings={hpSettings} />
+        <NewsletterBand hpSettings={hpSettings} />
         <StorefrontSharedLowerSections isArabic={isArabic} />
       </div>
     );
@@ -876,7 +923,12 @@ export function DynamicHomepageTemplate({
             </section>
           )}
         </div>
-        <ModernCommerceLowerSections hpSettings={hpSettings} testimonials={testimonials} />
+        <ModernCommerceLowerSections
+          hpSettings={hpSettings}
+          testimonials={testimonials}
+          partners={partners}
+          flashDeals={flashDeals}
+        />
       </div>
     );
   }
@@ -1060,7 +1112,12 @@ export function DynamicHomepageTemplate({
         )}
       </div>
 
-      <ModernCommerceLowerSections hpSettings={hpSettings} testimonials={testimonials} />
+      <ModernCommerceLowerSections
+        hpSettings={hpSettings}
+        testimonials={testimonials}
+        partners={partners}
+        flashDeals={flashDeals}
+      />
     </div>
   );
 }

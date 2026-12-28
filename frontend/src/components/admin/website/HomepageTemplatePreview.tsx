@@ -108,150 +108,252 @@ export function HomepageTemplateThumbnail({
       dir={isRtl ? "rtl" : "ltr"}
       aria-label={alt || `${template} layout miniature`}
       style={{ backgroundColor: t.bg }}
-      className="flex h-full w-full flex-col gap-2 overflow-hidden p-3 select-none"
+      className="relative h-full w-full overflow-hidden select-none"
     >
-      {/* Mini Storefront Topbar */}
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 shadow-2xs">
-        <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.accent }} />
-          <span className="h-2 w-12 rounded bg-slate-800" />
+      {/* Full-page tall preview canvas that smoothly auto-scrolls on parent card hover */}
+      <div
+        className="flex w-full flex-col gap-2.5 p-3 transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform motion-safe:group-hover:duration-[5200ms] motion-safe:group-hover:ease-in-out motion-safe:group-hover:[transform:translateY(calc(-100%+296px))]"
+      >
+        {/* 1. Mini Storefront Topbar */}
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 shadow-2xs">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.accent }} />
+            <span className="h-2 w-12 rounded bg-slate-800" />
+          </div>
+          <div className="h-2 w-24 rounded-full bg-slate-200" />
+          <div className="flex items-center gap-1">
+            <span className="h-2 w-4 rounded bg-slate-300" />
+            <span className="h-2.5 w-6 rounded bg-slate-900" />
+          </div>
         </div>
-        <div className="h-2 w-24 rounded-full bg-slate-200" />
-        <div className="flex items-center gap-1">
-          <span className="h-2 w-4 rounded bg-slate-300" />
-          <span className="h-2.5 w-6 rounded bg-slate-900" />
-        </div>
-      </div>
 
-      {/* Layout-Specific Hero Miniature */}
-      {t.style === "bento" ? (
-        <div className="grid flex-1 grid-cols-12 gap-2">
-          <div
-            style={{ background: t.heroBg }}
-            className="col-span-8 flex flex-col justify-between rounded-xl p-3 text-white"
-          >
-            <span
-              className="w-fit rounded-full px-2 py-0.5 text-[8px] font-black text-zinc-950"
-              style={{ backgroundColor: t.accent }}
+        {/* 2. Layout-Specific Hero Miniature */}
+        {t.style === "bento" ? (
+          <div className="grid h-[132px] grid-cols-12 gap-2">
+            <div
+              style={{ background: t.heroBg }}
+              className="col-span-8 flex flex-col justify-between rounded-xl p-3 text-white"
             >
-              {t.pill}
-            </span>
-            <div className="space-y-1.5">
-              <div className="h-2.5 w-3/4 rounded bg-white/90" />
-              <div className="h-2 w-1/2 rounded bg-white/50" />
-              <div className="flex gap-1.5 pt-1">
-                <span className="h-3.5 w-14 rounded-full" style={{ backgroundColor: t.accent }} />
-                <span className="h-3.5 w-12 rounded-full bg-white/20" />
+              <span
+                className="w-fit rounded-full px-2 py-0.5 text-[8px] font-black text-zinc-950"
+                style={{ backgroundColor: t.accent }}
+              >
+                {t.pill}
+              </span>
+              <div className="space-y-1.5">
+                <div className="h-2.5 w-3/4 rounded bg-white/90" />
+                <div className="h-2 w-1/2 rounded bg-white/50" />
+                <div className="flex gap-1.5 pt-1">
+                  <span className="h-3.5 w-14 rounded-full" style={{ backgroundColor: t.accent }} />
+                  <span className="h-3.5 w-12 rounded-full bg-white/20" />
+                </div>
+              </div>
+            </div>
+            <div className="col-span-4 flex flex-col gap-2">
+              <div className="flex-1 rounded-xl bg-rose-950/90 p-2">
+                <div className="h-1.5 w-10 rounded bg-rose-400" />
+                <div className="mt-2 h-2 w-full rounded bg-white/75" />
+              </div>
+              <div className="flex-1 rounded-xl bg-zinc-900 p-2">
+                <div className="h-1.5 w-10 rounded bg-amber-400" />
+                <div className="mt-2 h-2 w-full rounded bg-white/75" />
               </div>
             </div>
           </div>
-          <div className="col-span-4 flex flex-col gap-2">
-            <div className="flex-1 rounded-xl bg-rose-950/90 p-2">
-              <div className="h-1.5 w-10 rounded bg-rose-400" />
-              <div className="mt-2 h-2 w-full rounded bg-white/75" />
+        ) : t.style === "megamart" ? (
+          <div className="grid h-[132px] grid-cols-12 gap-2">
+            <div className="col-span-3 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2">
+              <div className="h-2 w-full rounded bg-slate-900" />
+              <div className="h-1.5 w-4/5 rounded bg-slate-200" />
+              <div className="h-1.5 w-3/4 rounded bg-slate-200" />
+              <div className="h-1.5 w-5/6 rounded bg-slate-200" />
+              <div className="h-1.5 w-2/3 rounded bg-slate-200" />
             </div>
-            <div className="flex-1 rounded-xl bg-zinc-900 p-2">
-              <div className="h-1.5 w-10 rounded bg-amber-400" />
-              <div className="mt-2 h-2 w-full rounded bg-white/75" />
+            <div
+              style={{ background: t.heroBg }}
+              className="col-span-6 flex flex-col justify-between rounded-xl p-3 text-white"
+            >
+              <span className="w-fit rounded-full bg-amber-400 px-2 py-0.5 text-[8px] font-black text-slate-950">
+                {t.pill}
+              </span>
+              <div className="space-y-1.5">
+                <div className="h-2.5 w-4/5 rounded bg-white/90" />
+                <div className="h-2 w-3/5 rounded bg-white/50" />
+                <span className="mt-1 inline-block h-3.5 w-14 rounded-md bg-white" />
+              </div>
+            </div>
+            <div className="col-span-3 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-2">
+              <span className="h-2 w-10 rounded-full bg-rose-500/80" />
+              <div className="my-1.5 flex-1 rounded-lg bg-slate-100" />
+              <div className="h-2 w-full rounded bg-slate-800" />
             </div>
           </div>
-        </div>
-      ) : t.style === "megamart" ? (
-        <div className="grid flex-1 grid-cols-12 gap-2">
-          <div className="col-span-3 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2">
-            <div className="h-2 w-full rounded bg-slate-900" />
-            <div className="h-1.5 w-4/5 rounded bg-slate-200" />
-            <div className="h-1.5 w-3/4 rounded bg-slate-200" />
-            <div className="h-1.5 w-5/6 rounded bg-slate-200" />
-            <div className="h-1.5 w-2/3 rounded bg-slate-200" />
-          </div>
+        ) : t.style === "minima" ? (
           <div
             style={{ background: t.heroBg }}
-            className="col-span-6 flex flex-col justify-between rounded-xl p-3 text-white"
+            className="flex h-[132px] flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 p-4 text-center"
           >
-            <span className="w-fit rounded-full bg-amber-400 px-2 py-0.5 text-[8px] font-black text-slate-950">
+            <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[8px] font-bold text-slate-700">
               {t.pill}
             </span>
-            <div className="space-y-1.5">
-              <div className="h-2.5 w-4/5 rounded bg-white/90" />
-              <div className="h-2 w-3/5 rounded bg-white/50" />
-              <span className="mt-1 inline-block h-3.5 w-14 rounded-md bg-white" />
-            </div>
-          </div>
-          <div className="col-span-3 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-2">
-            <span className="h-2 w-10 rounded-full bg-rose-500/80" />
-            <div className="my-1.5 flex-1 rounded-lg bg-slate-100" />
-            <div className="h-2 w-full rounded bg-slate-800" />
-          </div>
-        </div>
-      ) : t.style === "minima" ? (
-        <div
-          style={{ background: t.heroBg }}
-          className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 p-4 text-center"
-        >
-          <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[8px] font-bold text-slate-700">
-            {t.pill}
-          </span>
-          <div className="h-3 w-3/5 rounded bg-slate-900" />
-          <div className="h-2 w-2/5 rounded bg-slate-400" />
-          <div className="flex gap-1.5 pt-1">
-            <span className="h-3.5 w-14 rounded-full bg-slate-950" />
-            <span className="h-3.5 w-14 rounded-full border border-slate-300 bg-white" />
-          </div>
-        </div>
-      ) : (
-        <div
-          style={{ background: t.heroBg }}
-          className={`grid flex-1 grid-cols-12 items-center gap-2 rounded-xl p-3 ${
-            t.darkHero ? "text-white" : "border border-slate-200/80 text-slate-900"
-          }`}
-        >
-          <div className="col-span-7 space-y-1.5">
-            <span
-              className="inline-block rounded-full px-2 py-0.5 text-[8px] font-black"
-              style={{
-                backgroundColor: t.accent,
-                color: t.accent === "#F6BE13" || t.accent === "#FBBF24" ? "#081259" : "#FFFFFF",
-              }}
-            >
-              {t.pill}
-            </span>
-            <div className={`h-2.5 w-4/5 rounded ${t.darkHero ? "bg-white/90" : "bg-slate-900"}`} />
-            <div className={`h-2 w-3/5 rounded ${t.darkHero ? "bg-white/50" : "bg-slate-500"}`} />
+            <div className="h-3 w-3/5 rounded bg-slate-900" />
+            <div className="h-2 w-2/5 rounded bg-slate-400" />
             <div className="flex gap-1.5 pt-1">
-              <span
-                className="h-3.5 w-14 rounded-md"
-                style={{ backgroundColor: t.darkHero ? "#FFFFFF" : "#0F172A" }}
-              />
-              <span
-                className={`h-3.5 w-12 rounded-md ${t.darkHero ? "bg-white/20" : "bg-slate-300"}`}
-              />
+              <span className="h-3.5 w-14 rounded-full bg-slate-950" />
+              <span className="h-3.5 w-14 rounded-full border border-slate-300 bg-white" />
             </div>
           </div>
-          <div className="col-span-5 rounded-xl border border-white/20 bg-white/90 p-2 shadow-xs">
-            <div className="h-2 w-3/4 rounded bg-slate-800" />
-            <div className="mt-1.5 h-3.5 w-full rounded bg-slate-200" />
-            <div className="mt-1.5 grid grid-cols-2 gap-1">
-              <div className="h-4 rounded bg-slate-100" />
-              <div className="h-4 rounded bg-slate-100" />
+        ) : (
+          <div
+            style={{ background: t.heroBg }}
+            className={`grid h-[132px] grid-cols-12 items-center gap-2 rounded-xl p-3 ${
+              t.darkHero ? "text-white" : "border border-slate-200/80 text-slate-900"
+            }`}
+          >
+            <div className="col-span-7 space-y-1.5">
+              <span
+                className="inline-block rounded-full px-2 py-0.5 text-[8px] font-black"
+                style={{
+                  backgroundColor: t.accent,
+                  color: t.accent === "#F6BE13" || t.accent === "#FBBF24" ? "#081259" : "#FFFFFF",
+                }}
+              >
+                {t.pill}
+              </span>
+              <div className={`h-2.5 w-4/5 rounded ${t.darkHero ? "bg-white/90" : "bg-slate-900"}`} />
+              <div className={`h-2 w-3/5 rounded ${t.darkHero ? "bg-white/50" : "bg-slate-500"}`} />
+              <div className="flex gap-1.5 pt-1">
+                <span
+                  className="h-3.5 w-14 rounded-md"
+                  style={{ backgroundColor: t.darkHero ? "#FFFFFF" : "#0F172A" }}
+                />
+                <span
+                  className={`h-3.5 w-12 rounded-md ${t.darkHero ? "bg-white/20" : "bg-slate-300"}`}
+                />
+              </div>
+            </div>
+            <div className="col-span-5 rounded-xl border border-white/20 bg-white/90 p-2 shadow-xs">
+              <div className="h-2 w-3/4 rounded bg-slate-800" />
+              <div className="mt-1.5 h-3.5 w-full rounded bg-slate-200" />
+              <div className="mt-1.5 grid grid-cols-2 gap-1">
+                <div className="h-4 rounded bg-slate-100" />
+                <div className="h-4 rounded bg-slate-100" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 3. Featured Categories Row */}
+        <div className="space-y-1.5 pt-0.5">
+          <div className="flex items-center justify-between">
+            <span className="h-1.5 w-16 rounded bg-slate-700/80" />
+            <span className="h-1.5 w-8 rounded bg-slate-300" />
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                style={{ backgroundColor: t.cardBg }}
+                className="flex flex-col items-center gap-1 rounded-lg border border-slate-200/70 p-1.5"
+              >
+                <span className="h-5 w-5 rounded-full bg-slate-300/80" />
+                <span className="h-1.5 w-4/5 rounded bg-slate-500/50" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 4. Flash Deals / Featured Products Row */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="h-1.5 w-20 rounded bg-slate-800" />
+            <span className="h-2 w-10 rounded-full" style={{ backgroundColor: t.accent }} />
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                style={{ backgroundColor: t.cardBg }}
+                className="rounded-lg border border-slate-200/70 p-1.5"
+              >
+                <div className="h-10 rounded bg-slate-200/85" />
+                <div className="mt-1.5 h-1.5 w-4/5 rounded bg-slate-700/70" />
+                <div className="mt-1 h-1.5 w-1/2 rounded" style={{ backgroundColor: t.accent }} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 5. Dual Promotional Campaign Banners */}
+        <div className="grid grid-cols-2 gap-2">
+          <div style={{ background: t.heroBg }} className="h-16 rounded-xl p-2.5 flex flex-col justify-between">
+            <span className="h-1.5 w-10 rounded-full" style={{ backgroundColor: t.accent }} />
+            <div className="space-y-1">
+              <div className={`h-2 w-3/4 rounded ${t.darkHero ? "bg-white/85" : "bg-slate-900"}`} />
+              <div className={`h-1.5 w-1/2 rounded ${t.darkHero ? "bg-white/45" : "bg-slate-500"}`} />
+            </div>
+          </div>
+          <div className="h-16 rounded-xl border border-slate-200/80 bg-slate-900 p-2.5 flex flex-col justify-between">
+            <span className="h-1.5 w-12 rounded-full bg-emerald-400" />
+            <div className="space-y-1">
+              <div className="h-2 w-4/5 rounded bg-white/85" />
+              <div className="h-1.5 w-2/5 rounded bg-white/45" />
             </div>
           </div>
         </div>
-      )}
 
-      {/* Mini Product Row */}
-      <div className="grid grid-cols-4 gap-1.5">
-        {[0, 1, 2, 3].map((i) => (
-          <div
-            key={i}
-            style={{ backgroundColor: t.cardBg }}
-            className="rounded-lg border border-slate-200/70 p-1.5"
-          >
-            <div className="h-8 rounded bg-slate-200/80" />
-            <div className="mt-1.5 h-1.5 w-4/5 rounded bg-slate-700/70" />
-            <div className="mt-1 h-1.5 w-1/2 rounded" style={{ backgroundColor: t.accent }} />
+        {/* 6. Best Selling Catalog Grid */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="h-1.5 w-24 rounded bg-slate-800" />
+            <span className="h-1.5 w-10 rounded bg-slate-300" />
           </div>
-        ))}
+          <div className="grid grid-cols-4 gap-1.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                style={{ backgroundColor: t.cardBg }}
+                className="rounded-lg border border-slate-200/70 p-1.5"
+              >
+                <div className="h-9 rounded bg-slate-200/80" />
+                <div className="mt-1.5 h-1.5 w-3/4 rounded bg-slate-700/70" />
+                <div className="mt-1 h-1.5 w-2/5 rounded bg-slate-400" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 7. Brands & Trust Strip */}
+        <div className="grid grid-cols-5 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 p-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-4 rounded bg-slate-200/90" />
+          ))}
+        </div>
+
+        {/* 8. Newsletter & Storefront Footer */}
+        <div className="rounded-xl bg-slate-950 p-3 text-white space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="space-y-1 flex-1">
+              <div className="h-2 w-24 rounded bg-white/80" />
+              <div className="h-1.5 w-32 rounded bg-white/40" />
+            </div>
+            <span className="h-4 w-14 rounded-full" style={{ backgroundColor: t.accent }} />
+          </div>
+          <div className="grid grid-cols-4 gap-2 border-t border-white/10 pt-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="space-y-1">
+                <div className="h-1.5 w-10 rounded bg-white/60" />
+                <div className="h-1 w-8 rounded bg-white/25" />
+                <div className="h-1 w-11 rounded bg-white/25" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Subtle Hover-to-Scroll cue badge that fades out while scrolling */}
+      <div className="pointer-events-none absolute bottom-2 end-2 rounded-full bg-slate-950/75 px-2 py-0.5 text-[9px] font-bold text-white backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-0">
+        {tr("Hover to scroll")}
       </div>
     </div>
   );

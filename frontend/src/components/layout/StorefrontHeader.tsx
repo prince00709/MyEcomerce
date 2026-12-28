@@ -31,6 +31,7 @@ import { useCartStore } from "@/stores/useCartStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { apiClient } from "@/lib/api-client";
 import { MegaMenuBar } from "@/components/layout/MegaMenuBar";
+import { AllCategoriesMegaDropdown } from "@/components/layout/AllCategoriesMegaDropdown";
 import type { ApiResponse, ProductCardItem } from "@/types";
 import { tr, localizePair } from "@/lib/i18n";
 
@@ -146,6 +147,13 @@ export function StorefrontHeader({
 
   const topBanners = bootstrap?.top_banners || [];
   const megaCategories = bootstrap?.mega_categories || [];
+  const allMegaCategories = bootstrap?.all_mega_categories || megaCategories;
+  const menuCfg = bootstrap?.website?.header_mega_menu_config;
+  const showAllCategories = menuCfg?.show_all_categories !== false;
+  const headerCustomLinks =
+    menuCfg?.show_custom_links !== false
+      ? (bootstrap?.website?.header_menu || []).filter((item) => item.enabled !== false && item.url !== "/garages")
+      : [];
   const cartCount = cart?.total_quantity ?? bootstrap?.counts.cart ?? 0;
   const DirChevron = isArabic ? ChevronLeft : ChevronRight;
 
@@ -305,11 +313,19 @@ export function StorefrontHeader({
   const isGlassFloating = headerLayout === "glass_floating";
   const isNapaPro = headerLayout === "napa_pro";
 
+  const customTopbarTextEn =
+    previewOverride?.topbar_banner_text_en ??
+    (headerCfg as Record<string, unknown> | undefined)?.topbar_banner_text_en as string | undefined ??
+    "";
+  const customTopbarTextAr =
+    previewOverride?.topbar_banner_text_ar ??
+    (headerCfg as Record<string, unknown> | undefined)?.topbar_banner_text_ar as string | undefined ??
+    "";
+  const hasCustomTopbarCopy = Boolean(customTopbarTextEn?.trim() || customTopbarTextAr?.trim());
+
   const showTopbar =
-    !isCompact &&
-    !isGlassFloating &&
     topbarVisible &&
-    (topBanners.length > 0 || Boolean(previewOverride?.topbar_banner_text_en || previewOverride?.topbar_banner_text_ar)) &&
+    (topBanners.length > 0 || hasCustomTopbarCopy) &&
     headerCfg?.topbar_banner_enabled !== false;
   const isSticky = previewOverride?.preview_mode ? false : headerCfg?.header_sticky !== false;
   const showLanguageSwitcher = headerCfg?.show_language_switcher !== false;
@@ -342,33 +358,82 @@ export function StorefrontHeader({
   // Layout 7: Royal Navy & Gold Commerce
   if (isNapaPro) {
     const napaBg = customHeaderBg && customHeaderBg.toUpperCase() !== "#FFFFFF" ? customHeaderBg : "#0B1B7A";
+    const napaText = hasCustomHeaderText ? customHeaderText : "#FFFFFF";
     const napaAccent = customAccent && customAccent.toUpperCase() !== "#E31824" ? customAccent : "#F6BE13";
     const napaTopBg = customTopbarBg && customTopbarBg.toUpperCase() !== "#0F172A" ? customTopbarBg : "#081259";
+    const napaTopText = customTopbarText && customTopbarText.toUpperCase() !== "#FFFFFF" ? customTopbarText : "#DBEAFE";
     return (
       <header
         data-header-layout="napa_pro"
+        style={{
+          ...(customAccent ? ({ "--sg-red": customAccent } as React.CSSProperties) : {}),
+        }}
         className={`${isSticky ? "sticky top-0" : "relative"} z-40 w-full transition-shadow duration-200 ${
           isScrolled ? "shadow-xl" : "shadow-md"
         }`}
       >
-        {/* 1. Deep Navy Utility Bar */}
-        <div style={{ backgroundColor: napaTopBg, color: "#DBEAFE" }} className="border-b border-white/10 text-[11px] font-semibold">
-          <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-4 py-1.5">
-            <div className="flex flex-wrap items-center gap-4">
-              <span>{t("Express Nationwide Delivery", "شحن سريع لكافة المناطق")}</span>
-              <span className="hidden sm:inline opacity-40">·</span>
-              <span className="hidden sm:inline">{t("100% Authentic Marketplace", "منتجات أصلية 100%")}</span>
-              <span className="hidden md:inline opacity-40">·</span>
-              <span className="hidden md:inline" dir="ltr">{helplineNumber}</span>
-            </div>
-            <div className="flex items-center gap-3">
-              {showLanguageSwitcher && <LanguageSwitcher variant="dark" />}
+        {/* 1. Deep Navy Utility / Announcement Bar (respects Header Settings topbar toggle & text) */}
+        {headerCfg?.topbar_banner_enabled !== false && topbarVisible && (
+          <div style={{ backgroundColor: napaTopBg, color: napaTopText }} className="border-b border-white/10 text-[11px] font-semibold">
+            <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-4 py-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                {hasCustomTopbarCopy ? (
+                  <span className="truncate">
+                    {localizePair(
+                      customTopbarTextEn || customTopbarTextAr,
+                      customTopbarTextAr || customTopbarTextEn,
+                      (headerCfg as Record<string, unknown> | undefined)?.topbar_banner_text_bd
+                    )}
+                  </span>
+                ) : (
+                  <>
+                    <span>{t("Express Nationwide Delivery", "شحن سريع لكافة المناطق")}</span>
+                    <span className="hidden sm:inline opacity-40">·</span>
+                    <span className="hidden sm:inline">{t("100% Authentic Marketplace", "منتجات أصلية 100%")}</span>
+                  </>
+                )}
+                <span className="hidden md:inline opacity-40">·</span>
+                <span className="hidden md:inline" dir="ltr">{helplineNumber}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                {showCurrencySwitcher && (bootstrap?.currencies?.length || 0) > 0 && (
+                  <div className="relative" ref={currencyRef}>
+                    <button
+                      type="button"
+                      onClick={() => setCurrencyOpen((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-bold hover:bg-white/10 cursor-pointer"
+                    >
+                      <span>{bootstrap?.currency?.code || "BDT"}</span>
+                      <ChevronDown className="h-3 w-3" />
+                    </button>
+                    {currencyOpen && (
+                      <div className="absolute end-0 top-full z-50 mt-1.5 w-36 rounded-xl border border-slate-200 bg-white p-1 text-slate-800 shadow-lg">
+                        {(bootstrap?.currencies || []).map((c) => (
+                          <button
+                            key={c.code}
+                            type="button"
+                            onClick={() => {
+                              switchCurrency(c.code);
+                              setCurrencyOpen(false);
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-bold hover:bg-slate-100 cursor-pointer"
+                          >
+                            <span>{c.code}</span>
+                            <span className="text-slate-400">{c.symbol}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {showLanguageSwitcher && <LanguageSwitcher variant="dark" />}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* 2. Royal Navy Main Bar */}
-        <div style={{ backgroundColor: napaBg, color: "#FFFFFF" }}>
+        <div style={{ backgroundColor: napaBg, color: napaText }}>
           <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-4 py-3 md:gap-6">
             <Link href="/" className="shrink-0 transition-transform duration-150 active:scale-[0.98]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -402,10 +467,39 @@ export function StorefrontHeader({
               </button>
             </form>
 
-            <div className="flex shrink-0 items-center gap-2 text-xs font-bold">
+            <div className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
+              {showCompareIcon && (
+                <Link
+                  href="/compare"
+                  title={tr("Compare")}
+                  className="relative hidden h-9 w-9 items-center justify-center rounded-lg text-white transition hover:bg-white/10 sm:inline-flex"
+                >
+                  <RefreshCw className="h-4 w-4" style={{ color: napaAccent }} />
+                  {compareIds.length > 0 && (
+                    <span className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-black text-slate-950">
+                      {compareIds.length}
+                    </span>
+                  )}
+                </Link>
+              )}
+              {showWishlistIcon && (
+                <Link
+                  href="/customer/wishlist"
+                  title={tr("Wishlist")}
+                  className="relative hidden h-9 w-9 items-center justify-center rounded-lg text-white transition hover:bg-white/10 sm:inline-flex"
+                >
+                  <Heart className="h-4 w-4" style={{ color: napaAccent }} />
+                  {wishlistCount > 0 && (
+                    <span className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-black text-slate-950">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </Link>
+              )}
               <Link
                 href={user ? dashboardHref : "/login"}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-white transition hover:bg-white/10 active:scale-[0.97]"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:bg-white/10 active:scale-[0.97]"
+                style={{ color: napaText }}
               >
                 <User className="h-4 w-4" style={{ color: napaAccent }} />
                 <span>{user ? user.name.split(" ")[0] : t("Account", "حسابي")}</span>
@@ -414,7 +508,8 @@ export function StorefrontHeader({
                 type="button"
                 data-cart-target="true"
                 onClick={openDrawer}
-                className="relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-white transition hover:bg-white/10 active:scale-[0.97] cursor-pointer"
+                className="relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:bg-white/10 active:scale-[0.97] cursor-pointer"
+                style={{ color: napaText }}
               >
                 <ShoppingCart className="h-4 w-4" style={{ color: napaAccent }} />
                 <span>{t("Cart", "السلة")}</span>
@@ -431,26 +526,52 @@ export function StorefrontHeader({
           </div>
         </div>
 
-        {/* 3. Signature Royal Gold Department Bar */}
-        <div style={{ backgroundColor: napaAccent, color: "#081259" }} className="border-t border-black/10">
-          <div className="mx-auto flex max-w-[1320px] items-center gap-5 overflow-x-auto px-4 py-2 text-xs font-black uppercase tracking-wide no-scrollbar">
-            <Link href="/categories" className="shrink-0 hover:underline">
-              {t("All Categories", "جميع الأقسام")}
-            </Link>
-            {megaCategories.slice(0, 7).map((cat) => (
-              <Link key={cat.id} href={`/category/${cat.slug}`} className="shrink-0 hover:underline">
-                {cat.name}
+        {/* 3. Signature Royal Gold Department Bar (respects All Categories toggle, visible L1 & custom links) */}
+        {(showAllCategories || megaCategories.length > 0 || headerCustomLinks.length > 0) && (
+          <div style={{ backgroundColor: napaAccent, color: "#081259" }} className="border-t border-black/10">
+            <div className="mx-auto flex max-w-[1320px] items-center gap-4 px-4 py-1.5 text-xs font-black uppercase tracking-wide">
+              {showAllCategories && allMegaCategories.length > 0 && (
+                <div className="shrink-0">
+                  <AllCategoriesMegaDropdown
+                    categories={allMegaCategories}
+                    buttonBgColor="#081259"
+                    buttonTextColor="#FFFFFF"
+                    compact
+                  />
+                </div>
+              )}
+              <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto no-scrollbar">
+                {megaCategories.slice(0, 7).map((cat) => (
+                  <Link key={cat.id} href={`/category/${cat.slug}`} className="shrink-0 hover:underline">
+                    {cat.name}
+                  </Link>
+                ))}
+                {headerCustomLinks.map((link) => (
+                  <Link
+                    key={link.id}
+                    href={link.url || "/"}
+                    target={link.new_tab ? "_blank" : undefined}
+                    rel={link.new_tab ? "noopener noreferrer" : undefined}
+                    className="shrink-0 hover:underline"
+                  >
+                    {localizePair(
+                      link.label_en,
+                      isArabic && link.label_ar ? link.label_ar : undefined,
+                      (link as unknown as Record<string, unknown> | null | undefined)?.["label_bd"]
+                    )}
+                  </Link>
+                ))}
+              </div>
+              <Link
+                href="/flash-deals"
+                style={{ backgroundColor: "#0B1B7A", color: "#FFFFFF" }}
+                className="ms-auto shrink-0 rounded-md px-2.5 py-1 text-[11px] font-black transition hover:brightness-110 active:scale-[0.97]"
+              >
+                {t("HOT DEALS", "أقوى العروض")}
               </Link>
-            ))}
-            <Link
-              href="/flash-deals"
-              style={{ backgroundColor: "#0B1B7A", color: "#FFFFFF" }}
-              className="ms-auto shrink-0 rounded-md px-2.5 py-0.5 text-[11px] font-black transition hover:brightness-110 active:scale-[0.97]"
-            >
-              {t("HOT DEALS", "أقوى العروض")}
-            </Link>
+            </div>
           </div>
-        </div>
+        )}
       </header>
     );
   }
@@ -474,17 +595,18 @@ export function StorefrontHeader({
               <span className="shrink-0 rounded bg-[var(--sg-red)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
                 {topBanners[bannerIndex]?.badge || tr("EXPRESS")}
               </span>
-              <div className="truncate font-medium text-white/90">
-                {previewOverride?.topbar_banner_text_en || previewOverride?.topbar_banner_text_ar ? (
+              <div className="truncate font-medium opacity-95">
+                {hasCustomTopbarCopy ? (
                   <span>
                     {localizePair(
-                      previewOverride.topbar_banner_text_en || previewOverride.topbar_banner_text_ar,
-                      previewOverride.topbar_banner_text_ar || previewOverride.topbar_banner_text_en,
-                      (previewOverride as unknown as Record<string, unknown>)["topbar_banner_text_bd"]
+                      customTopbarTextEn || customTopbarTextAr,
+                      customTopbarTextAr || customTopbarTextEn,
+                      (previewOverride as unknown as Record<string, unknown> | undefined)?.["topbar_banner_text_bd"] ??
+                        (headerCfg as Record<string, unknown> | undefined)?.["topbar_banner_text_bd"]
                     )}
                   </span>
                 ) : topBanners[bannerIndex]?.link ? (
-                  <Link href={topBanners[bannerIndex].link!} className="underline-offset-4 hover:text-white hover:underline">
+                  <Link href={topBanners[bannerIndex].link!} className="underline-offset-4 hover:underline">
                     {topBanners[bannerIndex]?.content}
                   </Link>
                 ) : (
@@ -493,21 +615,21 @@ export function StorefrontHeader({
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-4 text-white/80">
+            <div className="flex shrink-0 items-center gap-4 opacity-90">
               <a
                 href={`tel:${helplineNumber.replace(/\s+/g, "")}`}
-                className="hidden items-center gap-1.5 transition hover:text-white md:inline-flex"
+                className="hidden items-center gap-1.5 transition hover:opacity-100 md:inline-flex"
                 dir="ltr"
               >
                 <Phone className="h-3.5 w-3.5 text-[var(--sg-red)]" />
                 <span>{helplineNumber}</span>
               </a>
-              <Link href="/track-your-order" className="hidden items-center gap-1.5 transition hover:text-white sm:inline-flex">
+              <Link href="/track-your-order" className="hidden items-center gap-1.5 transition hover:opacity-100 sm:inline-flex">
                 <Truck className="h-3.5 w-3.5 text-[var(--sg-red)]" />
                 <span>{t("Track Order", "تتبع الطلب")}</span>
               </Link>
               {isFeatureEnabled("business_buyer_registration") && (
-                <Link href="/business/register" className="hidden font-bold text-[var(--sg-red)] transition hover:text-white md:inline">
+                <Link href="/business/register" className="hidden font-bold text-[var(--sg-red)] transition hover:opacity-100 md:inline">
                   {t("Wholesale B2B", "حساب أعمال B2B")}
                 </Link>
               )}
@@ -515,7 +637,7 @@ export function StorefrontHeader({
                 type="button"
                 onClick={() => setTopbarVisible(false)}
                 aria-label={tr("Close announcement")}
-                className="rounded p-1 text-white/60 transition hover:bg-white/10 hover:text-white cursor-pointer"
+                className="rounded p-1 opacity-75 transition hover:bg-white/10 hover:opacity-100 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -540,8 +662,19 @@ export function StorefrontHeader({
               : hasCustomHeaderBg
                 ? { backgroundColor: customHeaderBg }
                 : {}),
-          ...(hasCustomHeaderText ? { color: customHeaderText } : {}),
-          ...(customAccent ? ({ "--sg-red": customAccent } as React.CSSProperties) : {}),
+          ...(customHeaderText
+            ? ({
+                color: customHeaderText,
+                "--sg-ink": customHeaderText,
+                "--sg-ink-2": customHeaderText,
+              } as React.CSSProperties)
+            : {}),
+          ...(customAccent
+            ? ({
+                "--sg-red": customAccent,
+                "--sg-red-dark": customAccent,
+              } as React.CSSProperties)
+            : {}),
         }}
         className={`${isSticky ? "sticky top-0" : "relative"} z-40 transition-[background-color,box-shadow,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
           isDarkMega
@@ -553,6 +686,11 @@ export function StorefrontHeader({
       >
         <div className="sg-container">
           <div
+            style={
+              isGlassFloating && hasCustomHeaderBg
+                ? { backgroundColor: customHeaderBg, borderColor: "rgba(255,255,255,0.18)" }
+                : undefined
+            }
             className={`flex items-center justify-between gap-3 md:gap-5 ${
               isCompact
                 ? "h-[68px]"
@@ -1168,12 +1306,19 @@ export function StorefrontHeader({
           </div>
         </div>
 
-        {/* 3. Full-Width Mega Menu Bar */}
-        {!isCompact && !isGlassFloating && (
-          <div className={isDarkMega ? "border-t border-white/10 bg-[#1A1D24]" : ""}>
-            <MegaMenuBar categories={megaCategories} brands={bootstrap?.brands || []} />
-          </div>
-        )}
+        {/* 3. Full-Width Mega Menu Bar (maintained across all header layouts with compact variant for compact/glass_floating) */}
+        <div className={isDarkMega ? "border-t border-white/10 bg-[#1A1D24]" : ""}>
+          <MegaMenuBar
+            categories={megaCategories}
+            allCategories={allMegaCategories}
+            brands={bootstrap?.brands || []}
+            accentColor={customAccent || undefined}
+            bgColor={hasCustomHeaderBg ? customHeaderBg : undefined}
+            textColor={customHeaderText || undefined}
+            darkMode={isDarkMega}
+            compact={isCompact || isGlassFloating}
+          />
+        </div>
 
         {/* Mobile Search Bar */}
         <div className="flex items-center gap-2 border-t border-[var(--sg-border)] px-4 py-2 md:hidden">
