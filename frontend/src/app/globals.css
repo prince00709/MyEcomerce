@@ -1641,7 +1641,13 @@ html.sg-cursor-on iframe {
     transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 180ms ease,
     border-color 180ms ease;
-  z-index: 5;
+  z-index: 1;
+}
+
+/* Hide browser-native password reveal icons where custom eye toggle buttons are provided */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
 }
 
 .sg-field-follow.is-sg-stretching:not(:focus) {
@@ -1757,5 +1763,103 @@ body:not(.admin-portal) textarea.sg-field-follow.is-typing-b {
   .sg-digit-roll,
   .sg-timer-colon {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   GLOBAL SEARCHABLE SELECT SYSTEM (Admin-Identical Trigger + Popover Design)
+   ========================================================================== */
+select:where(:not([multiple]):not([size]):not([data-native-select="true"])) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  align-items: center;
+  align-content: center;
+  padding-inline-end: 2.35rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 15px 15px;
+  cursor: pointer;
+}
+
+/* Suppress Chromium customizable-select ::picker-icon and legacy Edge arrow so only one crisp chevron renders */
+select:not([multiple]):not([size]):not([data-native-select="true"])::picker-icon {
+  display: none !important;
+  content: none !important;
+}
+
+select:not([multiple]):not([size]):not([data-native-select="true"])::-ms-expand {
+  display: none;
+}
+
+select.text-white:where(:not([multiple]):not([size]):not([data-native-select="true"])) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+html[dir="rtl"] select:where(:not([multiple]):not([size]):not([data-native-select="true"])) {
+  background-position: left 12px center;
+}
+
+select[data-select-open="true"] {
+  border-color: var(--admin-accent-border, rgba(23, 23, 28, 0.32)) !important;
+  box-shadow: 0 0 0 3px var(--admin-accent-soft, rgba(217, 242, 75, 0.28)) !important;
+  outline: none !important;
+}
+
+@keyframes sgSelectPopInBottom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sgSelectPopInTop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.admin-select-popover {
+  transform-origin: top center;
+  animation: sgSelectPopInBottom 160ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.admin-select-popover[data-placement="top"] {
+  transform-origin: bottom center;
+  animation: sgSelectPopInTop 160ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.admin-select-popover input::placeholder {
+  color: var(--sel-muted, #64748b);
+  opacity: 0.72;
+}
+
+.admin-select-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.admin-select-list::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+
+.admin-select-popover[data-night="true"] .admin-select-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-select-popover,
+  .admin-select-popover[data-placement="top"] {
+    animation: none !important;
   }
 }

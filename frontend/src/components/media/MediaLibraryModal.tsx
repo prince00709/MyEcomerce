@@ -154,16 +154,22 @@ export function MediaLibraryModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       data-media-library=""
-      data-no-modal-fx=""
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="media-library-title"
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--admin-line,#e2e8f0)] bg-[var(--admin-card,#ffffff)] text-[var(--admin-ink,#0f172a)] shadow-2xl"
+        className="relative flex max-h-[88vh] w-full max-w-4xl flex-col rounded-2xl border border-[var(--admin-line,#e2e8f0)] bg-[var(--admin-card,#ffffff)] text-[var(--admin-ink,#0f172a)] shadow-2xl"
       >
+        <div
+          data-modal-clipper=""
+          className="relative z-10 flex min-h-0 max-h-[88vh] w-full flex-1 flex-col overflow-hidden rounded-2xl"
+        >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <div>
             <h3 id="media-library-title" className="text-sm font-extrabold">
@@ -277,6 +283,7 @@ export function MediaLibraryModal({
               {confirmLabel || (multiple ? tr("Use selected") : tr("Use image"))}
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>,

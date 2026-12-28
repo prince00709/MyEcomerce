@@ -2072,7 +2072,6 @@ function AdminShippingContent() {
       {/* TAB 5: SHIPPING COUNTRIES (SELECT ALL, DESELECT ALL, ADD/EDIT, BULK — SMOOTH PAGINATED) */}
       {activeTab === "countries" && (
         <div
-          data-no-stretch="true"
           className="admin-card admin-table-card overflow-hidden rounded-2xl border border-sky-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)]"
         >
           <div

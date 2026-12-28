@@ -35,6 +35,7 @@ export function SearchableSelect({
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [highlightIdx, setHighlightIdx] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -49,9 +50,14 @@ export function SearchableSelect({
     return options.filter(
       (opt) =>
         opt.label.toLowerCase().includes(q) ||
+        opt.value.toLowerCase().includes(q) ||
         (opt.sublabel && opt.sublabel.toLowerCase().includes(q))
     );
   }, [options, query]);
+
+  useEffect(() => {
+    setHighlightIdx(0);
+  }, [query]);
 
   useEffect(() => {
     if (!open) return;
@@ -64,23 +70,24 @@ export function SearchableSelect({
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.stopPropagation();
         setOpen(false);
         setQuery("");
       }
     };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown, true);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown, true);
     };
   }, [open]);
 
   const triggerClasses =
     variant === "dark"
-      ? "h-11 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white focus:border-[var(--sg-red)] focus:outline-none disabled:opacity-50"
-      : "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-[var(--sg-red)] focus:outline-none disabled:bg-slate-50 disabled:opacity-60";
+      ? "h-11 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white focus:border-[var(--admin-accent-border)] focus:outline-none disabled:opacity-50"
+      : "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-[var(--admin-accent-border)] focus:outline-none disabled:bg-slate-50 disabled:opacity-60";
 
   return (
     <div ref={containerRef} className="relative">
@@ -137,9 +144,13 @@ export function SearchableSelect({
       </button>
 
       {open && !disabled && (
-        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xl ring-1 ring-black/5">
+        <div
+          data-no-field-fx=""
+          data-no-stretch=""
+          className="admin-select-popover absolute left-0 right-0 top-[calc(100%+6px)] z-[10000] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 text-slate-900 shadow-[0_18px_48px_rgba(15,17,23,0.18)] backdrop-blur-xl"
+        >
           {/* Search Input */}
-          <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-2.5 py-2">
+          <div className="flex items-center gap-2 border-b border-slate-200/80 px-3 py-2.5">
             <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
             <input
               ref={inputRef}
@@ -147,9 +158,16 @@ export function SearchableSelect({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && filtered.length > 0) {
+                if (e.key === "ArrowDown" && filtered.length > 0) {
                   e.preventDefault();
-                  onChange(filtered[0].value);
+                  setHighlightIdx((prev) => (prev + 1) % filtered.length);
+                } else if (e.key === "ArrowUp" && filtered.length > 0) {
+                  e.preventDefault();
+                  setHighlightIdx((prev) => (prev - 1 + filtered.length) % filtered.length);
+                } else if (e.key === "Enter" && filtered.length > 0) {
+                  e.preventDefault();
+                  const chosen = filtered[highlightIdx] ?? filtered[0];
+                  onChange(chosen.value);
                   setOpen(false);
                   setQuery("");
                 }
@@ -161,7 +179,7 @@ export function SearchableSelect({
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="rounded p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -169,38 +187,42 @@ export function SearchableSelect({
           </div>
 
           {/* Options List */}
-          <div className="max-h-56 overflow-y-auto py-1">
+          <div className="admin-select-list max-h-64 overflow-y-auto p-1.5">
             {filtered.length === 0 ? (
-              <div className="px-3 py-4 text-center text-xs font-medium text-slate-400">
+              <div className="px-3 py-5 text-center text-xs font-medium text-slate-400">
                 {emptyText}
               </div>
             ) : (
-              filtered.map((opt) => {
+              filtered.map((opt, idx) => {
                 const isSelected = opt.value === value;
+                const isHighlighted = idx === highlightIdx;
                 return (
                   <button
                     key={opt.value}
                     type="button"
+                    onMouseEnter={() => setHighlightIdx(idx)}
                     onClick={() => {
                       onChange(opt.value);
                       setOpen(false);
                       setQuery("");
                     }}
-                    className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-xs transition cursor-pointer ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-start text-xs transition cursor-pointer ${
                       isSelected
-                        ? "bg-red-50 font-bold text-[#E31824]"
-                        : "font-medium text-slate-700 hover:bg-slate-50"
+                        ? "bg-[var(--admin-accent,#D9F24B)] font-bold text-[var(--admin-accent-ink,#17171C)]"
+                        : isHighlighted
+                        ? "bg-[var(--admin-accent-soft,rgba(217,242,75,0.2))] font-semibold text-slate-900"
+                        : "font-medium text-slate-700 hover:bg-[var(--admin-accent-soft,rgba(217,242,75,0.2))]"
                     }`}
                   >
                     <span className="min-w-0 flex-1 truncate">
                       {opt.label}
                       {opt.sublabel && (
-                        <span className="ml-1.5 text-[10px] font-normal text-slate-400">
+                        <span className="ms-1.5 text-[10px] font-normal opacity-65">
                           {opt.sublabel}
                         </span>
                       )}
                     </span>
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#E31824]" />}
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.5]" />}
                   </button>
                 );
               })

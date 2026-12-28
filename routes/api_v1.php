@@ -544,9 +544,15 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::put('/manual-payments/{id}', [AdminExtendedController::class, 'updateManualPayment']);
     Route::delete('/manual-payments/{id}', [AdminExtendedController::class, 'deleteManualPayment']);
 
-    Route::get('/support', [AdminExtendedController::class, 'supportOverview'])->middleware('module:support_tickets');
+    Route::get('/support', [AdminExtendedController::class, 'supportOverview']);
     Route::post('/support/tickets/{id}/reply', [AdminExtendedController::class, 'replyTicket'])->middleware('module:support_tickets');
+    Route::delete('/support/tickets/{id}', [AdminExtendedController::class, 'deleteTicket'])->middleware('module:support_tickets');
+    Route::post('/support/conversations/{id}/reply', [AdminExtendedController::class, 'replyConversation'])->middleware('module:conversations');
+    Route::delete('/support/conversations/{id}', [AdminExtendedController::class, 'deleteConversation'])->middleware('module:conversations');
     Route::post('/support/queries/{id}/reply', [AdminExtendedController::class, 'replyQuery'])->middleware('module:product_queries');
+    Route::delete('/support/queries/{id}', [AdminExtendedController::class, 'deleteQuery'])->middleware('module:product_queries');
+    Route::post('/support/contacts/{id}/reply', [AdminExtendedController::class, 'replyContact']);
+    Route::delete('/support/contacts/{id}', [AdminExtendedController::class, 'deleteContact']);
 
     Route::get('/uploads', [AdminExtendedController::class, 'uploads']);
     Route::delete('/uploads/{id}', [AdminExtendedController::class, 'deleteUpload']);

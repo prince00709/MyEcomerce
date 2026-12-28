@@ -28,6 +28,7 @@ interface AppContextValue {
   bootstrap: BootstrapData | null;
   user: UserProfile | null;
   isLoading: boolean;
+  isLoggingOut: boolean;
   isArabic: boolean;
   dir: "rtl" | "ltr";
   t: TranslateFunction;
@@ -35,7 +36,7 @@ interface AppContextValue {
   isSwitchingLocale: boolean;
   switchLocale: (code: string) => Promise<void>;
   switchCurrency: (code: string) => Promise<void>;
-  logout: () => Promise<void>;
+  logout: (redirectTo?: string) => Promise<void>;
   stopImpersonation: () => Promise<void>;
   refreshBootstrap: () => Promise<void>;
   hasPermission: (perm: string) => boolean;
@@ -105,6 +106,7 @@ function BootstrapProviderInner({
   const router = useRouter();
   const switchingRef = React.useRef(false);
   const [isSwitchingLocale, setIsSwitchingLocale] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const fetchCart = useCartStore((s) => s.fetchCart);
   const setInitialCounts = useAppStore((s) => s.setInitialCounts);
   const setIsAdminAccount = useAppStore((s) => s.setIsAdminAccount);
@@ -331,15 +333,24 @@ function BootstrapProviderInner({
     [queryClient, fetchCart]
   );
 
-  const logout = useCallback(async () => {
-    await apiClient.post("/auth/logout");
+  const logout = useCallback(async (redirectTo?: string) => {
+    setIsLoggingOut(true);
+    try {
+      await apiClient.post("/auth/logout");
+    } catch {
+      // proceed with client logout cleanup even if session already expired
+    }
     queryClient.setQueryData<BootstrapData | null>(["bootstrap"], (prev) =>
-      prev ? { ...prev, user: null } : prev
+      prev ? { ...prev, user: null, impersonation: { active: false } } : prev
     );
     await queryClient.invalidateQueries();
     await fetchCart();
     notify.info(tr("Signed out successfully"));
-  }, [queryClient, fetchCart, isArabic]);
+    if (redirectTo) {
+      router.replace(redirectTo);
+    }
+    window.setTimeout(() => setIsLoggingOut(false), 1200);
+  }, [queryClient, fetchCart, router]);
 
   const hasPermission = useCallback(
     (perm: string) => {
@@ -415,6 +426,7 @@ function BootstrapProviderInner({
       bootstrap: bootstrap ?? null,
       user: bootstrap?.user ?? null,
       isLoading,
+      isLoggingOut,
       isArabic,
       dir,
       t,
@@ -431,7 +443,7 @@ function BootstrapProviderInner({
       isAiEnabled,
       isAiFeatureEnabled,
     }),
-    [bootstrap, isLoading, isArabic, dir, t, locale, isSwitchingLocale, switchLocale, switchCurrency, logout, stopImpersonation, refreshBootstrap, hasPermission, isFeatureEnabled, isModuleEnabled, isAiEnabled, isAiFeatureEnabled]
+    [bootstrap, isLoading, isLoggingOut, isArabic, dir, t, locale, isSwitchingLocale, switchLocale, switchCurrency, logout, stopImpersonation, refreshBootstrap, hasPermission, isFeatureEnabled, isModuleEnabled, isAiEnabled, isAiFeatureEnabled]
   );
 
   const impersonating = Boolean(bootstrap?.impersonation?.active && bootstrap?.user);

@@ -308,11 +308,16 @@ class ExtendedPortalController extends Controller
 
         $shops = Shop::whereIn('id', $shopIds)->get()->map(fn ($s) => [
             'id' => $s->id,
+            'user_id' => $s->user_id,
             'name' => $s->name,
             'slug' => $s->slug,
             'logo' => $s->logo ? uploaded_asset($s->logo) : null,
             'rating' => (float) ($s->rating ?? 0),
             'address' => $s->address,
+            'verification_status' => (bool) ($s->verification_status ?? false),
+            'products_count' => $s->user_id
+                ? (int) Product::where('user_id', $s->user_id)->where('published', 1)->count()
+                : 0,
         ])->values();
 
         return $this->successResponse($shops);

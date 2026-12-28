@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -510,7 +511,7 @@ class AdminOperationsController extends Controller
         $recentOrders = Order::where('user_id', $u->id)
             ->withCount('orderDetails')
             ->latest()
-            ->limit(15)
+            ->limit(25)
             ->get()
             ->map(function ($o) {
                 $ts = (int) ($o->date ?: ($o->created_at?->timestamp ?? time()));
@@ -531,6 +532,81 @@ class AdminOperationsController extends Controller
         $totalSpent = (float) ($u->orders_sum_grand_total ?? 0);
         $paidOrders = Order::where('user_id', $u->id)->where('payment_status', 'paid')->count();
         $pendingOrders = Order::where('user_id', $u->id)->where('delivery_status', 'pending')->count();
+        $deliveredOrders = Order::where('user_id', $u->id)->where('delivery_status', 'delivered')->count();
+        $cancelledOrders = Order::where('user_id', $u->id)->where('delivery_status', 'cancelled')->count();
+        $avgOrderVal = $u->orders_count > 0 ? round($totalSpent / max(1, (int) $u->orders_count), 2) : 0.0;
+
+        $wishlistCount = Schema::hasTable('wishlists')
+            ? (int) DB::table('wishlists')->where('user_id', $u->id)->count()
+            : 0;
+
+        $clubPointsHistory = Schema::hasTable('club_points')
+            ? DB::table('club_points')
+                ->where('user_id', $u->id)
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get()
+                ->map(fn ($cp) => [
+                    'id' => (int) $cp->id,
+                    'points' => (int) ($cp->points ?? 0),
+                    'order_id' => $cp->order_id ?? null,
+                    'convert_status' => (int) ($cp->convert_status ?? 0),
+                    'created_at' => isset($cp->created_at) ? date('d M Y', strtotime((string) $cp->created_at)) : '',
+                ])
+                ->values()
+            : collect();
+        $clubPointsBalance = (int) $clubPointsHistory->where('convert_status', 0)->sum('points');
+
+        $reviews = Schema::hasTable('reviews')
+            ? \App\Models\Review::with('product.product_translations')
+                ->where('user_id', $u->id)
+                ->latest()
+                ->limit(15)
+                ->get()
+                ->map(fn ($r) => [
+                    'id' => (int) $r->id,
+                    'product_name' => $r->product?->getTranslation('name') ?? 'Product',
+                    'rating' => (int) $r->rating,
+                    'comment' => (string) $r->comment,
+                    'status' => (int) $r->status,
+                    'created_at' => optional($r->created_at)->format('d M Y'),
+                ])
+                ->values()
+            : collect();
+
+        $tickets = Schema::hasTable('tickets')
+            ? \App\Models\Ticket::withCount('ticketreplies')
+                ->where('user_id', $u->id)
+                ->latest()
+                ->limit(15)
+                ->get()
+                ->map(fn ($t) => [
+                    'id' => (int) $t->id,
+                    'code' => $t->code,
+                    'subject' => $t->subject,
+                    'status' => $t->status,
+                    'replies_count' => (int) $t->ticketreplies_count,
+                    'created_at' => optional($t->created_at)->format('d M Y'),
+                ])
+                ->values()
+            : collect();
+
+        $rfqs = Schema::hasTable('rfq_requests')
+            ? RfqRequest::where('user_id', $u->id)
+                ->latest()
+                ->limit(15)
+                ->get()
+                ->map(fn ($r) => [
+                    'id' => (int) $r->id,
+                    'reference_code' => $r->reference_code,
+                    'company_name' => $r->company_name,
+                    'status' => $r->status,
+                    'quoted_total_formatted' => $r->quoted_total ? single_price((float) $r->quoted_total) : null,
+                    'created_at' => optional($r->created_at)->format('d M Y'),
+                ])
+                ->values()
+            : collect();
+
         $intelligence = app(CustomerIntelligenceService::class)->analyzeRegisteredCustomer($u);
 
         return $this->successResponse([
@@ -551,8 +627,17 @@ class AdminOperationsController extends Controller
             'orders_count' => (int) $u->orders_count,
             'paid_orders_count' => (int) $paidOrders,
             'pending_orders_count' => (int) $pendingOrders,
+            'delivered_orders_count' => (int) $deliveredOrders,
+            'cancelled_orders_count' => (int) $cancelledOrders,
+            'avg_order_value_formatted' => single_price($avgOrderVal),
             'total_spent' => $totalSpent,
             'total_spent_formatted' => single_price($totalSpent),
+            'wishlist_count' => $wishlistCount,
+            'club_points_balance' => $clubPointsBalance,
+            'club_points_history' => $clubPointsHistory,
+            'reviews' => $reviews,
+            'tickets' => $tickets,
+            'rfqs' => $rfqs,
             'banned' => (bool) $u->banned,
             'verified' => !empty($u->email_verified_at),
             'created_at_formatted' => optional($u->created_at)->format('d M Y, h:i A'),

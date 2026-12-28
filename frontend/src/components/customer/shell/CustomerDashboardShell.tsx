@@ -46,7 +46,6 @@ import { AdminThemePopover } from "@/components/admin/shell/AdminThemePopover";
 import { PortalUserMenu } from "@/components/admin/shell/PortalUserMenu";
 import { LiquidSidebar } from "@/components/admin/shell/LiquidSidebar";
 import AdminCardStretchEffect from "@/components/admin/shell/AdminCardStretchEffect";
-import AdminSelectEnhancer from "@/components/admin/shell/AdminSelectEnhancer";
 import { useNavPosition, type NavSide } from "@/hooks/useNavPosition";
 import {
   applyFxTier,
@@ -546,7 +545,7 @@ interface FlyoutState {
 }
 
 export function CustomerDashboardShell({ children }: { children: React.ReactNode }) {
-  const { user, bootstrap, isLoading: authLoading, isArabic, isModuleEnabled, logout } = useApp();
+  const { user, bootstrap, isLoading: authLoading, isLoggingOut, isArabic, isModuleEnabled, logout } = useApp();
   const cartCount = useCartStore((s) => s.cart?.count ?? s.cart?.items?.length ?? 0);
   const pathname = usePathname() || "/customer/dashboard";
   const router = useRouter();
@@ -727,7 +726,7 @@ export function CustomerDashboardShell({ children }: { children: React.ReactNode
 
   // Auth & role guard: Admins/Staff cannot enter Customer Panel directly (must use Impersonation)
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || isLoggingOut) return;
     if (!user) {
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
       return;
@@ -736,7 +735,7 @@ export function CustomerDashboardShell({ children }: { children: React.ReactNode
       notify.warning(tr("Admin accounts cannot access the Customer Panel. Use Customer Impersonation from Admin → Customers."));
       router.replace("/admin/dashboard");
     }
-  }, [authLoading, user, router, pathname]);
+  }, [authLoading, isLoggingOut, user, router, pathname]);
 
   // Close overlays on route change
   useEffect(() => {
@@ -1068,9 +1067,7 @@ export function CustomerDashboardShell({ children }: { children: React.ReactNode
       icon: "question",
     });
     if (!ok) return;
-    await logout();
-    await notifySuccess(tr("Signed out successfully"));
-    router.replace("/login");
+    await logout("/login");
   };
 
   const openFlyout = (mod: CustomerNavModule, target: HTMLElement) => {
@@ -1889,8 +1886,7 @@ export function CustomerDashboardShell({ children }: { children: React.ReactNode
         )}
       </AnimatePresence>
 
-      {/* Shared Admin Motion & Select Enhancers (GlobalCursor is mounted once in root layout) */}
-      <AdminSelectEnhancer />
+      {/* Shared Admin Motion Enhancer (GlobalCursor & GlobalSelectEnhancer are mounted once in root layout) */}
       <AdminCardStretchEffect />
     </div>
   );

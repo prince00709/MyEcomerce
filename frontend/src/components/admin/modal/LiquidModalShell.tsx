@@ -189,9 +189,13 @@ export function LiquidModalShell({
   useEffect(() => {
     const syncEnabled = () => {
       const reduce = prefersReducedMotion();
-      const coarse = window.matchMedia("(pointer: coarse)").matches;
-      const noHover = window.matchMedia("(hover: none)").matches;
-      setEnabled(!reduce && !coarse && !noHover);
+      const coarseOnly =
+        window.matchMedia("(pointer: coarse)").matches &&
+        !window.matchMedia("(any-pointer: fine)").matches;
+      const noHover =
+        window.matchMedia("(hover: none)").matches &&
+        !window.matchMedia("(any-hover: hover)").matches;
+      setEnabled(!reduce && !coarseOnly && !noHover);
     };
     syncEnabled();
     return onAdminMotionChange(() => {

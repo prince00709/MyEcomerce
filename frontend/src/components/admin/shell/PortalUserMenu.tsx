@@ -159,9 +159,7 @@ export const PortalUserMenu = React.memo(function PortalUserMenu({ portal }: Por
       icon: "question",
     });
     if (!ok) return;
-    await logout();
-    await notifySuccess(tr("Signed out successfully"));
-    router.replace(portal === "admin" ? "/" : "/login");
+    await logout(portal === "admin" ? "/" : "/login");
   };
 
   const portalHost =

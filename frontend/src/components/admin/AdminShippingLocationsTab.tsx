@@ -490,7 +490,6 @@ export function AdminShippingLocationsTab({
 
   return (
     <div
-      data-no-stretch="true"
       className="admin-card admin-table-card overflow-hidden rounded-2xl border border-sky-200/70 bg-[var(--admin-card)] shadow-[var(--admin-shadow)]"
     >
       {/* Ambient Gradient Header */}

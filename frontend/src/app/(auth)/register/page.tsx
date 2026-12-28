@@ -120,18 +120,18 @@ export default function RegisterPage() {
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-800">{t("Password", "كلمة المرور")}</label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Lock className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               {...register("password")}
               type={showPwd ? "text" : "password"}
               placeholder="••••••••"
-              className="ps-10 pe-10"
+              className="ps-10 pe-11"
             />
             <button
               type="button"
               onClick={() => setShowPwd((v) => !v)}
               aria-label={showPwd ? tr("Hide password") : tr("Show password")}
-              className="absolute end-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute end-2.5 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             >
               {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>

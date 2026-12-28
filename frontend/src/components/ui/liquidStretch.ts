@@ -337,7 +337,13 @@ function unbindListenersIfIdle() {
 export function attachLiquidStretch(panel: HTMLElement) {
   if (panel.dataset.sgLiquid === "1") return;
   if (prefersReducedMotion() || !adminMotionEnabled()) return;
-  if (window.matchMedia?.("(pointer: coarse)").matches) return;
+  // Only skip on pure touch-only devices; allow hybrid Windows touchscreen laptops with mouse
+  if (
+    window.matchMedia?.("(pointer: coarse)").matches &&
+    !window.matchMedia?.("(any-pointer: fine)").matches
+  ) {
+    return;
+  }
   const style = getComputedStyle(panel);
   const bg = style.backgroundColor;
   if (!bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)") return;

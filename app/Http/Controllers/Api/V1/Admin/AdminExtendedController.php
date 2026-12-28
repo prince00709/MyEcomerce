@@ -2708,40 +2708,81 @@ class AdminExtendedController extends Controller
 
     public function supportOverview()
     {
-        $tickets = Ticket::with(['user', 'ticketreplies'])->latest()->limit(60)->get()->map(fn ($t) => [
+        $tickets = Ticket::with(['user', 'ticketreplies.user'])->latest()->limit(60)->get()->map(fn ($t) => [
             'id' => $t->id,
             'code' => $t->code,
+            'user_id' => $t->user_id,
             'user_name' => $t->user?->name ?? 'Customer',
             'user_email' => $t->user?->email,
             'subject' => $t->subject,
             'details' => $t->details,
-            'status' => $t->status,
+            'status' => $t->status ?: 'pending',
             'replies_count' => $t->ticketreplies->count(),
+            'replies' => $t->ticketreplies->map(fn ($r) => [
+                'id' => $r->id,
+                'user_name' => $r->user?->name ?? 'Support',
+                'user_type' => $r->user?->user_type ?? 'admin',
+                'reply' => $r->reply,
+                'created_at' => optional($r->created_at)->format('Y-m-d H:i'),
+            ])->values(),
             'created_at' => optional($t->created_at)->format('Y-m-d H:i'),
         ])->values();
 
-        $conversations = Conversation::with(['sender', 'receiver', 'messages'])->latest()->limit(40)->get()->map(fn ($c) => [
+        $conversations = Conversation::with(['sender', 'receiver', 'messages.user'])->latest()->limit(50)->get()->map(fn ($c) => [
             'id' => $c->id,
             'title' => $c->title,
-            'sender' => $c->sender?->name ?? 'User',
-            'receiver' => $c->receiver?->name ?? 'Admin',
+            'sender' => $c->sender?->name ?? 'Customer',
+            'sender_email' => $c->sender?->email,
+            'receiver' => $c->receiver?->name ?? 'Store',
+            'receiver_email' => $c->receiver?->email,
             'messages_count' => $c->messages->count(),
+            'last_message' => $c->messages->last()?->message,
+            'messages' => $c->messages->map(fn ($m) => [
+                'id' => $m->id,
+                'user_id' => $m->user_id,
+                'user_name' => $m->user?->name ?? 'User',
+                'user_type' => $m->user?->user_type ?? 'customer',
+                'message' => $m->message,
+                'created_at' => optional($m->created_at)->format('Y-m-d H:i'),
+            ])->values(),
             'created_at' => optional($c->created_at)->format('Y-m-d H:i'),
         ])->values();
 
-        $queries = ProductQuery::with(['user', 'product.product_translations'])->latest()->limit(40)->get()->map(fn ($q) => [
+        $queries = ProductQuery::with(['user', 'product.product_translations'])->latest()->limit(60)->get()->map(fn ($q) => [
             'id' => $q->id,
+            'product_id' => $q->product_id,
             'product_name' => $q->product?->getTranslation('name') ?? 'Product',
+            'product_slug' => $q->product?->slug,
             'customer_name' => $q->user?->name ?? 'Customer',
+            'customer_email' => $q->user?->email,
             'question' => $q->question,
             'reply' => $q->reply,
             'created_at' => optional($q->created_at)->format('Y-m-d H:i'),
         ])->values();
 
+        $contacts = Schema::hasTable('contacts')
+            ? DB::table('contacts')
+                ->orderByDesc('id')
+                ->limit(80)
+                ->get()
+                ->map(fn ($ct) => [
+                    'id' => (int) $ct->id,
+                    'name' => $ct->name ?? 'Visitor',
+                    'email' => $ct->email ?? '',
+                    'phone' => $ct->phone ?? '',
+                    'subject' => $ct->subject ?? 'General Inquiry',
+                    'content' => $ct->content ?? '',
+                    'reply' => $ct->reply ?? null,
+                    'created_at' => isset($ct->created_at) ? date('Y-m-d H:i', strtotime((string) $ct->created_at)) : '',
+                ])
+                ->values()
+            : collect();
+
         return $this->successResponse([
             'tickets' => $tickets,
             'conversations' => $conversations,
             'queries' => $queries,
+            'contacts' => $contacts,
         ]);
     }
 
@@ -2764,6 +2805,37 @@ class AdminExtendedController extends Controller
         return $this->successResponse($reply, translate('Reply posted to ticket.'), 201);
     }
 
+    public function deleteTicket(int $id)
+    {
+        $ticket = Ticket::findOrFail($id);
+        $ticket->ticketreplies()->delete();
+        $ticket->delete();
+        return $this->successResponse(null, translate('Ticket deleted.'));
+    }
+
+    public function replyConversation(int $id, Request $request)
+    {
+        $validated = $request->validate(['message' => ['required', 'string', 'max:3000']]);
+        $conv = Conversation::findOrFail($id);
+        $msg = \App\Models\Message::create([
+            'conversation_id' => $conv->id,
+            'user_id' => $request->user()->id,
+            'message' => $validated['message'],
+        ]);
+        $conv->sender_viewed = 0;
+        $conv->receiver_viewed = 1;
+        $conv->save();
+        return $this->successResponse($msg, translate('Message sent to conversation.'), 201);
+    }
+
+    public function deleteConversation(int $id)
+    {
+        $conv = Conversation::findOrFail($id);
+        $conv->messages()->delete();
+        $conv->delete();
+        return $this->successResponse(null, translate('Conversation deleted.'));
+    }
+
     public function replyQuery(int $id, Request $request)
     {
         $validated = $request->validate(['reply' => ['required', 'string', 'max:2000']]);
@@ -2771,6 +2843,33 @@ class AdminExtendedController extends Controller
         $query->reply = $validated['reply'];
         $query->save();
         return $this->successResponse($query, translate('Product query answered.'));
+    }
+
+    public function deleteQuery(int $id)
+    {
+        ProductQuery::findOrFail($id)->delete();
+        return $this->successResponse(null, translate('Product query deleted.'));
+    }
+
+    public function replyContact(int $id, Request $request)
+    {
+        $validated = $request->validate(['reply' => ['required', 'string', 'max:3000']]);
+        if (!Schema::hasTable('contacts')) {
+            return $this->errorResponse('Contacts table unavailable.', 404);
+        }
+        DB::table('contacts')->where('id', $id)->update([
+            'reply' => $validated['reply'],
+            'updated_at' => now(),
+        ]);
+        return $this->successResponse(null, translate('Contact inquiry reply saved.'));
+    }
+
+    public function deleteContact(int $id)
+    {
+        if (Schema::hasTable('contacts')) {
+            DB::table('contacts')->where('id', $id)->delete();
+        }
+        return $this->successResponse(null, translate('Contact inquiry deleted.'));
     }
 
     /* =====================================================================

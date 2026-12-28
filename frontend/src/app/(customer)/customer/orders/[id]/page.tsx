@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
+import { downloadCsv, printTableReport } from "@/lib/export-print";
 import { useCartStore } from "@/stores/useCartStore";
 import { OrderDetailsSkeleton } from "@/components/skeletons";
 import { Badge, ErrorState } from "@/components/ui/primitives";
@@ -112,6 +113,57 @@ export default function CustomerOrderDetailPage() {
     }
   };
 
+  const handlePrintReceipt = () => {
+    const addr = [
+      order.shipping_address?.name,
+      order.shipping_address?.address,
+      order.shipping_address?.city,
+      order.shipping_address?.state,
+      order.shipping_address?.country,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    printTableReport({
+      title: `${tr("Order Receipt")} #${order.code}`,
+      subtitle: addr || tr("Customer Order Summary"),
+      meta: [
+        { label: tr("Date"), value: order.date },
+        { label: tr("Payment"), value: `${formatStatusLabel(order.payment_type)} (${formatStatusLabel(order.payment_status)})` },
+        { label: tr("Delivery"), value: formatStatusLabel(order.delivery_status) },
+      ],
+      kpis: [
+        { label: tr("Order Code"), value: `#${order.code}` },
+        { label: tr("Items"), value: order.items.length },
+        { label: tr("Payment"), value: formatStatusLabel(order.payment_status) },
+        { label: tr("Grand Total"), value: order.grand_total_formatted },
+      ],
+      headers: [tr("Product"), tr("Variant"), tr("Qty"), tr("Status"), tr("Amount")],
+      rows: order.items.map((it) => [
+        it.product_name,
+        it.variation || "—",
+        it.quantity,
+        formatStatusLabel(it.delivery_status),
+        it.price_formatted,
+      ]),
+    });
+  };
+
+  const handleDownloadItemsCsv = () => {
+    downloadCsv(
+      `order-${order.code}.csv`,
+      [tr("Order Code"), tr("Product"), tr("Variant"), tr("Quantity"), tr("Status"), tr("Amount")],
+      order.items.map((it) => [
+        `#${order.code}`,
+        it.product_name,
+        it.variation || "",
+        it.quantity,
+        formatStatusLabel(it.delivery_status),
+        it.price_formatted,
+      ])
+    );
+    void notifySuccess(tr("Order receipt CSV downloaded"));
+  };
+
   return (
     <div className="space-y-5">
       {/* Executive Dark Order Hero */}
@@ -150,10 +202,17 @@ export default function CustomerOrderDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintReceipt}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 cursor-pointer"
             >
-              <Printer className="h-3.5 w-3.5" /> {tr("Print")}
+              <Printer className="h-3.5 w-3.5" /> {tr("Print Receipt")}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadItemsCsv}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" /> {tr("CSV")}
             </button>
             <button
               type="button"
@@ -206,7 +265,58 @@ export default function CustomerOrderDetailPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {STEPS.map((st, idx) => {
               const done = activeIdx >= idx;
-              return (
+              const handlePrintReceipt = () => {
+    const addr = [
+      order.shipping_address?.name,
+      order.shipping_address?.address,
+      order.shipping_address?.city,
+      order.shipping_address?.state,
+      order.shipping_address?.country,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    printTableReport({
+      title: `${tr("Order Receipt")} #${order.code}`,
+      subtitle: addr || tr("Customer Order Summary"),
+      meta: [
+        { label: tr("Date"), value: order.date },
+        { label: tr("Payment"), value: `${formatStatusLabel(order.payment_type)} (${formatStatusLabel(order.payment_status)})` },
+        { label: tr("Delivery"), value: formatStatusLabel(order.delivery_status) },
+      ],
+      kpis: [
+        { label: tr("Order Code"), value: `#${order.code}` },
+        { label: tr("Items"), value: order.items.length },
+        { label: tr("Payment"), value: formatStatusLabel(order.payment_status) },
+        { label: tr("Grand Total"), value: order.grand_total_formatted },
+      ],
+      headers: [tr("Product"), tr("Variant"), tr("Qty"), tr("Status"), tr("Amount")],
+      rows: order.items.map((it) => [
+        it.product_name,
+        it.variation || "—",
+        it.quantity,
+        formatStatusLabel(it.delivery_status),
+        it.price_formatted,
+      ]),
+    });
+  };
+
+  const handleDownloadItemsCsv = () => {
+    downloadCsv(
+      `order-${order.code}.csv`,
+      [tr("Order Code"), tr("Product"), tr("Variant"), tr("Quantity"), tr("Status"), tr("Amount")],
+      order.items.map((it) => [
+        `#${order.code}`,
+        it.product_name,
+        it.variation || "",
+        it.quantity,
+        formatStatusLabel(it.delivery_status),
+        it.price_formatted,
+      ])
+    );
+    void notifySuccess(tr("Order receipt CSV downloaded"));
+  };
+
+  return (
                 <div
                   key={st.key}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition ${

@@ -28,7 +28,7 @@ function isStickyOrFixed(el: HTMLElement): boolean {
 function isExcludedScope(el: Element): boolean {
   return Boolean(
     el.closest(
-      ".admin-portal, header, footer, nav, .swal2-container, .sg-cursor-layer, .recharts-wrapper, [data-no-stretch], [data-sg-modal-shell], [role='dialog']"
+      ".admin-portal, .admin-select-popover, header, footer, nav, .swal2-container, .sg-cursor-layer, .recharts-wrapper, [data-no-stretch], [data-sg-modal-shell], [role='dialog']"
     )
   );
 }
@@ -67,7 +67,7 @@ function markGlobalTargets() {
   for (let i = 0; i < fieldNodes.length; i += 1) {
     const ctrl = fieldNodes[i];
     if (ctrl.classList.contains("sg-field-follow")) continue;
-    if (ctrl.closest(".admin-portal, .swal2-container, .sg-cursor-layer, [data-no-field-fx]")) continue;
+    if (ctrl.closest(".admin-portal, .admin-select-popover, .swal2-container, .sg-cursor-layer, [data-no-field-fx]")) continue;
     if (ctrl instanceof HTMLInputElement) {
       const type = (ctrl.type || "text").toLowerCase();
       if (["hidden", "file", "button", "submit", "reset", "image", "checkbox", "radio", "color", "range"].includes(type)) {
@@ -120,7 +120,7 @@ export function GlobalInteractionEffect() {
       const relevant = mutations.some((m) => {
         if (m.addedNodes.length === 0) return false;
         const target = m.target;
-        if (target instanceof Element && target.closest(".admin-portal, .sg-cursor-layer, .recharts-wrapper")) {
+        if (target instanceof Element && target.closest(".admin-portal, .admin-select-popover, .sg-cursor-layer, .recharts-wrapper")) {
           return false;
         }
         return true;
@@ -196,7 +196,7 @@ export function GlobalInteractionEffect() {
     const onInput = (e: Event) => {
       const target = e.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
-      if (target.closest(".admin-portal, .swal2-container, [data-cms-motion='off']")) return;
+      if (target.closest(".admin-portal, .admin-select-popover, .swal2-container, [data-cms-motion='off']")) return;
       if (
         target instanceof HTMLInputElement &&
         ["checkbox", "radio", "range", "color", "file", "hidden", "submit", "button"].includes(target.type)
@@ -241,10 +241,11 @@ export function GlobalInteractionEffect() {
 
     const resolveTarget = (target: EventTarget | null): HTMLElement | null => {
       if (!(target instanceof Element)) return null;
-      if (target.closest(".admin-portal, [data-cms-motion='off'], .swal2-container")) return null;
+      if (target.closest(".admin-portal, .admin-select-popover, [data-cms-motion='off'], .swal2-container")) return null;
       const found = target.closest<HTMLElement>(FOLLOW_SELECTOR);
       if (!found) return null;
-      if (found.closest(".admin-portal, [data-cms-motion='off']")) return null;
+      if (found.getAttribute("data-select-open") === "true") return null;
+      if (found.closest(".admin-portal, .admin-select-popover, [data-cms-motion='off']")) return null;
       return found;
     };
 

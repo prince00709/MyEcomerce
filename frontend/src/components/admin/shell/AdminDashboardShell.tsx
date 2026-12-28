@@ -39,8 +39,8 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/providers/AppProviders";
+import { confirmAction } from "@/lib/alert";
 import AdminCardStretchEffect from "./AdminCardStretchEffect";
-import AdminSelectEnhancer from "./AdminSelectEnhancer";
 import {
   pillIsCurrent,
   resolveNavContext,
@@ -420,7 +420,7 @@ export function AdminDashboardShell({
   const router = useRouter();
   const search = searchParams.toString();
   const reduceMotion = useReducedMotion();
-  const { user, bootstrap, isLoading: isBootstrapping, isArabic, logout, t: translateAdmin } = useApp();
+  const { user, bootstrap, isLoading: isBootstrapping, isLoggingOut, isArabic, logout, t: translateAdmin } = useApp();
 
   const [pinned, setPinned] = useState(false);
   const [navSearch, setNavSearch] = useState("");
@@ -555,7 +555,7 @@ export function AdminDashboardShell({
   }, [bootstrap?.admin_theme, user?.id]);
 
   useEffect(() => {
-    if (isBootstrapping) return;
+    if (isBootstrapping || isLoggingOut) return;
     if (!user) {
       router.replace(`/login?portal=admin&redirect=${encodeURIComponent(pathname)}`);
       return;
@@ -564,7 +564,7 @@ export function AdminDashboardShell({
       if (user.user_type === "seller") router.replace("/seller/dashboard");
       else router.replace("/customer/dashboard");
     }
-  }, [user, isBootstrapping, router, pathname]);
+  }, [user, isBootstrapping, isLoggingOut, router, pathname]);
 
   // Quick search across full registry (modules, mains, pills)
   const searchResults = useMemo(() => {
@@ -1432,8 +1432,14 @@ export function AdminDashboardShell({
           <button
             type="button"
             onClick={async () => {
-              await logout();
-              router.push("/");
+              const ok = await confirmAction({
+                title: tr("Sign out of your account?"),
+                text: tr("You will be signed out of the admin session."),
+                confirmButtonText: tr("Sign Out"),
+                icon: "question",
+              });
+              if (!ok) return;
+              await logout("/");
             }}
             className={`admin-nav-item admin-menu-hit flex cursor-pointer items-center justify-center rounded-full text-white/80 ${
               railHorizontal ? "h-8 w-8" : expanded ? "h-9 flex-1" : "h-8 w-8"
@@ -1755,12 +1761,17 @@ export function AdminDashboardShell({
         isArabic={isArabic}
         reduceMotion={reduceMotion}
         onSignOut={async () => {
-          await logout();
-          router.push("/");
+          const ok = await confirmAction({
+            title: tr("Sign out of your account?"),
+            text: tr("You will be signed out of the admin session."),
+            confirmButtonText: tr("Sign Out"),
+            icon: "question",
+          });
+          if (!ok) return;
+          await logout("/");
         }}
       />
 
-      <AdminSelectEnhancer />
       <AdminCardStretchEffect />
     </div>
   );

@@ -18,6 +18,7 @@ import { AppProviders } from "@/providers/AppProviders";
 import ModalMotion from "@/components/ui/ModalMotion";
 import { GlobalCursor } from "@/components/ui/GlobalCursor";
 import { GlobalInteractionEffect } from "@/components/ui/GlobalInteractionEffect";
+import GlobalSelectEnhancer from "@/components/ui/GlobalSelectEnhancer";
 import { serverFetchApi } from "@/lib/server-api";
 import type { BootstrapData } from "@/types";
 import { buildRootMetadata, globalSeoFromBootstrap } from "@/lib/seo";
@@ -187,6 +188,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ModalMotion />
         <GlobalCursor />
         <GlobalInteractionEffect />
+        <GlobalSelectEnhancer />
       </body>
     </html>
   );

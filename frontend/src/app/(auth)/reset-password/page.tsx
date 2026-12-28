@@ -59,7 +59,7 @@ function ResetFormInner() {
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-800">{t("Email", "البريد الإلكتروني")}</label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Mail className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="ps-10" />
           </div>
         </div>
@@ -70,7 +70,7 @@ function ResetFormInner() {
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-800">{t("New Password", "كلمة المرور الجديدة")}</label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Lock className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               type={showPwd ? "text" : "password"}
               required
@@ -83,7 +83,7 @@ function ResetFormInner() {
               type="button"
               onClick={() => setShowPwd((v) => !v)}
               aria-label={showPwd ? tr("Hide password") : tr("Show password")}
-              className="absolute end-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute end-3 top-1/2 z-20 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -92,7 +92,7 @@ function ResetFormInner() {
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-800">{t("Confirm Password", "تأكيد كلمة المرور")}</label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Lock className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               type={showPwd ? "text" : "password"}
               required

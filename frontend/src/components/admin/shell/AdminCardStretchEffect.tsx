@@ -171,9 +171,24 @@ function markFollowTargets(main: HTMLElement) {
     el.classList.add("admin-follow");
   });
 
-  document.querySelectorAll<HTMLElement>("[data-sg-origin-modal] .admin-card, [data-sg-origin-modal] .admin-card-dark").forEach((el) => {
+  document.querySelectorAll<HTMLElement>("[data-sg-origin-modal] .admin-card, [data-sg-origin-modal] .admin-card-dark, [data-sg-origin-modal] .rounded-2xl, [data-sg-origin-modal] .rounded-xl").forEach((el) => {
     if (el.classList.contains("admin-follow")) return;
-    if (el.hasAttribute("data-sg-modal-shell") || el.closest(".sg-origin-exit-clone, .swal2-container")) return;
+    if (
+      el.hasAttribute("data-sg-modal-shell") ||
+      el.hasAttribute("data-modal-clipper") ||
+      el.hasAttribute("data-no-stretch") ||
+      el.matches('[role="dialog"], input, select, textarea, button, a, label') ||
+      el.closest(".sg-origin-exit-clone, .swal2-container, .admin-select-popover")
+    ) {
+      return;
+    }
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (w < 64 || h < 44) return;
+    // Skip container wrappers that hold form fields directly unless explicitly an admin-card
+    if (!el.matches(".admin-card, .admin-card-dark") && el.querySelector("input, select, textarea")) {
+      return;
+    }
     el.classList.add("admin-follow");
   });
 }
@@ -288,6 +303,9 @@ export default function AdminCardStretchEffect() {
       if (relevantMutation(mutations)) schedule();
     });
     observer.observe(main, { childList: true, subtree: true });
+    // Also watch direct children of .admin-portal so portaled modals (AdminWorkspaceModal, MediaLibraryModal)
+    // immediately decorate their inner cards & form fields upon opening.
+    if (portal) observer.observe(portal, { childList: true, subtree: false });
     return () => {
       if (timer) window.clearTimeout(timer);
       observer.disconnect();
@@ -333,7 +351,12 @@ export default function AdminCardStretchEffect() {
     const portal = document.querySelector<HTMLElement>(".admin-portal");
     if (!portal) return;
     if (prefersReducedMotion()) return;
-    if (window.matchMedia?.("(pointer: coarse)").matches) return;
+    if (
+      window.matchMedia?.("(pointer: coarse)").matches &&
+      !window.matchMedia?.("(any-pointer: fine)").matches
+    ) {
+      return;
+    }
 
     const main = portal.querySelector<HTMLElement>("main");
 
@@ -359,6 +382,7 @@ export default function AdminCardStretchEffect() {
       if (!(target instanceof Element)) return null;
       const found = target.closest<HTMLElement>(FOLLOW_SELECTOR);
       if (!found || !portal.contains(found) || !inScope(found)) return null;
+      if (found.getAttribute("data-select-open") === "true") return null;
       return found;
     };
 
