@@ -22,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
+import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
 import { SubTabs, type SubTabItem } from "@/components/ui/SubTabs";
@@ -634,6 +635,7 @@ function AdminPaymentsContent() {
 
       {/* In-page tab bar superseded by shared AdminModuleTabs */}
 
+      <AdminTabPanel tabKey={activeTab} className="space-y-6">
       {/* Tab 1: All online gateways with Local / International sub-tabs */}
       {activeTab === "methods" && (() => {
         const international = internationalMethods;
@@ -650,7 +652,7 @@ function AdminPaymentsContent() {
               onChange={(id) => setMethodsGroup(id === "international" ? "international" : "local")}
               ariaLabel={tr("Payment gateway groups")}
             />
-            <div className="grid gap-5 lg:grid-cols-3">
+            <AdminTabPanel tabKey={methodsGroup} className="grid gap-5 lg:grid-cols-3">
               {shown.map((method) => (
                 <PaymentMethodCard
                   key={method.key}
@@ -659,7 +661,7 @@ function AdminPaymentsContent() {
                   onSaveCredentials={handleSaveCredentials}
                 />
               ))}
-            </div>
+            </AdminTabPanel>
           </div>
         );
       })()}
@@ -804,6 +806,7 @@ function AdminPaymentsContent() {
           </div>
         );
       })()}
+      </AdminTabPanel>
 
     </div>
   );

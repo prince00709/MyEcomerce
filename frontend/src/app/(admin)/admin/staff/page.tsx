@@ -23,6 +23,7 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
+import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
@@ -480,6 +481,7 @@ function AdminStaffInner() {
 
   return (
     <div className="space-y-5 pb-10">
+      <AdminTabPanel tabKey={activeTab} className="space-y-5">
       {activeTab === "staff" ? (
         <>
           <AdminPageHeader
@@ -938,6 +940,7 @@ function AdminStaffInner() {
           </div>
         </div>
       </section>
+      </AdminTabPanel>
 
       {/* Add / Edit Staff Modal */}
       {staffModalOpen &&

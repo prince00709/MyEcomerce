@@ -15,6 +15,7 @@ import {
   Store,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import { EarningPayoutReportTab } from "@/components/admin/reports/EarningPayoutReportTab";
 import {
   InhouseSaleReportTab,
@@ -156,14 +157,16 @@ function AdminReportsContent() {
       {/* In-page tab bar superseded by shared AdminModuleTabs */}
 
       {/* Active Report Content */}
-      {activeTab === "earnings" && <EarningPayoutReportTab />}
-      {activeTab === "inhouse" && <InhouseSaleReportTab filters={filters} />}
-      {activeTab === "sellers" && <SellerSaleReportTab />}
-      {activeTab === "stock" && <StockReportTab filters={filters} />}
-      {activeTab === "wishlist" && <WishlistReportTab filters={filters} />}
-      {activeTab === "searches" && <UserSearchesReportTab />}
-      {activeTab === "commission" && <CommissionHistoryReportTab filters={filters} />}
-      {activeTab === "orders" && <OrdersAnalyticsReportTab />}
+      <AdminTabPanel tabKey={activeTab}>
+        {activeTab === "earnings" && <EarningPayoutReportTab />}
+        {activeTab === "inhouse" && <InhouseSaleReportTab filters={filters} />}
+        {activeTab === "sellers" && <SellerSaleReportTab />}
+        {activeTab === "stock" && <StockReportTab filters={filters} />}
+        {activeTab === "wishlist" && <WishlistReportTab filters={filters} />}
+        {activeTab === "searches" && <UserSearchesReportTab />}
+        {activeTab === "commission" && <CommissionHistoryReportTab filters={filters} />}
+        {activeTab === "orders" && <OrdersAnalyticsReportTab />}
+      </AdminTabPanel>
     </div>
   );
 }

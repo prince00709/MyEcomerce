@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -36,6 +36,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ShadcnBadge } from "@/components/ui/shadcn-badge";
 import { Button, Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
+import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import { ClearCacheOverlay, type ClearCacheResult } from "@/components/admin/ClearCacheOverlay";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
@@ -348,7 +349,7 @@ function AdminSettingsHubInner() {
     }
   }, [rawTab, router]);
 
-  const [settings, setSettings] = useState<Record<string, string>>({});
+  const [draftSettings, setDraftSettings] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [cacheTask, setCacheTask] = useState<Promise<ClearCacheResult> | null>(null);
   const cacheMessageRef = useRef<string | null>(null);
@@ -453,14 +454,14 @@ function AdminSettingsHubInner() {
     placeholderData: (prev) => prev,
   });
 
-  useEffect(() => {
-    if (data?.settings) {
-      setSettings(data.settings);
-    }
-  }, [data]);
+  // Merge server settings synchronously with local unsaved edits so tab switches never flash empty fields or off toggles.
+  const settings = useMemo(
+    () => ({ ...(data?.settings || {}), ...draftSettings }),
+    [data?.settings, draftSettings]
+  );
 
   const setField = (key: string, value: string) => {
-    setSettings((prev) => ({ ...prev, [key]: value }));
+    setDraftSettings((prev) => ({ ...prev, [key]: value }));
   };
 
   const isOn = (key: string) => settings[key] === "1" || settings[key] === "true";
@@ -490,6 +491,13 @@ function AdminSettingsHubInner() {
       });
       const r = await apiClient.put("/admin/settings", { settings: payload });
       await notifySuccess(r.data.message || tr("Settings saved successfully."));
+      setDraftSettings((prev) => {
+        const next = { ...prev };
+        keys.forEach((k) => {
+          delete next[k];
+        });
+        return next;
+      });
       qc.invalidateQueries({ queryKey: ["admin-settings"] });
     } catch (err) {
       await notifyError(getApiErrorMessage(err));
@@ -682,7 +690,7 @@ function AdminSettingsHubInner() {
       ) : isLoading && !data ? (
         <div className="h-64 animate-pulse rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)]" />
       ) : (
-        <>
+        <AdminTabPanel tabKey={activeTab} className="space-y-6">
           {/* 1. CURRENCY */}
           {activeTab === "currency" && (
             <div className="space-y-5">
@@ -2354,6 +2362,7 @@ function AdminSettingsHubInner() {
                 {
                   id: "messenger",
                   title: tr("Facebook Messenger Chat"),
+                  saveLabel: tr("Save Messenger"),
                   desc: tr("Embed live Messenger chat widget on storefront pages."),
                   toggleKey: "facebook_chat",
                   fieldKey: "FACEBOOK_PAGE_ID",
@@ -2372,6 +2381,7 @@ function AdminSettingsHubInner() {
                 {
                   id: "comments",
                   title: tr("Facebook Comments"),
+                  saveLabel: tr("Save Comments"),
                   desc: tr("Enable Facebook social comment plugin on product pages."),
                   toggleKey: "facebook_comment",
                   fieldKey: "FACEBOOK_APP_ID",
@@ -2390,6 +2400,7 @@ function AdminSettingsHubInner() {
                 {
                   id: "pixel",
                   title: tr("Meta / Facebook Pixel"),
+                  saveLabel: tr("Save Pixel"),
                   desc: tr("Track conversions, add-to-cart, and ad attribution events."),
                   toggleKey: "facebook_pixel",
                   fieldKey: "FACEBOOK_PIXEL_ID",
@@ -2449,7 +2460,7 @@ function AdminSettingsHubInner() {
                       className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
                     >
                       <Save className="h-3.5 w-3.5" />
-                      {tr("Save")}{" "}{fb.title.split(" ")[1] || tr("Settings")}
+                      {fb.saveLabel}
                     </button>
                   </CardContent>
                 </Card>
@@ -2761,7 +2772,7 @@ function AdminSettingsHubInner() {
               ))}
             </div>
           </section>
-        </>
+        </AdminTabPanel>
       )}
     </div>
   );

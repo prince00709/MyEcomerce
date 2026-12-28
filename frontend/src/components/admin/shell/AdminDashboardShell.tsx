@@ -1681,7 +1681,7 @@ export function AdminDashboardShell({
             isArabic={isArabic}
           />
           <div
-            key={`${pathname}?tab=${searchParams.get("tab") ?? ""}&section=${searchParams.get("section") ?? ""}`}
+            key={pathname}
             className={`admin-page-enter ${shellContentIn ? "" : "is-waiting"}`}
           >
             {children}

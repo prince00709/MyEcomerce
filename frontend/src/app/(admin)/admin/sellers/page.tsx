@@ -44,6 +44,7 @@ import {
   ViewModeSwitcher,
   type AdminViewMode,
 } from "@/components/admin/AdminViewPrimitives";
+import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
@@ -689,6 +690,7 @@ export default function AdminSellersPage() {
 
       {/* In-page tab bar superseded by shared AdminModuleTabs */}
 
+      <AdminTabPanel tabKey={activeTab} className="space-y-6">
       {/* TAB 1 & 2: ALL SELLER / APPLIED SELLER */}
       {(activeTab === "all" || activeTab === "applied") && (
         <div className="space-y-4">
@@ -2201,6 +2203,7 @@ export default function AdminSellersPage() {
         </div>
       )}
 
+      </AdminTabPanel>
       {/* ADD / EDIT SELLER MODAL */}
       {sellerModalOpen && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]">

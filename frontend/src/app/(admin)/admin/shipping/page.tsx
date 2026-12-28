@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
+import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
 import { AdminShippingLocationsTab, type LocationSummaryPayload } from "@/components/admin/AdminShippingLocationsTab";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { ImagePickButton } from "@/components/media/ImagePickButton";
@@ -1392,6 +1393,7 @@ function AdminShippingContent() {
         }
       />
 
+      <AdminTabPanel tabKey={activeTab} className="space-y-6">
       {/* Per-Tab Ambient-Glow KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tabKpis.map((kpi) => (
@@ -2407,6 +2409,7 @@ function AdminShippingContent() {
           ))}
         </div>
       </section>
+      </AdminTabPanel>
 
       {/* MODAL 1: EDIT ZONE */}
       {editingZone && (

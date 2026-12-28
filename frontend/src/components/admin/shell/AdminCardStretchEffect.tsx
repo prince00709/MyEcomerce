@@ -269,7 +269,7 @@ export default function AdminCardStretchEffect() {
       timer = window.setTimeout(() => {
         timer = 0;
         refreshPortal();
-      }, 450);
+      }, 120);
     };
     const relevantMutation = (mutations: MutationRecord[]) =>
       mutations.some((m) => {

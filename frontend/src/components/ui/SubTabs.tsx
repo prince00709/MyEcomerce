@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -36,19 +36,66 @@ const DOTS = [
 ];
 
 /**
- * Secondary tab bar. The dark primary bar stays in AdminModuleTabs.
+ * Secondary tab bar with a GPU-accelerated sliding active indicator.
  * Supports mouse-wheel horizontal scroll, click-drag scroll, and overflow arrows.
  */
 export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLinkClick, onLinkPrefetch }: SubTabsProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
+  const hasMeasuredRef = useRef(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [indicator, setIndicator] = useState<{ left: number; width: number; height: number; top: number; ready: boolean; animate: boolean }>({
+    left: 0,
+    width: 0,
+    height: 0,
+    top: 0,
+    ready: false,
+    animate: false,
+  });
 
   const isActive = (item: SubTabItem) =>
     activeId !== undefined && activeId !== null ? item.id === activeId : Boolean(item.active);
+
+  const activeKey = activeId ?? items.find((i) => i.active)?.id ?? "";
+
+  const measureIndicator = useCallback(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const activeNode = list.querySelector<HTMLElement>('[data-subtab-active="true"]');
+    if (!activeNode) {
+      setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+      return;
+    }
+    const nextLeft = activeNode.offsetLeft;
+    const nextTop = activeNode.offsetTop;
+    const nextWidth = activeNode.offsetWidth;
+    const nextHeight = activeNode.offsetHeight;
+    const shouldAnimate = hasMeasuredRef.current;
+    hasMeasuredRef.current = true;
+    setIndicator((prev) => {
+      if (
+        prev.ready &&
+        prev.left === nextLeft &&
+        prev.top === nextTop &&
+        prev.width === nextWidth &&
+        prev.height === nextHeight &&
+        prev.animate === shouldAnimate
+      ) {
+        return prev;
+      }
+      return {
+        left: nextLeft,
+        top: nextTop,
+        width: nextWidth,
+        height: nextHeight,
+        ready: true,
+        animate: shouldAnimate,
+      };
+    });
+  }, []);
 
   const syncScrollEdges = useCallback(() => {
     const scroller = scrollerRef.current;
@@ -64,10 +111,15 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
     setCanScrollRight(left < maxScroll - 4);
   }, []);
 
+  useLayoutEffect(() => {
+    measureIndicator();
+  }, [activeKey, items, measureIndicator]);
+
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
     const reveal = () => {
+      measureIndicator();
       const node = scroller.querySelector<HTMLElement>('[data-subtab-active="true"]');
       if (node) {
         const view = scroller.getBoundingClientRect();
@@ -82,7 +134,7 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
     };
     const frame = window.requestAnimationFrame(reveal);
     return () => window.cancelAnimationFrame(frame);
-  }, [activeId, items, syncScrollEdges]);
+  }, [activeKey, items, syncScrollEdges, measureIndicator]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -98,22 +150,26 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
     };
 
     const onScroll = () => syncScrollEdges();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncScrollEdges) : null;
+    const onResize = () => {
+      syncScrollEdges();
+      measureIndicator();
+    };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     ro?.observe(scroller);
     if (listRef.current) ro?.observe(listRef.current);
 
     scroller.addEventListener("wheel", onWheel, { passive: false });
     scroller.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", syncScrollEdges);
+    window.addEventListener("resize", onResize);
     syncScrollEdges();
 
     return () => {
       ro?.disconnect();
       scroller.removeEventListener("wheel", onWheel);
       scroller.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", syncScrollEdges);
+      window.removeEventListener("resize", onResize);
     };
-  }, [items, syncScrollEdges]);
+  }, [items, syncScrollEdges, measureIndicator]);
 
   const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -191,7 +247,7 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
           type="button"
           onClick={() => scrollByStep(-1)}
           aria-label={tr("Scroll tabs left")}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm transition hover:border-[var(--admin-accent-strong)] cursor-pointer"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm transition hover:border-[var(--admin-accent-strong)] active:scale-95 cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -215,15 +271,32 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
           aria-label={ariaLabel}
           aria-orientation="horizontal"
           onKeyDown={onKeyDown}
-          className="flex min-w-max items-center gap-2 py-0.5"
+          className="relative flex min-w-max items-center gap-2 py-0.5"
         >
+          {indicator.ready && (
+            <span
+              aria-hidden
+              className={cn(
+                "admin-subtab-indicator pointer-events-none absolute left-0 top-0 z-[1] rounded-full",
+                !indicator.animate && "is-instant"
+              )}
+              style={{
+                width: `${indicator.width}px`,
+                height: `${indicator.height}px`,
+                transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
+              }}
+            />
+          )}
+
           {items.map((item, index) => {
             const active = isActive(item);
             const tabClass = cn(
-              "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold leading-none transition-colors duration-150 outline-none cursor-pointer",
+              "admin-subtab-btn relative z-[2] inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold leading-none outline-none cursor-pointer",
               "focus-visible:ring-2 focus-visible:ring-[var(--admin-accent-strong)]/50",
               active
-                ? "is-active border-transparent bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
+                ? indicator.ready
+                  ? "is-active border-transparent bg-transparent text-[var(--admin-accent-ink)]"
+                  : "is-active border-transparent bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
                 : "border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] hover:border-[var(--admin-accent-strong)]"
             );
             const content = (
@@ -295,7 +368,7 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
           type="button"
           onClick={() => scrollByStep(1)}
           aria-label={tr("Scroll tabs right")}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm transition hover:border-[var(--admin-accent-strong)] cursor-pointer"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm transition hover:border-[var(--admin-accent-strong)] active:scale-95 cursor-pointer"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
