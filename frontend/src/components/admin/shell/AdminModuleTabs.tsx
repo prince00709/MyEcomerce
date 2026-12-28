@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import {
   pillIsCurrent,
+  subIsCurrent,
   type AdminNavMain,
   type AdminNavPill,
   type ResolvedNavContext,
@@ -163,7 +164,7 @@ function AdminModuleTabsContent({
   });
 
   const locationKey = `${pathname}?${search}`;
-  const [pending, setPending] = useState<{ id: string; row: 1 | 2; from: string } | null>(null);
+  const [pending, setPending] = useState<{ id: string; row: 1 | 2 | 3; from: string } | null>(null);
   if (pending && pending.from !== locationKey) {
     setPending(null);
   }
@@ -213,7 +214,7 @@ function AdminModuleTabsContent({
   const handleTabClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
     item: { id: string; href: string; active?: boolean },
-    row: 1 | 2
+    row: 1 | 2 | 3
   ) => {
     if (!isPlainTabClick(event)) return;
     prefetchHref(item.href);
@@ -333,6 +334,22 @@ function AdminModuleTabsContent({
   );
   const activeSubTabId = subTabItems.find((i) => i.active)?.id ?? null;
 
+  // Row 3: third-level views of the active pill (e.g. Catalog -> All / In House / Seller)
+  const thirdRowItems: SubTabItem[] = useMemo(
+    () =>
+      (activePill?.subs || []).map((s) => ({
+        id: s.id,
+        label: s.label,
+        href: s.href,
+        active:
+          pendingTab?.row === 3
+            ? s.id === pendingTab.id
+            : subIsCurrent(s, pathname, search),
+      })),
+    [activePill, pathname, search, pendingTab]
+  );
+  const activeThirdId = thirdRowItems.find((i) => i.active)?.id ?? null;
+
   return (
     <div className="admin-module-tabs mb-5 flex flex-col gap-2.5 print:hidden" role="navigation" aria-label={module.label}>
       {/* Row 1: Floating dark rounded bar with sliding accent indicator. Single line with horizontal scroll. */}
@@ -388,6 +405,19 @@ function AdminModuleTabsContent({
           ariaLabel={module.label}
           onLinkClick={(event, item) => {
             if (item.href) handleTabClick(event, { ...item, href: item.href }, 2);
+          }}
+          onLinkPrefetch={(item) => {
+            if (item.href) prefetchHref(item.href);
+          }}
+        />
+      )}
+      {thirdRowItems.length > 1 && (
+        <SubTabs
+          items={thirdRowItems}
+          activeId={activeThirdId}
+          ariaLabel={activePill?.label || module.label}
+          onLinkClick={(event, item) => {
+            if (item.href) handleTabClick(event, { ...item, href: item.href }, 3);
           }}
           onLinkPrefetch={(item) => {
             if (item.href) prefetchHref(item.href);

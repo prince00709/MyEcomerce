@@ -45,6 +45,16 @@ export interface AdminNavPill {
   badge?: number;
   group?: TabShadeGroup;
   matchPrefix?: boolean;
+  /** Extra route prefixes that also activate this pill (grouped sibling pages). */
+  matchPaths?: string[];
+  /** Third-level views shown as a sub-tab row when this pill is active. */
+  subs?: AdminNavSub[];
+}
+
+export interface AdminNavSub {
+  id: string;
+  href: string;
+  label: string;
 }
 
 export interface AdminNavMain {
@@ -150,18 +160,45 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
           icon: ico(ShoppingBag),
           badge: pendingProducts || undefined,
           children: [
+            {
+              id: "prod-all",
+              href: "/admin/products",
+              label: tr("Catalog"),
+              group: 1,
+              subs: [
+                { id: "sub-all", href: "/admin/products", label: tr("All Products") },
+                { id: "sub-inhouse", href: "/admin/products?added_by=admin", label: tr("In House") },
+                { id: "sub-seller", href: "/admin/products?added_by=seller", label: tr("Seller Products") },
+                { id: "sub-wholesale", href: "/admin/products?wholesale=1", label: tr("Wholesale-enabled") },
+              ],
+            },
             { id: "prod-create", href: "/admin/products/create", label: tr("Add New Product"), group: 1 },
-            { id: "prod-all", href: "/admin/products", label: tr("All Products"), group: 1 },
-            { id: "prod-inhouse", href: "/admin/products?added_by=admin", label: tr("In House Products"), group: 1 },
-            { id: "prod-seller", href: "/admin/products?added_by=seller", label: tr("Seller Products"), group: 1 },
-            { id: "prod-categories", href: "/admin/categories", label: tr("Category"), group: 2 },
-            { id: "prod-discounts", href: "/admin/categories/discounts", label: tr("Category Based Discount"), group: 2 },
-            { id: "prod-brands", href: "/admin/brands", label: tr("Brand"), group: 2 },
-            { id: "prod-attributes", href: "/admin/attributes", label: tr("Attributes & Colors"), group: 2 },
-            { id: "prod-reviews", href: "/admin/reviews", label: tr("Product Reviews"), group: 4 },
-            { id: "prod-import", href: "/admin/products/bulk-import", label: tr("Bulk Import"), group: 5 },
-            { id: "prod-export", href: "/admin/products/bulk-export", label: tr("Bulk Export"), group: 5 },
-            { id: "prod-meta", href: "/admin/meta-catalog", label: tr("Meta Catalog Feed"), group: 5 },
+            {
+              id: "prod-organize",
+              href: "/admin/categories",
+              label: tr("Organize"),
+              group: 2,
+              matchPaths: ["/admin/categories", "/admin/brands", "/admin/attributes"],
+              subs: [
+                { id: "sub-categories", href: "/admin/categories", label: tr("Categories") },
+                { id: "sub-discounts", href: "/admin/categories/discounts", label: tr("Category Discounts") },
+                { id: "sub-brands", href: "/admin/brands", label: tr("Brands") },
+                { id: "sub-attributes", href: "/admin/attributes", label: tr("Attributes & Colors") },
+              ],
+            },
+            { id: "prod-reviews", href: "/admin/reviews", label: tr("Reviews"), group: 3 },
+            {
+              id: "prod-data",
+              href: "/admin/products/bulk-import",
+              label: tr("Import & Export"),
+              group: 4,
+              matchPaths: ["/admin/products/bulk-import", "/admin/products/bulk-export", "/admin/meta-catalog"],
+              subs: [
+                { id: "sub-import", href: "/admin/products/bulk-import", label: tr("Bulk Import") },
+                { id: "sub-export", href: "/admin/products/bulk-export", label: tr("Bulk Export") },
+                { id: "sub-meta", href: "/admin/meta-catalog", label: tr("Meta Catalog Feed") },
+              ],
+            },
           ],
         },
         {
@@ -170,10 +207,19 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
           label: tr("Wholesale Products"),
           icon: ico(ShoppingCart),
           children: [
-            { id: "ws-create", href: "/admin/wholesale-product/create", label: tr("Add New Wholesale Product"), group: 1 },
-            { id: "ws-all", href: "/admin/wholesale-products/all", label: tr("All Wholesale Products"), group: 1 },
-            { id: "ws-inhouse", href: "/admin/wholesale-products/in-house", label: tr("In House Wholesale Products"), group: 2 },
-            { id: "ws-seller", href: "/admin/wholesale-products/seller", label: tr("Seller Wholesale Products"), group: 3 },
+            {
+              id: "ws-all",
+              href: "/admin/wholesale-products/all",
+              label: tr("Wholesale Catalog"),
+              group: 1,
+              matchPaths: ["/admin/wholesale-products"],
+              subs: [
+                { id: "sub-ws-all", href: "/admin/wholesale-products/all", label: tr("All Wholesale") },
+                { id: "sub-ws-inhouse", href: "/admin/wholesale-products/in-house", label: tr("In House") },
+                { id: "sub-ws-seller", href: "/admin/wholesale-products/seller", label: tr("Seller") },
+              ],
+            },
+            { id: "ws-create", href: "/admin/wholesale-product/create", label: tr("Add Wholesale Product"), group: 1 },
           ],
         },
       ],
@@ -230,16 +276,10 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
           icon: ico(Store),
           badge: pendingSellers + pendingWithdrawals || undefined,
           children: [
-            { id: "sel-all", href: "/admin/sellers", label: tr("All Seller"), group: 1 },
-            { id: "sel-applied", href: "/admin/sellers?tab=applied", label: tr("Applied Seller"), badge: pendingSellers || undefined, group: 1 },
-            { id: "sel-rating", href: "/admin/sellers?tab=rating-followers", label: tr("Seller Rating & Followers"), group: 2 },
-            { id: "sel-payouts", href: "/admin/sellers?tab=payouts", label: tr("Payouts"), group: 3 },
-            { id: "sel-payout-req", href: "/admin/sellers?tab=payout-requests", label: tr("Payout Requests"), badge: pendingWithdrawals || undefined, group: 3 },
-            { id: "sel-comm", href: "/admin/sellers?tab=commission", label: tr("Seller Commission"), group: 4 },
-            { id: "sel-seller-comm", href: "/admin/sellers?tab=seller-commission", label: tr("Seller Based Commission"), group: 4 },
-            { id: "sel-type-comm", href: "/admin/sellers?tab=seller-type-commission", label: tr("Seller Type Based Commission"), group: 4 },
-            { id: "sel-cat-comm", href: "/admin/sellers?tab=category-commission", label: tr("Category Based Commission"), group: 4 },
-            { id: "sel-verif", href: "/admin/sellers?tab=verification-form", label: tr("Seller Verification Form"), group: 5 },
+            { id: "sel-directory", href: "/admin/sellers", label: tr("Sellers Directory"), badge: pendingSellers || undefined, group: 1 },
+            { id: "sel-payouts", href: "/admin/sellers?tab=payouts", label: tr("Payouts & Requests"), badge: pendingWithdrawals || undefined, group: 2 },
+            { id: "sel-commission", href: "/admin/sellers?tab=commission", label: tr("Commissions"), group: 3 },
+            { id: "sel-verif", href: "/admin/sellers?tab=verification-form", label: tr("Verification Form"), group: 4 },
           ],
         },
       ],
@@ -454,10 +494,28 @@ export function pillIsCurrent(pill: AdminNavPill, pathname: string, search: stri
         !pathname.startsWith("/admin/ai/reports/templates"))
     );
   }
+  if (pill.matchPaths?.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return true;
+  }
   if (pill.matchPrefix) {
     return pathname === pill.href || pathname.startsWith(`${pill.href}/`);
   }
   return hrefIsCurrent(pill.href, pathname, search);
+}
+
+/** Exact route match for third-level sub-tabs (path must be identical; query keys must match). */
+export function subIsCurrent(sub: AdminNavSub, pathname: string, search: string): boolean {
+  const { path, query } = splitHref(sub.href);
+  if (path !== pathname) return false;
+  const current = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (!query) {
+    // "All" style sub-tab: active only when no filter params are present
+    return !current.has("added_by") && !current.has("wholesale") && !current.has("tab");
+  }
+  for (const [k, v] of new URLSearchParams(query).entries()) {
+    if (current.get(k) !== v) return false;
+  }
+  return true;
 }
 
 export function resolveNavContext(
@@ -500,6 +558,27 @@ export function resolveNavContext(
     const mod = findMod("settings");
     const main = findMain(mod, "integrations-main");
     const pill = main.children.find((c) => pillIsCurrent(c, pathname, search)) || main.children[0] || null;
+    return { module: mod, main, pill };
+  }
+
+  // Explicit Sellers legacy & grouped tabs -> map to the 4 primary pills cleanly
+  if (pathname === "/admin/sellers" || pathname.startsWith("/admin/sellers/")) {
+    const mod = findMod("sellers");
+    const main = findMain(mod, "sellers-main");
+    let pillId = "sel-directory";
+    if (tab === "payouts" || tab === "payout-requests") {
+      pillId = "sel-payouts";
+    } else if (
+      tab === "commission" ||
+      tab === "seller-commission" ||
+      tab === "seller-type-commission" ||
+      tab === "category-commission"
+    ) {
+      pillId = "sel-commission";
+    } else if (tab === "verification-form") {
+      pillId = "sel-verif";
+    }
+    const pill = main.children.find((c) => c.id === pillId) || main.children[0] || null;
     return { module: mod, main, pill };
   }
 

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { baseCurrencyCode } from "@/lib/currency";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,11 +15,14 @@ import {
   Clock,
   DollarSign,
   ExternalLink,
+  Landmark,
+  Loader2,
   LogIn,
   Mail,
   MapPin,
   Package,
   Phone,
+  Printer,
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
@@ -29,13 +31,15 @@ import {
   Store,
   Users,
   Wallet,
-  X,
 } from "lucide-react";
+import { AdminWorkspaceModal } from "@/components/admin/AdminWorkspaceModal";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
+import { baseCurrencyCode, baseCurrencySymbol } from "@/lib/currency";
+import { printCustomerProfileDocument } from "@/lib/export-print";
 import { TableSkeleton } from "@/components/skeletons";
-import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
+import type { ApiResponse } from "@/types";
 
 interface SellerDetailPayload {
   id: number;
@@ -125,17 +129,17 @@ interface SellerDetailPayload {
 function getStageClasses(tone: string) {
   switch (tone) {
     case "emerald":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25";
     case "violet":
-      return "bg-violet-50 text-violet-700 border-violet-200";
+      return "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/25";
     case "sky":
-      return "bg-sky-50 text-sky-700 border-sky-200";
+      return "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25";
     case "amber":
-      return "bg-amber-50 text-amber-800 border-amber-200";
+      return "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25";
     case "rose":
-      return "bg-rose-50 text-rose-700 border-rose-200";
+      return "bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25";
     default:
-      return "bg-slate-100 text-slate-700 border-slate-200";
+      return "bg-[var(--admin-raised)] text-[var(--admin-ink)] border-[var(--admin-line)]";
   }
 }
 
@@ -157,7 +161,9 @@ export default function AdminSellerViewPage() {
     queryKey: ["admin-seller-detail", sellerId],
     enabled: Number.isFinite(sellerId) && sellerId > 0,
     queryFn: async () => {
-      const res = await apiClient.get<ApiResponse<SellerDetailPayload>>(`/admin/sellers/${sellerId}`);
+      const res = await apiClient.get<ApiResponse<SellerDetailPayload>>(
+        `/admin/sellers/${sellerId}`
+      );
       return res.data.data;
     },
   });
@@ -165,66 +171,185 @@ export default function AdminSellerViewPage() {
   const impersonateMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/sellers/${sellerId}/impersonate`),
     onSuccess: async (res) => {
-      notify.success(res.data?.message || tr("Logged in as seller"));
+      await notifySuccess(res.data?.message || tr("Switching to seller portal..."));
       await qc.cancelQueries();
       qc.clear();
       window.location.assign(res.data?.data?.redirect || "/seller/dashboard");
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to login as seller"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to login as seller"))),
   });
 
   const toggleBanMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/sellers/${sellerId}/toggle-ban`),
-    onSuccess: (res) => {
-      notify.success(res.data?.message || tr("Status updated"));
+    onSuccess: async (res) => {
       qc.invalidateQueries({ queryKey: ["admin-seller-detail", sellerId] });
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
+      await notifySuccess(res.data?.message || tr("Seller status updated"));
     },
-    onError: (err) => notify.error(getApiErrorMessage(err)),
+    onError: (err) => void notifyError(getApiErrorMessage(err)),
   });
 
   const toggleSuspiciousMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/sellers/${sellerId}/toggle-suspicious`),
-    onSuccess: (res) => {
-      notify.success(res.data?.message || tr("Updated suspicious status"));
+    onSuccess: async (res) => {
       qc.invalidateQueries({ queryKey: ["admin-seller-detail", sellerId] });
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
+      await notifySuccess(res.data?.message || tr("Updated suspicious status"));
     },
-    onError: (err) => notify.error(getApiErrorMessage(err)),
+    onError: (err) => void notifyError(getApiErrorMessage(err)),
   });
 
   const payMutation = useMutation({
-    mutationFn: async () =>
-      apiClient.post(`/admin/sellers/${sellerId}/pay`, {
-        amount: Number(payForm.amount),
+    mutationFn: async () => {
+      const amt = Number(payForm.amount);
+      if (!Number.isFinite(amt) || amt <= 0) {
+        throw new Error(tr("Please enter a valid payout amount greater than 0"));
+      }
+      return apiClient.post(`/admin/sellers/${sellerId}/pay`, {
+        amount: amt,
         payment_method: payForm.payment_method,
         txn_code: payForm.txn_code || undefined,
         payment_details: payForm.payment_details || undefined,
-      }),
-    onSuccess: () => {
-      notify.success(tr("Payout recorded successfully"));
+      });
+    },
+    onSuccess: async () => {
       setPayOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-seller-detail", sellerId] });
       qc.invalidateQueries({ queryKey: ["admin-sellers"] });
+      await notifySuccess(tr("Payout recorded successfully"));
     },
-    onError: (err) => notify.error(getApiErrorMessage(err)),
+    onError: (err) => void notifyError(getApiErrorMessage(err)),
   });
 
   if (isLoading) return <TableSkeleton rows={6} />;
   if (isError || !seller) {
     return (
       <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] px-6 py-12 text-center">
-        <h2 className="text-base font-bold text-[var(--admin-ink)]">{tr("Could not load this seller")}</h2>
-        <p className="mt-1 text-sm text-[var(--admin-muted)]">{tr("The seller record did not load. Retry, or return to the seller list.")}</p>
+        <h2 className="text-base font-bold text-[var(--admin-ink)]">
+          {tr("Could not load this seller")}
+        </h2>
+        <p className="mt-1 text-sm text-[var(--admin-muted)]">
+          {tr("The seller record did not load. Retry, or return to the seller list.")}
+        </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <button type="button" onClick={() => void refetch()} className="admin-accent-btn inline-flex h-9 items-center rounded-full px-4 text-xs font-bold">
-            {tr("Retry")}</button>
-          <Link href="/admin/sellers" className="inline-flex h-9 items-center rounded-full border border-[var(--admin-line)] px-4 text-xs font-bold text-[var(--admin-ink)]">
-            {tr("Back to sellers")}</Link>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="admin-accent-btn inline-flex h-9 items-center rounded-full px-4 text-xs font-bold cursor-pointer"
+          >
+            {tr("Retry")}
+          </button>
+          <Link
+            href="/admin/sellers"
+            className="inline-flex h-9 items-center rounded-full border border-[var(--admin-line)] px-4 text-xs font-bold text-[var(--admin-ink)]"
+          >
+            {tr("Back to Sellers")}
+          </Link>
         </div>
       </div>
     );
   }
+
+  const handleImpersonate = async () => {
+    const ok = await confirmAction({
+      title: tr("Sign in as {name}?", { name: seller.name }),
+      text: tr(
+        "You will enter the Seller Portal as this merchant with a Return to Admin banner at the top."
+      ),
+      confirmButtonText: tr("Login as Seller"),
+      icon: "question",
+    });
+    if (!ok) return;
+    impersonateMutation.mutate();
+  };
+
+  const handleToggleBan = async () => {
+    const ok = await confirmAction({
+      title: seller.banned
+        ? tr("Unban seller {name}?", { name: seller.name })
+        : tr("Ban seller {name}?", { name: seller.name }),
+      text: seller.banned
+        ? tr("This restores seller login and storefront operations.")
+        : tr("Seller login and storefront operations will be disabled until unbanned."),
+      confirmButtonText: seller.banned ? tr("Unban Seller") : tr("Yes, Ban Seller"),
+      icon: "warning",
+      danger: !seller.banned,
+    });
+    if (!ok) return;
+    toggleBanMutation.mutate();
+  };
+
+  const handleToggleSuspicious = async () => {
+    const ok = await confirmAction({
+      title: seller.is_suspicious
+        ? tr("Clear suspicious flag on {name}?", { name: seller.name })
+        : tr("Flag {name} as suspicious?", { name: seller.name }),
+      text: seller.is_suspicious
+        ? tr("The seller will return to Regular status.")
+        : tr("This highlights the shop for closer order and payout review."),
+      confirmButtonText: seller.is_suspicious ? tr("Clear Flag") : tr("Mark Suspicious"),
+      icon: "warning",
+      danger: !seller.is_suspicious,
+    });
+    if (!ok) return;
+    toggleSuspiciousMutation.mutate();
+  };
+
+  const handlePaySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ok = await confirmAction({
+      title: tr("Record payout for {name}?", { name: seller.name }),
+      text: `${baseCurrencySymbol()} ${payForm.amount || "0"} via ${payForm.payment_method.replace(/_/g, " ")}`,
+      confirmButtonText: tr("Confirm Payout"),
+      icon: "question",
+    });
+    if (!ok) return;
+    payMutation.mutate();
+  };
+
+  const handlePrintSellerProfile = () => {
+    printCustomerProfileDocument({
+      id: seller.id,
+      name: seller.name,
+      email: seller.email || "—",
+      phone: seller.phone,
+      account_type: "business",
+      status_label: seller.banned
+        ? "Banned"
+        : seller.is_suspicious
+        ? "Suspicious"
+        : seller.verification_status
+        ? "Verified Seller"
+        : "Pending Verification",
+      banned: seller.banned,
+      verified: seller.email_verified,
+      joined: seller.created_at_formatted,
+      company_name: seller.owner_name ? `${seller.name} (Owner: ${seller.owner_name})` : seller.name,
+      customer_group:
+        seller.commission_percentage !== null && seller.commission_percentage !== undefined
+          ? `Commission ${seller.commission_percentage}%`
+          : "Global Default Commission",
+      address: seller.address,
+      total_spent_formatted: seller.total_sales_formatted,
+      avg_order_value_formatted: `Due: ${seller.admin_to_pay_formatted} · Paid Out: ${seller.total_paid_out_formatted}`,
+      orders_count: seller.orders_count,
+      delivered_orders_count: seller.delivered_orders_count,
+      pending_orders_count: Math.max(
+        0,
+        seller.orders_count - seller.delivered_orders_count - seller.cancelled_orders_count
+      ),
+      wishlist_count: seller.total_followers,
+      lifecycle_stage: seller.lifecycle.stage.label,
+      orders: seller.recent_orders.map((o) => ({
+        code: o.code,
+        date: o.date,
+        items_count: o.items_count,
+        grand_total_formatted: o.grand_total_formatted,
+        payment_status: o.payment_status,
+        delivery_status: o.delivery_status,
+      })),
+    });
+  };
 
   const initials = (seller.name || "S")
     .split(/\s+/)
@@ -236,21 +361,30 @@ export default function AdminSellerViewPage() {
 
   return (
     <div className="space-y-6 pb-16 text-xs">
-      {/* Top Bar */}
+      {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin/sellers"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-accent-border)] hover:bg-[var(--admin-accent-soft)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          {tr("Back to Sellers")}</Link>
+          {tr("Back to Sellers")}
+        </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={handlePrintSellerProfile}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-accent-border)] hover:bg-[var(--admin-accent-soft)] cursor-pointer active:scale-[0.97]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            {tr("Print Profile")}
+          </button>
+          <button
+            type="button"
             disabled={seller.banned || impersonateMutation.isPending}
-            onClick={() => impersonateMutation.mutate()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 font-extrabold text-white shadow-2xs transition hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+            onClick={() => void handleImpersonate()}
+            className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-4 font-extrabold shadow-2xs transition disabled:opacity-40 cursor-pointer active:scale-[0.97]"
           >
             <LogIn className="h-3.5 w-3.5" />
             {impersonateMutation.isPending ? tr("Logging in...") : tr("Log in as this Seller")}
@@ -266,35 +400,40 @@ export default function AdminSellerViewPage() {
               });
               setPayOpen(true);
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 font-extrabold text-white hover:bg-emerald-700 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 font-extrabold text-white transition hover:bg-emerald-700 cursor-pointer active:scale-[0.97]"
           >
             <DollarSign className="h-3.5 w-3.5" />
-            {tr("Go to Payment")}</button>
+            {tr("Record Payout")}
+          </button>
           <button
             type="button"
             disabled={toggleSuspiciousMutation.isPending}
-            onClick={() => toggleSuspiciousMutation.mutate()}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 font-extrabold cursor-pointer ${
+            onClick={() => void handleToggleSuspicious()}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 font-extrabold transition cursor-pointer active:scale-[0.97] ${
               seller.is_suspicious
                 ? "bg-amber-600 text-white hover:bg-amber-700"
-                : "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                : "border border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20"
             }`}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
-            {seller.is_suspicious ? tr("Unmark Suspicious") : tr("Mark as Suspicious")}
+            {seller.is_suspicious ? tr("Unmark Suspicious") : tr("Mark Suspicious")}
           </button>
           <button
             type="button"
             disabled={toggleBanMutation.isPending}
-            onClick={() => toggleBanMutation.mutate()}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 font-extrabold cursor-pointer ${
+            onClick={() => void handleToggleBan()}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 font-extrabold text-white transition cursor-pointer active:scale-[0.97] ${
               seller.banned
-                ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                : "bg-rose-600 text-white hover:bg-rose-700"
+                ? "bg-emerald-600 hover:bg-emerald-700"
+                : "bg-rose-600 hover:bg-rose-700"
             }`}
           >
-            {seller.banned ? <ShieldCheck className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-            {seller.banned ? tr("Unban Seller") : tr("Ban this Seller")}
+            {seller.banned ? (
+              <ShieldCheck className="h-3.5 w-3.5" />
+            ) : (
+              <Ban className="h-3.5 w-3.5" />
+            )}
+            {seller.banned ? tr("Unban Seller") : tr("Ban Seller")}
           </button>
         </div>
       </div>
@@ -304,8 +443,8 @@ export default function AdminSellerViewPage() {
         <div
           className={`flex items-center gap-3 rounded-2xl border p-4 ${
             seller.banned
-              ? "border-rose-300 bg-rose-50 text-rose-900"
-              : "border-amber-300 bg-amber-50 text-amber-900"
+              ? "border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+              : "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
           }`}
         >
           <ShieldAlert className="h-5 w-5 shrink-0" />
@@ -325,11 +464,11 @@ export default function AdminSellerViewPage() {
       )}
 
       {/* Hero Profile Card */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
+      <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             {seller.logo && !imgFailed && !seller.logo.includes("placeholder.jpg") ? (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-bg)]">
                 <img
                   src={seller.logo}
                   alt={seller.name}
@@ -338,47 +477,52 @@ export default function AdminSellerViewPage() {
                 />
               </div>
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-lg font-extrabold text-white">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--admin-accent)] text-lg font-extrabold text-[var(--admin-accent-ink)]">
                 {initials}
               </div>
             )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-black text-slate-900">{seller.name}</h1>
+                <h1 className="text-xl font-black text-[var(--admin-ink)]">{seller.name}</h1>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
                     seller.banned
-                      ? "bg-rose-100 text-rose-700"
+                      ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25"
                       : seller.is_suspicious
-                      ? "bg-amber-100 text-amber-800"
-                      : "bg-emerald-100 text-emerald-700"
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
                   }`}
                 >
-                  {seller.banned ? tr("Banned") : seller.is_suspicious ? tr("Suspicious") : tr("Regular")}
+                  {seller.banned
+                    ? tr("Banned")
+                    : seller.is_suspicious
+                    ? tr("Suspicious")
+                    : tr("Regular")}
                 </span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
                     seller.verification_status
-                      ? "bg-emerald-100 text-emerald-700"
-                      : "bg-amber-100 text-amber-800"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25"
                   }`}
                 >
                   {seller.verification_status ? tr("Verified By Admin") : tr("Unverified")}
                 </span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
                     seller.email_verified
-                      ? "bg-sky-100 text-sky-700"
-                      : "bg-slate-100 text-slate-600"
+                      ? "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25"
+                      : "bg-[var(--admin-raised)] text-[var(--admin-muted)] border-[var(--admin-line)]"
                   }`}
                 >
-                  {tr("Email:")}{" "}{seller.email_verified ? tr("Verified") : tr("Unverified")}
+                  {tr("Email:")} {seller.email_verified ? tr("Verified") : tr("Unverified")}
                 </span>
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-500">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--admin-muted)]">
                 <span className="inline-flex items-center gap-1">
-                  <Store className="h-3.5 w-3.5" /> {tr("Owner:")}{" "}<strong className="text-slate-700">{seller.owner_name || "—"}</strong>
+                  <Store className="h-3.5 w-3.5" /> {tr("Owner:")}{" "}
+                  <strong className="text-[var(--admin-ink)]">{seller.owner_name || "—"}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Mail className="h-3.5 w-3.5" /> {seller.email || "—"}
@@ -394,74 +538,117 @@ export default function AdminSellerViewPage() {
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" /> {tr("Joined")}{" "}{seller.created_at_formatted}
+                  <Calendar className="h-3.5 w-3.5" /> {tr("Joined")}{" "}
+                  {seller.created_at_formatted}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-2.5">
+          <div className="flex items-center gap-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-4 py-2.5">
             <div className="text-center">
-              <div className="inline-flex items-center gap-1 text-sm font-black text-amber-600">
+              <div className="inline-flex items-center gap-1 text-sm font-black text-amber-600 dark:text-amber-400">
                 <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                 {seller.rating.toFixed(1)}
               </div>
-              <div className="text-[10px] text-slate-400">{seller.num_of_reviews} reviews</div>
+              <div className="text-[10px] text-[var(--admin-muted)]">
+                {seller.num_of_reviews} {tr("reviews")}
+              </div>
             </div>
-            <div className="h-8 w-px bg-slate-200" />
+            <div className="h-8 w-px bg-[var(--admin-line)]" />
             <div className="text-center">
-              <div className="inline-flex items-center gap-1 text-sm font-black text-slate-900 tabular-nums">
-                <Users className="h-4 w-4 text-indigo-500" />
+              <div className="inline-flex items-center gap-1 text-sm font-black text-[var(--admin-ink)] tabular-nums">
+                <Users className="h-4 w-4 text-[var(--admin-accent-strong)]" />
                 {seller.total_followers}
               </div>
-              <div className="text-[10px] text-slate-400">{tr("Followers")}</div>
+              <div className="text-[10px] text-[var(--admin-muted)]">{tr("Followers")}</div>
             </div>
           </div>
         </div>
+
+        {(seller.bank_name || seller.bank_acc_no) && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-4 py-2.5 text-[11px] text-[var(--admin-muted)]">
+            <span className="inline-flex items-center gap-1.5 font-extrabold text-[var(--admin-ink)]">
+              <Landmark className="h-3.5 w-3.5 text-[var(--admin-accent-strong)]" />
+              {tr("Settlement Bank:")}
+            </span>
+            <span>{seller.bank_name || "—"}</span>
+            {seller.bank_acc_name && (
+              <span>
+                {tr("Account Holder:")}{" "}
+                <strong className="text-[var(--admin-ink)]">{seller.bank_acc_name}</strong>
+              </span>
+            )}
+            {seller.bank_acc_no && (
+              <span className="font-mono text-[var(--admin-ink)]">{seller.bank_acc_no}</span>
+            )}
+            {seller.bank_routing_no && (
+              <span>
+                {tr("Routing:")} <strong className="font-mono">{seller.bank_routing_no}</strong>
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Products")}</div>
-          <div className="mt-1 text-xl font-black tabular-nums text-slate-900">
+        <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--admin-muted)]">
+            {tr("Products")}
+          </div>
+          <div className="mt-1 text-xl font-black tabular-nums text-[var(--admin-ink)]">
             {seller.products_count}
           </div>
-          <div className="text-[10px] text-slate-400">{seller.published_products_count} published</div>
+          <div className="text-[10px] text-[var(--admin-muted)]">
+            {seller.published_products_count} {tr("published")}
+          </div>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Total Orders")}</div>
-          <div className="mt-1 text-xl font-black tabular-nums text-slate-900">
+        <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--admin-muted)]">
+            {tr("Total Orders")}
+          </div>
+          <div className="mt-1 text-xl font-black tabular-nums text-[var(--admin-ink)]">
             {seller.orders_count}
           </div>
-          <div className="text-[10px] text-emerald-600">{seller.delivered_orders_count} delivered</div>
+          <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
+            {seller.delivered_orders_count} {tr("delivered")}
+          </div>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Total Sales")}</div>
-          <div className="mt-1 text-lg font-black tabular-nums text-slate-900">
+        <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--admin-muted)]">
+            {tr("Total Sales")}
+          </div>
+          <div className="mt-1 text-lg font-black tabular-nums text-[var(--admin-ink)]">
             {seller.total_sales_formatted}
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Due to Seller")}</div>
-          <div className="mt-1 text-lg font-black tabular-nums text-amber-700">
+        <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--admin-muted)]">
+            {tr("Due to Seller")}
+          </div>
+          <div className="mt-1 text-lg font-black tabular-nums text-amber-600 dark:text-amber-400">
             {seller.admin_to_pay_formatted}
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-          <div className="text-[10px] font-bold uppercase text-slate-400">{tr("Total Paid Out")}</div>
-          <div className="mt-1 text-lg font-black tabular-nums text-emerald-700">
+        <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--admin-muted)]">
+            {tr("Total Paid Out")}
+          </div>
+          <div className="mt-1 text-lg font-black tabular-nums text-emerald-600 dark:text-emerald-400">
             {seller.total_paid_out_formatted}
           </div>
         </div>
       </div>
 
       {/* SELLER LIFECYCLE SECTION */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs space-y-5">
+      <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-indigo-600" />
-            <h2 className="text-sm font-extrabold text-slate-900">{tr("Seller Lifecycle & Performance")}</h2>
+            <Sparkles className="h-4 w-4 text-[var(--admin-accent-strong)]" />
+            <h2 className="text-sm font-extrabold text-[var(--admin-ink)]">
+              {tr("Seller Lifecycle & Performance")}
+            </h2>
           </div>
           <span
             className={`inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-[11px] font-extrabold ${getStageClasses(
@@ -480,21 +667,23 @@ export default function AdminSellerViewPage() {
               key={step.key}
               className={`rounded-xl border p-3 text-center ${
                 step.completed
-                  ? "border-emerald-200 bg-emerald-50/60"
-                  : "border-slate-200 bg-slate-50/60 opacity-65"
+                  ? "border-emerald-500/30 bg-emerald-500/8"
+                  : "border-[var(--admin-line)] bg-[var(--admin-bg)] opacity-70"
               }`}
             >
               <div className="flex justify-center">
                 <span
                   className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold ${
-                    step.completed ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"
+                    step.completed
+                      ? "bg-emerald-600 text-white"
+                      : "bg-[var(--admin-raised)] text-[var(--admin-muted)]"
                   }`}
                 >
                   {step.completed ? "✓" : idx + 1}
                 </span>
               </div>
-              <div className="mt-1.5 font-extrabold text-slate-900">{step.label}</div>
-              <div className="mt-0.5 text-[10px] text-slate-500">
+              <div className="mt-1.5 font-extrabold text-[var(--admin-ink)]">{step.label}</div>
+              <div className="mt-0.5 text-[10px] text-[var(--admin-muted)]">
                 {step.date || (step.completed ? tr("Completed") : tr("Pending"))}
               </div>
             </div>
@@ -503,33 +692,43 @@ export default function AdminSellerViewPage() {
 
         {/* Lifecycle Metrics */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">{tr("Account Age")}</div>
-            <div className="mt-0.5 font-extrabold text-slate-900">
-              {seller.lifecycle.metrics.account_age_days} days
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] p-3">
+            <div className="text-[10px] font-bold text-[var(--admin-muted)]">
+              {tr("Account Age")}
+            </div>
+            <div className="mt-0.5 font-extrabold text-[var(--admin-ink)]">
+              {seller.lifecycle.metrics.account_age_days} {tr("days")}
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">{tr("Fulfillment Rate")}</div>
-            <div className="mt-0.5 font-extrabold text-emerald-700">
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] p-3">
+            <div className="text-[10px] font-bold text-[var(--admin-muted)]">
+              {tr("Fulfillment Rate")}
+            </div>
+            <div className="mt-0.5 font-extrabold text-emerald-600 dark:text-emerald-400">
               {seller.lifecycle.metrics.fulfillment_rate}%
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">{tr("Cancellation Rate")}</div>
-            <div className="mt-0.5 font-extrabold text-slate-900">
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] p-3">
+            <div className="text-[10px] font-bold text-[var(--admin-muted)]">
+              {tr("Cancellation Rate")}
+            </div>
+            <div className="mt-0.5 font-extrabold text-[var(--admin-ink)]">
               {seller.lifecycle.metrics.cancellation_rate}%
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">{tr("Payouts Sent")}</div>
-            <div className="mt-0.5 font-extrabold text-slate-900">
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] p-3">
+            <div className="text-[10px] font-bold text-[var(--admin-muted)]">
+              {tr("Payouts Sent")}
+            </div>
+            <div className="mt-0.5 font-extrabold text-[var(--admin-ink)]">
               {seller.lifecycle.metrics.payouts_count}
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-[10px] font-bold text-slate-400">{tr("Commission Rate")}</div>
-            <div className="mt-0.5 font-extrabold text-indigo-700">
+          <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] p-3">
+            <div className="text-[10px] font-bold text-[var(--admin-muted)]">
+              {tr("Commission Rate")}
+            </div>
+            <div className="mt-0.5 font-extrabold text-[var(--admin-accent-strong)]">
               {seller.commission_percentage !== null && seller.commission_percentage !== undefined
                 ? `${seller.commission_percentage}%`
                 : tr("Global Default")}
@@ -539,14 +738,14 @@ export default function AdminSellerViewPage() {
 
         {/* Chronological Timeline */}
         <div className="space-y-3">
-          <h3 className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          <h3 className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--admin-muted)]">
             <Clock className="h-3.5 w-3.5" />
-            {tr("Seller Lifecycle Timeline (")}{seller.lifecycle.timeline.length})
+            {tr("Seller Lifecycle Timeline")} ({seller.lifecycle.timeline.length})
           </h3>
-          <div className="relative space-y-3 ps-5 before:absolute before:bottom-2 before:start-[11px] before:top-2 before:w-px before:bg-slate-200">
+          <div className="relative space-y-3 ps-9 before:absolute before:bottom-3 before:start-[11px] before:top-3 before:w-px before:bg-[var(--admin-line)]">
             {seller.lifecycle.timeline.map((ev) => (
               <div key={ev.id} className="relative flex items-start gap-3">
-                <span className="absolute -start-5 mt-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white ring-2 ring-white">
+                <span className="absolute -start-9 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--admin-accent)] text-[var(--admin-accent-ink)] ring-2 ring-[var(--admin-card)]">
                   {ev.type === "product" ? (
                     <Package className="h-3 w-3" />
                   ) : ev.type === "payout" || ev.type === "withdrawal" ? (
@@ -559,21 +758,21 @@ export default function AdminSellerViewPage() {
                     <Building2 className="h-3 w-3" />
                   )}
                 </span>
-                <div className="flex-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                <div className="flex-1 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-extrabold text-slate-900">{ev.title}</span>
-                    <span className="text-[10px] font-semibold text-slate-400">
+                    <span className="font-extrabold text-[var(--admin-ink)]">{ev.title}</span>
+                    <span className="text-[10px] font-semibold text-[var(--admin-muted)]">
                       {ev.date_formatted}
                     </span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-slate-600">{ev.description}</span>
+                    <span className="text-[var(--admin-muted)]">{ev.description}</span>
                     {ev.order_encrypted_id && (
                       <Link
                         href={`/admin/orders/${encodeURIComponent(ev.order_encrypted_id)}`}
-                        className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-violet-700 hover:underline"
+                        className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[var(--admin-accent-strong)] hover:underline"
                       >
-                        {tr("View Order")}{" "}<ExternalLink className="h-2.5 w-2.5" />
+                        {tr("View Order")} <ExternalLink className="h-2.5 w-2.5" />
                       </Link>
                     )}
                   </div>
@@ -586,30 +785,33 @@ export default function AdminSellerViewPage() {
 
       {/* Bottom 2-Column: Recent Products + Payment History */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3">
-          <h3 className="text-sm font-extrabold text-slate-900">
-            {tr("Recent Products (")}{seller.recent_products.length})
+        <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 space-y-3">
+          <h3 className="text-sm font-extrabold text-[var(--admin-ink)]">
+            {tr("Recent Products")} ({seller.recent_products.length})
           </h3>
           {seller.recent_products.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-400">
-              {tr("No products listed yet.")}</div>
+            <div className="rounded-xl border border-dashed border-[var(--admin-line)] p-6 text-center text-[var(--admin-muted)]">
+              {tr("No products listed yet.")}
+            </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--admin-line)]">
               {seller.recent_products.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-2 py-2.5">
                   <div className="min-w-0">
-                    <div className="truncate font-bold text-slate-900">{p.name}</div>
-                    <div className="text-[10px] text-slate-400">
-                      {tr("Stock:")}{" "}{p.current_stock} · {p.created_at_formatted}
+                    <div className="truncate font-bold text-[var(--admin-ink)]">{p.name}</div>
+                    <div className="text-[10px] text-[var(--admin-muted)]">
+                      {tr("Stock:")} {p.current_stock} · {p.created_at_formatted}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="font-extrabold tabular-nums text-slate-900">
+                    <div className="font-extrabold tabular-nums text-[var(--admin-ink)]">
                       {p.unit_price_formatted}
                     </div>
                     <span
                       className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold ${
-                        p.published ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
+                        p.published
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                          : "bg-[var(--admin-raised)] text-[var(--admin-muted)]"
                       }`}
                     >
                       {p.published ? tr("Published") : tr("Draft")}
@@ -621,25 +823,30 @@ export default function AdminSellerViewPage() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3">
-          <h3 className="text-sm font-extrabold text-slate-900">
-            {tr("Payment & Payout History (")}{seller.payments.length})
+        <div className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 space-y-3">
+          <h3 className="text-sm font-extrabold text-[var(--admin-ink)]">
+            {tr("Payment & Payout History")} ({seller.payments.length})
           </h3>
           {seller.payments.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-400">
-              {tr("No payouts recorded for this seller yet.")}</div>
+            <div className="rounded-xl border border-dashed border-[var(--admin-line)] p-6 text-center text-[var(--admin-muted)]">
+              {tr("No payouts recorded for this seller yet.")}
+            </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--admin-line)]">
               {seller.payments.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-2 py-2.5">
                   <div>
-                    <div className="font-extrabold text-emerald-700">{p.amount_formatted}</div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                      {p.amount_formatted}
+                    </div>
+                    <div className="text-[10px] text-[var(--admin-muted)]">
                       {p.payment_method.replace(/_/g, " ").toUpperCase()}
                       {p.txn_code ? tr(" · TXN {txn_code}", { txn_code: p.txn_code }) : ""}
                     </div>
                   </div>
-                  <div className="text-right text-[10px] text-slate-400">{p.created_at_formatted}</div>
+                  <div className="text-right text-[10px] text-[var(--admin-muted)]">
+                    {p.created_at_formatted}
+                  </div>
                 </div>
               ))}
             </div>
@@ -647,81 +854,93 @@ export default function AdminSellerViewPage() {
         </div>
       </div>
 
-      {/* Pay Modal */}
-      {payOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-extrabold text-slate-900">{tr("Pay Seller —")}{" "}{seller.name}</h3>
-              <button
-                type="button"
-                onClick={() => setPayOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">{tr("Amount ({currency}) *", { currency: baseCurrencyCode() })}</label>
-                <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={payForm.amount}
-                  onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))}
-                  className="h-9 w-full rounded-lg border border-slate-200 px-3 font-bold"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">{tr("Payment Method")}</label>
-                <select
-                  value={payForm.payment_method}
-                  onChange={(e) => setPayForm((f) => ({ ...f, payment_method: e.target.value }))}
-                  className="h-9 w-full rounded-lg border border-slate-200 px-3"
-                >
-                  <option value="bank_transfer">{tr("Bank Transfer")}</option>
-                  <option value="cash">{tr("Cash")}</option>
-                  <option value="stc_pay">{tr("STC Pay")}</option>
-                  <option value="cheque">{tr("Cheque")}</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">{tr("Transaction Code")}</label>
-                <input
-                  value={payForm.txn_code}
-                  onChange={(e) => setPayForm((f) => ({ ...f, txn_code: e.target.value }))}
-                  className="h-9 w-full rounded-lg border border-slate-200 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">{tr("Notes")}</label>
-                <input
-                  value={payForm.payment_details}
-                  onChange={(e) => setPayForm((f) => ({ ...f, payment_details: e.target.value }))}
-                  className="h-9 w-full rounded-lg border border-slate-200 px-3"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setPayOpen(false)}
-                className="h-9 rounded-xl border border-slate-200 px-4 font-bold text-slate-600 cursor-pointer"
-              >
-                {tr("Cancel")}</button>
-              <button
-                type="button"
-                disabled={payMutation.isPending}
-                onClick={() => payMutation.mutate()}
-                className="h-9 rounded-xl bg-emerald-600 px-4 font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
-              >
-                {payMutation.isPending ? tr("Recording...") : tr("Record Payout")}
-              </button>
-            </div>
+      {/* Pay Modal (AdminWorkspaceModal with liquid stretch) */}
+      <AdminWorkspaceModal
+        open={payOpen}
+        onClose={() => setPayOpen(false)}
+        title={tr("Pay Seller — {name}", { name: seller.name })}
+        subtitle={tr("Record an outgoing settlement disbursement for this merchant.")}
+        badge={seller.admin_to_pay_formatted}
+        maxWidth="max-w-md"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPayOpen(false)}
+              className="h-9 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-raised)] px-4 text-xs font-bold text-[var(--admin-ink)] cursor-pointer"
+            >
+              {tr("Cancel")}
+            </button>
+            <button
+              type="submit"
+              form="seller-detail-pay-form"
+              disabled={payMutation.isPending}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+            >
+              {payMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {payMutation.isPending ? tr("Recording...") : tr("Record Payout")}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="seller-detail-pay-form" onSubmit={handlePaySubmit} className="space-y-3.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] p-3.5">
+            <span className="font-semibold text-[var(--admin-muted)]">{tr("Due to Seller")}</span>
+            <strong className="text-base font-black tabular-nums text-[var(--admin-ink)]">
+              {seller.admin_to_pay_formatted}
+            </strong>
+          </div>
+          <div>
+            <label className="mb-1 block font-bold text-[var(--admin-ink)]">
+              {tr("Amount ({currency}) *", { currency: baseCurrencyCode() })}
+            </label>
+            <input
+              required
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={payForm.amount}
+              onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))}
+              className="h-9 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 font-bold tabular-nums text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block font-bold text-[var(--admin-ink)]">
+              {tr("Payment Method")}
+            </label>
+            <select
+              value={payForm.payment_method}
+              onChange={(e) => setPayForm((f) => ({ ...f, payment_method: e.target.value }))}
+              className="h-9 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[var(--admin-ink)]"
+            >
+              <option value="bank_transfer">{tr("Bank Transfer")}</option>
+              <option value="mobile_banking">{tr("Mobile Banking / Digital Wallet")}</option>
+              <option value="cash">{tr("Cash")}</option>
+              <option value="cheque">{tr("Cheque")}</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block font-bold text-[var(--admin-ink)]">
+              {tr("Transaction Code")}
+            </label>
+            <input
+              value={payForm.txn_code}
+              onChange={(e) => setPayForm((f) => ({ ...f, txn_code: e.target.value }))}
+              placeholder={tr("Bank transfer ref or receipt ID")}
+              className="h-9 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block font-bold text-[var(--admin-ink)]">{tr("Notes")}</label>
+            <input
+              value={payForm.payment_details}
+              onChange={(e) => setPayForm((f) => ({ ...f, payment_details: e.target.value }))}
+              placeholder={tr("Optional settlement memo...")}
+              className="h-9 w-full rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] px-3 text-[var(--admin-ink)] focus:border-[var(--admin-accent-strong)] focus:outline-none"
+            />
+          </div>
+        </form>
+      </AdminWorkspaceModal>
     </div>
   );
 }
