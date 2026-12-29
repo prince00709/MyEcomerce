@@ -60,10 +60,11 @@ class WholesaleService
 
         if(request()->has('wholesale_price')){
             foreach(request()->wholesale_price as $key => $price){
+                $rawMax = request()->wholesale_max_qty[$key] ?? null;
                 $wholesale_price = new WholesalePrice;
                 $wholesale_price->product_stock_id = $product_stock->id;
-                $wholesale_price->min_qty = request()->wholesale_min_qty[$key];
-                $wholesale_price->max_qty = request()->wholesale_max_qty[$key];
+                $wholesale_price->min_qty = (int) request()->wholesale_min_qty[$key];
+                $wholesale_price->max_qty = ($rawMax !== null && $rawMax !== '' && (int) $rawMax > 0) ? (int) $rawMax : null;
                 $wholesale_price->price = $price;
                 $wholesale_price->save();
             }
@@ -212,10 +213,11 @@ class WholesaleService
 
         if($request->has('wholesale_price')){
             foreach($request->wholesale_price as $key => $price){
+                $rawMax = $request->wholesale_max_qty[$key] ?? null;
                 $wholesale_price = new WholesalePrice;
                 $wholesale_price->product_stock_id = $product_stock->id;
-                $wholesale_price->min_qty = $request->wholesale_min_qty[$key];
-                $wholesale_price->max_qty = $request->wholesale_max_qty[$key];
+                $wholesale_price->min_qty = (int) $request->wholesale_min_qty[$key];
+                $wholesale_price->max_qty = ($rawMax !== null && $rawMax !== '' && (int) $rawMax > 0) ? (int) $rawMax : null;
                 $wholesale_price->price = $price;
                 $wholesale_price->save();
             }

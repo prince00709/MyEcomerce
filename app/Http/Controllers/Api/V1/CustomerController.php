@@ -21,6 +21,8 @@ use App\Models\RfqRequest;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\Wishlist;
+use App\Services\PricingService;
+use App\Services\TaxCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -336,7 +338,10 @@ class CustomerController extends Controller
 
     public function reorder(int $id, Request $request)
     {
-        $order = Order::with('orderDetails.product.stocks')->where('id', $id)->where('user_id', $request->user()->id)->firstOrFail();
+        $order = Order::with([
+            'orderDetails.product.stocks.wholesalePrices',
+            'orderDetails.product.taxes',
+        ])->where('id', $id)->where('user_id', $request->user()->id)->firstOrFail();
         $added = 0;
         foreach ($order->orderDetails as $detail) {
             $product = $detail->product;
@@ -350,6 +355,10 @@ class CustomerController extends Controller
                 continue;
             }
 
+            $qty = max(1, min((int) $stock->qty, (int) $detail->quantity));
+            $pricing = PricingService::resolve($product, $stock, $qty, $request->user());
+            $taxBreakdown = TaxCalculator::unitTax($product, $pricing['unit_price']);
+
             Cart::updateOrCreate(
                 [
                     'user_id' => $request->user()->id,
@@ -358,10 +367,10 @@ class CustomerController extends Controller
                 ],
                 [
                     'owner_id' => $product->user_id,
-                    'price' => (float) $stock->price,
-                    'tax' => 0,
+                    'price' => $pricing['unit_price'],
+                    'tax' => $taxBreakdown['tax_payable'],
                     'shipping_cost' => (float) ($product->shipping_cost ?? 0),
-                    'quantity' => min((int) $stock->qty, (int) $detail->quantity),
+                    'quantity' => $qty,
                 ]
             );
             $added++;

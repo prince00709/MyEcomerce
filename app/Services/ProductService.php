@@ -405,117 +405,108 @@ class ProductService
 
     public function setCategoryWiseDiscount(array $data)
     {
-       try {
-        $auth_user      = auth()->user();
-        $discount_start_date = null;
-        $discount_end_date   = null;
-        $seller_discount_start_date = null;
-        $seller_discount_end_date = null;
-        $admin_discount_start_date = null;
-        $admin_discount_end_date = null;
-        
-        if ($data['date_range'] != null) {
-            $date_var               = explode(" to ", $data['date_range']);
-            $discount_start_date = strtotime($date_var[0]);
-            $discount_end_date   = strtotime($date_var[1]);
-            $seller_discount_start_date = $discount_start_date;
-            $seller_discount_end_date = $discount_end_date;
-            $admin_discount_start_date = $discount_start_date;
-            $admin_discount_end_date = $discount_end_date;
-        }
-        $seller_product_discount =  isset($data['seller_product_discount']) ? $data['seller_product_discount'] : null ;
-        $admin_id = User::where('user_type', 'admin')->first()->id;
-        
-        $admin_discount = null;
-        $seller_discount = null;
+        try {
+            $auth_user = auth()->user();
 
-        $category = Category::find($data['category_id']);
-        $products = Product::where('category_id', $data['category_id'])->where('auction_product', 0);
-
-       if (in_array($auth_user->user_type, ['admin', 'staff'])) {
-            $admin_discount = $data['discount'];
-            if ($seller_product_discount == 1) {
-                $shops = Shop::all();
-                foreach ($shops as $shop) {
-                    $seller_cat = SellerCategory::where('category_id', $data['category_id'])
-                        ->where('seller_id', $shop->user_id)
-                        ->first();
-
-                    if ($seller_cat)  {
-                        // Update if record exists
-                        $seller_cat->update([
-                            'discount' => $admin_discount,
-                            'discount_start_date' => $admin_discount_start_date,
-                            'discount_end_date' => $admin_discount_end_date,
-                        ]);
-                    } else {
-                        // Create if not found
-                        SellerCategory::create([
-                            'category_id' => $data['category_id'],
-                            'seller_id' => $shop->user_id,
-                            'discount' => $admin_discount,
-                            'discount_start_date' => $admin_discount_start_date,
-                            'discount_end_date' => $admin_discount_end_date,
-                        ]);
-                    }
+            $parseTimestamp = static function ($value): ?int {
+                if ($value === null || $value === '') {
+                    return null;
                 }
+                if (is_numeric($value)) {
+                    $ts = (int) $value;
+                    return $ts > 0 ? $ts : null;
+                }
+                $ts = strtotime((string) $value);
+                return $ts !== false ? $ts : null;
+            };
+
+            $discount_start_date = $parseTimestamp($data['discount_start_date'] ?? $data['start_date'] ?? null);
+            $discount_end_date = $parseTimestamp($data['discount_end_date'] ?? $data['end_date'] ?? null);
+
+            if ($discount_start_date === null && $discount_end_date === null && !empty($data['date_range'])) {
+                $date_var = explode(' to ', (string) $data['date_range']);
+                $discount_start_date = $parseTimestamp($date_var[0] ?? null);
+                $discount_end_date = $parseTimestamp($date_var[1] ?? null);
             }
 
-            if ($seller_product_discount == 0) {
-                $products->where('user_id', $admin_id);
+            $wholesale_start_date = $parseTimestamp($data['wholesale_discount_start_date'] ?? $data['wholesale_start_date'] ?? null);
+            $wholesale_end_date = $parseTimestamp($data['wholesale_discount_end_date'] ?? $data['wholesale_end_date'] ?? null);
+
+            $retailDiscount = max(0.0, (float) ($data['discount'] ?? 0));
+            $retailType = (($data['discount_type'] ?? 'percent') === 'amount') ? 'amount' : 'percent';
+            if ($retailType === 'percent') {
+                $retailDiscount = min(100.0, $retailDiscount);
             }
-            // Save to category
-            $category->update([
-                'discount' => $admin_discount,
-                'discount_start_date' => $admin_discount_start_date,
-                'discount_end_date' => $admin_discount_end_date,
+
+            $hasWholesaleInput = array_key_exists('wholesale_discount', $data);
+            $wholesaleDiscount = max(0.0, (float) ($data['wholesale_discount'] ?? 0));
+            $wholesaleType = (($data['wholesale_discount_type'] ?? 'percent') === 'amount') ? 'amount' : 'percent';
+            if ($wholesaleType === 'percent') {
+                $wholesaleDiscount = min(100.0, $wholesaleDiscount);
+            }
+
+            $applyToSeller = isset($data['apply_to_seller_products'])
+                ? (bool) $data['apply_to_seller_products']
+                : !empty($data['seller_product_discount']);
+
+            $category = Category::find($data['category_id']);
+            if (!$category) {
+                return 0;
+            }
+
+            if ($auth_user && in_array($auth_user->user_type, ['admin', 'staff'], true)) {
+                $payload = [
+                    'discount' => $retailDiscount,
+                    'discount_type' => $retailType,
+                    'discount_start_date' => $retailDiscount > 0 ? $discount_start_date : null,
+                    'discount_end_date' => $retailDiscount > 0 ? $discount_end_date : null,
+                    'apply_to_seller_products' => $applyToSeller ? 1 : 0,
+                ];
+
+                if (array_key_exists('apply_to_subcategories', $data)) {
+                    $payload['apply_to_subcategories'] = !empty($data['apply_to_subcategories']) ? 1 : 0;
+                }
+
+                if ($hasWholesaleInput) {
+                    $payload['wholesale_discount'] = $wholesaleDiscount;
+                    $payload['wholesale_discount_type'] = $wholesaleType;
+                    $payload['wholesale_discount_start_date'] = $wholesaleDiscount > 0 ? $wholesale_start_date : null;
+                    $payload['wholesale_discount_end_date'] = $wholesaleDiscount > 0 ? $wholesale_end_date : null;
+                }
+
+                // Non-destructive: save only on `categories` (never overwrite `products.discount`).
+                $category->update($payload);
+            } elseif ($auth_user && $auth_user->user_type === 'seller') {
+                $sellerCat = SellerCategory::firstOrNew([
+                    'seller_id' => $auth_user->id,
+                    'category_id' => $category->id,
+                ]);
+                $sellerCat->discount = $retailDiscount;
+                $sellerCat->discount_type = $retailType;
+                $sellerCat->discount_start_date = $retailDiscount > 0 ? $discount_start_date : null;
+                $sellerCat->discount_end_date = $retailDiscount > 0 ? $discount_end_date : null;
+                if ($hasWholesaleInput) {
+                    $sellerCat->wholesale_discount = $wholesaleDiscount;
+                    $sellerCat->wholesale_discount_type = $wholesaleType;
+                    $sellerCat->wholesale_discount_start_date = $wholesaleDiscount > 0 ? $wholesale_start_date : null;
+                    $sellerCat->wholesale_discount_end_date = $wholesaleDiscount > 0 ? $wholesale_end_date : null;
+                }
+                $sellerCat->save();
+            }
+
+            PricingService::flush();
+
+            return 1;
+        } catch (\Exception $e) {
+            Log::error('Discount update failed', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'user_id' => auth()->id(),
+                'input_data' => $data,
             ]);
 
-
+            return 0;
         }
-         elseif ($auth_user->user_type == 'seller') {
-            $products->where('user_id', $auth_user->id);
-            $seller_discount = $data['discount'];
-            //save to sellerCategory
-            $sellerCat = SellerCategory::where('seller_id', $auth_user->id)
-                ->where('category_id', $data['category_id'])
-                ->first();
-
-            if ($sellerCat) {
-                $sellerCat->discount = $seller_discount;
-                $sellerCat->discount_start_date = $seller_discount_start_date;
-                $sellerCat->discount_end_date = $seller_discount_end_date;
-                $sellerCat->save();
-            } else {
-                $sellerCat = new SellerCategory();
-                $sellerCat->seller_id = $auth_user->id;
-                $sellerCat->category_id = $data['category_id'];
-                $sellerCat->discount = $seller_discount;
-                $sellerCat->discount_start_date = $seller_discount_start_date;
-                $sellerCat->discount_end_date = $seller_discount_end_date;
-                $sellerCat->save();
-            }
-
-
-        }
-
-        $products->update([
-            'discount' => $data['discount'],
-            'discount_type' => 'percent',
-            'discount_start_date' => $discount_start_date,
-            'discount_end_date' => $discount_end_date,
-        ]);
-        return 1;
-    } catch (\Exception $e) {
-        Log::error('Discount update failed', [
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString(),
-            'user_id' => auth()->id(),
-            'input_data' => $data,
-        ]);
-
-        return 0;
-    }
     }
 
 }

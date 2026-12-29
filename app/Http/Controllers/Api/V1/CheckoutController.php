@@ -432,6 +432,11 @@ class CheckoutController extends Controller
                     $sellerItemCount = max($sellerCarts->count(), 1);
                     $sellerGroupCount = max($sellerGroups->count(), 1);
 
+                    // Authoritative pricing & live coupon re-validation across all seller items
+                    $resolvedByCartId = [];
+                    $couponLinesForEval = [];
+                    $requestedCouponCode = null;
+
                     foreach ($sellerCarts as $cartItem) {
                         $product = Product::with(['stocks.wholesalePrices', 'taxes'])->lockForUpdate()->findOrFail($cartItem->product_id);
                         $stock = $cartItem->variation !== ''
@@ -445,41 +450,73 @@ class CheckoutController extends Controller
                             );
                         }
 
-                        // Authoritative server-side unit price & tax recalculation
-                        $unitPrice = (float) $stock->price;
-                        if ($product->wholesale_product) {
-                            $tier = $stock->wholesalePrices
-                                ->where('min_qty', '<=', $cartItem->quantity)
-                                ->where('max_qty', '>=', $cartItem->quantity)
-                                ->first();
-                            if ($tier) {
-                                $unitPrice = (float) $tier->price;
-                            }
-                        }
-                        if ($product->discount > 0 && (!$product->discount_start_date || (now()->timestamp >= $product->discount_start_date && now()->timestamp <= $product->discount_end_date))) {
-                            $unitPrice = $product->discount_type === 'percent'
-                                ? $unitPrice - ($unitPrice * $product->discount) / 100
-                                : max(0, $unitPrice - $product->discount);
-                        }
-                        if ($user && method_exists($user, 'b2bDiscountPercent')) {
-                            $pct = $user->b2bDiscountPercent();
-                            if ($pct > 0) {
-                                $unitPrice -= ($unitPrice * $pct) / 100;
-                            }
-                        }
+                        $qty = max(1, (int) $cartItem->quantity);
+                        $isBundle = !empty($cartItem->group_product_id);
+                        $pricing = $isBundle
+                            ? ['unit_price' => round((float) $cartItem->price, 2), 'is_wholesale_tier' => false]
+                            : \App\Services\PricingService::resolve($product, $stock, $qty, $user);
 
-                        $lineDiscount = round((float) ($cartItem->discount ?? 0), 2);
-                        $qtyFactor = max(1, (int) $cartItem->quantity);
-                        // Tax is calculated after the line discount.
+                        $resolvedByCartId[$cartItem->id] = [
+                            'cart' => $cartItem,
+                            'product' => $product,
+                            'stock' => $stock,
+                            'qty' => $qty,
+                            'unit_price' => $pricing['unit_price'],
+                            'line_subtotal' => round($pricing['unit_price'] * $qty, 2),
+                            'is_wholesale_tier' => (bool) $pricing['is_wholesale_tier'],
+                            'is_bundle' => $isBundle,
+                        ];
+
+                        if ($cartItem->coupon_applied && $cartItem->coupon_code && !$requestedCouponCode) {
+                            $requestedCouponCode = (string) $cartItem->coupon_code;
+                        }
+                        $couponLinesForEval[] = [
+                            'key' => $cartItem->id,
+                            'product_id' => $product->id,
+                            'owner_id' => (int) ($cartItem->owner_id ?: $product->user_id),
+                            'quantity' => $qty,
+                            'unit_price' => $pricing['unit_price'],
+                            'line_subtotal' => round($pricing['unit_price'] * $qty, 2),
+                            'is_wholesale_tier' => (bool) $pricing['is_wholesale_tier'],
+                            'is_bundle' => $isBundle,
+                        ];
+                    }
+
+                    $verifiedLineDiscounts = [];
+                    $verifiedCoupon = null;
+                    if ($requestedCouponCode) {
+                        $couponEval = \App\Services\CouponService::evaluate(
+                            $requestedCouponCode,
+                            $couponLinesForEval,
+                            $user,
+                            $shippingAddress['email'] ?? null,
+                            $shippingAddress['phone'] ?? null
+                        );
+                        if ($couponEval['valid']) {
+                            $verifiedLineDiscounts = $couponEval['line_discounts'];
+                            $verifiedCoupon = $couponEval['coupon'];
+                            $couponCodeUsed = $verifiedCoupon->code;
+                        }
+                    }
+
+                    foreach ($resolvedByCartId as $resolved) {
+                        $cartItem = $resolved['cart'];
+                        $product = $resolved['product'];
+                        $stock = $resolved['stock'];
+                        $qtyFactor = $resolved['qty'];
+                        $unitPrice = $resolved['unit_price'];
+                        $lineSubtotal = $resolved['line_subtotal'];
+                        $lineDiscount = round((float) ($verifiedLineDiscounts[$cartItem->id] ?? 0.0), 2);
+
+                        // Tax is calculated after the line discount; payable tax adds ONLY exclusive portion.
                         $taxableUnit = max(0.0, $unitPrice - ($lineDiscount / $qtyFactor));
                         $taxInfo = \App\Services\TaxCalculator::unitTax($product, $taxableUnit);
                         $unitTax = (float) $taxInfo['tax'];
+                        $unitTaxPayable = (float) ($taxInfo['tax_payable'] ?? ($taxInfo['included'] ? 0.0 : $unitTax));
 
-                        $lineSubtotal = round($unitPrice * $cartItem->quantity, 2);
-                        $lineTax = round($unitTax * $cartItem->quantity, 2);
-                        if (!$taxInfo['included']) {
-                            $taxPayable += $lineTax;
-                        }
+                        $lineTax = round($unitTax * $qtyFactor, 2);
+                        $lineTaxPayable = round($unitTaxPayable * $qtyFactor, 2);
+                        $taxPayable += $lineTaxPayable;
                         foreach (($taxInfo['breakdown'] ?? []) as $taxLine) {
                             $bkey = $taxLine['name'] . '|' . $taxLine['type'] . '|' . $taxLine['rate'] . '|' . $taxLine['mode'];
                             if (!isset($taxBreakdown[$bkey])) {
@@ -491,11 +528,11 @@ class CheckoutController extends Controller
                                     'amount' => 0.0,
                                 ];
                             }
-                            $taxBreakdown[$bkey]['amount'] += round((float) $taxLine['amount'] * (int) $cartItem->quantity, 2);
+                            $taxBreakdown[$bkey]['amount'] += round((float) $taxLine['amount'] * $qtyFactor, 2);
                         }
                         $productWiseLineFee = ($product->shipping_type ?? '') === 'free'
                             ? 0.0
-                            : (float) ($product->shipping_cost ?? 0) * (!empty($product->is_quantity_multiplied) ? max(1, (int) $cartItem->quantity) : 1);
+                            : (float) ($product->shipping_cost ?? 0) * (!empty($product->is_quantity_multiplied) ? $qtyFactor : 1);
 
                         $lineShipping = $isPickup
                             ? 0.0
@@ -509,10 +546,10 @@ class CheckoutController extends Controller
                         // Deduct inventory atomically
                         $stockBefore = (int) $product->current_stock;
                         $qtyBefore = (int) $stock->qty;
-                        $stock->qty = max(0, $qtyBefore - (int) $cartItem->quantity);
+                        $stock->qty = max(0, $qtyBefore - $qtyFactor);
                         $stock->save();
 
-                        $product->num_of_sale = (int) $product->num_of_sale + (int) $cartItem->quantity;
+                        $product->num_of_sale = (int) $product->num_of_sale + $qtyFactor;
                         $product->current_stock = (int) \App\Models\ProductStock::where('product_id', $product->id)->sum('qty');
                         $product->save();
 
@@ -539,10 +576,11 @@ class CheckoutController extends Controller
                         $detail->product_id = $product->id;
                         $detail->variation = $cartItem->variation ?? '';
                         $detail->price = $lineSubtotal;
+                        $detail->coupon_discount = $lineDiscount;
                         $detail->tax = $lineTax;
                         $detail->shipping_type = $order->shipping_type ?: 'home_delivery';
                         $detail->shipping_cost = $lineShipping;
-                        $detail->quantity = (int) $cartItem->quantity;
+                        $detail->quantity = $qtyFactor;
                         $detail->payment_status = 'unpaid';
                         $detail->delivery_status = 'pending';
                         $detail->save();
@@ -551,19 +589,13 @@ class CheckoutController extends Controller
                         $tax += $lineTax;
                         $shipping += $lineShipping;
                         $couponDiscount += $lineDiscount;
+                    }
 
-                        if ($cartItem->coupon_applied && $cartItem->coupon_code) {
-                            $couponCodeUsed = $cartItem->coupon_code;
-                        }
-                        if ($cartItem->coupon_applied && $cartItem->coupon_code && $user) {
-                            $coupon = Coupon::where('code', $cartItem->coupon_code)->first();
-                            if ($coupon) {
-                                CouponUsage::firstOrCreate([
-                                    'user_id' => $user->id,
-                                    'coupon_id' => $coupon->id,
-                                ]);
-                            }
-                        }
+                    if ($verifiedCoupon && $user) {
+                        CouponUsage::firstOrCreate([
+                            'user_id' => $user->id,
+                            'coupon_id' => $verifiedCoupon->id,
+                        ]);
                     }
 
                     $shippingTax = \App\Services\TaxCalculator::shippingTax($shipping);

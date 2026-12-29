@@ -95,7 +95,7 @@ class AdminStockController extends Controller
                 'qty' => (int) $s->qty,
                 'tiers' => $s->wholesalePrices->map(fn ($t) => [
                     'min_qty' => (int) $t->min_qty,
-                    'max_qty' => (int) $t->max_qty,
+                    'max_qty' => ($t->max_qty !== null && (int) $t->max_qty > 0) ? (int) $t->max_qty : null,
                     'price' => (float) $t->price,
                 ])->values(),
             ])->values(),

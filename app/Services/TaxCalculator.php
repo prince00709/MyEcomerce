@@ -85,6 +85,8 @@ class TaxCalculator
         $label = self::label();
         $result = [
             'tax' => 0.0,
+            'tax_payable' => 0.0,
+            'tax_included_amount' => 0.0,
             'included' => false,
             'name' => $label,
             'rate' => 0.0,
@@ -107,7 +109,8 @@ class TaxCalculator
         $classes = self::classes();
 
         $lines = [];
-        $flatTotal = 0.0;
+        $inclusiveTotal = 0.0;
+        $exclusiveTotal = 0.0;
         $hasProductTax = false;
 
         foreach ($product->taxes as $productTax) {
@@ -124,19 +127,30 @@ class TaxCalculator
             $name = $class?->name ?: $label;
 
             if ($type === 'percent') {
-                $amount = $included
+                $lineIsInclusive = $included;
+                $amount = $lineIsInclusive
                     ? ($unitPrice - ($unitPrice / (1 + $rate / 100)))
                     : ($unitPrice * $rate / 100);
             } else {
+                // Flat product taxes are always added on top of unit price (exclusive),
+                // without altering inclusive percent lines!
+                $lineIsInclusive = false;
                 $amount = $rate;
-                $flatTotal += $rate;
             }
+
+            $roundedAmount = round(max(0.0, $amount), 2);
+            if ($lineIsInclusive) {
+                $inclusiveTotal += $roundedAmount;
+            } else {
+                $exclusiveTotal += $roundedAmount;
+            }
+
             $lines[] = [
                 'name' => $name,
                 'rate' => round($rate, 2),
                 'type' => $type,
-                'amount' => round(max(0.0, $amount), 2),
-                'mode' => $included ? 'inclusive' : 'exclusive',
+                'amount' => $roundedAmount,
+                'mode' => $lineIsInclusive ? 'inclusive' : 'exclusive',
             ];
         }
 
@@ -146,11 +160,17 @@ class TaxCalculator
                 $amount = $included
                     ? ($unitPrice - ($unitPrice / (1 + $rate / 100)))
                     : ($unitPrice * $rate / 100);
+                $roundedAmount = round(max(0.0, $amount), 2);
+                if ($included) {
+                    $inclusiveTotal += $roundedAmount;
+                } else {
+                    $exclusiveTotal += $roundedAmount;
+                }
                 $lines[] = [
                     'name' => $label,
                     'rate' => $rate,
                     'type' => 'percent',
-                    'amount' => round(max(0.0, $amount), 2),
+                    'amount' => $roundedAmount,
                     'mode' => $included ? 'inclusive' : 'exclusive',
                 ];
             }
@@ -160,24 +180,24 @@ class TaxCalculator
             return $result;
         }
 
-        $tax = 0.0;
-        foreach ($lines as $line) {
-            $tax += (float) $line['amount'];
-        }
-        $tax = round(max(0.0, $tax), 2);
+        $inclusiveTotal = round(max(0.0, $inclusiveTotal), 2);
+        $exclusiveTotal = round(max(0.0, $exclusiveTotal), 2);
+        $tax = round($inclusiveTotal + $exclusiveTotal, 2);
         if ($tax <= 0) {
             return $result;
         }
 
-        $lineIncluded = $included && $flatTotal <= 0;
+        $allIncluded = $exclusiveTotal <= 0 && $inclusiveTotal > 0;
         $primary = $lines[0];
         return [
             'tax' => $tax,
-            'included' => $lineIncluded,
+            'tax_payable' => $exclusiveTotal,
+            'tax_included_amount' => $inclusiveTotal,
+            'included' => $allIncluded,
             'name' => $primary['name'],
             'rate' => (float) $primary['rate'],
             'type' => (string) $primary['type'],
-            'mode' => $lineIncluded ? 'inclusive' : 'exclusive',
+            'mode' => $allIncluded ? 'inclusive' : ($inclusiveTotal > 0 ? 'mixed' : 'exclusive'),
             'breakdown' => $lines,
         ];
     }

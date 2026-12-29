@@ -30,22 +30,19 @@ class CartUtility
 
     public static function get_price($product, $product_stock, $quantity)
     {
-        $price = $product_stock->price;
         if ($product->auction_product == 1) {
-            $price = $product->bids->max('amount');
+            $price = (float) ($product->bids->max('amount') ?? 0);
+            return self::discount_calculation($product, $price);
         }
 
-        if ($product->wholesale_product) {
-            $wholesalePrice = $product_stock->wholesalePrices->where('min_qty', '<=', $quantity)
-                ->where('max_qty', '>=', $quantity)
-                ->first();
-            if ($wholesalePrice) {
-                $price = $wholesalePrice->price;
-            }
-        }
+        $pricing = \App\Services\PricingService::resolve(
+            $product,
+            $product_stock,
+            max(1, (int) $quantity),
+            auth()->user()
+        );
 
-        $price = self::discount_calculation($product, $price);
-        return $price;
+        return $pricing['unit_price'];
     }
 
     public static function discount_calculation($product, $price)

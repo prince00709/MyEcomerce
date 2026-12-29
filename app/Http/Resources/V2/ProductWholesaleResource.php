@@ -18,8 +18,8 @@ class ProductWholesaleResource extends JsonResource
         return [
             // 'id' => $this->id,
             // 'product_stock_id' => $this->product_stock_id,
-            'min_qty' => (int)$this->min_qty,
-            'max_qty' => (int) $this->max_qty,
+            'min_qty' => (int) $this->min_qty,
+            'max_qty' => ($this->max_qty !== null && (int) $this->max_qty > 0) ? (int) $this->max_qty : null,
             'price' => single_price($this->price)
         ];
     }

@@ -15,6 +15,7 @@ use App\Models\ProductsExport;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\MetaCatalogFeedService;
+use App\Services\PricingService;
 use App\Services\ProductService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -68,18 +69,20 @@ class AdminCatalogToolsController extends Controller
             $query->where('name', 'like', "%{$s}%");
         }
         if ($request->filled('discounted_only') && $request->boolean('discounted_only')) {
-            $query->where('discount', '>', 0);
+            $query->where(function ($q) {
+                $q->where('discount', '>', 0);
+                if (Schema::hasColumn('categories', 'wholesale_discount')) {
+                    $q->orWhere('wholesale_discount', '>', 0);
+                }
+            });
         }
 
         $perPage = min(50, max(10, (int) $request->integer('per_page', 15)));
         $cats = $query->paginate($perPage);
 
         $items = $cats->getCollection()->map(function (Category $cat) {
-            $allMatch = $cat->sellerDiscounts->isNotEmpty() && $cat->sellerDiscounts->every(function ($d) use ($cat) {
-                return (float) $d->discount == (float) $cat->discount
-                    && (int) $d->discount_start_date === (int) $cat->discount_start_date
-                    && (int) $d->discount_end_date === (int) $cat->discount_end_date;
-            });
+            $applyToSeller = (bool) ($cat->apply_to_seller_products ?? false);
+            $applyToSubcategories = (bool) ($cat->apply_to_subcategories ?? true);
 
             return [
                 'id' => $cat->id,
@@ -90,13 +93,24 @@ class AdminCatalogToolsController extends Controller
                 'icon' => $cat->icon ? uploaded_asset($cat->icon) : null,
                 'inhouse_products_count' => (int) ($cat->inhouse_products_count ?? 0),
                 'seller_products_count' => (int) ($cat->seller_products_count ?? 0),
-                'seller_discount_enabled' => $allMatch,
+                'seller_discount_enabled' => $applyToSeller,
+                'apply_to_seller_products' => $applyToSeller,
+                'apply_to_subcategories' => $applyToSubcategories,
                 'discount' => (float) ($cat->discount ?? 0),
+                'discount_type' => ($cat->discount_type ?? 'percent') === 'amount' ? 'amount' : 'percent',
                 'discount_start_date' => $cat->discount_start_date
                     ? date('Y-m-d\TH:i', (int) $cat->discount_start_date)
                     : null,
                 'discount_end_date' => $cat->discount_end_date
                     ? date('Y-m-d\TH:i', (int) $cat->discount_end_date)
+                    : null,
+                'wholesale_discount' => (float) ($cat->wholesale_discount ?? 0),
+                'wholesale_discount_type' => ($cat->wholesale_discount_type ?? 'percent') === 'amount' ? 'amount' : 'percent',
+                'wholesale_discount_start_date' => $cat->wholesale_discount_start_date
+                    ? date('Y-m-d\TH:i', (int) $cat->wholesale_discount_start_date)
+                    : null,
+                'wholesale_discount_end_date' => $cat->wholesale_discount_end_date
+                    ? date('Y-m-d\TH:i', (int) $cat->wholesale_discount_end_date)
                     : null,
             ];
         })->values();
@@ -111,36 +125,83 @@ class AdminCatalogToolsController extends Controller
         }
         $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'discount' => ['required', 'numeric', 'min:0', 'max:100'],
+            'discount' => ['required', 'numeric', 'min:0'],
+            'discount_type' => ['nullable', 'in:percent,amount'],
             'start_date' => ['nullable', 'string'],
             'end_date' => ['nullable', 'string'],
+            'wholesale_discount' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_discount_type' => ['nullable', 'in:percent,amount'],
+            'wholesale_start_date' => ['nullable', 'string'],
+            'wholesale_end_date' => ['nullable', 'string'],
             'seller_product_discount' => ['nullable', 'boolean'],
+            'apply_to_seller_products' => ['nullable', 'boolean'],
+            'apply_to_subcategories' => ['nullable', 'boolean'],
         ]);
 
-        $dateRange = null;
-        if (!empty($validated['start_date']) && !empty($validated['end_date'])) {
-            $startTs = strtotime($validated['start_date']);
-            $endTs = strtotime($validated['end_date']);
-            if ($startTs && $endTs) {
-                $dateRange = date('d-m-Y H:i:s', $startTs) . ' to ' . date('d-m-Y H:i:s', $endTs);
-            }
+        $retailType = ($validated['discount_type'] ?? 'percent') === 'amount' ? 'amount' : 'percent';
+        if ($retailType === 'percent' && (float) $validated['discount'] > 100) {
+            return $this->errorResponse(translate('Retail percent discount cannot exceed 100%.'), 422);
         }
 
-        $ok = $this->productService->setCategoryWiseDiscount([
+        $wholesaleType = ($validated['wholesale_discount_type'] ?? 'percent') === 'amount' ? 'amount' : 'percent';
+        if (array_key_exists('wholesale_discount', $validated) && $wholesaleType === 'percent' && (float) ($validated['wholesale_discount'] ?? 0) > 100) {
+            return $this->errorResponse(translate('Wholesale percent discount cannot exceed 100%.'), 422);
+        }
+
+        $startTs = !empty($validated['start_date']) ? strtotime($validated['start_date']) : null;
+        $endTs = !empty($validated['end_date']) ? strtotime($validated['end_date']) : null;
+        if ($startTs && $endTs && $endTs < $startTs) {
+            return $this->errorResponse(translate('Retail discount end date must be after start date.'), 422);
+        }
+
+        $wsStartTs = !empty($validated['wholesale_start_date']) ? strtotime($validated['wholesale_start_date']) : null;
+        $wsEndTs = !empty($validated['wholesale_end_date']) ? strtotime($validated['wholesale_end_date']) : null;
+        if ($wsStartTs && $wsEndTs && $wsEndTs < $wsStartTs) {
+            return $this->errorResponse(translate('Wholesale discount end date must be after start date.'), 422);
+        }
+
+        $applyToSeller = array_key_exists('apply_to_seller_products', $validated)
+            ? (bool) $validated['apply_to_seller_products']
+            : !empty($validated['seller_product_discount']);
+
+        $payload = [
             'category_id' => (int) $validated['category_id'],
             'discount' => (float) $validated['discount'],
-            'date_range' => $dateRange,
-            'seller_product_discount' => !empty($validated['seller_product_discount']) ? 1 : 0,
-        ]);
+            'discount_type' => $retailType,
+            'start_date' => $startTs,
+            'end_date' => $endTs,
+            'apply_to_seller_products' => $applyToSeller ? 1 : 0,
+            'seller_product_discount' => $applyToSeller ? 1 : 0,
+        ];
+
+        if (array_key_exists('apply_to_subcategories', $validated)) {
+            $payload['apply_to_subcategories'] = (bool) $validated['apply_to_subcategories'];
+        }
+        if (array_key_exists('wholesale_discount', $validated)) {
+            $payload['wholesale_discount'] = (float) ($validated['wholesale_discount'] ?? 0);
+            $payload['wholesale_discount_type'] = $wholesaleType;
+            $payload['wholesale_start_date'] = $wsStartTs;
+            $payload['wholesale_end_date'] = $wsEndTs;
+        }
+
+        $ok = $this->productService->setCategoryWiseDiscount($payload);
 
         if (!$ok) {
             return $this->errorResponse(translate('Failed to apply category discount.'), 422);
         }
 
+        PricingService::flush();
+        $cat = Category::find((int) $validated['category_id']);
+
         return $this->successResponse([
             'category_id' => (int) $validated['category_id'],
-            'discount' => (float) $validated['discount'],
-        ], translate('Category wise product discount applied successfully.'));
+            'discount' => (float) ($cat?->discount ?? $validated['discount']),
+            'discount_type' => ($cat?->discount_type ?? $retailType),
+            'wholesale_discount' => (float) ($cat?->wholesale_discount ?? 0),
+            'wholesale_discount_type' => ($cat?->wholesale_discount_type ?? $wholesaleType),
+            'apply_to_subcategories' => (bool) ($cat?->apply_to_subcategories ?? true),
+            'apply_to_seller_products' => (bool) ($cat?->apply_to_seller_products ?? $applyToSeller),
+        ], translate('Category wise discount saved without modifying individual product discounts.'));
     }
 
     // =========================================================================

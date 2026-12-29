@@ -828,17 +828,23 @@ class ExtendedPortalController extends Controller
                 ->orWhereHas('stocks', fn ($sq) => $sq->where('sku', 'like', "%{$s}%")));
         }
 
-        $products = $query->latest()->limit(60)->get()->map(fn ($p) => [
-            'id' => $p->id,
-            'name' => $p->getTranslation('name'),
-            'sku' => $p->stocks->first()?->sku ?: ($p->barcode ?: null),
-            'category_id' => $p->category_id,
-            'category_name' => $p->main_category?->getTranslation('name') ?? 'General',
-            'unit_price' => (float) $p->unit_price,
-            'unit_price_formatted' => single_price((float) $p->unit_price),
-            'stock' => (int) ($p->stocks->sum('qty') ?: $p->current_stock),
-            'thumbnail' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
-        ])->values();
+        $products = $query->with('stocks.wholesalePrices')->latest()->limit(60)->get()->map(function ($p) {
+            $firstStock = $p->stocks->first();
+            $pricing = \App\Services\PricingService::resolve($p, $firstStock, 1, null);
+            return [
+                'id' => $p->id,
+                'name' => $p->getTranslation('name'),
+                'sku' => $firstStock?->sku ?: ($p->barcode ?: null),
+                'category_id' => $p->category_id,
+                'category_name' => $p->main_category?->getTranslation('name') ?? 'General',
+                'unit_price' => $pricing['unit_price'],
+                'unit_price_formatted' => single_price($pricing['unit_price']),
+                'retail_base_price' => $pricing['retail_base_price'],
+                'discount_source' => $pricing['discount_source'],
+                'stock' => (int) ($p->stocks->sum('qty') ?: $p->current_stock),
+                'thumbnail' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
+            ];
+        })->values();
 
         return $this->successResponse([
             'addon_activated' => $posActive,
@@ -858,15 +864,17 @@ class ExtendedPortalController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.variant' => ['nullable', 'string', 'max:255'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
         ]);
 
         $receiptItems = [];
         $subtotal = 0.0;
+        $taxPayableTotal = 0.0;
         $discount = (float) ($validated['discount'] ?? 0);
         $shipping = (float) ($validated['shipping'] ?? 0);
 
-        $order = DB::transaction(function () use ($validated, $request, &$receiptItems, &$subtotal, $discount, $shipping) {
+        $order = DB::transaction(function () use ($validated, $request, &$receiptItems, &$subtotal, &$taxPayableTotal, $discount, $shipping) {
             $order = new Order();
             $order->user_id = $request->user()->id;
             $order->seller_id = $request->user()->id;
@@ -881,22 +889,35 @@ class ExtendedPortalController extends Controller
             $order->payment_status = 'paid';
             $order->delivery_status = 'delivered';
             $order->coupon_discount = $discount;
-            $order->code = 'POS-' . date('Ymd-His');
+            $order->code = 'POS-' . date('Ymd-His') . '-' . strtoupper(Str::random(4));
             $order->date = time();
             $order->grand_total = 0;
             $order->save();
 
             foreach ($validated['items'] as $row) {
-                $product = Product::with('stocks')->where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($row['product_id']);
+                $product = Product::with(['stocks.wholesalePrices', 'taxes'])->where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($row['product_id']);
                 $qty = (int) $row['qty'];
-                $lineTotal = (float) $product->unit_price * $qty;
+                $variant = isset($row['variant']) ? (string) $row['variant'] : '';
+                $stock = $variant !== ''
+                    ? $product->stocks->where('variant', $variant)->first()
+                    : $product->stocks->first();
+
+                $pricing = \App\Services\PricingService::resolve($product, $stock, $qty, null);
+                $unitPrice = $pricing['unit_price'];
+                $lineTotal = round($unitPrice * $qty, 2);
+                $taxInfo = \App\Services\TaxCalculator::unitTax($product, $unitPrice);
+                $lineTax = round($taxInfo['tax'] * $qty, 2);
+                $lineTaxPayable = round(($taxInfo['tax_payable'] ?? ($taxInfo['included'] ? 0.0 : $taxInfo['tax'])) * $qty, 2);
                 $subtotal += $lineTotal;
+                $taxPayableTotal += $lineTaxPayable;
 
                 OrderDetail::create([
                     'order_id' => $order->id,
                     'seller_id' => $request->user()->id,
                     'product_id' => $product->id,
+                    'variation' => $stock?->variant ?? '',
                     'price' => $lineTotal,
+                    'tax' => $lineTax,
                     'quantity' => $qty,
                     'shipping_cost' => 0,
                     'payment_status' => 'paid',
@@ -904,7 +925,6 @@ class ExtendedPortalController extends Controller
                 ]);
 
                 // Safely decrement stock (variant row and product total, one lock)
-                $stock = $product->stocks->first();
                 if ($stock && $stock->qty < $qty && $product->stock_tracking) {
                     throw new \RuntimeException(translate('Insufficient stock for') . ' ' . $product->getTranslation('name'));
                 }
@@ -917,33 +937,36 @@ class ExtendedPortalController extends Controller
                 $product->current_stock = (int) ProductStock::where('product_id', $product->id)->sum('qty');
                 $product->num_of_sale = (int) $product->num_of_sale + $qty;
                 $product->save();
-                if ($applied > 0) {
-                DB::table('stock_movements')->insert([
-                    'product_id' => $product->id,
-                    'product_stock_id' => $stock ? $stock->id : null,
-                    'type' => 'sale',
-                    'quantity_change' => -$applied,
-                    'stock_before' => $stockBefore,
-                    'stock_after' => (int) $product->current_stock,
-                    'reason' => 'Seller portal POS sale',
-                    'reference' => 'order:' . $order->code . ' portal_order:' . $order->id . ':' . $product->id,
-                    'actor_id' => $request->user()->id,
-                    'actor_name' => $request->user()->name,
-                    'source' => 'order',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                if ($applied > 0 && \Illuminate\Support\Facades\Schema::hasTable('stock_movements')) {
+                    DB::table('stock_movements')->insert([
+                        'product_id' => $product->id,
+                        'product_stock_id' => $stock ? $stock->id : null,
+                        'type' => 'sale',
+                        'quantity_change' => -$applied,
+                        'stock_before' => $stockBefore,
+                        'stock_after' => (int) $product->current_stock,
+                        'reason' => 'Seller portal POS sale',
+                        'reference' => 'order:' . $order->code . ' portal_order:' . $order->id . ':' . $product->id,
+                        'actor_id' => $request->user()->id,
+                        'actor_name' => $request->user()->name,
+                        'source' => 'order',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
                 }
 
                 $receiptItems[] = [
                     'product_name' => $product->getTranslation('name'),
                     'qty' => $qty,
-                    'unit_price_formatted' => single_price((float) $product->unit_price),
+                    'unit_price' => $unitPrice,
+                    'unit_price_formatted' => single_price($unitPrice),
+                    'line_total' => $lineTotal,
                     'line_total_formatted' => single_price($lineTotal),
+                    'discount_source' => $pricing['discount_source'],
                 ];
             }
 
-            $grandTotal = max(0, $subtotal - $discount + $shipping);
+            $grandTotal = round(max(0, $subtotal - $discount + $taxPayableTotal + $shipping), 2);
             $order->grand_total = $grandTotal;
             $order->save();
             return $order;

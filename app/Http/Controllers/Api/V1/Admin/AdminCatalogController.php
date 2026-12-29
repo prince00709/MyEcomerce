@@ -647,24 +647,16 @@ class AdminCatalogController extends Controller
                 }
             }
 
-            // Flash Deal
+            // Flash Deal (stored on flash_deal_products only; never overwrite products.discount)
             if (!empty($validated['flash_deal_id'])) {
                 FlashDealProduct::updateOrCreate(
                     ['flash_deal_id' => $validated['flash_deal_id'], 'product_id' => $product->id],
-                    []
+                    [
+                        'discount' => isset($validated['flash_discount']) ? (float) $validated['flash_discount'] : 0,
+                        'discount_type' => !empty($validated['flash_discount_type']) ? (string) $validated['flash_discount_type'] : 'percent',
+                    ]
                 );
-                $flashDeal = FlashDeal::find($validated['flash_deal_id']);
-                if ($flashDeal) {
-                    if (isset($validated['flash_discount'])) {
-                        $product->discount = (float) $validated['flash_discount'];
-                    }
-                    if (!empty($validated['flash_discount_type'])) {
-                        $product->discount_type = $validated['flash_discount_type'];
-                    }
-                    $product->discount_start_date = $flashDeal->start_date;
-                    $product->discount_end_date = $flashDeal->end_date;
-                    $product->save();
-                }
+                \App\Services\PricingService::flush();
             }
 
             // Vehicle Fitments

@@ -43,23 +43,8 @@ class QuickOrderController extends Controller
         $product = $stock->product;
         $minQty = max(1, (int) ($product->min_qty ?: 1));
         $effectiveQty = max($minQty, $qty);
-        $unitPrice = (float) $stock->price;
-
-        if ($product->wholesale_product) {
-            $tier = $stock->wholesalePrices
-                ->where('min_qty', '<=', $effectiveQty)
-                ->where('max_qty', '>=', $effectiveQty)
-                ->first();
-            if ($tier) {
-                $unitPrice = (float) $tier->price;
-            }
-        }
-        if (auth()->check() && method_exists(auth()->user(), 'b2bDiscountPercent')) {
-            $pct = auth()->user()->b2bDiscountPercent();
-            if ($pct > 0) {
-                $unitPrice -= ($unitPrice * $pct) / 100;
-            }
-        }
+        $pricing = \App\Services\PricingService::resolve($product, $stock, $effectiveQty, auth()->user());
+        $unitPrice = $pricing['unit_price'];
 
         return response()->json([
             'found' => true,
@@ -120,31 +105,9 @@ class QuickOrderController extends Controller
             $product = $stock->product;
             $qty = max((int) ($product->min_qty ?: 1), min($qty, (int) $stock->qty));
 
-            $price = (float) $stock->price;
-            if ($product->wholesale_product) {
-                $tier = $stock->wholesalePrices
-                    ->where('min_qty', '<=', $qty)
-                    ->where('max_qty', '>=', $qty)
-                    ->first();
-                if ($tier) {
-                    $price = (float) $tier->price;
-                }
-            }
-            if ($authUser && method_exists($authUser, 'b2bDiscountPercent')) {
-                $pct = $authUser->b2bDiscountPercent();
-                if ($pct > 0) {
-                    $price -= ($price * $pct) / 100;
-                }
-            }
-
-            $tax = 0;
-            foreach ($product->taxes as $product_tax) {
-                if ($product_tax->tax_type === 'percent') {
-                    $tax += ($price * $product_tax->tax) / 100;
-                } elseif ($product_tax->tax_type === 'amount') {
-                    $tax += $product_tax->tax;
-                }
-            }
+            $pricing = \App\Services\PricingService::resolve($product, $stock, $qty, $authUser);
+            $price = $pricing['unit_price'];
+            $tax = \App\Services\TaxCalculator::unitTax($product, $price)['tax_payable'];
 
             $cartQuery = Cart::where('product_id', $product->id)
                 ->where('variation', $stock->variant ?? '');

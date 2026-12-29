@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Services\ModuleManager;
+use App\Services\PricingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,19 +18,25 @@ class ProductCardResource extends JsonResource
             ? (int) $stocks->sum('qty')
             : (int) ($firstStock?->qty ?? $this->current_stock ?? 0);
 
-        $discountPct = (int) discount_in_percentage($this->resource);
         $minQty = max(1, (int) ($this->min_qty ?: 1));
+        $pricing = PricingService::resolve($this->resource, $firstStock, 1, $request->user());
 
-        $basePriceNum = (float) home_base_price($this->resource, false);
-        $discountedPriceNum = (float) home_discounted_base_price($this->resource, false);
+        $basePriceNum = $pricing['retail_base_price'];
+        $discountedPriceNum = $pricing['unit_price'];
 
         $lowestTier = null;
-        if ($this->wholesale_product && $firstStock && $firstStock->relationLoaded('wholesalePrices') && $firstStock->wholesalePrices->isNotEmpty()) {
+        if (
+            $this->wholesale_product
+            && ModuleManager::isEnabled('wholesale')
+            && $firstStock
+            && $firstStock->relationLoaded('wholesalePrices')
+            && $firstStock->wholesalePrices->isNotEmpty()
+        ) {
             $tier = $firstStock->wholesalePrices->sortBy('price')->first();
             if ($tier) {
                 $lowestTier = [
                     'min_qty' => (int) $tier->min_qty,
-                    'max_qty' => (int) $tier->max_qty,
+                    'max_qty' => ($tier->max_qty !== null && (int) $tier->max_qty > 0) ? (int) $tier->max_qty : null,
                     'price' => (float) $tier->price,
                     'price_formatted' => single_price((float) $tier->price),
                 ];
@@ -55,17 +63,18 @@ class ProductCardResource extends JsonResource
             'variant_product' => (bool) $this->variant_product,
             'wholesale_product' => (bool) $this->wholesale_product,
             'digital' => (bool) $this->digital,
-            'in_stock' => $totalQty > 0,
+            'in_stock' => $totalQty > 0 || !($this->stock_tracking ?? true),
             'total_qty' => $totalQty,
             'min_qty' => $minQty,
             'rating' => round((float) ($this->rating ?? 0), 1),
             'num_of_sale' => (int) ($this->num_of_sale ?? 0),
-            'discount_pct' => $discountPct,
-            'price' => round($discountedPriceNum, 2),
-            'price_formatted' => home_discounted_base_price($this->resource),
-            'old_price' => round($basePriceNum, 2),
-            'old_price_formatted' => home_base_price($this->resource),
-            'has_discount' => $basePriceNum > $discountedPriceNum,
+            'discount_pct' => $pricing['discount_pct'],
+            'discount_source' => $pricing['discount_source'],
+            'price' => $discountedPriceNum,
+            'price_formatted' => single_price($discountedPriceNum),
+            'old_price' => $basePriceNum,
+            'old_price_formatted' => single_price($basePriceNum),
+            'has_discount' => $pricing['has_discount'],
             'lowest_wholesale_tier' => $lowestTier,
             'featured' => (bool) $this->featured,
             'todays_deal' => (bool) $this->todays_deal,

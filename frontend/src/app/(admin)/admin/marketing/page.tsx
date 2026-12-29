@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   Check,
   Clock,
   Coins,
@@ -57,6 +58,7 @@ interface FlashDealProductRow {
   image?: string | null;
   discount: number;
   discount_type: "percent" | "amount";
+  has_zero_discount?: boolean;
 }
 
 interface FlashDealItem {
@@ -74,6 +76,8 @@ interface FlashDealItem {
   banner: string | null;
   banner_raw: string;
   state: "active" | "scheduled" | "expired";
+  zero_discount_count?: number;
+  has_zero_discount_warning?: boolean;
   products: FlashDealProductRow[];
 }
 
@@ -220,7 +224,12 @@ function AdminMarketingHubInner() {
   const { data: flashData, isLoading: loadingFlash } = useQuery({
     queryKey: ["admin-flash-deals"],
     queryFn: async () =>
-      (await apiClient.get<ApiResponse<{ deals: FlashDealItem[]; catalog_products: CatalogProductLite[] }>>("/admin/flash-deals")).data.data,
+      (await apiClient.get<ApiResponse<{
+        deals: FlashDealItem[];
+        catalog_products: CatalogProductLite[];
+        zero_discount_warning_deals_count?: number;
+        zero_discount_warning_items_count?: number;
+      }>>("/admin/flash-deals")).data.data,
   });
 
   const { data: coupons = [], isLoading: loadingCoupons } = useQuery({
@@ -1118,6 +1127,46 @@ function AdminMarketingHubInner() {
       {/* ======================== TAB 1: FLASH DEALS ======================== */}
       {activeTab === "flash-deals" && (
         <div className="space-y-4">
+          {deals.some((d) => d.has_zero_discount_warning) && (
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-xs text-amber-950">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <div className="space-y-1">
+                  <p className="font-black text-amber-950">
+                    {tr("Active flash deal warning: {items} product entry(s) across {deals} campaign(s) have 0 discount", {
+                      items:
+                        flashData?.zero_discount_warning_items_count ??
+                        deals.reduce((sum, d) => sum + (d.has_zero_discount_warning ? d.zero_discount_count ?? 0 : 0), 0),
+                      deals:
+                        flashData?.zero_discount_warning_deals_count ??
+                        deals.filter((d) => d.has_zero_discount_warning).length,
+                    })}
+                  </p>
+                  <p className="text-[11px] text-amber-800">
+                    {tr(
+                      "Entries with 0 discount do not apply a flash deal price and will not override product or category discounts. Edit the affected campaigns to set a discount greater than 0 or remove those products."
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {deals
+                  .filter((d) => d.has_zero_discount_warning)
+                  .map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => openEditDealModal(d)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      {d.title} ({d.zero_discount_count})
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
           <div className="admin-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-3.5">
             <div className="flex flex-1 flex-wrap items-center gap-2">
               <div className="relative min-w-[220px] flex-1 max-w-sm">
@@ -1280,6 +1329,17 @@ function AdminMarketingHubInner() {
                             {d.status ? tr(d.state) : tr("Paused")}
                           </Badge>
                           {d.featured && <Badge tone="warning">{tr("Featured")}</Badge>}
+                          {d.has_zero_discount_warning && (
+                            <span
+                              title={tr("{n} product(s) in this active campaign have 0 discount and will not apply", {
+                                n: d.zero_discount_count ?? 0,
+                              })}
+                              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800"
+                            >
+                              <AlertTriangle className="h-2.5 w-2.5 text-amber-600" />
+                              {d.zero_discount_count} {tr("at 0%")}
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-end">
@@ -1360,9 +1420,17 @@ function AdminMarketingHubInner() {
                     {d.banner && <img src={d.banner} alt={d.title} className="absolute inset-0 h-full w-full object-cover opacity-50" />}
                     <div className="relative flex h-full flex-col justify-between">
                       <div className="flex items-center justify-between gap-2">
-                        <Badge tone={d.state === "active" && d.status ? "success" : d.state === "scheduled" ? "info" : "default"}>
-                          {d.status ? tr(d.state) : tr("Paused")}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Badge tone={d.state === "active" && d.status ? "success" : d.state === "scheduled" ? "info" : "default"}>
+                            {d.status ? tr(d.state) : tr("Paused")}
+                          </Badge>
+                          {d.has_zero_discount_warning && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50/95 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                              <AlertTriangle className="h-2.5 w-2.5 text-amber-600" />
+                              {d.zero_discount_count} {tr("at 0%")}
+                            </span>
+                          )}
+                        </div>
                         {d.featured && <Badge tone="warning">{tr("Featured")}</Badge>}
                       </div>
                       <div>
@@ -2635,11 +2703,28 @@ function AdminMarketingHubInner() {
               )}
 
               <div className="max-h-56 space-y-1.5 overflow-y-auto pe-1">
-                {dealForm.products.map((row, idx) => (
-                  <div key={row.product_id} className="flex items-center gap-2 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-2">
+                {dealForm.products.map((row, idx) => {
+                  const isZeroDiscount = Number(row.discount) <= 0;
+                  return (
+                  <div
+                    key={row.product_id}
+                    className={`flex items-center gap-2 rounded-xl border p-2 ${
+                      isZeroDiscount
+                        ? "border-amber-300 bg-amber-50/60"
+                        : "border-[var(--admin-line)] bg-[var(--admin-card)]"
+                    }`}
+                  >
                     <ProductThumb src={row.image || catalogMap.get(row.product_id)?.image} alt={row.name} size="sm" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[11px] font-bold text-[var(--admin-ink)]">{row.name}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-[11px] font-bold text-[var(--admin-ink)]">{row.name}</p>
+                        {isZeroDiscount && (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                            <AlertTriangle className="h-2.5 w-2.5" />
+                            {tr("0 discount")}
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-1 flex items-center gap-1">
                         <Input
                           type="number"
@@ -2677,7 +2762,8 @@ function AdminMarketingHubInner() {
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                ))}
+                  );
+                })}
                 {dealForm.products.length === 0 && (
                   <p className="py-8 text-center text-[11px] text-[var(--admin-muted)]">
                     {tr("No products selected yet.")}

@@ -205,8 +205,8 @@ class AdminExtendedController extends Controller
             'featured' => (bool) $p->featured,
             'todays_deal' => (bool) $p->todays_deal,
             'flash_deal_id' => $flashDealProd?->flash_deal_id ?? null,
-            'flash_discount' => $flashDealProd ? (float) $p->discount : 0,
-            'flash_discount_type' => $flashDealProd ? ($p->discount_type ?: 'amount') : '',
+            'flash_discount' => $flashDealProd ? (float) ($flashDealProd->discount ?? 0) : 0,
+            'flash_discount_type' => $flashDealProd ? ($flashDealProd->discount_type ?: 'percent') : '',
             'tax_exempt' => (bool) ($p->tax_exempt ?? false),
             'taxes' => $p->taxes->map(fn ($t) => [
                 'tax_id' => (int) $t->tax_id,
@@ -645,27 +645,19 @@ class AdminExtendedController extends Controller
                 }
             }
 
-            // Flash Deal
+            // Flash Deal (stored on flash_deal_products only; never overwrite products.discount)
             if (array_key_exists('flash_deal_id', $validated)) {
                 $product->flash_deal_products()->delete();
                 if (!empty($validated['flash_deal_id'])) {
                     FlashDealProduct::updateOrCreate(
                         ['flash_deal_id' => $validated['flash_deal_id'], 'product_id' => $product->id],
-                        []
+                        [
+                            'discount' => isset($validated['flash_discount']) ? (float) $validated['flash_discount'] : 0,
+                            'discount_type' => !empty($validated['flash_discount_type']) ? (string) $validated['flash_discount_type'] : 'percent',
+                        ]
                     );
-                    $flashDeal = FlashDeal::find($validated['flash_deal_id']);
-                    if ($flashDeal) {
-                        if (isset($validated['flash_discount'])) {
-                            $product->discount = (float) $validated['flash_discount'];
-                        }
-                        if (!empty($validated['flash_discount_type'])) {
-                            $product->discount_type = $validated['flash_discount_type'];
-                        }
-                        $product->discount_start_date = $flashDeal->start_date;
-                        $product->discount_end_date = $flashDeal->end_date;
-                        $product->save();
-                    }
                 }
+                \App\Services\PricingService::flush();
             }
 
             // Vehicle Fitments
@@ -2470,14 +2462,21 @@ class AdminExtendedController extends Controller
             $bannerUrl = $d->banner
                 ? (is_numeric($d->banner) ? uploaded_asset($d->banner) : (string) $d->banner)
                 : null;
-            $attached = collect($dealProducts->get($d->id, []))->map(fn ($p) => [
-                'product_id' => (int) $p->product_id,
-                'name' => (string) $p->product_name,
-                'price_formatted' => single_price((float) $p->unit_price),
-                'image' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
-                'discount' => (float) ($p->discount ?? 0),
-                'discount_type' => (string) ($p->discount_type ?: 'percent'),
-            ])->values();
+            $attached = collect($dealProducts->get($d->id, []))->map(function ($p) {
+                $disc = (float) ($p->discount ?? 0);
+                return [
+                    'product_id' => (int) $p->product_id,
+                    'name' => (string) $p->product_name,
+                    'price_formatted' => single_price((float) $p->unit_price),
+                    'image' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
+                    'discount' => $disc,
+                    'discount_type' => (string) ($p->discount_type ?: 'percent'),
+                    'has_zero_discount' => $disc <= 0,
+                ];
+            })->values();
+
+            $zeroDiscountCount = $attached->where('has_zero_discount', true)->count();
+            $hasZeroDiscountWarning = (bool) $d->status && $state !== 'expired' && $zeroDiscountCount > 0;
 
             return [
                 'id' => (int) $d->id,
@@ -2494,9 +2493,14 @@ class AdminExtendedController extends Controller
                 'banner' => $bannerUrl,
                 'banner_raw' => $d->banner ? (string) $d->banner : '',
                 'state' => $state,
+                'zero_discount_count' => $zeroDiscountCount,
+                'has_zero_discount_warning' => $hasZeroDiscountWarning,
                 'products' => $attached,
             ];
         })->values();
+
+        $warningDealsCount = $deals->where('has_zero_discount_warning', true)->count();
+        $warningItemsCount = (int) $deals->where('has_zero_discount_warning', true)->sum('zero_discount_count');
 
         $catalogProducts = Product::with('thumbnail')
             ->where('published', 1)
@@ -2514,6 +2518,8 @@ class AdminExtendedController extends Controller
         return $this->successResponse([
             'deals' => $deals,
             'catalog_products' => $catalogProducts,
+            'zero_discount_warning_deals_count' => $warningDealsCount,
+            'zero_discount_warning_items_count' => $warningItemsCount,
         ]);
     }
 
@@ -2560,6 +2566,7 @@ class AdminExtendedController extends Controller
             }
         }
 
+        \App\Services\PricingService::flush();
         \App\Services\HomepageService::clearCache();
         return $this->successResponse($deal, translate('Flash deal created.'), 201);
     }
@@ -2613,6 +2620,7 @@ class AdminExtendedController extends Controller
             }
         }
 
+        \App\Services\PricingService::flush();
         \App\Services\HomepageService::clearCache();
         return $this->successResponse($deal, translate('Flash deal updated.'));
     }
@@ -2622,6 +2630,7 @@ class AdminExtendedController extends Controller
         $deal = FlashDeal::findOrFail($id);
         $deal->status = $deal->status ? 0 : 1;
         $deal->save();
+        \App\Services\PricingService::flush();
         \App\Services\HomepageService::clearCache();
         return $this->successResponse($deal, translate('Flash deal status updated.'));
     }
@@ -2639,6 +2648,7 @@ class AdminExtendedController extends Controller
     {
         DB::table('flash_deal_products')->where('flash_deal_id', $id)->delete();
         FlashDeal::findOrFail($id)->delete();
+        \App\Services\PricingService::flush();
         \App\Services\HomepageService::clearCache();
         return $this->successResponse(null, translate('Flash deal deleted.'));
     }

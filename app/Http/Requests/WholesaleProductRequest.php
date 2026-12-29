@@ -69,9 +69,9 @@ class WholesaleProductRequest extends FormRequest
         $rules['unit']                = 'required';
         $rules['min_qty']             = 'required|numeric';
         $rules['unit_price']          = 'required|numeric|gt:0';
-        $rules['wholesale_min_qty.*'] = 'required';
-        $rules['wholesale_max_qty.*'] = 'required';
-        $rules['wholesale_price.*']   = 'required';
+        $rules['wholesale_min_qty.*'] = 'required|integer|min:1';
+        $rules['wholesale_max_qty.*'] = 'nullable|integer|min:0';
+        $rules['wholesale_price.*']   = 'required|numeric|min:0';
         $rules['current_stock']       = 'required|numeric';
 
         return $rules;
