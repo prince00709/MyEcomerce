@@ -21,6 +21,7 @@ use App\Models\RfqRequest;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\Wishlist;
+use App\Services\InvoiceAccessService;
 use App\Services\PricingService;
 use App\Services\TaxCalculator;
 use Illuminate\Http\Request;
@@ -31,6 +32,10 @@ use Illuminate\Support\Facades\Schema;
 class CustomerController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(protected InvoiceAccessService $invoiceAccess)
+    {
+    }
 
     public function dashboard(Request $request)
     {
@@ -271,7 +276,7 @@ class CustomerController extends Controller
             'payment_status' => $o->payment_status,
             'delivery_status' => $o->delivery_status,
             'items_count' => (int) $o->order_details_count,
-            'invoice_url' => url('/invoice/' . $o->id),
+            'invoice_url' => $this->invoiceAccess->signedUrlIfAuthorized($o, $request->user()),
         ])->values();
 
         return $this->paginatedResponse($orders, $items, 'Orders retrieved');
@@ -303,7 +308,7 @@ class CustomerController extends Controller
             'coupon_discount_formatted' => single_price((float) $order->coupon_discount),
             'grand_total' => (float) $order->grand_total,
             'grand_total_formatted' => single_price((float) $order->grand_total),
-            'invoice_url' => url('/invoice/' . $order->id),
+            'invoice_url' => $this->invoiceAccess->signedUrlIfAuthorized($order, $request->user()),
             'can_cancel' => $order->delivery_status === 'pending' && $order->payment_status === 'unpaid',
             'items' => $order->orderDetails->map(fn ($d) => [
                 'id' => $d->id,

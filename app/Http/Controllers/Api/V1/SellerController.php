@@ -26,6 +26,7 @@ use App\Models\Tax;
 use App\Models\Ticket;
 use App\Models\Upload;
 use App\Models\Warranty;
+use App\Services\InvoiceAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,6 +36,10 @@ use Illuminate\Validation\Rule;
 class SellerController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(protected InvoiceAccessService $invoiceAccess)
+    {
+    }
 
     private function resolveUploads(?string $csv): array
     {
@@ -944,7 +949,7 @@ class SellerController extends Controller
             'payment_status' => $o->payment_status ?: 'unpaid',
             'delivery_status' => $o->delivery_status ?: 'pending',
             'tracking_code' => $o->tracking_code,
-            'invoice_url' => url('/invoice/' . $o->id),
+            'invoice_url' => $this->invoiceAccess->signedUrlIfAuthorized($o, $request->user()),
         ])->values();
 
         return $this->paginatedResponse($orders, $items);
@@ -980,7 +985,7 @@ class SellerController extends Controller
             'coupon_discount_formatted' => single_price($discount),
             'grand_total' => (float) $order->grand_total,
             'grand_total_formatted' => single_price((float) $order->grand_total),
-            'invoice_url' => url('/invoice/' . $order->id),
+            'invoice_url' => $this->invoiceAccess->signedUrlIfAuthorized($order, $request->user()),
             'items' => $order->orderDetails->map(fn ($d) => [
                 'id' => $d->id,
                 'product_id' => $d->product_id,

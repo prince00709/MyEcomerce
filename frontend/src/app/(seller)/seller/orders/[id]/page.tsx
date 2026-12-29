@@ -20,6 +20,7 @@ import {
   User,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { downloadOrderInvoice } from "@/lib/invoice-download";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { AdminQueryError } from "@/components/admin/AdminViewPrimitives";
 import { OrderDetailsSkeleton } from "@/components/skeletons";
@@ -75,6 +76,7 @@ export default function SellerOrderDetailPage() {
   const qc = useQueryClient();
   const [trackingInput, setTrackingInput] = useState("");
   const [saving, setSaving] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
 
   const { data: order, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["seller-order", params.id],
@@ -172,14 +174,20 @@ export default function SellerOrderDetailPage() {
             <Download className="h-3.5 w-3.5" /> {tr("CSV")}
           </button>
           {order.invoice_url && (
-            <a
-              href={order.invoice_url}
-              target="_blank"
-              rel="noreferrer"
-              className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold"
+            <button
+              type="button"
+              disabled={downloadingInvoice}
+              onClick={() =>
+                void downloadOrderInvoice(order.id, {
+                  onStart: () => setDownloadingInvoice(true),
+                  onFinish: () => setDownloadingInvoice(false),
+                  onError: (msg) => void notifyError(msg),
+                })
+              }
+              className="admin-accent-btn inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
             >
               <FileText className="h-3.5 w-3.5" /> {tr("PDF Invoice")}
-            </a>
+            </button>
           )}
         </div>
       </div>

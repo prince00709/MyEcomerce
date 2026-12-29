@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { downloadOrderInvoice } from "@/lib/invoice-download";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { downloadCsv, printTableReport } from "@/lib/export-print";
 import { useCartStore } from "@/stores/useCartStore";
@@ -43,6 +44,7 @@ export default function CustomerOrderDetailPage() {
   const qc = useQueryClient();
   const reduced = useReducedMotion();
   const fetchCart = useCartStore((s) => s.fetchCart);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
 
   const { data: order, isLoading, isError } = useQuery({
     queryKey: ["customer-order", params.id],
@@ -230,14 +232,20 @@ export default function CustomerOrderDetailPage() {
                 <XCircle className="h-3.5 w-3.5" /> {tr("Cancel")}
               </button>
             )}
-            <a
-              href={order.invoice_url || `/invoice/${order.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="admin-accent-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black shadow-md"
+            <button
+              type="button"
+              disabled={downloadingInvoice}
+              onClick={() =>
+                void downloadOrderInvoice(order.id, {
+                  onStart: () => setDownloadingInvoice(true),
+                  onFinish: () => setDownloadingInvoice(false),
+                  onError: (msg) => void notifyError(msg),
+                })
+              }
+              className="admin-accent-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black shadow-md disabled:opacity-50 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" /> {tr("Download PDF Invoice")}
-            </a>
+            </button>
           </div>
         </div>
       </motion.section>

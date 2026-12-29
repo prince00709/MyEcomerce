@@ -8,6 +8,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -37,6 +38,10 @@ class Handler extends ExceptionHandler
     {
         if ($request->is('api/v1/*')) {
             return \App\Services\BackendMessages::translateResponse($this->renderApiV1Exception($e));
+        }
+
+        if ($e instanceof InvalidSignatureException || $request->is('invoice/*')) {
+            return $this->renderInvoiceException($request, $e);
         }
 
         if ($e instanceof Redirectingexception) {
@@ -120,5 +125,46 @@ class Handler extends ExceptionHandler
             'message' => config('app.debug') ? $e->getMessage() : 'Internal server error.',
             'data' => null,
         ], 500);
+    }
+
+    protected function renderInvoiceException($request, Throwable $e)
+    {
+        if ($e instanceof InvalidSignatureException) {
+            $status = 403;
+            $message = 'Invalid or expired invoice link.';
+        } elseif ($e instanceof ThrottleRequestsException) {
+            $status = 429;
+            $message = 'Too many requests. Please try again later.';
+        } elseif ($e instanceof ModelNotFoundException || $e instanceof NotFoundHttpException) {
+            $status = 404;
+            $message = 'Invoice not available.';
+        } elseif ($e instanceof HttpExceptionInterface) {
+            $status = $e->getStatusCode();
+            $message = match ($status) {
+                403 => 'Invalid or expired invoice link.',
+                404 => 'Invoice not available.',
+                default => 'Unable to process invoice request.',
+            };
+        } else {
+            $status = 500;
+            $message = 'Unable to process invoice request.';
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+                'data' => null,
+            ], $status, [
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        return response($message, $status, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

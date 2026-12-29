@@ -33,6 +33,7 @@ import {
   type AdminViewMode,
 } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { downloadOrderInvoice } from "@/lib/invoice-download";
 import { notify } from "@/lib/toast";
 import { TableSkeleton } from "@/components/skeletons";
 import { useApp } from "@/providers/AppProviders";
@@ -117,6 +118,14 @@ export default function AdminOrdersPage() {
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<number | null>(null);
+
+  const handleDownloadInvoice = async (orderId: number) => {
+    await downloadOrderInvoice(orderId, {
+      onStart: () => setDownloadingInvoiceId(orderId),
+      onFinish: () => setDownloadingInvoiceId((prev) => (prev === orderId ? null : prev)),
+    });
+  };
   const [bulkAction, setBulkAction] = useState("");
 
   const searchKey = searchParams.toString();
@@ -720,15 +729,15 @@ export default function AdminOrdersPage() {
                           </Link>
 
                           {o.invoice_url && (
-                            <a
-                              href={o.invoice_url}
-                              target="_blank"
-                              rel="noreferrer"
+                            <button
+                              type="button"
+                              disabled={downloadingInvoiceId === o.id}
+                              onClick={() => void handleDownloadInvoice(o.id)}
                               title={tr("Download Invoice")}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-50 text-violet-600 transition hover:bg-violet-100"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-50 text-violet-600 transition hover:bg-violet-100 disabled:opacity-50 cursor-pointer"
                             >
                               <Download className="h-3.5 w-3.5" />
-                            </a>
+                            </button>
                           )}
 
                           {!isPaid && (
@@ -833,14 +842,15 @@ export default function AdminOrdersPage() {
                       <Eye className="h-3.5 w-3.5" />
                     </Link>
                     {o.invoice_url && (
-                      <a
-                        href={o.invoice_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-50 text-violet-600 hover:bg-violet-100"
+                      <button
+                        type="button"
+                        disabled={downloadingInvoiceId === o.id}
+                        onClick={() => void handleDownloadInvoice(o.id)}
+                        title={tr("Download Invoice")}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-50 text-violet-600 hover:bg-violet-100 disabled:opacity-50 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
-                      </a>
+                      </button>
                     )}
                   </div>
                 </div>

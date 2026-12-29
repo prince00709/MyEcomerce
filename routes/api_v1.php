@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\ExtendedPortalController;
 use App\Http\Controllers\Api\V1\GroupProductController;
 use App\Http\Controllers\Api\V1\HomepageController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\SellerController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\VehicleController;
@@ -180,6 +181,12 @@ Route::middleware('auth:sanctum')->prefix('uploads')->group(function () {
     Route::post('/', [UploadController::class, 'store']);
     Route::delete('/{id}', [UploadController::class, 'destroy']);
 });
+
+// Secure Temporary Signed Invoice Download URL (Customer / Seller / Authorized Admin & Staff)
+Route::middleware(['auth:sanctum', 'throttle:60,1'])
+    ->get('/orders/{order}/invoice-url', [InvoiceController::class, 'signedUrl'])
+    ->where('order', '[^/]+')
+    ->name('api.v1.orders.invoice-url');
 
 // Customer Dashboard APIs (Admin/Staff must use Customer Impersonation, which switches active user_type to customer)
 Route::middleware(['auth:sanctum', 'api_v1_role:customer,seller'])->prefix('customer')->group(function () {

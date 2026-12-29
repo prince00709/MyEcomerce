@@ -15,6 +15,7 @@ import {
   Save,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { downloadOrderInvoice } from "@/lib/invoice-download";
 import { notify } from "@/lib/toast";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
@@ -87,6 +88,7 @@ export default function AdminOrderDetailPage() {
 
   const [trackingCode, setTrackingCode] = useState("");
   const [trackingDirty, setTrackingDirty] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
 
   const { data: order, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-order-detail", rawId],
@@ -253,14 +255,19 @@ export default function AdminOrderDetailPage() {
 
           <div className="flex items-center gap-2">
             {order.invoice_url && (
-              <a
-                href={order.invoice_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              <button
+                type="button"
+                disabled={downloadingInvoice}
+                onClick={() =>
+                  void downloadOrderInvoice(order.id, {
+                    onStart: () => setDownloadingInvoice(true),
+                    onFinish: () => setDownloadingInvoice(false),
+                  })
+                }
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5" />
-                {tr("Download Invoice")}</a>
+                {downloadingInvoice ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                {tr("Download Invoice")}</button>
             )}
             <button
               type="button"

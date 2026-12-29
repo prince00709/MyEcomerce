@@ -24,6 +24,7 @@ use App\Models\Shop;
 use App\Models\State;
 use App\Models\User;
 use App\Models\Zone;
+use App\Services\InvoiceAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -32,6 +33,10 @@ use Illuminate\Support\Facades\Session;
 class CheckoutController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(protected InvoiceAccessService $invoiceAccess)
+    {
+    }
 
     public function summary(Request $request, CartController $cartController)
     {
@@ -781,7 +786,7 @@ class CheckoutController extends Controller
             'tax_label' => $order->tax_label,
             'tax_bin' => $order->tax_bin,
             'tax_breakdown' => is_array($taxBreakdown) ? $taxBreakdown : [],
-            'invoice_url' => url('/invoice/' . $order->id),
+            'invoice_url' => $this->invoiceAccess->signedUrlIfAuthorized($order, $request->user('sanctum') ?? $request->user()),
             'items' => $order->orderDetails->map(fn ($d) => [
                 'id' => $d->id,
                 'product_id' => $d->product_id,

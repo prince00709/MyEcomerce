@@ -19,6 +19,7 @@ use App\Models\TopBanner;
 use App\Models\User;
 use App\Services\CustomerIntelligenceService;
 use App\Services\HomepageService;
+use App\Services\InvoiceAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -31,6 +32,10 @@ use Illuminate\Validation\Rule;
 class AdminOperationsController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(protected InvoiceAccessService $invoiceAccess)
+    {
+    }
 
     protected function resolveOrderId(string $id): int
     {
@@ -128,7 +133,7 @@ class AdminOperationsController extends Controller
                 'shipping_cost' => $shippingCost,
                 'shipping_cost_formatted' => $shippingCost > 0 ? single_price($shippingCost) : null,
                 'shipping_fee_payment' => $shippingCost > 0 ? ($o->payment_status === 'paid' ? 'paid' : 'unpaid') : null,
-                'invoice_url' => url('/invoice/' . $o->id),
+                'invoice_url' => $this->invoiceAccess->signedUrlIfAuthorized($o, $request->user()),
             ];
         })->values();
 
@@ -143,7 +148,7 @@ class AdminOperationsController extends Controller
         return $this->successResponse(null, 'Order deleted');
     }
 
-    public function orderDetail(string $id)
+    public function orderDetail(string $id, Request $request)
     {
         $order = Order::with(['user', 'orderDetails.product.product_translations', 'orderDetails.product.thumbnail', 'orderDetails.product.stocks'])
             ->findOrFail($this->resolveOrderId($id));
@@ -196,7 +201,7 @@ class AdminOperationsController extends Controller
             'total_paid_formatted' => single_price($totalPaid),
             'total_due' => $totalDue,
             'total_due_formatted' => single_price($totalDue),
-            'invoice_url' => url('/invoice/' . $order->id),
+            'invoice_url' => $this->invoiceAccess->signedUrlIfAuthorized($order, $request->user()),
             'items' => $order->orderDetails->map(function ($d) use ($order) {
                 $qty = max(1, (int) $d->quantity);
                 $lineTotal = (float) $d->price;

@@ -25,6 +25,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { downloadOrderInvoice } from "@/lib/invoice-download";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import {
   downloadCsv,
@@ -93,6 +94,15 @@ export default function CustomerOrdersPage() {
   const [maxAmount, setMaxAmount] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<number | null>(null);
+
+  const handleDownloadInvoice = async (orderId: number) => {
+    await downloadOrderInvoice(orderId, {
+      onStart: () => setDownloadingInvoiceId(orderId),
+      onFinish: () => setDownloadingInvoiceId((prev) => (prev === orderId ? null : prev)),
+      onError: (msg) => void notifyError(msg),
+    });
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ["customer-orders", page],
@@ -592,15 +602,15 @@ export default function CustomerOrdersPage() {
                     </td>
                     <td className="px-4 py-3.5 text-end">
                       <div className="inline-flex items-center gap-1.5">
-                        <a
-                          href={`/invoice/${ord.id}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={outlineBtnCls}
+                        <button
+                          type="button"
+                          disabled={downloadingInvoiceId === ord.id}
+                          onClick={() => void handleDownloadInvoice(ord.id)}
+                          className={`${outlineBtnCls} disabled:opacity-50`}
                           title={tr("Download PDF Invoice")}
                         >
                           <FileDown className="h-3.5 w-3.5" /> {tr("PDF")}
-                        </a>
+                        </button>
                         <button type="button" onClick={() => handleReorder(ord)} className={outlineBtnCls}>
                           <RefreshCw className="h-3 w-3" /> {tr("Reorder")}
                         </button>
@@ -644,9 +654,14 @@ export default function CustomerOrdersPage() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap justify-end gap-1.5 border-t border-[var(--admin-line)] pt-3">
-                <a href={`/invoice/${ord.id}`} target="_blank" rel="noreferrer" className={outlineBtnCls}>
+                <button
+                  type="button"
+                  disabled={downloadingInvoiceId === ord.id}
+                  onClick={() => void handleDownloadInvoice(ord.id)}
+                  className={`${outlineBtnCls} disabled:opacity-50`}
+                >
                   <FileDown className="h-3 w-3" /> {tr("Invoice")}
-                </a>
+                </button>
                 <button type="button" onClick={() => handleReorder(ord)} className={outlineBtnCls}>
                   <RefreshCw className="h-3 w-3" /> {tr("Reorder")}
                 </button>
@@ -685,7 +700,14 @@ export default function CustomerOrdersPage() {
                     </div>
                     <p className="mt-1 text-[10px] text-[var(--admin-muted)]">{ord.date} · {ord.items_count} {tr("items")}</p>
                     <div className="mt-2.5 flex justify-end gap-1">
-                      <a href={`/invoice/${ord.id}`} target="_blank" rel="noreferrer" className={outlineBtnCls}>{tr("PDF")}</a>
+                      <button
+                        type="button"
+                        disabled={downloadingInvoiceId === ord.id}
+                        onClick={() => void handleDownloadInvoice(ord.id)}
+                        className={`${outlineBtnCls} disabled:opacity-50`}
+                      >
+                        {tr("PDF")}
+                      </button>
                       <Link href={`/customer/orders/${ord.id}`} className="admin-accent-btn rounded-lg px-2.5 py-1 text-[10px] font-black">{tr("Details")}</Link>
                     </div>
                   </div>

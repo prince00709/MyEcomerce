@@ -38,8 +38,11 @@ Route::get('/', [HeadlessStatusController::class, 'status'])->name('headless.sta
 
 Route::get('/refresh-csrf', [HeadlessStatusController::class, 'refreshCsrf'])->name('csrf.refresh');
 
-// Server-side PDF Order Invoice & Attachment Downloads
-Route::get('/invoice/{order_id}', [InvoiceController::class, 'invoice_download'])->name('invoice.download');
+// Server-side PDF Order Invoice (temporary signed URL required) & Attachment Downloads
+Route::get('/invoice/{order_id}', [InvoiceController::class, 'invoice_download'])
+    ->whereNumber('order_id')
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('invoice.download');
 Route::get('/aiz-uploader/download/{id}', [AizUploadController::class, 'attachment_download'])->name('download_attachment');
 
 // Social OAuth & Email Verification Callbacks
