@@ -52,7 +52,7 @@ import {
 import { Badge, Button, Input } from "@/components/ui/primitives";
 import { baseCurrencySymbol } from "@/lib/currency";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { AiGeneratedReportRecord, AiReportColumnMeta } from "@/types/ai";
 import { tr } from "@/lib/i18n";
@@ -262,10 +262,10 @@ export function AiReportDocumentView({
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        notify.success(tr("Executive PDF downloaded"));
+        notifySuccess(tr("Executive PDF downloaded"));
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Failed to generate PDF")));
+      notifyError(getApiErrorMessage(err, tr("Failed to generate PDF")));
     } finally {
       setPdfLoading(false);
     }
@@ -288,9 +288,9 @@ export function AiReportDocumentView({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-      notify.success(tr("Multi-sheet Excel workbook downloaded"));
+      notifySuccess(tr("Multi-sheet Excel workbook downloaded"));
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Failed to export Excel")));
+      notifyError(getApiErrorMessage(err, tr("Failed to export Excel")));
     } finally {
       setExcelLoading(false);
     }
@@ -305,9 +305,9 @@ export function AiReportDocumentView({
       const next = Boolean(res.data?.data?.is_saved);
       setIsSaved(next);
       onBookmarkToggled?.(next);
-      notify.success(next ? tr("Saved to bookmarks") : tr("Removed from bookmarks"));
+      notifySuccess(next ? tr("Saved to bookmarks") : tr("Removed from bookmarks"));
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Could not update bookmark")));
+      notifyError(getApiErrorMessage(err, tr("Could not update bookmark")));
     } finally {
       setBookmarkLoading(false);
     }
@@ -316,7 +316,7 @@ export function AiReportDocumentView({
   const handleSaveTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!templateName.trim()) {
-      notify.error(tr("Please enter a template name"));
+      notifyError(tr("Please enter a template name"));
       return;
     }
     setSavingTemplate(true);
@@ -330,10 +330,10 @@ export function AiReportDocumentView({
         report_uuid: report.uuid,
         is_public: true,
       });
-      notify.success(tr("Saved as reusable report template"));
+      notifySuccess(tr("Saved as reusable report template"));
       setShowTemplateModal(false);
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Failed to save template")));
+      notifyError(getApiErrorMessage(err, tr("Failed to save template")));
     } finally {
       setSavingTemplate(false);
     }
@@ -342,7 +342,7 @@ export function AiReportDocumentView({
   const handleFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (followUpPrompt.trim().length < 3) {
-      notify.error(tr("Enter a refinement instruction (e.g. 'Only show paid orders' or 'Top 10 by revenue')"));
+      notifyError(tr("Enter a refinement instruction (e.g. 'Only show paid orders' or 'Top 10 by revenue')"));
       return;
     }
     setRefining(true);
@@ -354,11 +354,11 @@ export function AiReportDocumentView({
       const nextReport = res.data?.data?.report;
       if (nextReport) {
         setFollowUpPrompt("");
-        notify.success(tr("Refined report generated"));
+        notifySuccess(tr("Refined report generated"));
         onFollowUpResult?.(nextReport);
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Follow-up refinement failed")));
+      notifyError(getApiErrorMessage(err, tr("Follow-up refinement failed")));
     } finally {
       setRefining(false);
     }

@@ -15,6 +15,7 @@ use Session;
 use Mail;
 use App\Mail\InvoiceEmailManager;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class PosUtility
 {
@@ -230,23 +231,44 @@ class PosUtility
                 }
 
                 if ($order->save()) {
+                    DB::beginTransaction();
+                    try {
                     $subtotal = 0;
                     $tax = 0;
                     foreach ($carts as $key => $cartItem) {
                         $product_stock      = $cartItem->product->stocks->where('variant', $cartItem['variation'])->first();
-                        $product            = $product_stock->product;
+                        $product            = Product::where('id', $product_stock->product_id)->lockForUpdate()->firstOrFail();
+                        $product_stock      = ProductStock::where('id', $product_stock->id)->lockForUpdate()->firstOrFail();
                         $product_variation  = $product_stock->variant;
 
                         $subtotal += $cartItem['price'] * $cartItem['quantity'];
                         $tax += $cartItem['tax'] * $cartItem['quantity'];
 
                         if ($product->digital == 0) {
-                            if ($cartItem['quantity'] > $product_stock->qty) {
+                            if ($product->stock_tracking && $cartItem['quantity'] > $product_stock->qty) {
+                                DB::rollBack();
                                 $order->delete();
                                 return array('success' => 0, 'message' => $product->name . ' (' . $product_variation . ') ' . translate(" just stock outs."));
                             } else {
-                                $product_stock->qty -= $cartItem['quantity'];
+                                $stockBefore = (int) $product->current_stock;
+                                $qtyBefore = (int) $product_stock->qty;
+                                $product_stock->qty = max(0, $qtyBefore - (int) $cartItem['quantity']);
                                 $product_stock->save();
+                                $product->current_stock = (int) ProductStock::where('product_id', $product->id)->sum('qty');
+                                $product->save();
+                                \Illuminate\Support\Facades\DB::table('stock_movements')->insert([
+                                    'product_id' => $product->id,
+                                    'product_stock_id' => $product_stock->id,
+                                    'type' => 'sale',
+                                    'quantity_change' => (int) $product_stock->qty - $qtyBefore,
+                                    'stock_before' => $stockBefore,
+                                    'stock_after' => (int) $product->current_stock,
+                                    'reason' => 'POS sale',
+                                    'reference' => 'order:' . $order->code . ' pos_cart:' . $cartItem->id,
+                                    'source' => 'pos',
+                                    'created_at' => now(),
+                                    'updated_at' => now(),
+                                ]);
                             }
                         }
 
@@ -299,6 +321,11 @@ class PosUtility
 
                     $order->seller_id = $product->user_id;
                     $order->save();
+                    DB::commit();
+                    } catch (\Throwable $e) {
+                        DB::rollBack();
+                        throw $e;
+                    }
 
                     $array['view']      = 'emails.invoice';
                     $array['subject']   = \App\Services\BackendMessages::translate('Your order has been placed - {value1}', null, ['value1' => $order->code]);

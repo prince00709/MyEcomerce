@@ -160,7 +160,7 @@ class OrderController extends Controller
 
             //Order Details Storing
             foreach ($seller_product as $cartItem) {
-                $product = Product::find($cartItem['product_id']);
+                $product = Product::where('id', $cartItem['product_id'])->lockForUpdate()->first();
                 if (!$product) continue;
 
                 $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
@@ -169,16 +169,44 @@ class OrderController extends Controller
 
                 $product_variation = $cartItem['variation'];
 
-                $product_stock = $product->stocks->where('variant', $product_variation)->first();
-                if ($product->digital != 1 && $cartItem['quantity'] > $product_stock->qty) {
+                $product_stock = \App\Models\ProductStock::where('product_id', $product->id)->where('variant', $product_variation)->lockForUpdate()->first();
+                if ($product->digital != 1 && !$product_stock) {
+                    DB::rollBack();
+                    return response()->json([
+                        'combined_order_id' => 0,
+                        'result' => false,
+                        'message' => translate('The requested quantity is not available for ') . $product->name
+                    ]);
+                } elseif ($product->digital != 1 && $product->stock_tracking && $cartItem['quantity'] > $product_stock->qty) {
+                    DB::rollBack();
                     return response()->json([
                         'combined_order_id' => 0,
                         'result' => false,
                         'message' => translate('The requested quantity is not available for ') . $product->name
                     ]);
                 } elseif ($product->digital != 1) {
-                    $product_stock->qty -= $cartItem['quantity'];
+                    $stockBefore = (int) $product->current_stock;
+                    $qtyBefore = (int) $product_stock->qty;
+                    $product_stock->qty = max(0, $qtyBefore - (int) $cartItem['quantity']);
                     $product_stock->save();
+                    $product->current_stock = (int) \App\Models\ProductStock::where('product_id', $product->id)->sum('qty');
+                    $product->save();
+                    $qtyChange = (int) $product_stock->qty - $qtyBefore;
+                    if ($qtyChange !== 0) {
+                        DB::table('stock_movements')->insert([
+                            'product_id' => $product->id,
+                            'product_stock_id' => $product_stock->id,
+                            'type' => 'sale',
+                            'quantity_change' => $qtyChange,
+                            'stock_before' => $stockBefore,
+                            'stock_after' => (int) $product->current_stock,
+                            'reason' => 'API v2 order placed',
+                            'reference' => 'order:' . $order->code . ' api_v2_cart_item:' . ($cartItem['id'] ?? $product->id),
+                            'source' => 'order',
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
                 }
 
                 // Set shipping type from first cart item (all items from same seller should have same shipping)
@@ -314,9 +342,10 @@ class OrderController extends Controller
             $order->save();
 
             foreach ($order->orderDetails as $key => $orderDetail) {
+                $previousStatus = $orderDetail->delivery_status;
                 $orderDetail->delivery_status = 'cancelled';
                 $orderDetail->save();
-                product_restock($orderDetail);
+                product_restock($orderDetail, $previousStatus);
             }
 
             return $this->success(translate('Order has been canceled successfully'));

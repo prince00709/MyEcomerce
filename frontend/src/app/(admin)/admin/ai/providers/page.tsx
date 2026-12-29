@@ -19,7 +19,7 @@ import { Badge, Button, ErrorState, Input, Select } from "@/components/ui/primit
 import { SecretInput } from "@/components/ui/SecretInput";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError, confirmAction } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiProviderRecord } from "@/types/ai";
@@ -97,13 +97,13 @@ export default function AdminAiProvidersPage() {
       return (await apiClient.post("/admin/ai/providers", payload)).data;
     },
     onSuccess: async (res) => {
-      notify.success(res.message || tr("Provider saved"));
+      notifySuccess(res.message || tr("Provider saved"));
       setShowForm(false);
       setEditing(null);
       setForm(emptyForm);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save provider"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to save provider"))),
   });
 
   const testMutation = useMutation({
@@ -111,40 +111,40 @@ export default function AdminAiProvidersPage() {
     onSuccess: async (res) => {
       const ok = res.data?.test_result?.ok;
       const msg = res.data?.test_result?.message || res.message;
-      if (ok) notify.success(msg);
-      else notify.error(msg);
+      if (ok) notifySuccess(msg);
+      else notifyError(msg);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Connection test failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Connection test failed"))),
   });
 
   const discoverMutation = useMutation({
     mutationFn: async (id: number) => (await apiClient.post(`/admin/ai/providers/${id}/discover-models`, { activate_new: true })).data,
     onSuccess: async (res) => {
-      notify.success(res.message || tr("Models discovered"));
+      notifySuccess(res.message || tr("Models discovered"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Model discovery failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Model discovery failed"))),
   });
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, is_active }: { id: number; is_active: boolean }) =>
       (await apiClient.put(`/admin/ai/providers/${id}`, { is_active })).data,
     onSuccess: async () => {
-      notify.success(tr("Provider status updated"));
+      notifySuccess(tr("Provider status updated"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Update failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Update failed"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => (await apiClient.delete(`/admin/ai/providers/${id}`)).data,
     onSuccess: async () => {
-      notify.success(tr("Provider removed"));
+      notifySuccess(tr("Provider removed"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-providers"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Delete failed"))),
   });
 
   const startCreate = () => {
@@ -377,11 +377,11 @@ export default function AdminAiProvidersPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => {
-                      if (window.confirm(tr("Delete provider {display_name}?", { display_name: p.display_name }))) {
+                    onClick={async () => {
+                      if (await confirmAction({ title: tr("Delete provider?"), text: p.display_name, confirmButtonText: tr("Delete"), icon: "warning", danger: true })) {
                         deleteMutation.mutate(p.id);
                       }
-                    }}
+                      }}
                   >
                     <Trash2 className="h-4 w-4 text-red-600" />
                   </Button>

@@ -20,7 +20,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import type { ApiResponse } from "@/types";
 import type { AiGeneratedReportRecord } from "@/types/ai";
 import { tr } from "@/lib/i18n";
@@ -67,10 +67,10 @@ export default function AdminAiReportHistoryPage() {
   const deleteMutation = useMutation({
     mutationFn: async (uuid: string) => apiClient.delete(`/admin/ai/reports/${uuid}`),
     onSuccess: () => {
-      notify.success(tr("Report removed from history"));
+      notifySuccess(tr("Report removed from history"));
       queryClient.invalidateQueries({ queryKey: ["admin-ai-reports-history"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Delete failed"))),
   });
 
   const bookmarkMutation = useMutation({
@@ -78,7 +78,7 @@ export default function AdminAiReportHistoryPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-ai-reports-history"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Bookmark failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Bookmark failed"))),
   });
 
   const downloadBlob = async (uuid: string, type: "pdf" | "excel") => {
@@ -103,7 +103,7 @@ export default function AdminAiReportHistoryPage() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Failed to export {type}", { type: type.toUpperCase() })));
+      notifyError(getApiErrorMessage(err, tr("Failed to export {type}", { type: type.toUpperCase() })));
     }
   };
 

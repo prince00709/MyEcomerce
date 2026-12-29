@@ -425,13 +425,35 @@ class OrderController extends Controller
 
                 // Stock check - only for non-digital products
                 if ($product->digital != 1) {
-                    $product_stock = $product->stocks->where('variant', $product_variation)->first();
-                    if ($product_stock && (int)$cartItem['quantity'] > $product_stock->qty) {
+                    $product = Product::where('id', $product->id)->lockForUpdate()->firstOrFail();
+                    $product_stock = \App\Models\ProductStock::where('product_id', $product->id)->where('variant', $product_variation)->lockForUpdate()->first();
+                    if ($product_stock && $product->stock_tracking && (int)$cartItem['quantity'] > $product_stock->qty) {
+                        DB::rollBack();
                         flash(translate('The requested quantity is not available for ') . $product->getTranslation('name'))->warning();
                         return redirect()->route('cart')->send();
                     } elseif ($product_stock) {
-                        $product_stock->qty -= (int)$cartItem['quantity'];
+                        $stockBefore = (int)$product->current_stock;
+                        $qtyBefore = (int)$product_stock->qty;
+                        $product_stock->qty = max(0, $qtyBefore - (int)$cartItem['quantity']);
                         $product_stock->save();
+                        $product->current_stock = (int) \App\Models\ProductStock::where('product_id', $product->id)->sum('qty');
+                        $product->save();
+                        $qtyChange = (int)$product_stock->qty - $qtyBefore;
+                        if ($qtyChange !== 0) {
+                            DB::table('stock_movements')->insert([
+                                'product_id' => $product->id,
+                                'product_stock_id' => $product_stock->id,
+                                'type' => 'sale',
+                                'quantity_change' => $qtyChange,
+                                'stock_before' => $stockBefore,
+                                'stock_after' => (int)$product->current_stock,
+                                'reason' => 'Order placed',
+                                'reference' => 'order:' . $order->code . ' order_product:' . $product->id . ':' . $product_variation,
+                                'source' => 'order',
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
                     }
                 }
 
@@ -700,21 +722,23 @@ class OrderController extends Controller
 
         if (Auth::user()->user_type == 'seller') {
             foreach ($order->orderDetails->where('seller_id', Auth::user()->id) as $key => $orderDetail) {
+                $previousStatus = $orderDetail->delivery_status;
                 $orderDetail->delivery_status = $request->status;
                 $orderDetail->save();
 
                 if ($request->status == 'cancelled') {
-                    product_restock($orderDetail);
+                    product_restock($orderDetail, $previousStatus);
                 }
             }
         } else {
             foreach ($order->orderDetails as $key => $orderDetail) {
 
+                $previousStatus = $orderDetail->delivery_status;
                 $orderDetail->delivery_status = $request->status;
                 $orderDetail->save();
 
                 if ($request->status == 'cancelled') {
-                    product_restock($orderDetail);
+                    product_restock($orderDetail, $previousStatus);
                 }
 
                 if (addon_is_activated('affiliate_system')) {

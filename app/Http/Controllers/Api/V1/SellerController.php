@@ -1012,8 +1012,12 @@ class SellerController extends Controller
         if (!empty($validated['delivery_status'])) {
             $order->delivery_status = $validated['delivery_status'];
             foreach ($order->orderDetails as $d) {
+                $previousStatus = $d->delivery_status;
                 $d->delivery_status = $validated['delivery_status'];
                 $d->save();
+                if ($validated['delivery_status'] === 'cancelled') {
+                    product_restock($d, $previousStatus);
+                }
             }
         }
         if (!empty($validated['payment_status'])) {

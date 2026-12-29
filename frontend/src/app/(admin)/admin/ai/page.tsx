@@ -41,7 +41,7 @@ import {
 import { Badge, Button, ErrorState } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
@@ -117,11 +117,11 @@ export default function AdminAiDashboardPage() {
     mutationFn: async (enabled: boolean) =>
       (await apiClient.patch<ApiResponse<{ master_enabled: boolean }>>("/admin/ai/master-toggle", { enabled })).data,
     onSuccess: async (res) => {
-      notify.success(res.message);
+      notifySuccess(res.message);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-dashboard"] });
       await refreshBootstrap();
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to toggle AI system"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to toggle AI system"))),
   });
 
   const k = data?.kpis;

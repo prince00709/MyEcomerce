@@ -13,6 +13,8 @@ export interface SubTabItem {
   icon?: React.ReactNode;
   badge?: number;
   active?: boolean;
+  /** Draw a thin divider before this tab (starts a new group). */
+  groupStart?: boolean;
 }
 
 interface SubTabsProps {
@@ -282,6 +284,9 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
 
           {items.map((item) => {
             const active = isActive(item);
+            const divider = item.groupStart ? (
+              <span aria-hidden className="mx-2.5 h-6 w-[2px] shrink-0 rounded-full bg-[var(--admin-muted)]/40" />
+            ) : null;
             const tabClass = cn(
               "admin-subtab-btn relative z-[2] inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold leading-none outline-none shadow-2xs cursor-pointer",
               "focus-visible:ring-2 focus-visible:ring-[var(--admin-accent-strong)]/50",
@@ -310,7 +315,7 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
               </>
             );
 
-            return item.href ? (
+            const tab = item.href ? (
               <Link
                 key={item.id}
                 href={item.href}
@@ -343,6 +348,12 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
               >
                 {content}
               </button>
+            );
+            return (
+              <React.Fragment key={item.id}>
+                {divider}
+                {tab}
+              </React.Fragment>
             );
           })}
         </div>

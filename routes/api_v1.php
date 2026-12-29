@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\AdminExtendedController;
 use App\Http\Controllers\Api\V1\Admin\AdminLocationController;
 use App\Http\Controllers\Api\V1\Admin\AdminModuleController;
+use App\Http\Controllers\Api\V1\Admin\AdminStockController;
 use App\Http\Controllers\Api\V1\Admin\AdminOperationsController;
 use App\Http\Controllers\Api\V1\Admin\AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\AdminSellerController;
@@ -303,6 +304,12 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::get('/products', [AdminCatalogController::class, 'products']);
     Route::get('/products/meta', [AdminCatalogController::class, 'productMeta']);
     Route::post('/products/bulk-action', [AdminCatalogController::class, 'bulkProductAction']);
+    Route::prefix('products/stock')->middleware('module:products.stock')->group(function () {
+        Route::get('/', [AdminStockController::class, 'index']);
+        Route::get('/history', [AdminStockController::class, 'history']);
+        Route::post('/{id}/adjust', [AdminStockController::class, 'adjust']);
+        Route::post('/{id}/tracking', [AdminStockController::class, 'toggleTracking']);
+    });
     Route::get('/products/bulk-import/meta', [AdminCatalogToolsController::class, 'bulkImportMeta']);
     Route::get('/products/bulk-import/template', [AdminCatalogToolsController::class, 'bulkImportTemplate']);
     Route::get('/products/bulk-import/reference/{type}', [AdminCatalogToolsController::class, 'bulkImportReference']);

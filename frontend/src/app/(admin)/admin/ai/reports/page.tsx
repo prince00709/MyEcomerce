@@ -23,7 +23,7 @@ import { AiReportDocumentView } from "@/components/admin/ai/AiReportDocumentView
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button } from "@/components/ui/primitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError, notifyWarning } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiGeneratedReportRecord } from "@/types/ai";
@@ -189,15 +189,15 @@ export default function AdminAiReportsPage() {
         setActiveReport(created);
         setActiveStepIdx(11);
         if (created.status === "out_of_scope") {
-          notify.warning(tr("Question is outside ecomerceNext reporting scope."));
+          notifyWarning(tr("Question is outside ecomerceNext reporting scope."));
         } else if (created.status === "completed") {
-          notify.success(tr("Report generated and saved to history"));
+          notifySuccess(tr("Report generated and saved to history"));
         }
         await queryClient.invalidateQueries({ queryKey: ["admin-ai-reports-recent"] });
         refetchHistory();
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Report generation failed")));
+      notifyError(getApiErrorMessage(err, tr("Report generation failed")));
     } finally {
       setGenerating(false);
     }
@@ -212,7 +212,7 @@ export default function AdminAiReportsPage() {
         setActiveReport(res.data.data.report);
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Could not load saved report")));
+      notifyError(getApiErrorMessage(err, tr("Could not load saved report")));
     }
   };
 
@@ -220,10 +220,10 @@ export default function AdminAiReportsPage() {
     setSyncingSchema(true);
     try {
       const res = await apiClient.post<ApiResponse<{ synced: number }>>("/admin/ai/reports/schema/sync");
-      notify.success(tr("Synced {synced} approved database tables", { synced: res.data.data?.synced ?? 22 }));
+      notifySuccess(tr("Synced {synced} approved database tables", { synced: res.data.data?.synced ?? 22 }));
       refetchHistory();
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Schema sync failed")));
+      notifyError(getApiErrorMessage(err, tr("Schema sync failed")));
     } finally {
       setSyncingSchema(false);
     }

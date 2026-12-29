@@ -898,7 +898,7 @@ class ExtendedPortalController extends Controller
             $order->save();
 
             foreach ($validated['items'] as $row) {
-                $product = Product::with('stocks')->where('user_id', $request->user()->id)->findOrFail($row['product_id']);
+                $product = Product::with('stocks')->where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($row['product_id']);
                 $qty = (int) $row['qty'];
                 $lineTotal = (float) $product->unit_price * $qty;
                 $subtotal += $lineTotal;
@@ -914,15 +914,37 @@ class ExtendedPortalController extends Controller
                     'delivery_status' => 'delivered',
                 ]);
 
-                // Safely decrement stock
+                // Safely decrement stock (variant row and product total, one lock)
                 $stock = $product->stocks->first();
-                if ($stock && $stock->qty >= $qty) {
-                    $stock->decrement('qty', $qty);
+                if ($stock && $stock->qty < $qty && $product->stock_tracking) {
+                    throw new \RuntimeException(translate('Insufficient stock for') . ' ' . $product->getTranslation('name'));
                 }
-                if ($product->current_stock >= $qty) {
-                    $product->decrement('current_stock', $qty);
+                $stockBefore = (int) $product->current_stock;
+                $applied = 0;
+                if ($stock) {
+                    $applied = min($qty, (int) $stock->qty);
+                    $stock->decrement('qty', $applied);
                 }
-                $product->increment('num_of_sale', $qty);
+                $product->current_stock = (int) ProductStock::where('product_id', $product->id)->sum('qty');
+                $product->num_of_sale = (int) $product->num_of_sale + $qty;
+                $product->save();
+                if ($applied > 0) {
+                DB::table('stock_movements')->insert([
+                    'product_id' => $product->id,
+                    'product_stock_id' => $stock ? $stock->id : null,
+                    'type' => 'sale',
+                    'quantity_change' => -$applied,
+                    'stock_before' => $stockBefore,
+                    'stock_after' => (int) $product->current_stock,
+                    'reason' => 'Seller portal POS sale',
+                    'reference' => 'order:' . $order->code . ' portal_order:' . $order->id . ':' . $product->id,
+                    'actor_id' => $request->user()->id,
+                    'actor_name' => $request->user()->name,
+                    'source' => 'order',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                }
 
                 $receiptItems[] = [
                     'product_name' => $product->getTranslation('name'),

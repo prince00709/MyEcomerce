@@ -41,18 +41,10 @@ class CancelUnpaidOrders extends Command
             $order->delivery_status = 'cancelled';
             $order->save();
             foreach ($order->orderDetails as $detail) {
+                $previousStatus = $detail->delivery_status;
                 $detail->delivery_status = 'cancelled';
                 $detail->save();
-                if ($detail->product) {
-                    $stock = $detail->product->stocks()->where('variant', $detail->variation)->first()
-                        ?: $detail->product->stocks()->first();
-                    if ($stock) {
-                        $stock->increment('qty', (int) $detail->quantity);
-                    }
-                    $detail->product->current_stock = (int) $detail->product->current_stock + (int) $detail->quantity;
-                    $detail->product->num_of_sale = max(0, (int) $detail->product->num_of_sale - (int) $detail->quantity);
-                    $detail->product->save();
-                }
+                product_restock($detail, $previousStatus);
             }
 
             // Return the coupon usage so the customer can use it again.

@@ -347,6 +347,8 @@ class AdminSettingsController extends Controller
         'edit_products',
         'delete_products',
         'manage_wholesale_products',
+        'view_stock',
+        'adjust_stock',
         'manage_categories',
         'manage_category_discounts',
         'manage_brands',

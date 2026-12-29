@@ -325,15 +325,10 @@ class CustomerController extends Controller
         $order->delivery_status = 'cancelled';
         $order->save();
         foreach ($order->orderDetails as $detail) {
+            $previousStatus = $detail->delivery_status;
             $detail->delivery_status = 'cancelled';
             $detail->save();
-            if ($detail->product) {
-                $stock = $detail->product->stocks()->where('variant', $detail->variation)->first()
-                    ?: $detail->product->stocks()->first();
-                if ($stock) {
-                    $stock->increment('qty', (int) $detail->quantity);
-                }
-            }
+            product_restock($detail, $previousStatus);
         }
 
         return $this->successResponse(null, translate('Order cancelled successfully.'));

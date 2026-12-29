@@ -8,7 +8,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState, Input, Select } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiFeatureRecord, AiModelRecord, AiPromptTemplateRecord, AiProviderRecord } from "@/types/ai";
@@ -50,11 +50,11 @@ export default function AdminAiFeaturesPage() {
     mutationFn: async ({ featureKey, body }: { featureKey: string; body: Record<string, unknown> }) =>
       (await apiClient.put(`/admin/ai/features/${featureKey}`, body)).data,
     onSuccess: async (res) => {
-      notify.success(res.message || tr("Feature configuration saved"));
+      notifySuccess(res.message || tr("Feature configuration saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-features"] });
       await refreshBootstrap();
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update feature"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to update feature"))),
   });
 
   const getVal = <K extends keyof AiFeatureRecord>(f: AiFeatureRecord, key: K): AiFeatureRecord[K] => {

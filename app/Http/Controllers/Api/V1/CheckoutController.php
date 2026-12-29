@@ -438,7 +438,8 @@ class CheckoutController extends Controller
                             ? $product->stocks->where('variant', $cartItem->variation)->first()
                             : $product->stocks->first();
 
-                        if (!$stock || (int) $stock->qty < (int) $cartItem->quantity) {
+                        // Stock tracking off: the product sells without a stock check.
+                        if (!$stock || ($product->stock_tracking && (int) $stock->qty < (int) $cartItem->quantity)) {
                             throw new \RuntimeException(
                                 translate('Insufficient stock for') . ' ' . $product->getTranslation('name')
                             );
@@ -506,12 +507,31 @@ class CheckoutController extends Controller
                                 default => round($productWiseLineFee, 2),
                             };
                         // Deduct inventory atomically
-                        $stock->qty = max(0, (int) $stock->qty - (int) $cartItem->quantity);
+                        $stockBefore = (int) $product->current_stock;
+                        $qtyBefore = (int) $stock->qty;
+                        $stock->qty = max(0, $qtyBefore - (int) $cartItem->quantity);
                         $stock->save();
 
                         $product->num_of_sale = (int) $product->num_of_sale + (int) $cartItem->quantity;
-                        $product->current_stock = max(0, (int) $product->current_stock - (int) $cartItem->quantity);
+                        $product->current_stock = (int) \App\Models\ProductStock::where('product_id', $product->id)->sum('qty');
                         $product->save();
+
+                        $qtyChange = (int) $stock->qty - $qtyBefore;
+                        if ($qtyChange !== 0 && \Illuminate\Support\Facades\Schema::hasTable('stock_movements')) {
+                            \Illuminate\Support\Facades\DB::table('stock_movements')->insert([
+                                'product_id' => $product->id,
+                                'product_stock_id' => $stock->id,
+                                'type' => 'sale',
+                                'quantity_change' => $qtyChange,
+                                'stock_before' => $stockBefore,
+                                'stock_after' => (int) $product->current_stock,
+                                'reason' => 'Order placed',
+                                'reference' => 'order:' . $order->code . ' cart_item:' . $cartItem->id,
+                                'source' => 'order',
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
 
                         $detail = new OrderDetail();
                         $detail->order_id = $order->id;

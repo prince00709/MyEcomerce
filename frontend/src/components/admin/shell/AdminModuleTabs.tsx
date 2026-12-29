@@ -120,7 +120,11 @@ function AdminModuleTabsContent({
   };
 
   const hasMultipleMains = module.mains.length > 1;
-  const allPills = main.children || [];
+  // Keep pills in their group order (group 1, 2, 3...). Same order for Row 1 and Row 2.
+  const allPills = useMemo(
+    () => [...(main.children || [])].sort((a, b) => (a.group ?? 0) - (b.group ?? 0)),
+    [main],
+  );
 
   // Row 1 (floating dark pill bar):
   // - If module has > 1 mains: Row 1 = mains; Row 2 = active main's pills (if > 1)
@@ -320,11 +324,12 @@ function AdminModuleTabsContent({
   // Row 2: secondary tabs rendered with the shared pill SubTabs component
   const subTabItems: SubTabItem[] = useMemo(
     () =>
-      allPills.map((p: AdminNavPill) => ({
+      allPills.map((p: AdminNavPill, idx: number) => ({
         id: p.id,
         label: p.label,
         href: p.href,
         badge: p.badge,
+        groupStart: idx > 0 && (p.group ?? 0) !== (allPills[idx - 1].group ?? 0),
         active:
           pendingTab?.row === 2
             ? p.id === pendingTab.id

@@ -1782,25 +1782,14 @@ if (!function_exists('customer_purchase_payment_done')) {
 }
 
 if (!function_exists('product_restock')) {
-    function product_restock($orderDetail)
+    function product_restock($orderDetail, ?string $previousStatus = null)
     {
-        $variant = $orderDetail->variation;
-        if ($orderDetail->variation == null) {
-            $variant = '';
-        }
-
-        $product_stock = ProductStock::where('product_id', $orderDetail->product_id)
-            ->where('variant', $variant)
-            ->first();
-
-        if ($product_stock != null && (!in_array($orderDetail->delivery_status, ['delivered', 'cancelled']))) {
-            $product = $product_stock->product;
-            $product->num_of_sale -= $orderDetail->quantity;
-            $product->save();
-
-            $product_stock->qty += $orderDetail->quantity;
-            $product_stock->save();
-        }
+        // $previousStatus: the line status before the cancel. Pass it when the
+        // caller already set the line to 'cancelled'. A line is restored only once.
+        return app(\App\Services\OrderStockService::class)->restockCancelledDetail(
+            $orderDetail,
+            $previousStatus ?? $orderDetail->delivery_status
+        );
     }
 }
 

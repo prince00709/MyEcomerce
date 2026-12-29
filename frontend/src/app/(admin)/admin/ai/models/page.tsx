@@ -28,7 +28,7 @@ import { AiAdminNavBar } from "@/components/admin/ai/AiAdminNavBar";
 import { Button, ErrorState, Input, Select } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError, confirmAction } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiModelRecord, AiProviderRecord } from "@/types/ai";
@@ -189,7 +189,7 @@ export default function AdminAiModelsPage() {
       ).data;
     },
     onSuccess: async () => {
-      notify.success(tr("AI model registered"));
+      notifySuccess(tr("AI model registered"));
       setShowAdd(false);
       setForm({
         ai_provider_id: "",
@@ -206,7 +206,7 @@ export default function AdminAiModelsPage() {
       });
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to add model"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to add model"))),
   });
 
   const patchMutation = useMutation({
@@ -215,10 +215,10 @@ export default function AdminAiModelsPage() {
       return (await apiClient.put(`/admin/ai/models/${id}`, body)).data;
     },
     onSuccess: async () => {
-      notify.success(tr("Model updated"));
+      notifySuccess(tr("Model updated"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to update model"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to update model"))),
     onSettled: () => setBusyId(null),
   });
 
@@ -228,10 +228,10 @@ export default function AdminAiModelsPage() {
       return (await apiClient.delete(`/admin/ai/models/${id}`)).data;
     },
     onSuccess: async () => {
-      notify.success(tr("Model deleted"));
+      notifySuccess(tr("Model deleted"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-models"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Delete failed"))),
     onSettled: () => setBusyId(null),
   });
 
@@ -675,11 +675,11 @@ export default function AdminAiModelsPage() {
                         )}
                         <button
                           type="button"
-                          onClick={() => {
-                            if (window.confirm(tr("Delete AI model \"{model_identifier}\"?", { model_identifier: m.model_identifier }))) {
+                          onClick={async () => {
+                            if (await confirmAction({ title: tr("Delete AI model?"), text: m.model_identifier, confirmButtonText: tr("Delete"), icon: "warning", danger: true })) {
                               deleteMutation.mutate(m.id);
                             }
-                          }}
+                            }}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
                           title={tr("Delete Model")}
                         >
@@ -769,11 +769,11 @@ export default function AdminAiModelsPage() {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm(tr("Delete AI model \"{model_identifier}\"?", { model_identifier: m.model_identifier }))) {
+                      onClick={async () => {
+                        if (await confirmAction({ title: tr("Delete AI model?"), text: m.model_identifier, confirmButtonText: tr("Delete"), icon: "warning", danger: true })) {
                           deleteMutation.mutate(m.id);
                         }
-                      }}
+                        }}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

@@ -8,7 +8,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState, Input, Select, Textarea } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiPromptTemplateRecord } from "@/types/ai";
@@ -80,30 +80,30 @@ export default function AdminAiPromptsPage() {
         })
       ).data,
     onSuccess: async (res) => {
-      notify.success(res.message || tr("Prompt saved"));
+      notifySuccess(res.message || tr("Prompt saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-prompts"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save prompt"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to save prompt"))),
   });
 
   const publishMutation = useMutation({
     mutationFn: async ({ templateId, versionId }: { templateId: number; versionId: number }) =>
       (await apiClient.post(`/admin/ai/prompts/${templateId}/versions/${versionId}/publish`)).data,
     onSuccess: async (res) => {
-      notify.success(res.message);
+      notifySuccess(res.message);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-prompts"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Publish failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Publish failed"))),
   });
 
   const rollbackMutation = useMutation({
     mutationFn: async ({ templateId, versionId }: { templateId: number; versionId: number }) =>
       (await apiClient.post(`/admin/ai/prompts/${templateId}/versions/${versionId}/rollback`)).data,
     onSuccess: async (res) => {
-      notify.success(res.message);
+      notifySuccess(res.message);
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-prompts"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Rollback failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Rollback failed"))),
   });
 
   const testMutation = useMutation({
@@ -116,9 +116,9 @@ export default function AdminAiPromptsPage() {
       ).data,
     onSuccess: (res) => {
       setTestOutput(res.data);
-      notify.success(tr("Prompt test executed"));
+      notifySuccess(tr("Prompt test executed"));
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Prompt test failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Prompt test failed"))),
   });
 
   return (
