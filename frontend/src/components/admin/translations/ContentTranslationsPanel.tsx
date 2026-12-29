@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Languages, Save, Search, Sparkles } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { tr } from "@/lib/i18n";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
@@ -74,6 +74,13 @@ function ContentRow({ row, onSaved }: { row: ContentTranslationRow; onSaved: () 
   const dirty = values.en !== row.en || values.bd !== row.bd || values.sa !== row.sa;
 
   const save = async () => {
+    const ok = await confirmAction({
+      title: tr("Save translation changes?"),
+      text: row.label,
+      confirmButtonText: tr("Save"),
+      icon: "question",
+    });
+    if (!ok) return;
     setSaving(true);
     try {
       const changes: Partial<typeof values> = {};
@@ -81,10 +88,10 @@ function ContentRow({ row, onSaved }: { row: ContentTranslationRow; onSaved: () 
         if (values[lang] !== row[lang]) changes[lang] = values[lang];
       }
       await apiClient.put("/admin/translations/content", { id: row.id, ...changes }, { silentError: true } as object);
-      notify.success(tr("Content translation saved successfully."));
+      void notifySuccess(tr("Content translation saved successfully."));
       await onSaved();
     } catch (error) {
-      notify.error(getApiErrorMessage(error));
+      void notifyError(getApiErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -93,6 +100,13 @@ function ContentRow({ row, onSaved }: { row: ContentTranslationRow; onSaved: () 
   const generate = async () => {
     const languages = (["bd", "sa"] as const).filter((lang) => !values[lang].trim());
     if (!languages.length || !values.en.trim()) return;
+    const ok = await confirmAction({
+      title: tr("Generate translation drafts?"),
+      text: row.label,
+      confirmButtonText: tr("Generate draft"),
+      icon: "question",
+    });
+    if (!ok) return;
     setGenerating(true);
     try {
       const res = await apiClient.post<ApiResponse<{ drafts: Array<Partial<ContentTranslationRow>> }>>(
@@ -108,9 +122,9 @@ function ContentRow({ row, onSaved }: { row: ContentTranslationRow; onSaved: () 
           sa: draft.sa ?? prev.sa,
         }));
       }
-      notify.info(tr("Translation drafts generated. Review them before saving."));
+      void notifySuccess(tr("Translation drafts generated. Review them before saving."));
     } catch (error) {
-      notify.error(getApiErrorMessage(error));
+      void notifyError(getApiErrorMessage(error));
     } finally {
       setGenerating(false);
     }

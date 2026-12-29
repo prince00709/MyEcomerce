@@ -3,8 +3,8 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Download, FileSpreadsheet, FileText, Loader2, Upload } from "lucide-react";
-import { toast } from "react-toastify";
+import { BookOpen, Download, FileSpreadsheet, FileText, Loader2, Upload } from "lucide-react";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
@@ -62,6 +62,24 @@ export default function AdminBulkExportPage() {
   });
 
   const handleExport = async () => {
+    const total = countRes?.count ?? 0;
+    if (total === 0) {
+      await notifyError(
+        tr("No products match the selected filters. Change the filters and try again."),
+        tr("Nothing to export")
+      );
+      return;
+    }
+    const ok = await confirmAction({
+      title: tr("Download product export?"),
+      text: tr("Export {count} matching product(s) as {format}.", {
+        count: total,
+        format: format.toUpperCase(),
+      }),
+      confirmButtonText: tr("Download {format}", { format: format.toUpperCase() }),
+      icon: "question",
+    });
+    if (!ok) return;
     setDownloading(true);
     try {
       const res = await apiClient.get("/admin/products/bulk-export", {
@@ -82,9 +100,15 @@ export default function AdminBulkExportPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(tr("Exported {count} product(s) as {format}", { count: countRes?.count ?? 0, format: format.toUpperCase() }));
+      void notifySuccess(
+        tr("Export ready"),
+        tr("Exported {count} product(s) as {format}", {
+          count: total,
+          format: format.toUpperCase(),
+        })
+      );
     } catch (err) {
-      toast.error(getApiErrorMessage(err, tr("Export failed")));
+      void notifyError(getApiErrorMessage(err, tr("Export failed")), tr("Export failed"));
     } finally {
       setDownloading(false);
     }
@@ -261,6 +285,24 @@ export default function AdminBulkExportPage() {
                 {tr("Download")}{" "}{format.toUpperCase()} {tr("File")}</>
             )}
           </button>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-sky-200/80 bg-sky-50/40 p-5 shadow-2xs">
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+          <BookOpen className="h-4 w-4 text-sky-600" />
+          {tr("Export Instructions")}
+        </h3>
+        <ol className="mt-3 list-decimal space-y-2 ps-4 text-xs leading-relaxed text-slate-600">
+          <li>{tr("Choose a category, source, publish status or stock filter. Leave all filters empty to export the full catalog.")}</li>
+          <li>{tr("Check the Export Summary count, then select CSV (.csv) or Excel (.xlsx).")}</li>
+          <li>{tr("Click Download. The file is saved to your browser downloads with the current date in the file name.")}</li>
+          <li>{tr("Open the file in Excel or Google Sheets for backup, reporting, price review or bulk editing.")}</li>
+          <li>{tr("To re-import edited rows, go to Bulk Import. Keep the header row, use numeric category and brand IDs, and save as CSV UTF-8 or .xlsx (maximum 20 MB).")}</li>
+        </ol>
+        <div className="mt-3 rounded-xl border border-sky-200/70 bg-white/70 p-3 text-[11px] leading-relaxed text-slate-600">
+          <strong className="text-slate-800">{tr("Good to know:")}</strong>{" "}
+          {tr("Import reads name, sku, oem_number, part_type, category_id, brand_id, unit_price, unit, current_stock, meta_title, meta_description and slug from this file. Columns such as id, seller_name, sales, rating and flags are for reference only and are ignored on import. Products are exported as a snapshot; import creates new products instead of updating existing ones.")}
         </div>
       </div>
     </div>

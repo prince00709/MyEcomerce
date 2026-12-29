@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/primitives";
 import type { NoteMeta } from "./types";
@@ -23,17 +24,48 @@ export function PresetNoteModal({
   onSelect,
   onClose,
 }: PresetNoteModalProps) {
-  if (!open) return null;
+  const [mounted, setMounted] = useState(false);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[var(--sg-border)] px-5 py-3.5">
-          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  if (!open || !mounted) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-lg rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-xl"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--admin-line)] px-5 py-3.5">
+          <h3 className="text-sm font-bold text-[var(--admin-ink)]">{title}</h3>
           <button
             type="button"
+            aria-label={tr("Close")}
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="cursor-pointer rounded-lg p-1 text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -63,11 +95,12 @@ export function PresetNoteModal({
           )}
         </div>
 
-        <div className="flex justify-end border-t border-[var(--sg-border)] px-5 py-3">
+        <div className="flex justify-end border-t border-[var(--admin-line)] px-5 py-3">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {tr("Close")}</Button>
         </div>
       </div>
-    </div>
+    </div>,
+    (document.querySelector(".admin-portal") as HTMLElement | null) || document.body
   );
 }

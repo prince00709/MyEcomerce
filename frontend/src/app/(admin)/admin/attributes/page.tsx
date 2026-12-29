@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Palette, Trash2 } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { TableSkeleton } from "@/components/skeletons";
 import { Button, Input } from "@/components/ui/primitives";
 import { AdminPageHeader, AdminQueryError } from "@/components/admin/AdminViewPrimitives";
@@ -30,38 +30,102 @@ export default function AdminAttributesPage() {
 
   const addAttribute = async (e: React.FormEvent) => {
     e.preventDefault();
+    const name = attrName.trim();
+    if (!name) return;
+    const ok = await confirmAction({
+      title: tr("Add new attribute?"),
+      text: name,
+      confirmButtonText: tr("Add Attribute"),
+      icon: "question",
+    });
+    if (!ok) return;
     try {
-      await apiClient.post("/admin/attributes", { name: attrName });
+      await apiClient.post("/admin/attributes", { name });
       setAttrName("");
-      notify.success(tr("Attribute created."));
+      await notifySuccess(tr("Attribute created."));
       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
     }
   };
 
-  const addValue = async (attrId: number) => {
+  const addValue = async (attrId: number, attrName: string) => {
     const val = (valDrafts[attrId] || "").trim();
-    if (!val) return;
+    if (!val) {
+      await notifyError(tr("Enter a value first."), tr("Missing value"));
+      return;
+    }
+    const ok = await confirmAction({
+      title: tr("Add attribute value?"),
+      text: `${attrName}: ${val}`,
+      confirmButtonText: tr("Add Value"),
+      icon: "question",
+    });
+    if (!ok) return;
     try {
       await apiClient.post(`/admin/attributes/${attrId}/values`, { value: val });
       setValDrafts((p) => ({ ...p, [attrId]: "" }));
-      notify.success(tr("Attribute value added."));
+      await notifySuccess(tr("Attribute value added."));
       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+
+  const deleteAttribute = async (attrId: number, name: string) => {
+    const ok = await confirmAction({
+      title: tr("Delete attribute?"),
+      text: tr("Delete attribute \"{name}\" and all of its values?", { name }),
+      confirmButtonText: tr("Delete Attribute"),
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await apiClient.delete(`/admin/attributes/${attrId}`);
+      await notifySuccess(tr("Attribute deleted."));
+      qc.invalidateQueries({ queryKey: ["admin-attributes"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
     }
   };
 
   const addColor = async (e: React.FormEvent) => {
     e.preventDefault();
+    const name = colorName.trim();
+    if (!name) return;
+    const ok = await confirmAction({
+      title: tr("Add new color?"),
+      text: `${name} (${colorCode})`,
+      confirmButtonText: tr("Add Color"),
+      icon: "question",
+    });
+    if (!ok) return;
     try {
-      await apiClient.post("/admin/colors", { name: colorName, code: colorCode });
+      await apiClient.post("/admin/colors", { name, code: colorCode });
       setColorName("");
-      notify.success(tr("Color added."));
+      await notifySuccess(tr("Color added."));
       qc.invalidateQueries({ queryKey: ["admin-attributes"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
+    }
+  };
+
+  const deleteColor = async (colorId: number, name: string) => {
+    const ok = await confirmAction({
+      title: tr("Delete color?"),
+      text: tr("Remove color \"{name}\" from the catalog palette?", { name }),
+      confirmButtonText: tr("Delete Color"),
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await apiClient.delete(`/admin/colors/${colorId}`);
+      await notifySuccess(tr("Color removed."));
+      qc.invalidateQueries({ queryKey: ["admin-attributes"] });
+    } catch (err) {
+      await notifyError(getApiErrorMessage(err));
     }
   };
 
@@ -97,11 +161,7 @@ export default function AdminAttributesPage() {
                   <span className="font-bold text-sm">{a.name}</span>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await apiClient.delete(`/admin/attributes/${a.id}`);
-                      notify.success(tr("Attribute deleted."));
-                      qc.invalidateQueries({ queryKey: ["admin-attributes"] });
-                    }}
+                    onClick={() => void deleteAttribute(a.id, a.name)}
                     className="admin-action admin-action-delete"
                     title={tr("Delete attribute")}
                     aria-label={tr("Delete attribute")}
@@ -123,7 +183,7 @@ export default function AdminAttributesPage() {
                     placeholder={tr("Add value...")}
                     className="h-8 text-xs"
                   />
-                  <Button type="button" size="sm" variant="outline" onClick={() => addValue(a.id)}>{tr("Add Value")}</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void addValue(a.id, a.name)}>{tr("Add Value")}</Button>
                 </div>
               </div>
             ))}
@@ -148,11 +208,7 @@ export default function AdminAttributesPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await apiClient.delete(`/admin/colors/${c.id}`);
-                    notify.success(tr("Color removed."));
-                    qc.invalidateQueries({ queryKey: ["admin-attributes"] });
-                  }}
+                  onClick={() => void deleteColor(c.id, c.name)}
                   className="admin-action admin-action-delete"
                   title={tr("Delete color")}
                   aria-label={tr("Delete color")}

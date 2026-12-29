@@ -15,7 +15,7 @@ import {
   Package,
   RefreshCw,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
@@ -68,11 +68,25 @@ export default function AdminMetaCatalogPage() {
   const copyUrl = (url: string, label: string) => {
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedUrl(url);
-    toast.info(tr("Copied {label} URL", { label: label }), { autoClose: 1500 });
+    void notifySuccess(tr("Copied {label} URL", { label: label }));
     setTimeout(() => setCopiedUrl((prev) => (prev === url ? null : prev)), 1500);
   };
 
+  const handleRefresh = async () => {
+    await refetch();
+    void notifySuccess(tr("Feed summary refreshed"));
+  };
+
   const downloadFeed = async (format: "csv" | "xml") => {
+    const ok = await confirmAction({
+      title: tr("Download {format} feed?", { format: format.toUpperCase() }),
+      text: publishedOnly
+        ? tr("Only published, approved and in-stock products will be included.")
+        : tr("All products, including drafts and out-of-stock items, will be included."),
+      confirmButtonText: tr("Download"),
+      icon: "question",
+    });
+    if (!ok) return;
     setDownloadingFormat(format);
     try {
       const res = await apiClient.get(`/admin/meta-catalog/download/${format}`, {
@@ -90,9 +104,12 @@ export default function AdminMetaCatalogPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(tr("Meta Catalog {format} downloaded", { format: format.toUpperCase() }));
+      void notifySuccess(tr("Meta Catalog {format} downloaded", { format: format.toUpperCase() }));
     } catch (err) {
-      toast.error(getApiErrorMessage(err, tr("Failed to download {format} feed", { format: format.toUpperCase() })));
+      void notifyError(
+        getApiErrorMessage(err, tr("Failed to download {format} feed", { format: format.toUpperCase() })),
+        tr("Download failed")
+      );
     } finally {
       setDownloadingFormat(null);
     }
@@ -109,7 +126,7 @@ export default function AdminMetaCatalogPage() {
         actions={
           <button
             type="button"
-            onClick={() => refetch()}
+            onClick={() => void handleRefresh()}
             disabled={isFetching}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
@@ -169,7 +186,7 @@ export default function AdminMetaCatalogPage() {
             <button
               type="button"
               disabled={downloadingFormat !== null}
-              onClick={() => downloadFeed("csv")}
+              onClick={() => void downloadFeed("csv")}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white shadow-xs transition hover:bg-[var(--sg-red)] disabled:opacity-50 cursor-pointer"
             >
               {downloadingFormat === "csv" ? (
@@ -181,7 +198,7 @@ export default function AdminMetaCatalogPage() {
             <button
               type="button"
               disabled={downloadingFormat !== null}
-              onClick={() => downloadFeed("xml")}
+              onClick={() => void downloadFeed("xml")}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-slate-800 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
             >
               {downloadingFormat === "xml" ? (

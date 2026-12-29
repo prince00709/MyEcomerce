@@ -63,3 +63,6 @@ vibes_db.sql
 
 # PHPUnit 11 cache directory
 /.phpunit.cache/
+
+# Local start script
+/run-project.cmd

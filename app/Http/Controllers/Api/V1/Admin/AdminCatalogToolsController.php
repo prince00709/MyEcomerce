@@ -269,7 +269,20 @@ class AdminCatalogToolsController extends Controller
             } else {
                 $rawRows = [];
                 if (($handle = fopen($file->getRealPath(), 'r')) !== false) {
-                    while (($data = fgetcsv($handle)) !== false) {
+                    $firstLine = fgets($handle);
+                    $delimiter = ',';
+                    if ($firstLine !== false) {
+                        $commaCount = substr_count($firstLine, ',');
+                        $semicolonCount = substr_count($firstLine, ';');
+                        $tabCount = substr_count($firstLine, "\t");
+                        if ($semicolonCount > $commaCount && $semicolonCount >= $tabCount) {
+                            $delimiter = ';';
+                        } elseif ($tabCount > $commaCount) {
+                            $delimiter = "\t";
+                        }
+                        rewind($handle);
+                    }
+                    while (($data = fgetcsv($handle, 0, $delimiter)) !== false) {
                         $rawRows[] = $data;
                     }
                     fclose($handle);
@@ -289,6 +302,7 @@ class AdminCatalogToolsController extends Controller
         }, $rawRows[0]);
 
         $adminId = User::where('user_type', 'admin')->value('id') ?? auth()->id();
+        $defaultCategoryId = Category::orderByDesc('order_level')->value('id') ?? Category::value('id');
         $productColumns = Schema::getColumnListing('products');
         $hasColumn = fn (string $col) => in_array($col, $productColumns, true);
 
@@ -324,13 +338,22 @@ class AdminCatalogToolsController extends Controller
             }
 
             try {
-                DB::transaction(function () use ($row, $name, $unitPrice, $adminId, $hasColumn) {
+                DB::transaction(function () use ($row, $name, $unitPrice, $adminId, $hasColumn, $defaultCategoryId) {
                     $categoryId = !empty($row['category_id']) && is_numeric($row['category_id'])
                         ? (int) $row['category_id']
-                        : null;
+                        : ($defaultCategoryId ? (int) $defaultCategoryId : null);
+                    if (!$categoryId) {
+                        throw new \RuntimeException('No category found. Create a category before importing products.');
+                    }
+                    if (!Category::whereKey($categoryId)->exists()) {
+                        throw new \RuntimeException("Category ID {$categoryId} was not found.");
+                    }
                     $brandId = !empty($row['brand_id']) && is_numeric($row['brand_id'])
                         ? (int) $row['brand_id']
                         : null;
+                    if ($brandId && !Brand::whereKey($brandId)->exists()) {
+                        throw new \RuntimeException("Brand ID {$brandId} was not found.");
+                    }
                     $stockQty = isset($row['current_stock']) && is_numeric($row['current_stock'])
                         ? max(0, (int) $row['current_stock'])
                         : 0;
@@ -446,8 +469,8 @@ class AdminCatalogToolsController extends Controller
     public function bulkExport(Request $request)
     {
         $format = strtolower((string) $request->input('format', 'csv'));
-        if ($format === 'xlsx') {
-            return Excel::download(new ProductsExport(), 'ecomercenext_products_' . date('Ymd_His') . '.xlsx');
+        if (!in_array($format, ['csv', 'xlsx'], true)) {
+            $format = 'csv';
         }
 
         $products = $this->filteredExportQuery($request)
@@ -483,13 +506,11 @@ class AdminCatalogToolsController extends Controller
             'meta_description',
         ];
 
-        $stream = fopen('php://temp', 'w+');
-        fputcsv($stream, $headers);
-
-        foreach ($products as $p) {
+        $rows = $products->map(function (Product $p) {
             $qty = (int) ($p->stocks->sum('qty') ?: $p->current_stock);
             $sku = $p->stocks->first()?->sku ?: ($p->part_number ?? '');
-            fputcsv($stream, [
+
+            return [
                 $p->id,
                 $p->name,
                 $sku,
@@ -515,9 +536,21 @@ class AdminCatalogToolsController extends Controller
                 $p->slug,
                 $p->meta_title ?? '',
                 $p->meta_description ?? '',
-            ]);
+            ];
+        });
+
+        if ($format === 'xlsx') {
+            return Excel::download(
+                new ProductsExport($rows, $headers),
+                'ecomercenext_products_' . date('Ymd_His') . '.xlsx'
+            );
         }
 
+        $stream = fopen('php://temp', 'w+');
+        fputcsv($stream, $headers);
+        foreach ($rows as $row) {
+            fputcsv($stream, $row);
+        }
         rewind($stream);
         $csv = stream_get_contents($stream);
         fclose($stream);

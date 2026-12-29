@@ -35,12 +35,26 @@ import {
   setAdminAccent,
   setAdminGlassAlpha,
   setAdminMode,
+  setAdminPageBgColor,
   setAdminSidebarColor,
   setAdminStyle,
   subscribeAdminTheme,
   type AdminStyle,
 } from "@/config/admin-theme";
 import { tr } from "@/lib/i18n";
+
+const PAGE_BG_PRESETS = [
+  { hex: "#F3EFE6", name: "Warm Paper" },
+  { hex: "#FFFFFF", name: "White" },
+  { hex: "#F8FAFC", name: "Slate" },
+  { hex: "#EFF6FF", name: "Sky" },
+  { hex: "#ECFDF5", name: "Mint" },
+  { hex: "#FFFBEB", name: "Amber" },
+  { hex: "#FFF1F2", name: "Rose" },
+  { hex: "#F5F3FF", name: "Lavender" },
+  { hex: "#E5E7EB", name: "Graphite" },
+  { hex: "#0F172A", name: "Night" },
+] as const;
 
 function contrastGrade(ratio: number): "AAA" | "AA" | "Check" {
   if (ratio >= 7) return "AAA";
@@ -59,6 +73,8 @@ export function ColorPresetsStudio({ scope = "admin" }: { scope?: "admin" | "cus
   const [accentHexError, setAccentHexError] = useState(false);
   const [sidebarHexInput, setSidebarHexInput] = useState(theme.sidebarColor);
   const [sidebarHexError, setSidebarHexError] = useState(false);
+  const [pageBgHexInput, setPageBgHexInput] = useState(theme.pageBgColor);
+  const [pageBgHexError, setPageBgHexError] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,6 +86,11 @@ export function ColorPresetsStudio({ scope = "admin" }: { scope?: "admin" | "cus
     setSidebarHexInput(theme.sidebarColor);
     setSidebarHexError(false);
   }, [theme.sidebarColor]);
+
+  useEffect(() => {
+    setPageBgHexInput(theme.pageBgColor);
+    setPageBgHexError(false);
+  }, [theme.pageBgColor]);
 
   const derived = useMemo(
     () => deriveAccentPalette(theme.accent, theme.mode),
@@ -144,10 +165,47 @@ export function ColorPresetsStudio({ scope = "admin" }: { scope?: "admin" | "cus
     }
   };
 
+  const handlePageBgHexChange = (raw: string) => {
+    const cleaned = raw.trim().toUpperCase();
+    setPageBgHexInput(cleaned);
+    if (cleaned === "") {
+      setPageBgHexError(false);
+      setAdminPageBgColor("", { debounceMs: 350 });
+      return;
+    }
+    const parsed = normalizeAdminHex(cleaned);
+    if (parsed && cleaned.replace(/^#/, "").length === 6) {
+      setPageBgHexError(false);
+      setAdminPageBgColor(parsed, { debounceMs: 350 });
+    } else if (cleaned.replace(/^#/, "").length >= 6) {
+      setPageBgHexError(true);
+    } else {
+      setPageBgHexError(false);
+    }
+  };
+
+  const commitPageBgHex = () => {
+    if (pageBgHexInput.trim() === "") {
+      setPageBgHexInput("");
+      setPageBgHexError(false);
+      setAdminPageBgColor("", { debounceMs: 150 });
+      return;
+    }
+    const parsed = normalizeAdminHex(pageBgHexInput);
+    if (parsed) {
+      setPageBgHexInput(parsed);
+      setPageBgHexError(false);
+      setAdminPageBgColor(parsed, { debounceMs: 150 });
+    } else {
+      setPageBgHexInput(theme.pageBgColor);
+      setPageBgHexError(false);
+    }
+  };
+
   const handleReset = async () => {
     const ok = await confirmAction({
       title: tr("Reset theme to defaults?"),
-      text: tr("Your accent color, sidebar color, and surface style will be restored to defaults."),
+      text: tr("Your accent color, sidebar color, page background, and surface style will be restored to defaults."),
       confirmButtonText: tr("Reset Default"),
       icon: "question",
     });
@@ -511,6 +569,114 @@ export function ColorPresetsStudio({ scope = "admin" }: { scope?: "admin" | "cus
               {sidebarHexError && (
                 <p className="mt-2 text-[11px] font-semibold text-rose-500">
                   {tr("Enter a valid hex color such as #17171C.")}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Page Background */}
+          <section className="admin-card rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-line)] pb-3.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent-strong)]">
+                  <Layers className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-[var(--admin-ink)]">{tr("Page Background")}</h2>
+                  <p className="text-xs text-[var(--admin-muted)]">
+                    {theme.pageBgColor
+                      ? tr("Active: {hex}", { hex: theme.pageBgColor })
+                      : tr("Using the default background for the selected surface style.")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminPageBgColor("")}
+                className="admin-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--admin-line)] bg-[var(--admin-card)] px-3.5 text-xs font-bold text-[var(--admin-ink)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{tr("Default")}</span>
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {PAGE_BG_PRESETS.map((preset) => {
+                const selected = theme.pageBgColor.toUpperCase() === preset.hex;
+                const ink = contrastInk(preset.hex);
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setAdminPageBgColor(preset.hex)}
+                    className={`flex min-w-0 cursor-pointer items-center gap-2.5 rounded-2xl border p-2.5 text-start transition active:scale-[0.97] ${
+                      selected
+                        ? "border-[var(--admin-accent-border)] bg-[var(--admin-accent-soft)]"
+                        : "border-[var(--admin-line)] bg-[var(--admin-bg)]/35 hover:border-[var(--admin-accent-border)]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ${
+                        preset.hex === "#FFFFFF" ? "ring-black/20" : "ring-black/10"
+                      }`}
+                      style={{ backgroundColor: preset.hex }}
+                    >
+                      {selected && <Check className="h-3.5 w-3.5" style={{ color: ink }} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[11px] font-bold text-[var(--admin-ink)]">
+                        {tr(preset.name)}
+                      </span>
+                      <span className="admin-mono block truncate text-[10px] text-[var(--admin-muted)]">
+                        {preset.hex}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/45 p-3.5 sm:p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <label htmlFor="color-preset-page-bg-hex" className="block text-xs font-bold text-[var(--admin-ink)]">
+                    {tr("Custom page background color")}
+                  </label>
+                  <p className="mt-0.5 text-[11px] text-[var(--admin-muted)]">
+                    {tr("Leave empty to use the default background.")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="color"
+                    value={theme.pageBgColor || "#F3EFE6"}
+                    onChange={(e) => setAdminPageBgColor(e.target.value, { debounceMs: 450, immediateDom: false })}
+                    aria-label={tr("Custom page background color picker")}
+                    className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-1"
+                  />
+                  <input
+                    id="color-preset-page-bg-hex"
+                    type="text"
+                    dir="ltr"
+                    value={pageBgHexInput}
+                    onChange={(e) => handlePageBgHexChange(e.target.value)}
+                    onBlur={commitPageBgHex}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitPageBgHex();
+                    }}
+                    maxLength={7}
+                    placeholder="#F3EFE6"
+                    aria-invalid={pageBgHexError}
+                    className={`admin-mono h-11 w-32 rounded-xl border bg-[var(--admin-card)] px-3 text-sm font-bold uppercase text-[var(--admin-ink)] outline-none ${
+                      pageBgHexError ? "border-rose-500" : "border-[var(--admin-line)]"
+                    }`}
+                  />
+                </div>
+              </div>
+              {pageBgHexError && (
+                <p className="mt-2 text-[11px] font-semibold text-rose-500">
+                  {tr("Enter a valid hex color such as #F3EFE6.")}
                 </p>
               )}
             </div>

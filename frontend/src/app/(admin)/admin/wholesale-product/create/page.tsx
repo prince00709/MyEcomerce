@@ -32,7 +32,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { CategoryTreePicker } from "@/components/forms/product-editor/CategoryTreePicker";
 import { FrequentlyBoughtSelector } from "@/components/forms/product-editor/FrequentlyBoughtSelector";
 import { MediaUploaderField } from "@/components/forms/product-editor/MediaUploaderField";
@@ -234,7 +234,6 @@ export default function AdminWholesaleProductCreatePage() {
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pendingAction, setPendingAction] = useState<"draft" | "publish" | null>(null);
-  const [confirmClear, setConfirmClear] = useState(false);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const priceRef = useRef<HTMLInputElement>(null);
@@ -287,13 +286,20 @@ export default function AdminWholesaleProductCreatePage() {
     });
   };
 
-  const clearTempdata = () => {
+  const clearTempdata = async () => {
+    const ok = await confirmAction({
+      title: tr("Clear temporary draft data?"),
+      text: tr("All unsaved wholesale form entries will be reset to their default values."),
+      confirmButtonText: tr("Clear Tempdata"),
+      icon: "warning",
+      danger: true,
+    });
+    if (!ok) return;
     localStorage.removeItem(DRAFT_KEY);
     setForm(INITIAL_STATE);
     setErrors({});
-    setConfirmClear(false);
     setDraftSavedAt(null);
-    toast.info(tr("Temporary draft data cleared"));
+    void notifySuccess(tr("Temporary draft data cleared"));
   };
 
   // Compute tier validation & stats
@@ -350,7 +356,7 @@ export default function AdminWholesaleProductCreatePage() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       const firstKey = Object.keys(nextErrors)[0];
-      toast.error(nextErrors[firstKey]);
+      void notifyError(nextErrors[firstKey], tr("Please fix the highlighted fields"));
       if (firstKey === "name") {
         nameRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
         nameRef.current?.focus();
@@ -435,21 +441,31 @@ export default function AdminWholesaleProductCreatePage() {
     },
     onSuccess: (_, publish) => {
       localStorage.removeItem(DRAFT_KEY);
-      toast.success(
+      qc.invalidateQueries({ queryKey: ["admin-products"] });
+      qc.invalidateQueries({ queryKey: ["admin-wholesale-products"] });
+      router.push("/admin/wholesale-products/all");
+      void notifySuccess(
         publish
           ? tr("Wholesale product saved & published")
           : tr("Wholesale product saved as draft")
       );
-      qc.invalidateQueries({ queryKey: ["admin-products"] });
-      qc.invalidateQueries({ queryKey: ["admin-wholesale-products"] });
-      router.push("/admin/wholesale-products/all");
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to save wholesale product"))),
+    onError: (err) =>
+      void notifyError(getApiErrorMessage(err, tr("Failed to save wholesale product")), tr("Save failed")),
     onSettled: () => setPendingAction(null),
   });
 
-  const handleSave = (publish: boolean) => {
+  const handleSave = async (publish: boolean) => {
     if (!validateBeforeSave()) return;
+    const ok = await confirmAction({
+      title: publish
+        ? tr("Save and publish wholesale product?")
+        : tr("Save wholesale product as draft?"),
+      text: form.name.trim(),
+      confirmButtonText: publish ? tr("Save & Publish") : tr("Save & Unpublish"),
+      icon: "question",
+    });
+    if (!ok) return;
     setPendingAction(publish ? "publish" : "draft");
     saveMutation.mutate(publish);
   };
@@ -466,7 +482,14 @@ export default function AdminWholesaleProductCreatePage() {
     });
   };
 
-  const applyPresetTiers = () => {
+  const applyPresetTiers = async () => {
+    const ok = await confirmAction({
+      title: tr("Auto-fill 3 wholesale price tiers?"),
+      text: tr("This will replace the current tier rows with 10+, 50+ and 200+ quantity tiers at -5%, -10% and -15%."),
+      confirmButtonText: tr("Auto-fill Tiers"),
+      icon: "question",
+    });
+    if (!ok) return;
     const base = unitPriceNum > 0 ? unitPriceNum : 100;
     if (unitPriceNum <= 0) {
       setForm((f) => ({
@@ -490,7 +513,7 @@ export default function AdminWholesaleProductCreatePage() {
       }));
     }
     clearFieldError("wholesale_prices");
-    toast.success(tr("Applied 3 standard B2B quantity tiers (-5%, -10%, -15%)"));
+    void notifySuccess(tr("Applied 3 standard B2B quantity tiers (-5%, -10%, -15%)"));
   };
 
   const updateTier = (idx: number, patch: Partial<WholesaleTier>) => {
@@ -563,36 +586,18 @@ export default function AdminWholesaleProductCreatePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {!confirmClear ? (
-              <button
-                type="button"
-                onClick={() => setConfirmClear(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {tr("Clear Tempdata")}</button>
-            ) : (
-              <div className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
-                <span>{tr("Reset form?")}</span>
-                <button
-                  type="button"
-                  onClick={clearTempdata}
-                  className="rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700 cursor-pointer"
-                >
-                  {tr("Yes")}</button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmClear(false)}
-                  className="rounded-md px-1.5 py-0.5 text-amber-700 hover:bg-amber-100 cursor-pointer"
-                >
-                  {tr("No")}</button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => void clearTempdata()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              {tr("Clear Tempdata")}</button>
 
             <button
               type="button"
               disabled={saveMutation.isPending}
-              onClick={() => handleSave(false)}
+              onClick={() => void handleSave(false)}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sky-600 px-4 text-xs font-extrabold text-white shadow-2xs transition hover:bg-sky-700 disabled:opacity-50 cursor-pointer"
             >
               {pendingAction === "draft" ? (
@@ -604,7 +609,7 @@ export default function AdminWholesaleProductCreatePage() {
             <button
               type="button"
               disabled={saveMutation.isPending}
-              onClick={() => handleSave(true)}
+              onClick={() => void handleSave(true)}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white shadow-2xs transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
             >
               {pendingAction === "publish" ? (
@@ -949,7 +954,7 @@ export default function AdminWholesaleProductCreatePage() {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={applyPresetTiers}
+                    onClick={() => void applyPresetTiers()}
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 cursor-pointer"
                   >
                     <Sparkles className="h-3 w-3" />
@@ -1567,7 +1572,7 @@ export default function AdminWholesaleProductCreatePage() {
             <button
               type="button"
               disabled={saveMutation.isPending}
-              onClick={() => handleSave(false)}
+              onClick={() => void handleSave(false)}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-sky-700 disabled:opacity-50 cursor-pointer"
             >
               {pendingAction === "draft" ? (
@@ -1579,7 +1584,7 @@ export default function AdminWholesaleProductCreatePage() {
             <button
               type="button"
               disabled={saveMutation.isPending}
-              onClick={() => handleSave(true)}
+              onClick={() => void handleSave(true)}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
             >
               {pendingAction === "publish" ? (

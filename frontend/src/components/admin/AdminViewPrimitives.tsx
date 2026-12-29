@@ -192,6 +192,7 @@ export function StatStrip({
     value: string | number;
     hint?: string;
     tone?: "default" | "success" | "warning" | "danger";
+    icon?: React.ReactNode;
   }>;
   animate?: boolean;
 }) {
@@ -210,13 +211,25 @@ export function StatStrip({
             toneClass[item.tone || "default"]
           }`}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-muted)]">
-            {item.label}
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-muted)]">
+                {item.label}
+              </div>
+              <div className="mt-1.5 text-xl font-bold tabular-nums leading-none text-[var(--admin-ink)]">
+                {animate ? <CountUpValue value={item.value} /> : item.value}
+              </div>
+            </div>
+            {item.icon && (
+              <span
+                aria-hidden="true"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)] text-[var(--admin-ink)]"
+              >
+                {item.icon}
+              </span>
+            )}
           </div>
-          <div className="mt-1.5 text-xl font-bold tabular-nums text-[var(--admin-ink)]">
-            {animate ? <CountUpValue value={item.value} /> : item.value}
-          </div>
-          {item.hint && <div className="mt-0.5 text-[11px] text-[var(--admin-muted)]">{item.hint}</div>}
+          {item.hint && <div className="mt-1.5 text-[11px] leading-snug text-[var(--admin-muted)]">{item.hint}</div>}
         </div>
       ))}
     </div>
@@ -242,10 +255,11 @@ export function AdminSegmentedFilter({
           <button
             key={opt.id}
             type="button"
+            aria-pressed={active}
             onMouseEnter={() => onOptionHover?.(opt.id)}
             onFocus={() => onOptionHover?.(opt.id)}
             onClick={() => onChange(opt.id)}
-            className={`admin-seg-btn inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`admin-seg-btn inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer ${
               active ? "is-active" : ""
             }`}
           >
@@ -442,8 +456,11 @@ export function ViewModeSwitcher({
           <button
             key={m}
             type="button"
+            aria-label={config[m].label}
+            aria-pressed={active}
+            title={config[m].label}
             onClick={() => onChange(m)}
-            className={`admin-seg-btn inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`admin-seg-btn inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${
               active ? "is-active" : ""
             }`}
           >

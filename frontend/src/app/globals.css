@@ -72,7 +72,7 @@ html[lang="bn"] {
 
 body {
   color: var(--sg-ink);
-  background-color: var(--sg-white);
+  background-color: var(--sg-page-bg, var(--sg-white));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -82,6 +82,11 @@ body {
 ::selection {
   background-color: rgba(227, 24, 36, 0.16);
   color: var(--sg-black);
+}
+
+.storefront-root {
+  --sg-surface: var(--sg-page-bg, #F5F6F8);
+  background-color: var(--sg-page-bg, var(--sg-white));
 }
 
 .sg-container {

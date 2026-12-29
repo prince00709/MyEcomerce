@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,7 +17,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
+import { AdminSideDrawer } from "@/components/admin/AdminSideDrawer";
 import {
   AdminPageHeader,
   AdminQueryError,
@@ -167,12 +168,14 @@ export default function AdminCategoriesPage() {
   const toggleFeaturedMutation = useMutation({
     mutationFn: async ({ id, featured }: { id: number; featured: boolean }) =>
       apiClient.put(`/admin/categories/${id}`, { featured }),
-    onSuccess: () => {
-      toast.success(tr("Category updated"));
+    onSuccess: (_, vars) => {
+      void notifySuccess(
+        vars.featured ? tr("Category marked as featured") : tr("Category removed from featured")
+      );
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       qc.invalidateQueries({ queryKey: ["admin-categories-all-parents"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update category"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to update category"))),
   });
 
   const saveMutation = useMutation({
@@ -198,7 +201,7 @@ export default function AdminCategoriesPage() {
       return apiClient.post("/admin/categories", payload);
     },
     onSuccess: () => {
-      toast.success(
+      void notifySuccess(
         editing
           ? tr("Category updated successfully")
           : tr("Category created successfully")
@@ -209,17 +212,17 @@ export default function AdminCategoriesPage() {
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       qc.invalidateQueries({ queryKey: ["admin-categories-all-parents"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to save category"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to save category"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/categories/${id}`),
     onSuccess: () => {
-      toast.success(tr("Category deleted"));
+      void notifySuccess(tr("Category deleted"));
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       qc.invalidateQueries({ queryKey: ["admin-categories-all-parents"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete category"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to delete category"))),
   });
 
   const openCreateDrawer = () => {
@@ -248,24 +251,30 @@ export default function AdminCategoriesPage() {
     setDrawerOpen(true);
   };
 
-  const confirmDelete = (cat: AdminCategoryRow) => {
-    if (
-      window.confirm(
-        tr("Delete category \"{name}\"? Any sub-categories will be moved up automatically.", { name: cat.name })
-      )
-    ) {
-      deleteMutation.mutate(cat.id);
-    }
+  const confirmDelete = async (cat: AdminCategoryRow) => {
+    const ok = await confirmAction({
+      title: tr("Delete category?"),
+      text: tr(
+        "Delete category \"{name}\"? Any sub-categories will be moved up automatically.",
+        { name: cat.name }
+      ),
+      confirmButtonText: tr("Delete Category"),
+      icon: "warning",
+      danger: true,
+    });
+    if (ok) deleteMutation.mutate(cat.id);
   };
 
-  // Close drawer on Escape
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && drawerOpen) setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen]);
+  const handleToggleFeatured = async (cat: AdminCategoryRow) => {
+    const next = !cat.featured;
+    const ok = await confirmAction({
+      title: next ? tr("Mark category as featured?") : tr("Remove category from featured?"),
+      text: cat.name,
+      confirmButtonText: next ? tr("Mark Featured") : tr("Remove Featured"),
+      icon: "question",
+    });
+    if (ok) toggleFeaturedMutation.mutate({ id: cat.id, featured: next });
+  };
 
   const stats = useMemo(() => {
     const rootCount = allParents.filter((c) => c.parent_id === 0).length;
@@ -578,7 +587,7 @@ export default function AdminCategoriesPage() {
                         <button
                           type="button"
                           disabled={isMutatingThis}
-                          onClick={() => toggleFeaturedMutation.mutate({ id: c.id, featured: !c.featured })}
+                          onClick={() => void handleToggleFeatured(c)}
                           title={c.featured ? tr("Featured — click to unfeature") : tr("Click to mark as Featured")}
                           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer disabled:opacity-50 ${
                             c.featured
@@ -747,7 +756,7 @@ export default function AdminCategoriesPage() {
                     <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
                       <button
                         type="button"
-                        onClick={() => toggleFeaturedMutation.mutate({ id: c.id, featured: !c.featured })}
+                        onClick={() => void handleToggleFeatured(c)}
                         className={`rounded-md px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
                           c.featured
                             ? "bg-violet-50 text-violet-700"
@@ -879,39 +888,39 @@ export default function AdminCategoriesPage() {
         </div>
       )}
 
-      {/* Add / Edit Slide-Over Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-[2px]">
-          <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  {editing
-                    ? tr("Edit Category: {name}", { name: editing.name })
-                    : tr("Add New Category")}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {tr("Configure hierarchy, storefront imagery, SEO metadata, and filtering attributes.")}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
+      {/* Add / Edit Slide-Over Drawer (portaled to .admin-portal so it covers the full viewport) */}
+      <AdminSideDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={
+          editing
+            ? tr("Edit Category: {name}", { name: editing.name })
+            : tr("Add New Category")
+        }
+        subtitle={tr(
+          "Configure hierarchy, storefront imagery, SEO metadata, and filtering attributes."
+        )}
+      >
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!form.name.trim()) {
-                  toast.warning(tr("Category name is required"));
+                  await notifyError(tr("Category name is required"), tr("Missing category name"));
                   return;
                 }
-                saveMutation.mutate();
+                const ok = await confirmAction({
+                  title: editing ? tr("Save category changes?") : tr("Create new category?"),
+                  text: editing
+                    ? form.name.trim()
+                    : tr("Category \"{name}\" will be added to your catalog.", {
+                        name: form.name.trim(),
+                      }),
+                  confirmButtonText: editing ? tr("Save Changes") : tr("Create Category"),
+                  icon: "question",
+                });
+                if (ok) saveMutation.mutate();
               }}
-              className="flex flex-1 flex-col overflow-hidden"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5 text-xs">
                 {/* Basic Details */}
@@ -1125,9 +1134,7 @@ export default function AdminCategoriesPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </AdminSideDrawer>
     </div>
   );
 }

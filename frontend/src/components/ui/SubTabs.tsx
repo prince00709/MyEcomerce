@@ -27,14 +27,6 @@ interface SubTabsProps {
   onLinkPrefetch?: (item: SubTabItem) => void;
 }
 
-const DOTS = [
-  "var(--admin-accent-strong)",
-  "var(--admin-warning)",
-  "var(--admin-success)",
-  "var(--admin-danger)",
-  "var(--admin-dark)",
-];
-
 /**
  * Secondary tab bar with a GPU-accelerated sliding active indicator.
  * Supports mouse-wheel horizontal scroll, click-drag scroll, and overflow arrows.
@@ -271,7 +263,7 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
           aria-label={ariaLabel}
           aria-orientation="horizontal"
           onKeyDown={onKeyDown}
-          className="relative flex min-w-max items-center gap-2 py-0.5"
+          className="relative flex min-w-max items-center gap-1.5 py-0.5"
         >
           {indicator.ready && (
             <span
@@ -288,10 +280,10 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
             />
           )}
 
-          {items.map((item, index) => {
+          {items.map((item) => {
             const active = isActive(item);
             const tabClass = cn(
-              "admin-subtab-btn relative z-[2] inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold leading-none outline-none cursor-pointer",
+              "admin-subtab-btn relative z-[2] inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold leading-none outline-none shadow-2xs cursor-pointer",
               "focus-visible:ring-2 focus-visible:ring-[var(--admin-accent-strong)]/50",
               active
                 ? indicator.ready
@@ -301,13 +293,6 @@ export function SubTabs({ items, activeId, onChange, ariaLabel, className, onLin
             );
             const content = (
               <>
-                {!active && (
-                  <span
-                    aria-hidden
-                    className="h-1.5 w-1.5 shrink-0 rounded-full"
-                    style={{ background: DOTS[index % DOTS.length] }}
-                  />
-                )}
                 {item.icon && <span className="flex shrink-0 items-center">{item.icon}</span>}
                 <span>{item.label}</span>
                 {item.badge !== undefined && item.badge > 0 && (

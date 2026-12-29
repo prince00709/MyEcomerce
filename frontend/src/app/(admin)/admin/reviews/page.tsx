@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { TableSkeleton } from "@/components/skeletons";
 import { AdminPageHeader, AdminQueryError, AdminStatusPill } from "@/components/admin/AdminViewPrimitives";
 import type { ApiResponse } from "@/types";
@@ -21,18 +21,34 @@ interface AdminReview {
 
 export default function AdminReviewsPage() {
   const qc = useQueryClient();
+  const [pendingId, setPendingId] = useState<number | null>(null);
   const { data: reviews = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-reviews"],
     queryFn: async () => (await apiClient.get<ApiResponse<AdminReview[]>>("/admin/reviews")).data.data || [],
   });
 
-  const toggle = async (id: number) => {
+  const toggle = async (review: AdminReview) => {
+    const nextPublished = !review.status;
+    const ok = await confirmAction({
+      title: nextPublished ? tr("Publish this review?") : tr("Hide this review?"),
+      text: tr("{customer} — {product} ({rating}★)", {
+        customer: review.customer_name,
+        product: review.product_name,
+        rating: review.rating,
+      }),
+      confirmButtonText: nextPublished ? tr("Publish Review") : tr("Hide Review"),
+      icon: "question",
+    });
+    if (!ok) return;
+    setPendingId(review.id);
     try {
-      const r = await apiClient.post(`/admin/reviews/${id}/toggle`);
-      notify.success(r.data.message);
+      const r = await apiClient.post(`/admin/reviews/${review.id}/toggle`);
+      await notifySuccess(r.data.message || (nextPublished ? tr("Review published.") : tr("Review hidden.")));
       qc.invalidateQueries({ queryKey: ["admin-reviews"] });
     } catch (err) {
-      notify.error(getApiErrorMessage(err));
+      await notifyError(getApiErrorMessage(err));
+    } finally {
+      setPendingId(null);
     }
   };
 
@@ -87,10 +103,11 @@ export default function AdminReviewsPage() {
                   <td className="p-3.5 text-end">
                     <button
                       type="button"
-                      onClick={() => void toggle(r.id)}
-                      className="inline-flex h-8 items-center rounded-lg border border-[var(--admin-line)] px-3 text-xs font-semibold text-[var(--admin-ink)]"
+                      disabled={pendingId === r.id}
+                      onClick={() => void toggle(r)}
+                      className="inline-flex h-8 items-center rounded-lg border border-[var(--admin-line)] px-3 text-xs font-semibold text-[var(--admin-ink)] transition hover:border-[var(--admin-accent-strong)] hover:bg-[var(--admin-accent-soft)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
-                      {r.status ? tr("Hide") : tr("Publish")}
+                      {pendingId === r.id ? tr("Saving...") : r.status ? tr("Hide") : tr("Publish")}
                     </button>
                   </td>
                 </tr>

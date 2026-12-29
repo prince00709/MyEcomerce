@@ -697,14 +697,24 @@ export function SellerDashboardShell({ children }: { children: React.ReactNode }
     } catch {
       // ignore
     }
-    hydrateAdminTheme(undefined, user?.id);
+    let storedPageBg: string | null = null;
+    try {
+      storedPageBg = window.localStorage.getItem("admin-page-bg");
+    } catch {
+      storedPageBg = null;
+    }
+    const fallbackPageBg = bootstrap?.site?.page_bg_color;
+    hydrateAdminTheme(
+      storedPageBg === null && fallbackPageBg ? { page_bg_color: fallbackPageBg } : undefined,
+      user?.id
+    );
 
     const previousGutter = document.documentElement.style.scrollbarGutter;
     document.documentElement.style.scrollbarGutter = "stable";
     return () => {
       document.documentElement.style.scrollbarGutter = previousGutter;
     };
-  }, [user?.id]);
+  }, [user?.id, bootstrap?.site?.page_bg_color]);
 
   useLayoutEffect(() => {
     const portal = document.querySelector(".admin-portal");

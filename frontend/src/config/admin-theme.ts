@@ -13,6 +13,7 @@ export const DEFAULT_ADMIN_ACCENT = "#D9F24B";
 export const DEFAULT_ADMIN_SIDEBAR = "#17171C";
 export const DEFAULT_ADMIN_STYLE: AdminStyle = "light";
 export const DEFAULT_ADMIN_GLASS_ALPHA = 0.62;
+export const DEFAULT_ADMIN_PAGE_BG = "";
 
 export function isAdminFx(value: unknown): value is AdminFx {
   return value === "full" || value === "balanced" || value === "lite";
@@ -345,6 +346,23 @@ export function applySurfaceVars(surface: AdminSurface, mode: AdminMode, style: 
   if (!options?.silent) scheduleThemeEvent();
 }
 
+export function applyPageBgVars(color: string, options?: { silent?: boolean }) {
+  if (typeof document === "undefined") return;
+  const clean = normalizeAdminHex(color) || "";
+  const targets = [document.documentElement, document.querySelector(".admin-portal") as HTMLElement | null];
+  for (const el of targets) {
+    if (!el) continue;
+    if (clean) {
+      el.style.setProperty("--admin-bg", clean);
+      el.setAttribute("data-admin-page-bg", "1");
+    } else {
+      el.style.removeProperty("--admin-bg");
+      el.removeAttribute("data-admin-page-bg");
+    }
+  }
+  if (!options?.silent) scheduleThemeEvent();
+}
+
 export function applyGlassAlphaVar(alpha: number) {
   if (typeof document === "undefined") return;
   const clamped = Math.min(0.92, Math.max(0.28, alpha));
@@ -366,6 +384,7 @@ export interface AdminThemeState {
   mode: AdminMode;
   surface: AdminSurface;
   glassAlpha: number;
+  pageBgColor: string;
   syncStatus: AdminThemeSyncStatus;
 }
 
@@ -374,6 +393,7 @@ export interface AdminThemeServerPayload {
   sidebar_color?: string | null;
   style?: string | null;
   glass_alpha?: number | null;
+  page_bg_color?: string | null;
 }
 
 const DEFAULT_THEME_STATE: AdminThemeState = {
@@ -383,6 +403,7 @@ const DEFAULT_THEME_STATE: AdminThemeState = {
   mode: "light",
   surface: "solid",
   glassAlpha: DEFAULT_ADMIN_GLASS_ALPHA,
+  pageBgColor: DEFAULT_ADMIN_PAGE_BG,
   syncStatus: "idle",
 };
 
@@ -411,6 +432,7 @@ function writeLocalStorage(next: AdminThemeState) {
     window.localStorage.setItem("admin-surface", next.surface);
     window.localStorage.setItem("admin-mode", next.mode);
     window.localStorage.setItem("admin-glass-alpha", String(next.glassAlpha));
+    window.localStorage.setItem("admin-page-bg", next.pageBgColor);
   } catch {
     // storage unavailable
   }
@@ -420,6 +442,7 @@ function applyAllDomVars(next: AdminThemeState) {
   applySurfaceVars(next.surface, next.mode, next.style, { silent: true });
   applyAccentVars(next.accent, next.mode, { silent: true });
   applySidebarVars(next.sidebarColor, { silent: true });
+  applyPageBgVars(next.pageBgColor, { silent: true });
   applyGlassAlphaVar(next.glassAlpha);
   scheduleThemeEvent();
 }
@@ -470,12 +493,14 @@ export async function persistAdminThemeNow(stateOverride?: AdminThemeState): Pro
           admin_sidebar_color: snap.sidebarColor,
           admin_theme_style: snap.style,
           admin_glass_alpha: Number(snap.glassAlpha.toFixed(2)),
+          admin_page_bg_color: snap.pageBgColor,
         },
       },
       { silentError: true } as object
     );
     themeState = { ...themeState, syncStatus: "saved" };
     emitStore();
+    window.dispatchEvent(new CustomEvent("site-page-bg", { detail: snap.pageBgColor }));
     if (savedBadgeTimer !== null) window.clearTimeout(savedBadgeTimer);
     savedBadgeTimer = window.setTimeout(() => {
       savedBadgeTimer = null;
@@ -547,6 +572,7 @@ export function hydrateAdminTheme(serverTheme?: AdminThemeServerPayload | null, 
       const resolvedGlass = Number.isFinite(parsedGlass) && parsedGlass > 0
         ? Math.min(0.92, Math.max(0.28, parsedGlass))
         : DEFAULT_ADMIN_GLASS_ALPHA;
+      const resolvedPageBg = normalizeAdminHex(window.localStorage.getItem("admin-page-bg")) || DEFAULT_ADMIN_PAGE_BG;
 
       themeState = {
         accent: resolvedAccent,
@@ -555,6 +581,7 @@ export function hydrateAdminTheme(serverTheme?: AdminThemeServerPayload | null, 
         mode: resolvedMode,
         surface: resolvedSurf,
         glassAlpha: resolvedGlass,
+        pageBgColor: resolvedPageBg,
         syncStatus: themeState.syncStatus,
       };
       applyAllDomVars(themeState);
@@ -579,12 +606,17 @@ export function hydrateAdminTheme(serverTheme?: AdminThemeServerPayload | null, 
     const nextAlpha = Number.isFinite(rawAlpha) && rawAlpha >= 0.28 && rawAlpha <= 0.92
       ? rawAlpha
       : themeState.glassAlpha;
+    const nextPageBg =
+      serverTheme.page_bg_color === undefined
+        ? themeState.pageBgColor
+        : normalizeAdminHex(serverTheme.page_bg_color) || DEFAULT_ADMIN_PAGE_BG;
 
     const changed =
       nextAccent !== themeState.accent ||
       nextSidebar !== themeState.sidebarColor ||
       nextStyle !== themeState.style ||
-      Math.abs(nextAlpha - themeState.glassAlpha) > 0.001;
+      Math.abs(nextAlpha - themeState.glassAlpha) > 0.001 ||
+      nextPageBg !== themeState.pageBgColor;
 
     if (changed) {
       themeState = {
@@ -594,6 +626,7 @@ export function hydrateAdminTheme(serverTheme?: AdminThemeServerPayload | null, 
         mode: nextMode,
         surface: nextSurf,
         glassAlpha: nextAlpha,
+        pageBgColor: nextPageBg,
         syncStatus: "idle",
       };
       writeLocalStorage(themeState);
@@ -653,6 +686,22 @@ export function setAdminMode(mode: AdminMode) {
   else setAdminStyle(themeState.style === "night" ? "light" : themeState.style);
 }
 
+export function setAdminPageBgColor(color: string, options?: { debounceMs?: number; immediateDom?: boolean }) {
+  const normalized = color.trim() === "" ? "" : normalizeAdminHex(color);
+  if (normalized === null) return;
+  hasLocalMutation = true;
+  const next: AdminThemeState = { ...themeState, pageBgColor: normalized };
+  themeState = next;
+  writeLocalStorage(next);
+  if (options?.immediateDom === false) {
+    scheduleDomApply(next);
+  } else {
+    applyPageBgVars(next.pageBgColor);
+  }
+  emitStore();
+  schedulePersist(options?.debounceMs ?? 150);
+}
+
 export function setAdminGlassAlpha(alpha: number, options?: { debounceMs?: number }) {
   const clamped = Math.min(0.92, Math.max(0.28, Number(alpha.toFixed(2))));
   hasLocalMutation = true;
@@ -669,6 +718,7 @@ export function applyAdminThemePairing(pairing: {
   sidebarColor: string;
   style: AdminStyle;
   glassAlpha?: number;
+  pageBgColor?: string;
 }) {
   const accent = normalizeAdminHex(pairing.accent) || DEFAULT_ADMIN_ACCENT;
   const sidebarColor = normalizeAdminHex(pairing.sidebarColor) || DEFAULT_ADMIN_SIDEBAR;
@@ -679,6 +729,10 @@ export function applyAdminThemePairing(pairing: {
     pairing.glassAlpha !== undefined
       ? Math.min(0.92, Math.max(0.28, pairing.glassAlpha))
       : themeState.glassAlpha;
+  const pageBgColor =
+    pairing.pageBgColor !== undefined
+      ? normalizeAdminHex(pairing.pageBgColor) || DEFAULT_ADMIN_PAGE_BG
+      : themeState.pageBgColor;
   hasLocalMutation = true;
   const next: AdminThemeState = {
     accent,
@@ -687,6 +741,7 @@ export function applyAdminThemePairing(pairing: {
     mode,
     surface,
     glassAlpha,
+    pageBgColor,
     syncStatus: themeState.syncStatus,
   };
   themeState = next;
@@ -702,6 +757,7 @@ export function resetAdminTheme() {
     sidebarColor: DEFAULT_ADMIN_SIDEBAR,
     style: DEFAULT_ADMIN_STYLE,
     glassAlpha: DEFAULT_ADMIN_GLASS_ALPHA,
+    pageBgColor: DEFAULT_ADMIN_PAGE_BG,
   });
 }
 
@@ -723,6 +779,8 @@ export const ADMIN_PREPAINT_SCRIPT = `
     var rawAlpha = localStorage.getItem('admin-glass-alpha');
     var alpha = rawAlpha ? Math.min(0.92, Math.max(0.28, Number(rawAlpha))) : 0.62;
     if (!isFinite(alpha)) alpha = 0.62;
+    var rawPageBg = localStorage.getItem('admin-page-bg');
+    var pageBg = (rawPageBg && /^#[0-9A-Fa-f]{6}$/.test(rawPageBg)) ? rawPageBg.toUpperCase() : '';
     function rgb(h){ return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
     function hex(c){ return '#'+c.map(function(n){ return Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0'); }).join('').toUpperCase(); }
     function mix(h1,h2,w){ var a=rgb(h1),b=rgb(h2); return hex([a[0]*w+b[0]*(1-w), a[1]*w+b[1]*(1-w), a[2]*w+b[2]*(1-w)]); }
@@ -771,6 +829,13 @@ export const ADMIN_PREPAINT_SCRIPT = `
     d.style.setProperty('--admin-dark-rgb', sc.join(', '));
     d.style.setProperty('--admin-dark-ink', ink(side));
     d.style.setProperty('--admin-glass-alpha', String(alpha));
+    if (pageBg) {
+      d.style.setProperty('--admin-bg', pageBg);
+      d.setAttribute('data-admin-page-bg', '1');
+    } else {
+      d.style.removeProperty('--admin-bg');
+      d.removeAttribute('data-admin-page-bg');
+    }
     if (isLightAccent) d.setAttribute('data-admin-accent-light', 'true');
     else d.removeAttribute('data-admin-accent-light');
     d.setAttribute('data-admin-motion', localStorage.getItem('admin-motion') === '0' ? 'off' : 'on');

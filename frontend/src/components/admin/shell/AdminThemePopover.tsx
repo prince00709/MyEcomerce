@@ -17,6 +17,7 @@ import {
   setAdminAccent,
   setAdminGlassAlpha,
   setAdminMode,
+  setAdminPageBgColor,
   setAdminSidebarColor,
   setAdminStyle,
   subscribeAdminTheme,
@@ -25,6 +26,19 @@ import {
 } from "@/config/admin-theme";
 import type { NavSide } from "@/hooks/useNavPosition";
 import { tr } from "@/lib/i18n";
+
+const PAGE_BG_PRESETS = [
+  "#F3EFE6",
+  "#FFFFFF",
+  "#F8FAFC",
+  "#EFF6FF",
+  "#ECFDF5",
+  "#FFFBEB",
+  "#FFF1F2",
+  "#F5F3FF",
+  "#E5E7EB",
+  "#0F172A",
+] as const;
 
 interface AdminThemePopoverProps {
   railEdge: NavSide;
@@ -59,6 +73,7 @@ export const AdminThemePopover = React.memo(function AdminThemePopover({
   const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const [accentHexInput, setAccentHexInput] = useState(theme.accent);
   const [sidebarHexInput, setSidebarHexInput] = useState(theme.sidebarColor);
+  const [pageBgHexInput, setPageBgHexInput] = useState(theme.pageBgColor);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -68,6 +83,10 @@ export const AdminThemePopover = React.memo(function AdminThemePopover({
   useEffect(() => {
     setSidebarHexInput(theme.sidebarColor);
   }, [theme.sidebarColor]);
+
+  useEffect(() => {
+    setPageBgHexInput(theme.pageBgColor);
+  }, [theme.pageBgColor]);
 
   useEffect(() => {
     if (!open) return;
@@ -133,6 +152,34 @@ export const AdminThemePopover = React.memo(function AdminThemePopover({
       setAdminAccent(parsed, { debounceMs: 150 });
     } else {
       setAccentHexInput(theme.accent);
+    }
+  };
+
+  const handlePageBgHexChange = (raw: string) => {
+    const cleaned = raw.trim().toUpperCase();
+    setPageBgHexInput(cleaned);
+    if (cleaned === "") {
+      setAdminPageBgColor("", { debounceMs: 350 });
+      return;
+    }
+    const parsed = normalizeAdminHex(cleaned);
+    if (parsed && cleaned.replace(/^#/, "").length === 6) {
+      setAdminPageBgColor(parsed, { debounceMs: 350 });
+    }
+  };
+
+  const commitPageBgHex = () => {
+    if (pageBgHexInput.trim() === "") {
+      setPageBgHexInput("");
+      setAdminPageBgColor("", { debounceMs: 150 });
+      return;
+    }
+    const parsed = normalizeAdminHex(pageBgHexInput);
+    if (parsed) {
+      setPageBgHexInput(parsed);
+      setAdminPageBgColor(parsed, { debounceMs: 150 });
+    } else {
+      setPageBgHexInput(theme.pageBgColor);
     }
   };
 
@@ -294,6 +341,64 @@ export const AdminThemePopover = React.memo(function AdminThemePopover({
               maxLength={7}
               placeholder="#17171C"
               aria-label={tr("Custom sidebar hex code")}
+              className="admin-mono h-8 min-w-0 flex-1 rounded-lg border border-[var(--admin-line)] bg-transparent px-2 text-xs font-bold uppercase text-[var(--admin-ink)] outline-none"
+            />
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--admin-ink)]">
+            <span>{tr("Page background")}</span>
+            <button
+              type="button"
+              onClick={() => setAdminPageBgColor("")}
+              className="rounded-full border border-[var(--admin-line)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-muted)] transition hover:text-[var(--admin-ink)] cursor-pointer"
+            >
+              {tr("Default")}
+            </button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {PAGE_BG_PRESETS.map((color) => {
+              const selected = theme.pageBgColor.toUpperCase() === color;
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  className={`admin-theme-swatch relative h-8 w-8 cursor-pointer rounded-full ${
+                    selected ? "is-selected" : color === "#FFFFFF" ? "ring-1 ring-black/20" : ""
+                  }`}
+                  style={{ background: color }}
+                  aria-label={`${tr("Page background")} ${color}`}
+                  aria-pressed={selected}
+                  onClick={() => setAdminPageBgColor(color)}
+                >
+                  {selected && <Check className="mx-auto h-3.5 w-3.5" style={{ color: contrastInk(color) }} />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-2.5 flex items-center gap-2">
+            <label className="text-xs font-semibold text-[var(--admin-ink)] shrink-0" htmlFor="admin-popover-page-bg-hex">
+              {tr("Custom")}
+            </label>
+            <input
+              type="color"
+              value={theme.pageBgColor || "#F3EFE6"}
+              onChange={(event) => setAdminPageBgColor(event.target.value, { debounceMs: 450, immediateDom: false })}
+              aria-label={tr("Custom page background color picker")}
+              className="h-8 w-9 shrink-0 cursor-pointer rounded-md border border-[var(--admin-line)] bg-transparent p-0.5"
+            />
+            <input
+              id="admin-popover-page-bg-hex"
+              type="text"
+              dir="ltr"
+              value={pageBgHexInput}
+              onChange={(e) => handlePageBgHexChange(e.target.value)}
+              onBlur={commitPageBgHex}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitPageBgHex();
+              }}
+              maxLength={7}
+              placeholder="#F3EFE6"
+              aria-label={tr("Page background hex code")}
               className="admin-mono h-8 min-w-0 flex-1 rounded-lg border border-[var(--admin-line)] bg-transparent px-2 text-xs font-bold uppercase text-[var(--admin-ink)] outline-none"
             />
           </div>

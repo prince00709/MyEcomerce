@@ -4,18 +4,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   ArrowLeft,
   Calendar,
   Check,
   FolderTree,
-  Loader2,
   Percent,
   Search,
   Store,
   X,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
@@ -53,11 +51,6 @@ export default function AdminCategoryDiscountsPage() {
   const [discountedOnly, setDiscountedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [drafts, setDrafts] = useState<Record<number, RowDraft>>({});
-  const [confirmRow, setConfirmRow] = useState<CategoryDiscountRow | null>(null);
-  const [sellerSwitchConfirm, setSellerSwitchConfirm] = useState<{
-    row: CategoryDiscountRow;
-    nextVal: boolean;
-  } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-category-discounts", search, discountedOnly, page],
@@ -100,13 +93,15 @@ export default function AdminCategoryDiscountsPage() {
         seller_product_discount: draft.seller_product_discount,
       }),
     onSuccess: (_, vars) => {
-      toast.success(
-        tr("Applied {discount}% discount to \"{name}\"", { discount: vars.draft.discount, name: vars.row.name })
+      void notifySuccess(
+        tr("Applied {discount}% discount to \"{name}\"", {
+          discount: vars.draft.discount,
+          name: vars.row.name,
+        })
       );
-      setConfirmRow(null);
       qc.invalidateQueries({ queryKey: ["admin-category-discounts"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to apply discount"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to apply discount"))),
   });
 
   const stats = useMemo(() => {
@@ -126,6 +121,23 @@ export default function AdminCategoryDiscountsPage() {
       ...prev,
       [id]: { ...(prev[id] || { discount: "0", start_date: "", end_date: "", seller_product_discount: false }), ...patch },
     }));
+  };
+
+  const handleSellerToggle = async (row: CategoryDiscountRow, nextVal: boolean) => {
+    const ok = await confirmAction({
+      title: nextVal ? tr("Include seller products?") : tr("Exclude seller products?"),
+      text: nextVal
+        ? tr(
+            "Turning this on will apply the same discount to all seller products in \"{name}\" when you click Set.",
+            { name: row.name }
+          )
+        : tr(
+            "Turning this off will skip seller products when applying the discount (already discounted seller products are not automatically reverted)."
+          ),
+      confirmButtonText: nextVal ? tr("Include") : tr("Exclude"),
+      icon: "question",
+    });
+    if (ok) updateDraft(row.id, { seller_product_discount: nextVal });
   };
 
   return (
@@ -294,10 +306,7 @@ export default function AdminCategoryDiscountsPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              setSellerSwitchConfirm({
-                                row,
-                                nextVal: !draft.seller_product_discount,
-                              })
+                              void handleSellerToggle(row, !draft.seller_product_discount)
                             }
                             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
                               draft.seller_product_discount
@@ -354,13 +363,31 @@ export default function AdminCategoryDiscountsPage() {
                       <td className="px-4 py-3.5 text-end">
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             const val = Number(draft.discount);
                             if (Number.isNaN(val) || val < 0 || val > 100) {
-                              toast.error(tr("Discount must be between 0 and 100%"));
+                              await notifyError(
+                                tr("Discount must be between 0 and 100%"),
+                                tr("Invalid discount")
+                              );
                               return;
                             }
-                            setConfirmRow(row);
+                            const ok = await confirmAction({
+                              title: tr("Apply category discount?"),
+                              text: tr(
+                                "Setting {discount}% discount on {name} will update all {scope} in this category. You can still override individual product discounts later.",
+                                {
+                                  discount: val,
+                                  name: row.name,
+                                  scope: draft.seller_product_discount
+                                    ? tr("in-house and seller products")
+                                    : tr("in-house products"),
+                                }
+                              ),
+                              confirmButtonText: tr("Confirm & Apply"),
+                              icon: "warning",
+                            });
+                            if (ok) applyMutation.mutate({ row, draft });
                           }}
                           className="inline-flex h-8 items-center justify-center rounded-lg bg-slate-900 px-4 text-xs font-bold text-white shadow-2xs transition hover:bg-[var(--sg-red)] cursor-pointer"
                         >
@@ -401,83 +428,6 @@ export default function AdminCategoryDiscountsPage() {
         </div>
       )}
 
-      {/* Confirm Discount Application Modal */}
-      {confirmRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
-            <h3 className="mt-3 text-base font-extrabold text-slate-900">{tr("Apply Category Discount?")}</h3>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              {tr("Setting")}{" "}<strong>{drafts[confirmRow.id]?.discount || 0}%</strong> {tr("discount on")}{" "}
-              <strong>{confirmRow.name}</strong> {tr("will update all")}{" "}
-              {drafts[confirmRow.id]?.seller_product_discount
-                ? tr("in-house and seller products")
-                : tr("in-house products")}{" "}
-              {tr("in this category. You can still override individual product discounts later.")}</p>
-            <div className="mt-5 flex items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmRow(null)}
-                className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                {tr("Cancel")}</button>
-              <button
-                type="button"
-                disabled={applyMutation.isPending}
-                onClick={() =>
-                  applyMutation.mutate({
-                    row: confirmRow,
-                    draft: drafts[confirmRow.id],
-                  })
-                }
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
-              >
-                {applyMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {tr("Confirm & Apply")}</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirm Seller Product Inclusion Switch */}
-      {sellerSwitchConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-              <Store className="h-6 w-6" />
-            </div>
-            <h3 className="mt-3 text-base font-extrabold text-slate-900">
-              {sellerSwitchConfirm.nextVal ? tr("Include Seller Products?") : tr("Exclude Seller Products?")}
-            </h3>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              {sellerSwitchConfirm.nextVal
-                ? tr("Turning this on will apply the same discount to all seller products in \"{name}\" when you click Set.", { name: sellerSwitchConfirm.row.name })
-                : tr("Turning this off will skip seller products when applying the discount (already discounted seller products are not automatically reverted).")}
-            </p>
-            <div className="mt-5 flex items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSellerSwitchConfirm(null)}
-                className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                {tr("Cancel")}</button>
-              <button
-                type="button"
-                onClick={() => {
-                  updateDraft(sellerSwitchConfirm.row.id, {
-                    seller_product_discount: sellerSwitchConfirm.nextVal,
-                  });
-                  setSellerSwitchConfirm(null);
-                }}
-                className="h-9 rounded-xl bg-slate-900 px-5 text-xs font-extrabold text-white hover:opacity-90 cursor-pointer"
-              >
-                {tr("Confirm")}</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

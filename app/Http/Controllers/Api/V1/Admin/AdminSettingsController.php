@@ -73,7 +73,7 @@ class AdminSettingsController extends Controller
         'google_map', 'MAP_API_KEY',
         'google_firebase', 'FCM_SERVER_KEY',
         // Admin Panel Theme & Color Presets
-        'admin_accent_color', 'admin_sidebar_color', 'admin_theme_style', 'admin_glass_alpha',
+        'admin_accent_color', 'admin_sidebar_color', 'admin_theme_style', 'admin_glass_alpha', 'admin_page_bg_color',
     ];
 
     protected const SECRET_MASK = '********';
@@ -189,6 +189,7 @@ class AdminSettingsController extends Controller
             'admin_sidebar_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'admin_theme_style' => ['sometimes', 'string', 'in:light,solid,glass,night'],
             'admin_glass_alpha' => ['sometimes', 'numeric', 'min:0.28', 'max:0.92'],
+            'admin_page_bg_color' => ['sometimes', 'nullable', 'string', 'regex:/^$|^#[0-9A-Fa-f]{6}$/'],
         ])->validate();
 
         $invalidKeys = array_values(array_diff(array_keys($validated['settings']), self::ALLOWED_SETTING_KEYS));

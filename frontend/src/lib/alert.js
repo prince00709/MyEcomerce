@@ -156,6 +156,29 @@ export function notifyError(message, title) {
 }
 
 /**
+ * Show a warning alert.
+ * @param {string} message Warning message.
+ * @param {string} [title] Dialog title.
+ */
+export function notifyWarning(message, title) {
+  return Swal.fire({
+    icon: "warning",
+    title: translateAlert(title || "Please check"),
+    text: translateAlert(message || ""),
+    confirmButtonText: tr("OK"),
+    confirmButtonColor: "#d97706",
+    ...swalOriginMotion,
+    customClass: {
+      popup: "sg-swal sg-swal-confirm",
+      title: "sg-swal-title",
+      htmlContainer: "sg-swal-text",
+      confirmButton: "sg-swal-btn",
+      actions: "sg-swal-actions",
+    },
+  });
+}
+
+/**
  * Ask the user to confirm an action.
  * @param {object} options
  * @param {string} options.title

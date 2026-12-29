@@ -500,6 +500,14 @@ export function pillIsCurrent(pill: AdminNavPill, pathname: string, search: stri
   if (pill.matchPrefix) {
     return pathname === pill.href || pathname.startsWith(`${pill.href}/`);
   }
+  const { path, query } = splitHref(pill.href);
+  // Tabs without matchPrefix / matchPaths must match their exact path.
+  // This prevents parent tabs like /admin/products (Catalog) from also
+  // matching child routes such as /admin/products/create or bulk-import.
+  if (!query) {
+    const current = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+    return pathname === path && current.toString() === "";
+  }
   return hrefIsCurrent(pill.href, pathname, search);
 }
 

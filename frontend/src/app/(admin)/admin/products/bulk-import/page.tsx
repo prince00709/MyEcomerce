@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
+  BookOpen,
   Check,
   CheckCircle2,
   Clipboard,
@@ -18,7 +19,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
@@ -82,8 +83,9 @@ export default function AdminBulkImportPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      void notifySuccess(tr("Download started"), filename);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, tr("Download failed")));
+      void notifyError(getApiErrorMessage(err, tr("Download failed")), tr("Download failed"));
     }
   };
 
@@ -108,7 +110,22 @@ export default function AdminBulkImportPage() {
     onSuccess: (res) => {
       if (res.data) setResult(res.data);
       setUploadDone(true);
-      toast.success(res.message || tr("Bulk import completed"));
+      if (res.data && res.data.imported === 0 && res.data.skipped > 0) {
+        void notifyError(
+          res.message || tr("No products were imported. Review the row errors below."),
+          tr("No products imported")
+        );
+      } else {
+        void notifySuccess(
+          res.message || tr("Bulk import completed"),
+          res.data
+            ? tr("{imported} imported, {skipped} skipped", {
+                imported: res.data.imported,
+                skipped: res.data.skipped,
+              })
+            : undefined
+        );
+      }
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       setTimeout(() => {
@@ -119,7 +136,7 @@ export default function AdminBulkImportPage() {
     onError: (err) => {
       setUploadProgress(0);
       setUploadDone(false);
-      toast.error(getApiErrorMessage(err, tr("Bulk import failed")));
+      void notifyError(getApiErrorMessage(err, tr("Bulk import failed")), tr("Bulk import failed"));
     },
   });
 
@@ -134,14 +151,42 @@ export default function AdminBulkImportPage() {
     const text = String(id);
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedId(`${lookupTab}-${id}`);
-    toast.info(tr("Copied ID {id}", { id: id }), { autoClose: 1200 });
+    void notifySuccess(tr("Copied ID {id}", { id: id }));
     setTimeout(() => setCopiedId(null), 1200);
   };
 
   const handleFile = (file: File | null) => {
     if (!file) return;
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!["csv", "xlsx", "xls"].includes(ext)) {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      void notifyError(
+        tr("Unsupported file type. Please choose a .csv, .xlsx or .xls file."),
+        tr("Invalid file")
+      );
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      void notifyError(tr("File is too large. Maximum allowed size is 20 MB."), tr("File too large"));
+      return;
+    }
     setSelectedFile(file);
     setResult(null);
+  };
+
+  const handleStartImport = async () => {
+    if (!selectedFile) return;
+    const ok = await confirmAction({
+      title: tr("Start bulk import?"),
+      text: tr(
+        "Import products from \"{name}\"? Rows with errors will be skipped and listed in the result.",
+        { name: selectedFile.name }
+      ),
+      confirmButtonText: tr("Start Import"),
+      icon: "question",
+    });
+    if (ok) uploadMutation.mutate(selectedFile);
   };
 
   return (
@@ -346,7 +391,7 @@ export default function AdminBulkImportPage() {
               <button
                 type="button"
                 disabled={!selectedFile || uploadMutation.isPending}
-                onClick={() => selectedFile && uploadMutation.mutate(selectedFile)}
+                onClick={() => void handleStartImport()}
                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--sg-red)] px-5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-90 disabled:opacity-40 cursor-pointer"
               >
                 {uploadMutation.isPending ? (
@@ -391,8 +436,31 @@ export default function AdminBulkImportPage() {
           </div>
         </div>
 
-        {/* Right: Reference Downloads + Live Searchable ID Lookup */}
+        {/* Right: Instructions + Reference Downloads + Live Searchable ID Lookup */}
         <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-2xl border border-sky-200/80 bg-sky-50/40 p-5 shadow-2xs">
+            <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <BookOpen className="h-4 w-4 text-sky-600" />
+              {tr("Import Instructions")}
+            </h3>
+            <ol className="mt-3 list-decimal space-y-2 ps-4 text-xs leading-relaxed text-slate-600">
+              <li>{tr("Download the CSV template and open it in Excel or Google Sheets. Keep the header row unchanged.")}</li>
+              <li>
+                {tr("Required columns: name and unit_price. Every product you add needs a name and a numeric price. Optional category_id defaults to the first top-level category when empty.")}
+              </li>
+              <li>
+                {tr("Optional columns: description, category_id, multi_categories, brand_id, unit, current_stock, sku, oem_number, part_type, tags, est_shipping_days, meta_title, meta_description, thumbnail_img, photos, video_provider, video_link, slug.")}
+              </li>
+              <li>{tr("Use numeric IDs for category_id, brand_id and multi_categories. Download the reference CSVs below or copy IDs from the lookup list. If category_id is empty, the product is assigned to the default top category.")}</li>
+              <li>{tr("Save the file as CSV (UTF-8) or Excel (.xlsx / .xls). Maximum file size is 20 MB.")}</li>
+              <li>{tr("Select the file, click Start Bulk Import, then review the Imported and Skipped summary. Fix any listed row errors and upload again.")}</li>
+            </ol>
+            <div className="mt-3 rounded-xl border border-sky-200/70 bg-white/70 p-3 text-[11px] leading-relaxed text-slate-600">
+              <strong className="text-slate-800">{tr("Good to know:")}</strong>{" "}
+              {tr("Imported rows are created as new in-house products. Existing products are not updated. Images accept an upload ID or a public image URL. Remove the sample row before uploading your own data if you do not need it.")}
+            </div>
+          </div>
+
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
             <h3 className="text-sm font-extrabold text-slate-900">{tr("Category & Brand ID Reference")}</h3>
             <p className="mt-1 text-xs text-slate-500">

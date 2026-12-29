@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  Building2,
   CheckCircle2,
   Copy,
   Edit3,
@@ -20,7 +19,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
@@ -225,20 +224,28 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
       field: "published" | "approved" | "featured" | "todays_deal";
       value: boolean;
     }) => apiClient.put(`/admin/products/${id}/toggle`, { field, value }),
-    onSuccess: () => {
+    onSuccess: (_, vars) => {
+      const value = vars.value;
+      const messages: Record<string, [string, string]> = {
+        published: [tr("Wholesale product published"), tr("Wholesale product unpublished")],
+        approved: [tr("Wholesale product approved"), tr("Wholesale product approval removed")],
+        featured: [tr("Wholesale product marked as featured"), tr("Wholesale product removed from featured")],
+        todays_deal: [tr("Added to Today's Deal"), tr("Removed from Today's Deal")],
+      };
+      const pair = messages[vars.field] || [tr("Product updated"), tr("Product updated")];
+      void notifySuccess(value ? pair[0] : pair[1]);
       qc.invalidateQueries({ queryKey: ["admin-wholesale-products"] });
-      toast.success(tr("Product updated"));
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update product"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to update product"))),
   });
 
   const duplicateMutation = useMutation({
     mutationFn: async (id: number) => apiClient.post(`/admin/products/${id}/duplicate`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-wholesale-products"] });
-      toast.success(tr("Wholesale product duplicated"));
+      void notifySuccess(tr("Wholesale product duplicated"));
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to duplicate product"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to duplicate product"))),
   });
 
   const deleteMutation = useMutation({
@@ -246,9 +253,9 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
     onSuccess: (_, id) => {
       setSelectedIds((prev) => prev.filter((x) => x !== id));
       qc.invalidateQueries({ queryKey: ["admin-wholesale-products"] });
-      toast.success(tr("Wholesale product deleted"));
+      void notifySuccess(tr("Wholesale product deleted"));
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete product"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to delete product"))),
   });
 
   const bulkMutation = useMutation({
@@ -269,7 +276,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
     onSuccess: (_, action) => {
       setSelectedIds([]);
       qc.invalidateQueries({ queryKey: ["admin-wholesale-products"] });
-      toast.success(
+      void notifySuccess(
         action === "delete"
           ? tr("Selected wholesale products deleted")
           : action === "publish"
@@ -277,8 +284,72 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
           : tr("Selected products unpublished")
       );
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Bulk action failed"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Bulk action failed"))),
   });
+
+  const handleToggle = async (
+    p: WholesaleProductRow,
+    field: "published" | "approved" | "featured" | "todays_deal",
+    value: boolean
+  ) => {
+    const titles: Record<string, [string, string]> = {
+      published: [tr("Publish this wholesale product?"), tr("Unpublish this wholesale product?")],
+      approved: [tr("Approve this wholesale product?"), tr("Remove wholesale product approval?")],
+      featured: [tr("Mark wholesale product as featured?"), tr("Remove wholesale product from featured?")],
+      todays_deal: [tr("Add to Today's Deal?"), tr("Remove from Today's Deal?")],
+    };
+    const pair = titles[field] || [tr("Update product?"), tr("Update product?")];
+    const ok = await confirmAction({
+      title: value ? pair[0] : pair[1],
+      text: p.name,
+      confirmButtonText: tr("Confirm"),
+      icon: "question",
+    });
+    if (ok) toggleMutation.mutate({ id: p.id, field, value });
+  };
+
+  const handleDuplicate = async (p: WholesaleProductRow) => {
+    const ok = await confirmAction({
+      title: tr("Duplicate this wholesale product?"),
+      text: tr("A copy of \"{name}\" will be created.", { name: p.name }),
+      confirmButtonText: tr("Duplicate"),
+      icon: "question",
+    });
+    if (ok) duplicateMutation.mutate(p.id);
+  };
+
+  const handleDelete = async (p: WholesaleProductRow) => {
+    const ok = await confirmAction({
+      title: tr("Delete wholesale product?"),
+      text: tr("Delete \"{name}\"? This cannot be undone.", { name: p.name }),
+      confirmButtonText: tr("Delete Product"),
+      icon: "warning",
+      danger: true,
+    });
+    if (ok) deleteMutation.mutate(p.id);
+  };
+
+  const handleBulkAction = async (action: "publish" | "unpublish" | "delete") => {
+    const ok = await confirmAction({
+      title:
+        action === "delete"
+          ? tr("Delete selected wholesale products?")
+          : action === "publish"
+          ? tr("Publish selected wholesale products?")
+          : tr("Unpublish selected wholesale products?"),
+      text:
+        action === "delete"
+          ? tr("Delete {selectedIds} wholesale products?", { selectedIds: selectedIds.length })
+          : tr("{selectedIds} selected wholesale product(s) will be updated.", {
+              selectedIds: selectedIds.length,
+            }),
+      confirmButtonText:
+        action === "delete" ? tr("Delete Products") : action === "publish" ? tr("Publish") : tr("Unpublish"),
+      icon: "warning",
+      danger: action === "delete",
+    });
+    if (ok) bulkMutation.mutate(action);
+  };
 
   const allSelected = items.length > 0 && items.every((p) => selectedIds.includes(p.id));
   const toggleSelectAll = () => {
@@ -350,45 +421,6 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
           </div>
         </div>
 
-        {/* Scope Switcher Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
-          {[
-            {
-              id: "all" as const,
-              href: "/admin/wholesale-products/all",
-              label: tr("All Wholesale Products"),
-              icon: <Layers className="h-3.5 w-3.5" />,
-            },
-            {
-              id: "in_house" as const,
-              href: "/admin/wholesale-products/in-house",
-              label: tr("In House Wholesale Products"),
-              icon: <Building2 className="h-3.5 w-3.5" />,
-            },
-            {
-              id: "seller" as const,
-              href: "/admin/wholesale-products/seller",
-              label: tr("Seller Wholesale Products"),
-              icon: <Store className="h-3.5 w-3.5" />,
-            },
-          ].map((tab) => {
-            const active = scope === tab.id;
-            return (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                  active
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
-              </Link>
-            );
-          })}
-        </div>
       </div>
 
       {/* KPI Cards */}
@@ -701,9 +733,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
                         checked={p.published}
                         label={tr("Toggle published")}
                         disabled={toggleMutation.isPending}
-                        onChange={(value) =>
-                          toggleMutation.mutate({ id: p.id, field: "published", value })
-                        }
+                        onChange={(value) => void handleToggle(p, "published", value)}
                       />
                     </td>
 
@@ -713,9 +743,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
                           checked={p.approved}
                           label={tr("Toggle approved")}
                           disabled={toggleMutation.isPending}
-                          onChange={(value) =>
-                            toggleMutation.mutate({ id: p.id, field: "approved", value })
-                          }
+                          onChange={(value) => void handleToggle(p, "approved", value)}
                         />
                       </td>
                     )}
@@ -725,9 +753,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
                         checked={p.featured}
                         label={tr("Toggle featured")}
                         disabled={toggleMutation.isPending}
-                        onChange={(value) =>
-                          toggleMutation.mutate({ id: p.id, field: "featured", value })
-                        }
+                        onChange={(value) => void handleToggle(p, "featured", value)}
                       />
                     </td>
 
@@ -750,7 +776,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
                         <button
                           type="button"
                           title={tr("Duplicate")}
-                          onClick={() => duplicateMutation.mutate(p.id)}
+                          onClick={() => void handleDuplicate(p)}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
                         >
                           <Copy className="h-3.5 w-3.5" />
@@ -758,9 +784,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
                         <button
                           type="button"
                           title={tr("Delete")}
-                          onClick={() => {
-                            if (confirm(tr("Delete \"{name}\"?", { name: p.name }))) deleteMutation.mutate(p.id);
-                          }}
+                          onClick={() => void handleDelete(p)}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -825,9 +849,7 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
                   <MiniSwitch
                     checked={p.published}
                     label={tr("Toggle published")}
-                    onChange={(value) =>
-                      toggleMutation.mutate({ id: p.id, field: "published", value })
-                    }
+                    onChange={(value) => void handleToggle(p, "published", value)}
                   />
                   <div className="flex items-center gap-1">
                     <Link
@@ -883,25 +905,21 @@ export function WholesaleProductsListView({ scope }: { scope: WholesaleScope }) 
           <button
             type="button"
             disabled={bulkMutation.isPending}
-            onClick={() => bulkMutation.mutate("publish")}
+            onClick={() => void handleBulkAction("publish")}
             className="rounded-lg bg-emerald-600 px-3 py-1 font-bold hover:bg-emerald-500 cursor-pointer"
           >
             {tr("Publish")}</button>
           <button
             type="button"
             disabled={bulkMutation.isPending}
-            onClick={() => bulkMutation.mutate("unpublish")}
+            onClick={() => void handleBulkAction("unpublish")}
             className="rounded-lg bg-slate-700 px-3 py-1 font-bold hover:bg-slate-600 cursor-pointer"
           >
             {tr("Unpublish")}</button>
           <button
             type="button"
             disabled={bulkMutation.isPending}
-            onClick={() => {
-              if (confirm(tr("Delete {selectedIds} wholesale products?", { selectedIds: selectedIds.length }))) {
-                bulkMutation.mutate("delete");
-              }
-            }}
+            onClick={() => void handleBulkAction("delete")}
             className="rounded-lg bg-rose-600 px-3 py-1 font-bold hover:bg-rose-500 cursor-pointer"
           >
             {tr("Delete")}</button>

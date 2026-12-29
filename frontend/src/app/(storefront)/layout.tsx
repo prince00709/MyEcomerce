@@ -11,7 +11,7 @@ import { ThirdPartyScripts } from "@/components/storefront/ThirdPartyScripts";
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="storefront-root flex min-h-screen flex-col">
       <StorefrontAssets />
       <ThirdPartyScripts />
       <StorefrontHeader />

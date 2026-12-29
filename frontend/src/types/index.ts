@@ -375,6 +375,7 @@ export interface AdminThemeBootstrap {
   sidebar_color?: string | null;
   style?: string | null;
   glass_alpha?: number | null;
+  page_bg_color?: string | null;
 }
 
 export interface BootstrapData {
@@ -394,6 +395,7 @@ export interface BootstrapData {
     base_color: string;
     base_hov_color: string;
     secondary_color: string;
+    page_bg_color?: string;
     meta_title: string;
     meta_description: string;
     meta_keywords?: string;

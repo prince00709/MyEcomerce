@@ -746,7 +746,7 @@ html[data-admin-motion="off"] .admin-shell-content,
 
 .admin-page-enter {
   position: relative;
-  animation: admin-page-in 210ms var(--admin-ease-out) both;
+  animation: admin-page-in 210ms var(--admin-ease-out) backwards;
 }
 
 .admin-page-enter.is-waiting {
@@ -756,7 +756,7 @@ html[data-admin-motion="off"] .admin-shell-content,
 
 .admin-tab-panel-enter {
   position: relative;
-  animation: admin-tab-panel-in 190ms var(--admin-ease-out) both;
+  animation: admin-tab-panel-in 190ms var(--admin-ease-out) backwards;
 }
 
 html[data-admin-motion="off"] .admin-page-enter,
@@ -920,6 +920,81 @@ html[data-admin-motion="off"] .admin-tab-panel-enter,
 
 .admin-subtab-btn:active {
   transform: scale(0.97);
+}
+
+/* —— Product catalog page polish —— */
+.admin-products-page :where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--admin-accent-strong);
+  outline-offset: 2px;
+}
+
+.admin-portal[data-admin-mode="night"] .admin-products-page :where(a, button, input, select, textarea):focus-visible {
+  outline-color: var(--admin-accent);
+}
+
+.admin-products-table thead {
+  background: color-mix(in srgb, var(--admin-ink) 4%, var(--admin-card));
+}
+
+.admin-switch-track {
+  background: color-mix(in srgb, var(--admin-ink) 20%, var(--admin-card));
+}
+
+.peer:checked ~ .admin-switch-track {
+  background: var(--admin-success);
+}
+
+.admin-editor-steps {
+  scrollbar-width: thin;
+}
+
+@media (min-width: 1024px) {
+  .admin-portal main aside.admin-editor-steps {
+    position: sticky;
+    top: 9rem;
+    align-self: flex-start;
+    max-height: calc(100vh - 10.5rem);
+    max-height: calc(100dvh - 10.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.admin-stock-pill {
+  border: 1px solid transparent;
+}
+
+.admin-stock-good {
+  background: var(--admin-success-bg);
+  color: var(--admin-success);
+  border-color: var(--admin-success-border);
+}
+
+.admin-stock-low {
+  background: var(--admin-warning-bg);
+  color: var(--admin-warning);
+  border-color: var(--admin-warning-border);
+}
+
+.admin-stock-out {
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger);
+  border-color: var(--admin-danger-border);
+}
+
+.admin-portal[data-admin-mode="night"] .admin-stock-good {
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+.admin-portal[data-admin-mode="night"] .admin-stock-low {
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.32);
+}
+
+.admin-portal[data-admin-mode="night"] .admin-stock-out {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.32);
 }
 
 html[data-admin-motion="off"] .admin-subtab-indicator,
@@ -3346,7 +3421,23 @@ html[data-admin-fx="lite"] .admin-portal.admin-cursor-on * {
   box-shadow: 0 24px 64px rgba(15, 17, 23, 0.28);
 }
 
+.admin-drawer-shell {
+  background: var(--admin-card);
+  color: var(--admin-ink);
+}
+
+.admin-portal[data-admin-style="glass"] .admin-drawer-shell {
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+
 .admin-portal[data-admin-style="glass"] .admin-modal-shell {
   backdrop-filter: blur(22px) saturate(150%);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+
+/* Custom page background selected from Theme & Colors */
+html[data-admin-page-bg="1"] body .admin-portal,
+html body .admin-portal[data-admin-page-bg="1"] {
+  background: var(--admin-bg) !important;
 }

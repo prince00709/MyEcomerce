@@ -25,7 +25,7 @@ import {
   Trash2,
   Truck,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { AdminPageHeader, StatStrip } from "@/components/admin/AdminViewPrimitives";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useApp } from "@/providers/AppProviders";
@@ -110,33 +110,89 @@ export default function AdminProductViewPage() {
 
   const flagMutation = useMutation({
     mutationFn: async (patch: Record<string, boolean>) => apiClient.patch(`/admin/products/${id}/flags`, patch),
-    onSuccess: () => {
-      toast.success(tr("Product status updated"));
+    onSuccess: (_, patch) => {
+      const field = Object.keys(patch)[0];
+      const value = Boolean(patch[field]);
+      const messages: Record<string, [string, string]> = {
+        published: [tr("Product published"), tr("Product unpublished")],
+        approved: [tr("Product approved"), tr("Product approval removed")],
+        todays_deal: [tr("Added to Today's Deal"), tr("Removed from Today's Deal")],
+        featured: [tr("Product marked as featured"), tr("Product removed from featured")],
+      };
+      const pair = messages[field] || [tr("Product status updated"), tr("Product status updated")];
+      void notifySuccess(value ? pair[0] : pair[1]);
       qc.invalidateQueries({ queryKey: ["admin-product-detail", id] });
       qc.invalidateQueries({ queryKey: ["admin-products"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update status"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to update status"))),
   });
 
   const duplicateMutation = useMutation({
     mutationFn: async () => apiClient.post(`/admin/products/${id}/duplicate`),
     onSuccess: () => {
-      toast.success(tr("Product duplicated successfully"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       router.push("/admin/products");
+      void notifySuccess(tr("Product duplicated successfully"));
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to duplicate product"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to duplicate product"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async () => apiClient.delete(`/admin/products/${id}`),
     onSuccess: () => {
-      toast.success(tr("Product deleted"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       router.push("/admin/products");
+      void notifySuccess(tr("Product deleted"));
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete product"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to delete product"))),
   });
+
+  const handleFlag = async (
+    field: "published" | "approved" | "todays_deal" | "featured",
+    next: boolean
+  ) => {
+    if (!product) return;
+    const titles: Record<string, [string, string]> = {
+      published: [tr("Publish this product?"), tr("Unpublish this product?")],
+      approved: [tr("Approve this product?"), tr("Remove product approval?")],
+      todays_deal: [
+        tr("Add product to Today's Deal?"),
+        tr("Remove product from Today's Deal?"),
+      ],
+      featured: [tr("Mark product as featured?"), tr("Remove product from featured?")],
+    };
+    const pair = titles[field] || [tr("Update product?"), tr("Update product?")];
+    const ok = await confirmAction({
+      title: next ? pair[0] : pair[1],
+      text: product.name,
+      confirmButtonText: tr("Confirm"),
+      icon: "question",
+    });
+    if (ok) flagMutation.mutate({ [field]: next });
+  };
+
+  const handleDuplicate = async () => {
+    if (!product) return;
+    const ok = await confirmAction({
+      title: tr("Duplicate this product?"),
+      text: tr("A copy of \"{name}\" will be created.", { name: product.name }),
+      confirmButtonText: tr("Duplicate"),
+      icon: "question",
+    });
+    if (ok) duplicateMutation.mutate();
+  };
+
+  const handleDelete = async () => {
+    if (!product) return;
+    const ok = await confirmAction({
+      title: tr("Delete product?"),
+      text: tr("Delete \"{name}\"? This cannot be undone.", { name: product.name }),
+      confirmButtonText: tr("Delete Product"),
+      icon: "warning",
+      danger: true,
+    });
+    if (ok) deleteMutation.mutate();
+  };
 
   const galleryImages = useMemo(() => {
     if (!product) return [];
@@ -153,7 +209,7 @@ export default function AdminProductViewPage() {
   const copyValue = (key: string, value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});
     setCopiedKey(key);
-    toast.info(tr("Copied {value}", { value: value }), { autoClose: 1400 });
+    void notifySuccess(tr("Copied {value}", { value: value }));
     setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1400);
   };
 
@@ -192,7 +248,7 @@ export default function AdminProductViewPage() {
             <button
               type="button"
               disabled={duplicateMutation.isPending}
-              onClick={() => duplicateMutation.mutate()}
+              onClick={() => void handleDuplicate()}
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
             >
               {duplicateMutation.isPending ? (
@@ -299,7 +355,7 @@ export default function AdminProductViewPage() {
               <button
                 type="button"
                 disabled={flagMutation.isPending}
-                onClick={() => flagMutation.mutate({ published: !product.published })}
+                onClick={() => void handleFlag("published", !product.published)}
                 className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
                   product.published
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
@@ -313,7 +369,7 @@ export default function AdminProductViewPage() {
               <button
                 type="button"
                 disabled={flagMutation.isPending}
-                onClick={() => flagMutation.mutate({ approved: !product.approved })}
+                onClick={() => void handleFlag("approved", !product.approved)}
                 className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
                   product.approved
                     ? "border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
@@ -327,7 +383,7 @@ export default function AdminProductViewPage() {
               <button
                 type="button"
                 disabled={flagMutation.isPending}
-                onClick={() => flagMutation.mutate({ todays_deal: !product.todays_deal })}
+                onClick={() => void handleFlag("todays_deal", !product.todays_deal)}
                 className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
                   product.todays_deal
                     ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
@@ -340,7 +396,7 @@ export default function AdminProductViewPage() {
               <button
                 type="button"
                 disabled={flagMutation.isPending}
-                onClick={() => flagMutation.mutate({ featured: !product.featured })}
+                onClick={() => void handleFlag("featured", !product.featured)}
                 className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
                   product.featured
                     ? "border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100"
@@ -388,11 +444,7 @@ export default function AdminProductViewPage() {
             <button
               type="button"
               disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (window.confirm(tr("Delete \"{name}\"? This cannot be undone.", { name: product.name }))) {
-                  deleteMutation.mutate();
-                }
-              }}
+              onClick={() => void handleDelete()}
               className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-100 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />

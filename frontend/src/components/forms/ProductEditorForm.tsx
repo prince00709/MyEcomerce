@@ -794,7 +794,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
       {/* Main 2-Column Layout */}
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         {/* Left Vertical Navigation */}
-        <aside className="w-full shrink-0 rounded-2xl border border-[var(--sg-border)] bg-white p-3 shadow-2xs lg:sticky lg:top-36 lg:w-64">
+        <aside className="admin-editor-steps w-full shrink-0 rounded-2xl border border-[var(--sg-border)] bg-white p-3 shadow-2xs lg:sticky lg:top-36 lg:w-64">
           <div className="mb-3 hidden px-1 lg:block">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-500">
               <span>{tr("Completion")}</span>

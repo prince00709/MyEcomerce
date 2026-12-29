@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Award,
@@ -13,7 +13,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
+import { AdminSideDrawer } from "@/components/admin/AdminSideDrawer";
 import {
   AdminPageHeader,
   AdminQueryError,
@@ -102,11 +103,13 @@ export default function AdminBrandsPage() {
   const toggleTopMutation = useMutation({
     mutationFn: async ({ id, top }: { id: number; top: boolean }) =>
       apiClient.put(`/admin/brands/${id}`, { top }),
-    onSuccess: () => {
-      toast.success(tr("Brand updated"));
+    onSuccess: (_, vars) => {
+      void notifySuccess(
+        vars.top ? tr("Brand marked as top featured") : tr("Brand removed from top featured")
+      );
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to update brand"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to update brand"))),
   });
 
   const saveMutation = useMutation({
@@ -125,22 +128,24 @@ export default function AdminBrandsPage() {
       return apiClient.post("/admin/brands", payload);
     },
     onSuccess: () => {
-      toast.success(editing ? tr("Brand updated successfully") : tr("Brand created successfully"));
+      void notifySuccess(
+        editing ? tr("Brand updated successfully") : tr("Brand created successfully")
+      );
       setDrawerOpen(false);
       setEditing(null);
       setForm(EMPTY_FORM);
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to save brand"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to save brand"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/brands/${id}`),
     onSuccess: () => {
-      toast.success(tr("Brand deleted"));
+      void notifySuccess(tr("Brand deleted"));
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err, tr("Failed to delete brand"))),
+    onError: (err) => void notifyError(getApiErrorMessage(err, tr("Failed to delete brand"))),
   });
 
   const openCreateDrawer = () => {
@@ -165,19 +170,27 @@ export default function AdminBrandsPage() {
     setDrawerOpen(true);
   };
 
-  const confirmDelete = (b: AdminBrandRow) => {
-    if (window.confirm(tr("Delete brand \"{name}\"?", { name: b.name }))) {
-      deleteMutation.mutate(b.id);
-    }
+  const confirmDelete = async (b: AdminBrandRow) => {
+    const ok = await confirmAction({
+      title: tr("Delete brand?"),
+      text: tr("Delete brand \"{name}\"?", { name: b.name }),
+      confirmButtonText: tr("Delete Brand"),
+      icon: "warning",
+      danger: true,
+    });
+    if (ok) deleteMutation.mutate(b.id);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && drawerOpen) setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen]);
+  const handleToggleTop = async (b: AdminBrandRow) => {
+    const next = !b.top;
+    const ok = await confirmAction({
+      title: next ? tr("Mark brand as top featured?") : tr("Remove brand from top featured?"),
+      text: b.name,
+      confirmButtonText: next ? tr("Mark Top Featured") : tr("Remove Top Featured"),
+      icon: "question",
+    });
+    if (ok) toggleTopMutation.mutate({ id: b.id, top: next });
+  };
 
   const stats = useMemo(() => {
     const withLogos = rawItems.filter((b) => Boolean(b.logo)).length;
@@ -387,7 +400,7 @@ export default function AdminBrandsPage() {
                         <button
                           type="button"
                           disabled={isMutatingThis}
-                          onClick={() => toggleTopMutation.mutate({ id: b.id, top: !b.top })}
+                          onClick={() => void handleToggleTop(b)}
                           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer disabled:opacity-50 ${
                             b.top
                               ? "border-amber-200 bg-amber-50 text-amber-700 shadow-2xs hover:bg-amber-100"
@@ -530,7 +543,7 @@ export default function AdminBrandsPage() {
                     <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
                       <button
                         type="button"
-                        onClick={() => toggleTopMutation.mutate({ id: b.id, top: !b.top })}
+                        onClick={() => void handleToggleTop(b)}
                         className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-amber-50 hover:text-amber-700 cursor-pointer"
                       >
                         {b.top ? tr("Unfeature") : tr("Set Top")}
@@ -638,36 +651,36 @@ export default function AdminBrandsPage() {
         </div>
       )}
 
-      {/* Add / Edit Brand Slide-Over Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-[2px]">
-          <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  {editing ? tr("Edit Brand: {name}", { name: editing.name }) : tr("Add New Brand")}
-                </h2>
-                <p className="text-xs text-slate-500">{tr("Upload official logo, set featured status, and configure SEO.")}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
+      {/* Add / Edit Brand Slide-Over Drawer (portaled to .admin-portal) */}
+      <AdminSideDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={
+          editing ? tr("Edit Brand: {name}", { name: editing.name }) : tr("Add New Brand")
+        }
+        subtitle={tr("Upload official logo, set featured status, and configure SEO.")}
+        widthClass="max-w-lg"
+      >
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!form.name.trim()) {
-                  toast.warning(tr("Brand name is required"));
+                  await notifyError(tr("Brand name is required"), tr("Missing brand name"));
                   return;
                 }
-                saveMutation.mutate();
+                const ok = await confirmAction({
+                  title: editing ? tr("Save brand changes?") : tr("Create new brand?"),
+                  text: editing
+                    ? form.name.trim()
+                    : tr("Brand \"{name}\" will be added to your catalog.", {
+                        name: form.name.trim(),
+                      }),
+                  confirmButtonText: editing ? tr("Save Changes") : tr("Create Brand"),
+                  icon: "question",
+                });
+                if (ok) saveMutation.mutate();
               }}
-              className="flex flex-1 flex-col overflow-hidden"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-xs">
                 <div>
@@ -757,9 +770,7 @@ export default function AdminBrandsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </AdminSideDrawer>
     </div>
   );
 }

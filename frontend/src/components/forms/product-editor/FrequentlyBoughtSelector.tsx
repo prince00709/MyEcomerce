@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { baseCurrencySymbol } from "@/lib/currency";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Plus, Search, Trash2, X } from "lucide-react";
@@ -34,6 +35,25 @@ export function FrequentlyBoughtSelector({
   const [modalOpen, setModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<FqBoughtProduct[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [modalOpen]);
 
   const flatCats = flattenCategoryTree(categories);
 
@@ -155,15 +175,27 @@ export function FrequentlyBoughtSelector({
         )}
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="flex max-h-[82vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[var(--sg-border)] px-5 py-3.5">
-              <h3 className="text-sm font-bold text-slate-900">{tr("Add Frequently Bought Products")}</h3>
+      {modalOpen && mounted && (
+        createPortal(
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr("Add Frequently Bought Products")}
+            className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--admin-line)] px-5 py-3.5">
+              <h3 className="text-sm font-bold text-[var(--admin-ink)]">{tr("Add Frequently Bought Products")}</h3>
               <button
                 type="button"
+                aria-label={tr("Close")}
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="cursor-pointer rounded-lg p-1 text-[var(--admin-muted)] hover:bg-[var(--admin-bg)] hover:text-[var(--admin-ink)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -237,7 +269,9 @@ export function FrequentlyBoughtSelector({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        (document.querySelector(".admin-portal") as HTMLElement | null) || document.body
+        )
       )}
     </div>
   );

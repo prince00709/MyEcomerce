@@ -156,6 +156,22 @@ function BootstrapProviderInner({
     }
   }, [bootstrap?.site?.base_color, bootstrap?.site?.base_hov_color]);
 
+  // Apply the website page background color saved from Admin -> Theme & Colors.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const applyPageBg = (raw: unknown) => {
+      const value = typeof raw === "string" ? raw.trim() : "";
+      const clean = /^#[0-9A-Fa-f]{6}$/.test(value) ? value.toUpperCase() : "";
+      const root = document.documentElement;
+      if (clean) root.style.setProperty("--sg-page-bg", clean);
+      else root.style.removeProperty("--sg-page-bg");
+    };
+    applyPageBg(bootstrap?.site?.page_bg_color);
+    const onPageBg = (event: Event) => applyPageBg((event as CustomEvent).detail);
+    window.addEventListener("site-page-bg", onPageBg);
+    return () => window.removeEventListener("site-page-bg", onPageBg);
+  }, [bootstrap?.site?.page_bg_color]);
+
   // Never treat an unauthenticated SSR placeholder as resolved auth until client /bootstrap completes
   const isLoading = isQueryLoading || (!hasInitialUser && !isFetchedAfterMount);
 

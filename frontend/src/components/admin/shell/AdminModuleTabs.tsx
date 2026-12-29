@@ -328,27 +328,29 @@ function AdminModuleTabsContent({
         active:
           pendingTab?.row === 2
             ? p.id === pendingTab.id
-            : pillIsCurrent(p, pathname, search) || p.id === activePill?.id,
+            : p.id === activePill?.id,
       })),
-    [allPills, pathname, search, activePill, pendingTab]
+    [allPills, activePill, pendingTab]
   );
   const activeSubTabId = subTabItems.find((i) => i.active)?.id ?? null;
 
   // Row 3: third-level views of the active pill (e.g. Catalog -> All / In House / Seller)
-  const thirdRowItems: SubTabItem[] = useMemo(
-    () =>
-      (activePill?.subs || []).map((s) => ({
-        id: s.id,
-        label: s.label,
-        href: s.href,
-        active:
-          pendingTab?.row === 3
-            ? s.id === pendingTab.id
-            : subIsCurrent(s, pathname, search),
-      })),
-    [activePill, pathname, search, pendingTab]
-  );
-  const activeThirdId = thirdRowItems.find((i) => i.active)?.id ?? null;
+  const thirdRowItems: SubTabItem[] = useMemo(() => {
+    const subs = activePill?.subs || [];
+    const matched = subs.map((s) => subIsCurrent(s, pathname, search));
+    const hasMatch = matched.some(Boolean);
+    return subs.map((s, idx) => ({
+      id: s.id,
+      label: s.label,
+      href: s.href,
+      active:
+        pendingTab?.row === 3
+          ? s.id === pendingTab.id
+          : hasMatch
+          ? matched[idx]
+          : idx === 0,
+    }));
+  }, [activePill, pathname, search, pendingTab]);
 
   return (
     <div className="admin-module-tabs mb-5 flex flex-col gap-2.5 print:hidden" role="navigation" aria-label={module.label}>
@@ -412,17 +414,61 @@ function AdminModuleTabsContent({
         />
       )}
       {thirdRowItems.length > 1 && (
-        <SubTabs
-          items={thirdRowItems}
-          activeId={activeThirdId}
-          ariaLabel={activePill?.label || module.label}
-          onLinkClick={(event, item) => {
-            if (item.href) handleTabClick(event, { ...item, href: item.href }, 3);
-          }}
-          onLinkPrefetch={(item) => {
-            if (item.href) prefetchHref(item.href);
-          }}
-        />
+        <div
+          role="tablist"
+          aria-label={activePill?.label || module.label}
+          className="flex flex-wrap gap-1 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-1"
+        >
+          {thirdRowItems.map((item) => {
+            const tabClass = `inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+              item.active
+                ? "bg-slate-900 text-white"
+                : "text-[var(--admin-ink)] hover:bg-slate-100 hover:text-slate-900"
+            }`;
+            const content = (
+              <>
+                {item.icon && <span className="flex shrink-0 items-center">{item.icon}</span>}
+                <span>{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      item.active ? "bg-white/20 text-white" : "bg-[var(--admin-line)] text-[var(--admin-muted)]"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </>
+            );
+            return item.href ? (
+              <Link
+                key={item.id}
+                href={item.href}
+                role="tab"
+                aria-selected={item.active}
+                aria-current={item.active ? "page" : undefined}
+                tabIndex={item.active ? 0 : -1}
+                onMouseEnter={() => prefetchHref(item.href!)}
+                onFocus={() => prefetchHref(item.href!)}
+                onClick={(event) => handleTabClick(event, { ...item, href: item.href! }, 3)}
+                className={tabClass}
+              >
+                {content}
+              </Link>
+            ) : (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={item.active}
+                tabIndex={item.active ? 0 : -1}
+                className={tabClass}
+              >
+                {content}
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );

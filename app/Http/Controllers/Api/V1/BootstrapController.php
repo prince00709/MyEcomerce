@@ -487,6 +487,7 @@ class BootstrapController extends Controller
                 'base_color' => get_setting('base_color', '#E31824'),
                 'base_hov_color' => get_setting('base_hov_color', '#B9121C'),
                 'secondary_color' => get_setting('secondary_base_color', '#111111'),
+                'page_bg_color' => (string) (get_setting('admin_page_bg_color', '') ?? ''),
                 'meta_title' => get_setting('meta_title', 'ecomerceNext | Multi-Vendor Online Marketplace'),
                 'meta_description' => get_setting('meta_description', ''),
                 'meta_keywords' => (string) (get_setting('meta_keywords', '') ?? ''),
@@ -563,6 +564,7 @@ class BootstrapController extends Controller
                     'sidebar_color' => (string) get_setting('admin_sidebar_color', '#17171C'),
                     'style' => (string) get_setting('admin_theme_style', 'light'),
                     'glass_alpha' => (float) get_setting('admin_glass_alpha', '0.62'),
+                    'page_bg_color' => (string) (get_setting('admin_page_bg_color', '') ?? ''),
                 ]
                 : null,
             'impersonation' => ($user && Session::get('impersonator_admin_id') && (int) $user->id !== (int) Session::get('impersonator_admin_id'))
