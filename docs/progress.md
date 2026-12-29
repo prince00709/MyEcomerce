@@ -16,3 +16,15 @@ Branch: `feat/product-module-bundles`
   1. Open `http://localhost:3000/admin/products/stock` — verify On Hand, Reserved (`Res`), and Available (`Avail`) counts, Low/Out-of-Stock alert banner, `History` tab variant badges + `Reserved`/`Released` type filters.
   2. Toggle stock tracking OFF then back ON for a product and confirm the recount warning notice appears.
   3. Place a COD order on `/checkout`, verify stock decrements in `/admin/products/stock` History (`Sale`), then cancel the order from `/customer/orders` or `/admin/orders` and confirm stock restores (`Restock`).
+
+## Phase 4 — Product & Wholesale Screens
+- **Changes**:
+  - Admin Product Editor (`ProductEditorForm.tsx`, `VariantMatrix.tsx`, `product-editor/types.ts`): added `wholesale_product` toggle & dynamic tier editor (`max_qty` blank = open-ended `min_qty+`), per-variant image picker with preview, preserved `variants[].id` on edit, added `purchase_price` & `stock_tracking` toggle.
+  - Storefront Product Page (`ProductDetailClient.tsx`): matched active variant's `StockEntry` (swaps main gallery image to variant image when set, loads that variant's wholesale tiers), fixed `max_qty = null` display (`25+ pcs`) and active-tier highlighting, added direct numeric qty input and live line total.
+  - Checkout (`checkout/page.tsx`): replaced hardcoded `৳` formatter with active bootstrap currency symbol, fixed grand total to add payable tax (`tax_added`) instead of double-adding inclusive VAT, and attached a stable per-session `idempotency_key` on order placement.
+  - Storefront Wholesale Listing (`/wholesale`, `CatalogController::search` `wholesale=1` filter): responsive theme-aware catalog with search, category/brand/sort/in-stock filters, starting wholesale price + min qty badges, empty/module-off states, and header/mega-menu/footer/mobile drawer links.
+- **Verification**: 56/56 PHPUnit tests (669 assertions), 5/5 Vitest, Next.js build (124/124 routes), both live & test DBs invariant.
+- **Browser check**:
+  1. Open `/admin/products/create` and `/admin/products/[id]/edit` — test adding variants with images and enabling Wholesale Tier Pricing with an open-ended top tier (blank Max Qty); save and reload to confirm IDs, images, and tiers persist.
+  2. Open `/wholesale` (and via header/footer/mobile menu) — filter/search wholesale products and click into a product page; switch variants and quantities to verify live tier prices and variant image swap.
+  3. Add items to cart, open `/checkout`, verify currency symbol, tax/shipping display, and place + cancel a COD order.

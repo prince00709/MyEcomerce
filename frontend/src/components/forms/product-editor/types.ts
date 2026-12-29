@@ -84,7 +84,14 @@ export interface TaxInputRow {
   tax_type: "amount" | "percent";
 }
 
+export interface WholesaleTierInput {
+  min_qty: string;
+  max_qty: string;
+  price: string;
+}
+
 export interface VariantRow {
+  id?: number;
   variant: string;
   price: string;
   sku: string;
@@ -155,13 +162,17 @@ export interface ProductFormState {
   choice_attributes: number[];
   choice_options: Record<number, string[]>;
   unit_price: string;
+  purchase_price: string;
   discount_start_date: string;
   discount_end_date: string;
   discount: string;
   discount_type: "amount" | "percent";
   earn_point: string;
   current_stock: string;
+  stock_tracking: boolean;
   sku: string;
+  wholesale_product: boolean;
+  wholesale_prices: WholesaleTierInput[];
   external_link: string;
   external_link_btn: string;
   variants: VariantRow[];

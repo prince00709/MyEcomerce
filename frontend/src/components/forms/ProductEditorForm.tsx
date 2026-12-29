@@ -105,13 +105,17 @@ function createInitialFormState(): ProductFormState {
     choice_attributes: [],
     choice_options: {},
     unit_price: "",
+    purchase_price: "",
     discount_start_date: "",
     discount_end_date: "",
     discount: "0",
     discount_type: "amount",
     earn_point: "0",
     current_stock: "10",
+    stock_tracking: true,
     sku: "",
+    wholesale_product: false,
+    wholesale_prices: [],
     external_link: "",
     external_link_btn: "",
     variants: [],
@@ -299,12 +303,20 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
 
     const rawVariants = (existing.variants as Array<Record<string, unknown>>) || [];
     const variants: VariantRow[] = rawVariants.map((v) => ({
+      id: v.id ? Number(v.id) : undefined,
       variant: String(v.variant || ""),
       price: String(v.price ?? "0"),
       sku: String(v.sku || ""),
       qty: String(v.qty ?? "0"),
       image: String(v.image || ""),
       image_url: v.image_url ? String(v.image_url) : null,
+    }));
+
+    const rawWholesale = (existing.wholesale_prices as Array<Record<string, unknown>>) || [];
+    const wholesalePrices = rawWholesale.map((w) => ({
+      min_qty: String(w.min_qty ?? ""),
+      max_qty: w.max_qty !== null && w.max_qty !== undefined && Number(w.max_qty) > 0 ? String(w.max_qty) : "",
+      price: String(w.price ?? ""),
     }));
 
     const rawFitments = (existing.fitments as Array<Record<string, unknown>>) || [];
@@ -367,13 +379,17 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         : [],
       choice_options: choiceOptionsMap,
       unit_price: String(existing.unit_price ?? ""),
+      purchase_price: existing.purchase_price !== null && existing.purchase_price !== undefined ? String(existing.purchase_price) : "",
       discount_start_date: String(existing.discount_start_date || ""),
       discount_end_date: String(existing.discount_end_date || ""),
       discount: String(existing.discount ?? "0"),
       discount_type: existing.discount_type === "percent" ? "percent" : "amount",
       earn_point: String(existing.earn_point ?? "0"),
       current_stock: String(existing.current_stock ?? "0"),
+      stock_tracking: Boolean(existing.stock_tracking ?? true),
       sku: String(existing.sku || ""),
+      wholesale_product: Boolean(existing.wholesale_product ?? false),
+      wholesale_prices: wholesalePrices,
       external_link: String(existing.external_link || ""),
       external_link_btn: String(existing.external_link_btn || ""),
       variants,
@@ -631,16 +647,29 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         choice_attributes: form.choice_attributes,
         choice_options: choiceOptionsPayload,
         unit_price: Number(form.unit_price),
+        purchase_price: form.purchase_price !== "" ? Number(form.purchase_price) : null,
         discount_start_date: form.discount_start_date || null,
         discount_end_date: form.discount_end_date || null,
         discount: Number(form.discount || 0),
         discount_type: form.discount_type,
         earn_point: Number(form.earn_point || 0),
         current_stock: Number(form.current_stock || 0),
+        stock_tracking: form.stock_tracking,
         sku: form.sku.trim() || null,
+        wholesale_product: form.wholesale_product,
+        wholesale_prices: form.wholesale_product
+          ? form.wholesale_prices
+              .filter((w) => Number(w.min_qty) > 0 && w.price !== "")
+              .map((w) => ({
+                min_qty: Number(w.min_qty),
+                max_qty: w.max_qty.trim() !== "" && Number(w.max_qty) > 0 ? Number(w.max_qty) : null,
+                price: Number(w.price),
+              }))
+          : [],
         external_link: form.external_link.trim() || null,
         external_link_btn: form.external_link_btn.trim() || null,
         variants: form.variants.map((v) => ({
+          id: v.id,
           variant: v.variant,
           price: Number(v.price || 0),
           sku: v.sku.trim() || null,
@@ -1552,6 +1581,159 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
                         </div>
                       </>
                     )}
+
+                    {/* Purchase Price & Stock Tracking */}
+                    <div className="grid gap-2 md:grid-cols-12 md:items-center">
+                      <label className="text-xs font-semibold text-slate-700 md:col-span-3">
+                        {tr("Purchase Price (Cost)")}
+                      </label>
+                      <div className="md:col-span-4">
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min={0}
+                          value={form.purchase_price}
+                          onChange={(e) => setForm({ ...form, purchase_price: e.target.value })}
+                          placeholder="0.00"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 md:col-span-5">
+                        <input
+                          id="stock-tracking-toggle"
+                          type="checkbox"
+                          checked={form.stock_tracking}
+                          onChange={(e) => setForm({ ...form, stock_tracking: e.target.checked })}
+                          className="h-4 w-4 rounded border-slate-300 text-[var(--sg-red)]"
+                        />
+                        <label htmlFor="stock-tracking-toggle" className="text-xs font-semibold text-slate-700 cursor-pointer">
+                          {tr("Track stock levels for this product")}
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Wholesale Tier Pricing */}
+                    <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <label className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-900 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={form.wholesale_product}
+                              onChange={(e) => {
+                                const enabled = e.target.checked;
+                                setForm((prev) => ({
+                                  ...prev,
+                                  wholesale_product: enabled,
+                                  wholesale_prices:
+                                    enabled && prev.wholesale_prices.length === 0
+                                      ? [{ min_qty: "10", max_qty: "", price: prev.unit_price || "" }]
+                                      : prev.wholesale_prices,
+                                }));
+                              }}
+                              className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                            />
+                            {tr("Enable Wholesale Tier Pricing")}
+                          </label>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {tr("Leave Max Qty blank for an open-ended top tier (e.g. 50+).")}
+                          </p>
+                        </div>
+                        {form.wholesale_product && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                wholesale_prices: [
+                                  ...prev.wholesale_prices,
+                                  { min_qty: "", max_qty: "", price: "" },
+                                ],
+                              }))
+                            }
+                            className="h-8 text-xs"
+                          >
+                            + {tr("Add Tier")}
+                          </Button>
+                        )}
+                      </div>
+
+                      {form.wholesale_product && (
+                        <div className="space-y-2">
+                          {form.wholesale_prices.map((tier, idx) => (
+                            <div key={idx} className="grid grid-cols-12 items-center gap-2">
+                              <div className="col-span-3">
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  value={tier.min_qty}
+                                  onChange={(e) =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      wholesale_prices: prev.wholesale_prices.map((t, i) =>
+                                        i === idx ? { ...t, min_qty: e.target.value } : t
+                                      ),
+                                    }))
+                                  }
+                                  placeholder={tr("Min Qty")}
+                                  className="h-9 text-xs bg-white"
+                                />
+                              </div>
+                              <div className="col-span-3">
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  value={tier.max_qty}
+                                  onChange={(e) =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      wholesale_prices: prev.wholesale_prices.map((t, i) =>
+                                        i === idx ? { ...t, max_qty: e.target.value } : t
+                                      ),
+                                    }))
+                                  }
+                                  placeholder={tr("Max Qty (blank = +)")}
+                                  className="h-9 text-xs bg-white"
+                                />
+                              </div>
+                              <div className="col-span-4">
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min={0}
+                                  value={tier.price}
+                                  onChange={(e) =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      wholesale_prices: prev.wholesale_prices.map((t, i) =>
+                                        i === idx ? { ...t, price: e.target.value } : t
+                                      ),
+                                    }))
+                                  }
+                                  placeholder={tr("Tier Unit Price")}
+                                  className="h-9 text-xs bg-white"
+                                />
+                              </div>
+                              <div className="col-span-2 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      wholesale_prices: prev.wholesale_prices.filter((_, i) => i !== idx),
+                                    }))
+                                  }
+                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50 cursor-pointer"
+                                >
+                                  {tr("Remove")}
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
 
                     {/* External Link */}
                     <div className="grid gap-2 md:grid-cols-12 md:items-start">

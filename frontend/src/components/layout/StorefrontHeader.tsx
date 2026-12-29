@@ -766,6 +766,11 @@ export function StorefrontHeader({
                 <Link href="/flash-deals" className="text-xs font-extrabold text-slate-700 transition hover:text-[var(--sg-red)]">
                   {tr("Deals")}
                 </Link>
+                {isFeatureEnabled("wholesale") && (
+                  <Link href="/wholesale" className="text-xs font-extrabold text-slate-700 transition hover:text-[var(--sg-red)]">
+                    {tr("Wholesale")}
+                  </Link>
+                )}
                 {isFeatureEnabled("rfq") && (
                   <Link
                     href="/rfq"
@@ -796,6 +801,11 @@ export function StorefrontHeader({
                 <Link href="/flash-deals" className="text-xs font-bold text-[var(--sg-red)] hover:underline">
                   {tr("Deals")}
                 </Link>
+                {isFeatureEnabled("wholesale") && (
+                  <Link href="/wholesale" className="text-xs font-bold text-slate-600 transition hover:text-[var(--sg-red)]">
+                    {tr("Wholesale")}
+                  </Link>
+                )}
               </div>
             )}
 
@@ -1387,6 +1397,14 @@ export function StorefrontHeader({
                 {tr("Flash Deals")}
               </Link>
             )}
+            {isFeatureEnabled("wholesale") && (
+              <Link
+                href="/wholesale"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--sg-ink)]"
+              >
+                {tr("Wholesale")}
+              </Link>
+            )}
             {isFeatureEnabled("bulk_ordering") && isFeatureEnabled("quick_order") && (
               <Link
                 href="/quick-order"
@@ -1545,6 +1563,7 @@ export function StorefrontHeader({
                 {[
                   { href: "/search", label: tr("Shop All Products"), show: true },
                   { href: "/brands", label: tr("Shop by Brand"), show: isFeatureEnabled("catalog.brands") },
+                  { href: "/wholesale", label: tr("Wholesale Products"), show: isFeatureEnabled("wholesale") },
                   { href: "/quick-order", label: tr("Quick Order by SKU"), show: isFeatureEnabled("bulk_ordering") && isFeatureEnabled("quick_order") },
                   { href: "/rfq", label: tr("Request Quote (RFQ)"), show: isFeatureEnabled("rfq") && isFeatureEnabled("b2b_rfq") },
                   { href: "/flash-deals", label: tr("Flash Deals"), show: isFeatureEnabled("promotions") && isFeatureEnabled("flash_deals") },

@@ -233,8 +233,9 @@ class CatalogController extends Controller
             }
         }
 
-        if ($request->filled('keyword')) {
-            $kw = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $request->keyword));
+        $kwRaw = $request->filled('keyword') ? (string) $request->keyword : ($request->filled('q') ? (string) $request->q : '');
+        if ($kwRaw !== '') {
+            $kw = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($kwRaw));
             $query->where(function ($q) use ($kw) {
                 $q->where('name', 'like', "%{$kw}%")
                     ->orWhere('tags', 'like', "%{$kw}%")
@@ -243,6 +244,10 @@ class CatalogController extends Controller
                     ->orWhereHas('product_translations', fn ($tq) => $tq->where('name', 'like', "%{$kw}%"))
                     ->orWhereHas('stocks', fn ($sq) => $sq->where('sku', 'like', "%{$kw}%"));
             });
+        }
+
+        if ($request->boolean('wholesale')) {
+            $query->where('wholesale_product', 1);
         }
 
         // Vehicle fitment filtering (Make / Model / Year / Engine)
