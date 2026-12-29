@@ -33,6 +33,7 @@ class GroupProduct extends Model
         'active',
         'meta_title',
         'meta_description',
+        'is_demo',
     ];
 
     protected $casts = [
@@ -42,6 +43,7 @@ class GroupProduct extends Model
         'published' => 'boolean',
         'featured' => 'boolean',
         'active' => 'boolean',
+        'is_demo' => 'boolean',
         'category_id' => 'integer',
         'discount_start_date' => 'integer',
         'discount_end_date' => 'integer',

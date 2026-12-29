@@ -75,8 +75,6 @@ class HomepageService
                 'title_ar' => 'عرض المنتجات حسب الفئة',
                 'subtitle_en' => 'Curated category-themed collections with matching products across every homepage theme',
                 'subtitle_ar' => 'مجموعات مختارة حسب الفئة مع منتجاتها المطابقة',
-                'badge_en' => 'CATEGORY SPOTLIGHT',
-                'badge_ar' => 'تشكيلة الفئات',
                 'sort_order' => $maxOrder + 1,
                 'is_enabled' => true,
                 'config' => [
@@ -106,8 +104,6 @@ class HomepageService
                 'title_ar' => 'منتجات الجملة',
                 'subtitle_en' => 'Order in bulk and unlock tiered wholesale savings automatically',
                 'subtitle_ar' => 'اطلب بالجملة واحصل على خصومات تلقائية حسب الكمية',
-                'badge_en' => 'WHOLESALE',
-                'badge_ar' => 'أسعار الجملة',
                 'sort_order' => $maxOrder,
                 'is_enabled' => true,
                 'config' => [
@@ -128,8 +124,6 @@ class HomepageService
                 'title_ar' => 'عروض الباقات والمنتجات المجمعة',
                 'subtitle_en' => 'Customize curated bundles slot by slot and save compared to buying separately',
                 'subtitle_ar' => 'اختر منتجاتك ضمن باقات مميزة ووفر أكثر مقارنة بالشراء الفردي',
-                'badge_en' => 'BUNDLES',
-                'badge_ar' => 'باقات التوفير',
                 'sort_order' => $maxOrder,
                 'is_enabled' => true,
                 'config' => [

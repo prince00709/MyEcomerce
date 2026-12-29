@@ -20,6 +20,7 @@ class Category extends Model
         'wholesale_discount_end_date',
         'apply_to_subcategories',
         'apply_to_seller_products',
+        'is_demo',
     ];
 
     protected $with = ['category_translations'];
