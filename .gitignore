@@ -66,3 +66,6 @@ vibes_db.sql
 
 # Local start script
 /run-project.cmd
+
+# Local database backups
+/storage/backups/
