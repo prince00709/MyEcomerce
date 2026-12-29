@@ -13,9 +13,14 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $activeDb = (string) config('database.connections.' . config('database.default') . '.database');
-        if ($activeDb === 'myecomerce_db' || $activeDb === '') {
+        if (
+            $activeDb === ''
+            || $activeDb === 'db_ecommerce'
+            || $activeDb === 'myecomerce_db'
+            || !str_ends_with($activeDb, '_test')
+        ) {
             throw new \RuntimeException(
-                "Safety guard: refusing to run PHPUnit against live/empty database '{$activeDb}'. Expected 'myecomerce_db_test'."
+                "Safety guard: refusing to run PHPUnit against non-test/live database '{$activeDb}'. Database name must end with '_test' (expected 'db_ecommerce_test')."
             );
         }
     }
