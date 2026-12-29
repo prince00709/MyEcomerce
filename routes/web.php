@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AizUploadController;
+use App\Http\Controllers\Api\V1\HeadlessStatusController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\InvoiceController;
@@ -33,18 +34,9 @@ use Illuminate\Support\Facades\Route;
 | webhooks, and headless API health endpoints are registered here.
 */
 
-Route::get('/', function () {
-    return response()->json([
-        'status' => 'ok',
-        'service' => 'ecomerceNext Headless Laravel API',
-        'api_v1' => url('/api/v1/bootstrap'),
-        'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
-    ]);
-});
+Route::get('/', [HeadlessStatusController::class, 'status'])->name('headless.status');
 
-Route::get('/refresh-csrf', function () {
-    return response()->json(['csrf_token' => csrf_token()]);
-});
+Route::get('/refresh-csrf', [HeadlessStatusController::class, 'refreshCsrf'])->name('csrf.refresh');
 
 // Server-side PDF Order Invoice & Attachment Downloads
 Route::get('/invoice/{order_id}', [InvoiceController::class, 'invoice_download'])->name('invoice.download');
@@ -62,29 +54,32 @@ Route::controller(VerificationController::class)->group(function () {
     Route::get('/verification-confirmation/{code}', 'verification_confirmation')->name('email.verification.confirmation');
 });
 
-// Preserved Payment Gateway Webhooks & Return Callbacks
-Route::get('/paypal/payment/done', [PaypalController::class, 'getDone'])->name('payment.done');
-Route::get('/paypal/payment/cancel', [PaypalController::class, 'getCancel'])->name('payment.cancel');
-Route::any('/stripe/success', [StripeController::class, 'success'])->name('stripe.success');
-Route::any('/stripe/cancel', [StripeController::class, 'cancel'])->name('stripe.cancel');
-Route::any('/tap/callback', [TapController::class, 'callback'])->name('tap.callback');
-Route::get('/paystack/payment/callback', [PaystackController::class, 'handleGatewayCallback']);
-Route::post('/razorpay/pay-with-razorpay', [RazorpayController::class, 'payment'])->name('payment.rozer');
-Route::post('/sslcommerz/success', [SslcommerzController::class, 'success']);
-Route::post('/sslcommerz/fail', [SslcommerzController::class, 'fail']);
-Route::post('/sslcommerz/cancel', [SslcommerzController::class, 'cancel']);
-Route::post('/sslcommerz/ipn', [SslcommerzController::class, 'ipn']);
-Route::get('/bkash/callback', [BkashController::class, 'callback'])->name('bkash.callback');
-Route::get('/nagad/callback', [NagadController::class, 'verify'])->name('nagad.callback');
-Route::any('/paymob/callback', [PaymobController::class, 'callback'])->name('paymob.callback');
-Route::any('/iyzico/payment/callback/{payment_type}/{amount?}/{payment_method?}/{combined_order_id?}/{customer_package_id?}/{seller_package_id?}', [IyzicoController::class, 'callback'])->name('iyzico.callback');
-Route::any('/mercadopago/payment/done', [MercadopagoController::class, 'paymentstatus'])->name('mercadopago.done');
-Route::any('/payhere/checkout/notify', [PayhereController::class, 'checkout_notify'])->name('payhere.checkout.notify');
-Route::get('/instamojo/payment/pay-success', [InstamojoController::class, 'success'])->name('instamojo.success');
-Route::post('/aamarpay/success', [AamarpayController::class, 'success'])->name('aamarpay.success');
-Route::post('/aamarpay/fail', [AamarpayController::class, 'fail'])->name('aamarpay.fail');
-Route::any('/ngenius/cart_payment_callback', [NgeniusController::class, 'cart_payment_callback'])->name('ngenius.cart_payment_callback');
-Route::any('/vogue-pay/success/{id}', [VoguepayController::class, 'paymentSuccess']);
-Route::any('/vogue-pay/failure/{id}', [VoguepayController::class, 'paymentFailure']);
-Route::get('/payku/callback/{id}', [PaykuController::class, 'callback'])->name('payku.result');
-Route::any('/authorizenet/cardtype', [AuthorizenetController::class, 'cardType'])->name('authorizenet.cardtype');
+// Legacy Blade Payment Gateway Webhooks & Return Callbacks (isolated via ENABLE_LEGACY_WEB_ROUTES)
+// Active headless gateways (sslcommerz, bkash, nagad, stripe, paypal) use /api/v1/payments/callback/{gateway}.
+if (config('legacy.enable_legacy_web_routes', true)) {
+    Route::get('/paypal/payment/done', [PaypalController::class, 'getDone'])->name('payment.done');
+    Route::get('/paypal/payment/cancel', [PaypalController::class, 'getCancel'])->name('payment.cancel');
+    Route::any('/stripe/success', [StripeController::class, 'success'])->name('stripe.success');
+    Route::any('/stripe/cancel', [StripeController::class, 'cancel'])->name('stripe.cancel');
+    Route::any('/tap/callback', [TapController::class, 'callback'])->name('tap.callback');
+    Route::get('/paystack/payment/callback', [PaystackController::class, 'handleGatewayCallback']);
+    Route::post('/razorpay/pay-with-razorpay', [RazorpayController::class, 'payment'])->name('payment.rozer');
+    Route::post('/sslcommerz/success', [SslcommerzController::class, 'success']);
+    Route::post('/sslcommerz/fail', [SslcommerzController::class, 'fail']);
+    Route::post('/sslcommerz/cancel', [SslcommerzController::class, 'cancel']);
+    Route::post('/sslcommerz/ipn', [SslcommerzController::class, 'ipn']);
+    Route::get('/bkash/callback', [BkashController::class, 'callback'])->name('bkash.callback');
+    Route::get('/nagad/callback', [NagadController::class, 'verify'])->name('nagad.callback');
+    Route::any('/paymob/callback', [PaymobController::class, 'callback'])->name('paymob.callback');
+    Route::any('/iyzico/payment/callback/{payment_type}/{amount?}/{payment_method?}/{combined_order_id?}/{customer_package_id?}/{seller_package_id?}', [IyzicoController::class, 'callback'])->name('iyzico.callback');
+    Route::any('/mercadopago/payment/done', [MercadopagoController::class, 'paymentstatus'])->name('mercadopago.done');
+    Route::any('/payhere/checkout/notify', [PayhereController::class, 'checkout_notify'])->name('payhere.checkout.notify');
+    Route::get('/instamojo/payment/pay-success', [InstamojoController::class, 'success'])->name('instamojo.success');
+    Route::post('/aamarpay/success', [AamarpayController::class, 'success'])->name('aamarpay.success');
+    Route::post('/aamarpay/fail', [AamarpayController::class, 'fail'])->name('aamarpay.fail');
+    Route::any('/ngenius/cart_payment_callback', [NgeniusController::class, 'cart_payment_callback'])->name('ngenius.cart_payment_callback');
+    Route::any('/vogue-pay/success/{id}', [VoguepayController::class, 'paymentSuccess']);
+    Route::any('/vogue-pay/failure/{id}', [VoguepayController::class, 'paymentFailure']);
+    Route::get('/payku/callback/{id}', [PaykuController::class, 'callback'])->name('payku.result');
+    Route::any('/authorizenet/cardtype', [AuthorizenetController::class, 'cardType'])->name('authorizenet.cardtype');
+}

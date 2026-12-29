@@ -42,9 +42,11 @@ class RouteServiceProvider extends ServiceProvider
   {
     $this->mapApiV1Routes();
 
-    $this->mapApiRoutes();
+    if (config('legacy.enable_v2_mobile_api', true)) {
+      $this->mapApiRoutes();
 
-    $this->mapApiSellerRoutes();
+      $this->mapApiSellerRoutes();
+    }
 
     $this->mapWebRoutes();
   }

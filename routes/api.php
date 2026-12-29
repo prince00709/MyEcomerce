@@ -407,9 +407,7 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
             Route::get('/wholesale/product-details/{id}', 'wholesale_product_details')->name('wholesale_products.show');
         });
 
-        Route::get('google-recaptcha', function () {
-            return view("frontend.google_recaptcha.app_recaptcha");
-        });
+        Route::get('google-recaptcha', [\App\Http\Controllers\Api\V2\LegacyRouteHelperController::class, 'googleRecaptcha']);
         Route::any('paypal/payment/done', 'App\Http\Controllers\Api\V2\PaypalController@getDone')->name('api.paypal.done');
         Route::any('paypal/payment/cancel', 'App\Http\Controllers\Api\V2\PaypalController@getCancel')->name('api.paypal.cancel');
         Route::any('amarpay/success', [AamarpayController::class, 'success'])->name('api.amarpay.success');
@@ -462,11 +460,4 @@ Route::group(['prefix' => 'v2', 'middleware' => ['app_language']], function () {
     });
 });
 
-Route::fallback(function () {
-    return response()->json([
-        'data' => [],
-        'success' => false,
-        'status' => 404,
-        'message' => 'Invalid Route'
-    ]);
-});
+Route::fallback([\App\Http\Controllers\Api\V2\LegacyRouteHelperController::class, 'fallback']);
