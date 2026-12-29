@@ -55,3 +55,15 @@ Branch: `feat/product-module-bundles`
   1. Open `/admin/group-products` → create a bundle with 2 slots (try Fixed Price vs Sum of Slots and a Free Gift slot) and confirm savings & any price warning show cleanly.
   2. Open `/bundles` → click into `/bundles/[slug]`, pick products/variants slot by slot, confirm live total & real savings update, add to cart, checkout, and cancel from `/customer/orders` to verify per-item stock deduction & restock in `/admin/products/stock`.
   3. Toggle `Group Products & Bundles` OFF in `/admin/addons` → confirm `/bundles` and `/admin/group-products` hide/block cleanly while existing bundle orders stay readable; toggle back ON.
+
+## Phase 7 — Homepage Sections (Wholesale & Group Products)
+- **Changes**:
+  - `HomepageService`: added `ensureCommerceShowcaseSections()` (adds `wholesale_products` & `group_products` rows in `homepage_sections` without modifying existing rows/settings), `resolveSectionData()` support for `source` (`latest | featured | hand_picked`), `limit`, `selected_ids`, `banner_image`, and automatic hiding when disabled, empty, or when `wholesale` / `products.groups` module is OFF.
+  - `HomepageController` & `AdminOperationsController`: serialized `wholesale_products` via `ProductCardResource` and `group_products` via `GroupProductController::formatCard()`, and exposed `catalog_meta.wholesale_products` & `catalog_meta.group_products` for the admin hand-picked selector.
+  - Extended all 8 storefront homepage themes (`ecomercenext_default`, `ecomercenext_motion`, `napa_pro`, `classic`, `metro`, `minima`, `megamart`, `reclassic`) in `homepage-layouts.ts`, `HomepageSharedBands.tsx`, `HomepageRenderer.tsx`, `HomepageTemplateLayouts.tsx`, `EcomerceNextMotionHomepage.tsx`, and `NapaProHomepage.tsx` with theme-matched shared bands honoring `sort_order`, banner image, title/subtitle, and module/empty-state hiding.
+  - Upgraded `HomepageSectionsPanel.tsx` with a Product Source dropdown (`Latest Published`, `Featured Only`, `Hand-Picked Items`) and live searchable item picker for both sections.
+- **Verification**: 63/63 PHPUnit tests (801 assertions), 5/5 Vitest, Next.js build (126/126 routes), both live & test DBs invariant.
+- **Browser check**:
+  1. Open `/admin/website` → `Homepage` tab → locate `Wholesale Products` and `Group Products & Bundles`. Edit title, subtitle, banner image, limit, sort order, and Product Source (`Latest`, `Featured`, or `Hand-Picked`), then save.
+  2. Visit `http://localhost:3000/` and preview themes (`/?preview_homepage=metro`, `/?preview_homepage=napa_pro`, `/?preview_homepage=minima`, `/?preview_homepage=ecomercenext_motion`, `/?preview_homepage=classic`, `/?preview_homepage=megamart`, `/?preview_homepage=reclassic`) — confirm both sections reflect admin edits immediately with no rebuild.
+  3. Toggle either section OFF in `/admin/website` or toggle `wholesale` / `products.groups` OFF in `/admin/addons` — confirm the section disappears cleanly on every theme.

@@ -861,6 +861,7 @@ class AdminOperationsController extends Controller
     public function homepageConfig()
     {
         HomepageService::ensureCategoryShowcaseSection();
+        HomepageService::ensureCommerceShowcaseSections();
 
         $banners = TopBanner::orderBy('sort_order')->orderBy('id')->get();
         $sections = HomepageSection::whereNotIn('key', ['vehicle_finder', 'vehicle_manufacturers', 'featured_garages'])
@@ -914,6 +915,42 @@ class AdminOperationsController extends Controller
                 'image' => $p->thumbnail?->file_name ? my_asset($p->thumbnail->file_name) : null,
             ])->values();
 
+        $wholesaleProducts = \App\Models\Product::with('thumbnail')
+            ->where('published', 1)
+            ->where('wholesale_product', 1)
+            ->orderByDesc('featured')
+            ->orderByDesc('id')
+            ->limit(150)
+            ->get(['id', 'name', 'slug', 'unit_price', 'thumbnail_img', 'category_id', 'featured'])
+            ->map(fn ($p) => [
+                'id' => (int) $p->id,
+                'name' => (string) $p->name,
+                'slug' => (string) $p->slug,
+                'price' => (float) $p->unit_price,
+                'price_formatted' => single_price((float) $p->unit_price),
+                'category_id' => (int) ($p->category_id ?? 0),
+                'featured' => (bool) $p->featured,
+                'image' => $p->thumbnail?->file_name ? my_asset($p->thumbnail->file_name) : null,
+            ])->values();
+
+        $groupProducts = \Illuminate\Support\Facades\Schema::hasTable('group_products')
+            ? \App\Models\GroupProduct::where('published', 1)
+                ->where('active', 1)
+                ->orderByDesc('featured')
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get(['id', 'name', 'slug', 'bundle_price', 'thumbnail_img', 'featured'])
+                ->map(fn ($g) => [
+                    'id' => (int) $g->id,
+                    'name' => (string) $g->name,
+                    'slug' => (string) $g->slug,
+                    'price' => (float) ($g->bundle_price ?? 0),
+                    'price_formatted' => $g->bundle_price ? single_price((float) $g->bundle_price) : 'Slot Sum',
+                    'featured' => (bool) ($g->featured ?? false),
+                    'image' => $g->thumbnail_img ? (is_numeric($g->thumbnail_img) ? uploaded_asset($g->thumbnail_img) : (string) $g->thumbnail_img) : null,
+                ])->values()
+            : collect();
+
         return $this->successResponse([
             'homepage_select' => get_setting('homepage_select', 'metro'),
             'sections' => $sections,
@@ -925,6 +962,8 @@ class AdminOperationsController extends Controller
                 'categories' => $categories,
                 'brands' => $brands,
                 'products' => $products,
+                'wholesale_products' => $wholesaleProducts,
+                'group_products' => $groupProducts,
             ],
         ]);
     }

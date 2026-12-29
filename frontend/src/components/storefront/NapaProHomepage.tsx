@@ -29,6 +29,7 @@ import {
   HeroSlidesCarouselBand,
   CategoryWiseProductShowcaseBands,
   PromoAndLevelBannersBand,
+  WholesaleAndGroupShowcaseBands,
   WholesaleB2bCtaBand,
   type HomepagePartnerItem,
 } from "@/components/storefront/HomepageSharedBands";
@@ -727,6 +728,7 @@ export function NapaProHomepage({ sections }: NapaProHomepageProps) {
         section={sections.find((s) => s.key === "category_product_showcase")}
         hpSettings={hpSettings}
       />
+      <WholesaleAndGroupShowcaseBands sections={sections} themeVariant="napa_pro" />
       <CouponSpotlightBand hpSettings={hpSettings} />
       <WholesaleB2bCtaBand hpSettings={hpSettings} />
       <BrandPartnersBand partners={dbPartners} hpSettings={hpSettings} />

@@ -41,6 +41,7 @@ import { toArabicDigits } from "@/lib/utils";
 import {
   CategoryWiseProductShowcaseBands,
   PromoAndLevelBannersBand,
+  WholesaleAndGroupShowcaseBands,
   WholesaleB2bCtaBand,
 } from "@/components/storefront/HomepageSharedBands";
 import { EcomerceNextProductCard } from "@/components/product/EcomerceNextProductCard";
@@ -755,6 +756,7 @@ export function EcomerceNextMotionHomepage({
           section={sections.find((s) => s.key === "category_product_showcase")}
           hpSettings={hpSettings}
         />
+        <WholesaleAndGroupShowcaseBands sections={sections} themeVariant="ecomercenext_motion" />
         <WholesaleB2bCtaBand hpSettings={hpSettings} />
 
         {partners.length > 0 && (

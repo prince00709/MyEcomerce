@@ -38,9 +38,11 @@ import {
   CategoryWiseProductShowcaseBands,
   PromoAndLevelBannersBand,
   TestimonialsBand,
+  WholesaleAndGroupShowcaseBands,
   WholesaleB2bCtaBand,
   WhyTrustPillarsBand,
   type HomepagePartnerItem,
+  type HomepageThemeVariant,
 } from "@/components/storefront/HomepageSharedBands";
 import {
   FlyTowardsYouSection,
@@ -408,12 +410,16 @@ function ModernCommerceLowerSections({
   partners = [],
   flashDeals = [],
   categoryShowcaseSection = null,
+  allSections = [],
+  themeVariant = "classic",
 }: {
   hpSettings: Record<string, unknown>;
   testimonials: Array<{ id: number; author_name: string; company?: string; role?: string; quote: string; rating?: number }>;
   partners?: HomepagePartnerItem[];
   flashDeals?: ProductCardItem[];
   categoryShowcaseSection?: HomepageSectionEntry | null;
+  allSections?: HomepageSectionEntry[];
+  themeVariant?: HomepageThemeVariant;
 }) {
   return (
     <div className="space-y-4">
@@ -424,6 +430,7 @@ function ModernCommerceLowerSections({
         section={categoryShowcaseSection}
         hpSettings={hpSettings}
       />
+      <WholesaleAndGroupShowcaseBands sections={allSections} themeVariant={themeVariant} />
       <CouponSpotlightBand hpSettings={hpSettings} />
       <WhyTrustPillarsBand hpSettings={hpSettings} />
       <WholesaleB2bCtaBand hpSettings={hpSettings} />
@@ -598,6 +605,8 @@ export function DynamicHomepageTemplate({
         </div>
         <ModernCommerceLowerSections
         categoryShowcaseSection={sections.find((s) => s.key === "category_product_showcase") || null}
+          allSections={sections}
+          themeVariant={template}
           hpSettings={hpSettings}
           testimonials={testimonials}
           partners={partners}
@@ -785,6 +794,7 @@ export function DynamicHomepageTemplate({
         section={sections.find((s) => s.key === "category_product_showcase")}
         hpSettings={hpSettings}
       />
+        <WholesaleAndGroupShowcaseBands sections={sections} themeVariant="metro" />
         <CouponSpotlightBand hpSettings={hpSettings} />
 
         {(() => {
@@ -937,6 +947,8 @@ export function DynamicHomepageTemplate({
         </div>
         <ModernCommerceLowerSections
         categoryShowcaseSection={sections.find((s) => s.key === "category_product_showcase") || null}
+          allSections={sections}
+          themeVariant={template}
           hpSettings={hpSettings}
           testimonials={testimonials}
           partners={partners}
@@ -1127,6 +1139,8 @@ export function DynamicHomepageTemplate({
 
       <ModernCommerceLowerSections
         categoryShowcaseSection={sections.find((s) => s.key === "category_product_showcase") || null}
+        allSections={sections}
+        themeVariant={template}
         hpSettings={hpSettings}
         testimonials={testimonials}
         partners={partners}

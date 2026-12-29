@@ -194,6 +194,29 @@ class HomepageController extends Controller
                 })->values();
                 return ['showcases' => $showcases];
 
+            case 'wholesale_products':
+                $wsBanner = trim((string) ($data['banner_image'] ?? ''));
+                if ($wsBanner !== '' && is_numeric($wsBanner)) {
+                    $wsBanner = (string) uploaded_asset($wsBanner);
+                }
+                return [
+                    'banner_image' => $wsBanner ?: null,
+                    'products' => ProductCardResource::collection($data['products'] ?? collect())->resolve(),
+                ];
+
+            case 'group_products':
+                $gpBanner = trim((string) ($data['banner_image'] ?? ''));
+                if ($gpBanner !== '' && is_numeric($gpBanner)) {
+                    $gpBanner = (string) uploaded_asset($gpBanner);
+                }
+                $gpController = app(GroupProductController::class);
+                $user = request()->user();
+                $bundles = collect($data['bundles'] ?? [])->map(fn ($gp) => $gpController->formatCard($gp, $user))->values()->all();
+                return [
+                    'banner_image' => $gpBanner ?: null,
+                    'bundles' => $bundles,
+                ];
+
             case 'parts_manufacturers':
                 $counts = $data['brandCounts'] ?? collect();
                 $brands = collect($data['brands'] ?? [])->map(function ($b) use ($counts) {
