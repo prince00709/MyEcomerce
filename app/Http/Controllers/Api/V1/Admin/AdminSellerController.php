@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
+use App\Http\Traits\ChecksAdminPermissions;
 use App\Models\BusinessSetting;
 use App\Models\Category;
 use App\Models\Payment;
@@ -25,7 +26,7 @@ use Carbon\Carbon;
 
 class AdminSellerController extends Controller
 {
-    use ApiResponseTrait;
+    use ApiResponseTrait, ChecksAdminPermissions;
 
     /**
      * All Sellers & Applied Sellers listing.
@@ -194,12 +195,24 @@ class AdminSellerController extends Controller
         return $this->successResponse(['id' => $shop->id], 'Seller created successfully', 201);
     }
 
+    protected function ensureSellerShopTarget(Shop $shop): ?\Illuminate\Http\JsonResponse
+    {
+        if (!$shop->user || $shop->user->user_type !== 'seller') {
+            return $this->errorResponse('This operation can only target seller accounts.', 403);
+        }
+
+        return null;
+    }
+
     /**
      * Update Seller & Shop details.
      */
     public function update(int $id, Request $request)
     {
         $shop = Shop::with('user')->findOrFail($id);
+        if ($denied = $this->ensureSellerShopTarget($shop)) {
+            return $denied;
+        }
         $user = $shop->user;
 
         $validated = $request->validate([
@@ -245,6 +258,9 @@ class AdminSellerController extends Controller
     public function destroy(int $id)
     {
         $shop = Shop::with('user')->findOrFail($id);
+        if ($denied = $this->ensureSellerShopTarget($shop)) {
+            return $denied;
+        }
         $user = $shop->user;
         $shop->delete();
         if ($user && $user->user_type === 'seller') {
@@ -279,8 +295,8 @@ class AdminSellerController extends Controller
     public function toggleBan(int $id)
     {
         $shop = Shop::with('user')->findOrFail($id);
-        if (!$shop->user) {
-            return $this->errorResponse('Seller user account not found.', 404);
+        if ($denied = $this->ensureSellerShopTarget($shop)) {
+            return $denied;
         }
         $shop->user->banned = $shop->user->banned ? 0 : 1;
         $shop->user->save();
@@ -898,8 +914,8 @@ class AdminSellerController extends Controller
     public function toggleSuspicious(int $id)
     {
         $shop = Shop::with('user')->findOrFail($id);
-        if (!$shop->user) {
-            return $this->errorResponse('Seller user account not found.', 404);
+        if ($denied = $this->ensureSellerShopTarget($shop)) {
+            return $denied;
         }
         $shop->user->is_suspicious = $shop->user->is_suspicious ? 0 : 1;
         $shop->user->save();
@@ -921,7 +937,23 @@ class AdminSellerController extends Controller
             'ids.*' => ['integer'],
         ]);
 
-        $shops = Shop::with('user')->whereIn('id', $validated['ids'])->get();
+        $requiredPerms = match ($validated['action']) {
+            'verify', 'unverify' => ['approve_sellers', 'manage_seller_verification', 'approve_seller'],
+            'ban', 'unban' => ['approve_sellers', 'ban_seller'],
+            'suspicious' => ['approve_sellers', 'mark_seller_suspected'],
+            'delete' => ['approve_sellers', 'delete_seller'],
+        };
+
+        if ($denied = $this->denyIfCannot($request, $requiredPerms)) {
+            return $denied;
+        }
+
+        // Only operate on shops owned by actual seller accounts (never ban/modify admin or staff accounts)
+        $shops = Shop::with('user')
+            ->whereIn('id', $validated['ids'])
+            ->whereHas('user', fn ($q) => $q->where('user_type', 'seller'))
+            ->get();
+
         foreach ($shops as $shop) {
             match ($validated['action']) {
                 'verify' => $shop->update(['verification_status' => 1, 'registration_approval' => 1]),
@@ -956,6 +988,9 @@ class AdminSellerController extends Controller
         $seller = $shop->user;
         if (!$seller) {
             return $this->errorResponse('Seller user account not found.', 404);
+        }
+        if ($seller->user_type !== 'seller') {
+            return $this->errorResponse('Only seller accounts can be impersonated.', 403);
         }
         if ($seller->banned) {
             return $this->errorResponse('Cannot login as a banned seller. Unban the account first.', 422);

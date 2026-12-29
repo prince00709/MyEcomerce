@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
+use App\Http\Traits\ChecksAdminPermissions;
 use App\Models\Addon;
 use App\Models\Blog;
 use App\Models\BusinessSetting;
@@ -31,7 +32,98 @@ use Spatie\Permission\Models\Role;
 
 class AdminSettingsController extends Controller
 {
-    use ApiResponseTrait;
+    use ApiResponseTrait, ChecksAdminPermissions;
+
+    protected const SETTING_KEY_PERMISSION_GROUPS = [
+        // Languages
+        'DEFAULT_LANGUAGE' => ['manage_languages', 'language_setup'],
+        // Currency
+        'system_default_currency' => ['manage_currencies', 'currency_setup'],
+        'symbol_format' => ['manage_currencies', 'currency_setup'],
+        'decimal_separator' => ['manage_currencies', 'currency_setup'],
+        'no_of_decimals' => ['manage_currencies', 'currency_setup'],
+        'currency_auto_update' => ['manage_currencies', 'currency_setup'],
+        // VAT & Tax
+        'vat_percentage' => ['manage_vat_tax', 'vat_&_tax_setup'],
+        'tax_included_in_price' => ['manage_vat_tax', 'vat_&_tax_setup'],
+        'tax_enabled' => ['manage_vat_tax', 'vat_&_tax_setup'],
+        'tax_label' => ['manage_vat_tax', 'vat_&_tax_setup'],
+        'tax_bin' => ['manage_vat_tax', 'vat_&_tax_setup'],
+        'tax_shipping' => ['manage_vat_tax', 'vat_&_tax_setup'],
+        // SMTP
+        'mail_driver' => ['manage_smtp_settings', 'smtp_settings'],
+        'mail_host' => ['manage_smtp_settings', 'smtp_settings'],
+        'mail_port' => ['manage_smtp_settings', 'smtp_settings'],
+        'mail_username' => ['manage_smtp_settings', 'smtp_settings'],
+        'mail_password' => ['manage_smtp_settings', 'smtp_settings'],
+        'mail_encryption' => ['manage_smtp_settings', 'smtp_settings'],
+        'mail_from_address' => ['manage_smtp_settings', 'smtp_settings'],
+        'mail_from_name' => ['manage_smtp_settings', 'smtp_settings'],
+        // Order Configuration
+        'minimum_order_amount_check' => ['manage_order_configuration', 'order_configuration'],
+        'minimum_order_amount' => ['manage_order_configuration', 'order_configuration'],
+        'order_prefix' => ['manage_order_configuration', 'order_configuration'],
+        'auto_cancel_unpaid_hours' => ['manage_order_configuration', 'order_configuration'],
+        // File System & Cache
+        'FILESYSTEM_DRIVER' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'AWS_ACCESS_KEY_ID' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'AWS_SECRET_ACCESS_KEY' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'AWS_DEFAULT_REGION' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'AWS_BUCKET' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'AWS_URL' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'CACHE_DRIVER' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'REDIS_HOST' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'REDIS_PORT' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'REDIS_PASSWORD' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        'SESSION_DRIVER' => ['manage_filesystem_cache', 'file_system_&_cache_configuration'],
+        // Social Logins
+        'google_login' => ['manage_social_logins', 'social_media_logins'],
+        'GOOGLE_CLIENT_ID' => ['manage_social_logins', 'social_media_logins'],
+        'GOOGLE_CLIENT_SECRET' => ['manage_social_logins', 'social_media_logins'],
+        'facebook_login' => ['manage_social_logins', 'social_media_logins'],
+        'FACEBOOK_CLIENT_ID' => ['manage_social_logins', 'social_media_logins'],
+        'FACEBOOK_CLIENT_SECRET' => ['manage_social_logins', 'social_media_logins'],
+        'twitter_login' => ['manage_social_logins', 'social_media_logins'],
+        'TWITTER_CLIENT_ID' => ['manage_social_logins', 'social_media_logins'],
+        'TWITTER_CLIENT_SECRET' => ['manage_social_logins', 'social_media_logins'],
+        'apple_login' => ['manage_social_logins', 'social_media_logins'],
+        'SIGN_IN_WITH_APPLE_LOGIN' => ['manage_social_logins', 'social_media_logins'],
+        'SIGN_IN_WITH_APPLE_REDIRECT' => ['manage_social_logins', 'social_media_logins'],
+        'SIGN_IN_WITH_APPLE_CLIENT_ID' => ['manage_social_logins', 'social_media_logins'],
+        'SIGN_IN_WITH_APPLE_CLIENT_SECRET' => ['manage_social_logins', 'social_media_logins'],
+        // Facebook Integrations
+        'facebook_chat' => ['manage_facebook_integrations', 'facebook_comment'],
+        'FACEBOOK_PAGE_ID' => ['manage_facebook_integrations', 'facebook_comment'],
+        'facebook_comment' => ['manage_facebook_integrations', 'facebook_comment'],
+        'FACEBOOK_APP_ID' => ['manage_facebook_integrations', 'facebook_comment'],
+        'facebook_pixel' => ['manage_facebook_integrations', 'facebook_comment'],
+        'FACEBOOK_PIXEL_ID' => ['manage_facebook_integrations', 'facebook_comment'],
+        // Google Integrations
+        'google_analytics' => ['manage_google_integrations', 'analytics_tools_configuration'],
+        'TRACKING_ID' => ['manage_google_integrations', 'analytics_tools_configuration'],
+        'google_recaptcha' => ['manage_google_integrations', 'google_recaptcha_configuration'],
+        'CAPTCHA_KEY' => ['manage_google_integrations', 'google_recaptcha_configuration'],
+        'RECAPTCHA_SECRET_KEY' => ['manage_google_integrations', 'google_recaptcha_configuration'],
+        'recaptcha_customer_register' => ['manage_google_integrations', 'google_recaptcha_configuration'],
+        'recaptcha_customer_login' => ['manage_google_integrations', 'google_recaptcha_configuration'],
+        'recaptcha_seller_register' => ['manage_google_integrations', 'google_recaptcha_configuration'],
+        'google_map' => ['manage_google_integrations', 'google_map_setting'],
+        'MAP_API_KEY' => ['manage_google_integrations', 'google_map_setting'],
+        'google_firebase' => ['manage_google_integrations', 'google_firebase_setting'],
+        'FCM_SERVER_KEY' => ['manage_google_integrations', 'google_firebase_setting'],
+        // Payment Method Activation Toggles
+        'cash_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
+        'myfatoorah' => ['manage_payment_gateways', 'payment_methods_configurations'],
+        'tap_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
+        'stripe_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
+        'paypal_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
+        // Admin Panel Theme & Color Presets
+        'admin_accent_color' => ['manage_general_settings', 'manage_website_setup', 'general_settings', 'website_appearance'],
+        'admin_sidebar_color' => ['manage_general_settings', 'manage_website_setup', 'general_settings', 'website_appearance'],
+        'admin_theme_style' => ['manage_general_settings', 'manage_website_setup', 'general_settings', 'website_appearance'],
+        'admin_glass_alpha' => ['manage_general_settings', 'manage_website_setup', 'general_settings', 'website_appearance'],
+        'admin_page_bg_color' => ['manage_general_settings', 'manage_website_setup', 'general_settings', 'website_appearance'],
+    ];
 
     protected const ALLOWED_SETTING_KEYS = [
         // General & Branding
@@ -130,47 +222,99 @@ class AdminSettingsController extends Controller
         'AWS_BUCKET', 'AWS_URL', 'CACHE_DRIVER', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_PASSWORD', 'SESSION_DRIVER',
     ];
 
-    public function settings()
+    protected function settingGroupPermissionsForKey(string $key): array
     {
-        $values = BusinessSetting::whereIn('type', self::ALLOWED_SETTING_KEYS)->pluck('value', 'type')->all();
+        return self::SETTING_KEY_PERMISSION_GROUPS[$key] ?? ['manage_general_settings', 'general_settings', 'business_settings'];
+    }
+
+    protected function userHasAnyPermission(?User $user, array $permissions): bool
+    {
+        if (!$user || !empty($user->banned)) {
+            return false;
+        }
+        if ($user->user_type === 'admin' || (method_exists($user, 'hasRole') && $user->hasRole('Super Admin'))) {
+            return true;
+        }
+
+        foreach ($permissions as $perm) {
+            if ($user->can($perm)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function settings(Request $request)
+    {
+        $user = $request->user();
+        $isFullAccess = $user && empty($user->banned)
+            && ($user->user_type === 'admin' || (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')));
+
+        $permittedKeys = $isFullAccess
+            ? self::ALLOWED_SETTING_KEYS
+            : array_values(array_filter(
+                self::ALLOWED_SETTING_KEYS,
+                fn (string $key) => $this->userHasAnyPermission($user, $this->settingGroupPermissionsForKey($key))
+            ));
+
+        $values = empty($permittedKeys)
+            ? []
+            : BusinessSetting::whereIn('type', $permittedKeys)->pluck('value', 'type')->all();
 
         // File system, cache, session and Redis values are read from the environment by Laravel.
-        // Return the active config values so the admin form always shows what is really applied.
-        $values = array_merge($values, $this->activeEnvSettings());
+        // Only merge active env values for keys the authenticated user is authorized to view.
+        $permittedKeySet = array_flip($permittedKeys);
+        foreach ($this->activeEnvSettings() as $envKey => $envVal) {
+            if (isset($permittedKeySet[$envKey])) {
+                $values[$envKey] = $envVal;
+            }
+        }
+
         foreach (self::SECRET_SETTING_KEYS as $secretKey) {
             if (isset($values[$secretKey]) && trim((string) $values[$secretKey]) !== '') {
                 $values[$secretKey] = self::SECRET_MASK;
             }
         }
+
+        $canGeneral = $this->userHasAnyPermission($user, ['manage_general_settings', 'general_settings', 'business_settings']);
+        $canCurrencies = $canGeneral || $this->userHasAnyPermission($user, ['manage_currencies', 'currency_setup']);
+        $canLanguages = $canGeneral || $this->userHasAnyPermission($user, ['manage_languages', 'language_setup']);
+        $canTaxes = $canGeneral || $this->userHasAnyPermission($user, ['manage_vat_tax', 'vat_&_tax_setup']);
+        $canAddons = $canGeneral || $this->userHasAnyPermission($user, ['manage_addons', 'manage_modules']);
+        $canSystem = $canGeneral || $this->userHasAnyPermission($user, ['manage_filesystem_cache', 'file_system_&_cache_configuration']);
+
         $taxUsage = [];
-        try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('product_taxes')) {
-                $taxUsage = DB::table('product_taxes')
-                    ->select('tax_id', DB::raw('COUNT(DISTINCT product_id) as products'))
-                    ->groupBy('tax_id')
-                    ->pluck('products', 'tax_id')
-                    ->all();
+        if ($canTaxes) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('product_taxes')) {
+                    $taxUsage = DB::table('product_taxes')
+                        ->select('tax_id', DB::raw('COUNT(DISTINCT product_id) as products'))
+                        ->groupBy('tax_id')
+                        ->pluck('products', 'tax_id')
+                        ->all();
+                }
+            } catch (\Throwable $e) {
+                $taxUsage = [];
             }
-        } catch (\Throwable $e) {
-            $taxUsage = [];
         }
 
         return $this->successResponse([
             'settings' => $values,
             'tax_usage' => $taxUsage,
-            'currency_rate_last_updated' => get_setting('currency_rate_last_updated', ''),
-            'currencies' => Currency::orderBy('code')->get(),
-            'languages' => Language::orderBy('name')->get(),
-            'taxes' => Tax::orderBy('id')->get(),
-            'addons' => Addon::all(),
-            'system' => [
+            'currency_rate_last_updated' => $canCurrencies ? get_setting('currency_rate_last_updated', '') : '',
+            'currencies' => $canCurrencies ? Currency::orderBy('code')->get() : [],
+            'languages' => $canLanguages ? Language::orderBy('name')->get() : [],
+            'taxes' => $canTaxes ? Tax::orderBy('id')->get() : [],
+            'addons' => $canAddons ? Addon::all() : [],
+            'system' => $canSystem ? [
                 'php_version' => PHP_VERSION,
                 'laravel_version' => app()->version(),
                 'cache_driver' => config('cache.default'),
                 'filesystem_driver' => config('filesystems.default'),
                 'mail_mailer' => config('mail.default'),
                 'app_url' => config('app.url'),
-            ],
+            ] : null,
         ]);
     }
 
@@ -198,6 +342,14 @@ class AdminSettingsController extends Controller
                 translate('Unsupported setting keys: ') . implode(', ', $invalidKeys),
                 422
             );
+        }
+
+        // Enforce per-setting-group permission atomically before saving any key
+        foreach (array_keys($validated['settings']) as $key) {
+            $requiredPerms = $this->settingGroupPermissionsForKey($key);
+            if ($denied = $this->denyIfCannot($request, $requiredPerms)) {
+                return $denied;
+            }
         }
 
         if (array_key_exists('DEFAULT_LANGUAGE', $validated['settings'])) {
@@ -331,7 +483,7 @@ class AdminSettingsController extends Controller
         ]);
     }
 
-    protected const ACTIVE_PERMISSIONS = [
+    public const ACTIVE_PERMISSIONS = [
         // Dashboard
         'view_dashboard',
         // Orders & Fulfillment

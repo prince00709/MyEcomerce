@@ -59,9 +59,50 @@ class AdminOperationsController extends Controller
     }
 
     // --- Orders ---
+    protected function orderScopeForUser(?\App\Models\User $user): string
+    {
+        if (
+            !$user ||
+            $user->user_type === 'admin' ||
+            $user->hasRole('Super Admin') ||
+            $user->can('view_all_orders') ||
+            $user->can('view_order_details') ||
+            $user->can('export_order')
+        ) {
+            return 'all';
+        }
+
+        $canInhouse = $user->can('view_inhouse_orders');
+        $canSeller = $user->can('view_seller_orders');
+
+        if ($canInhouse && $canSeller) {
+            return 'all';
+        }
+        if ($canInhouse) {
+            return 'inhouse';
+        }
+        if ($canSeller) {
+            return 'seller';
+        }
+
+        return 'none';
+    }
+
     public function orders(Request $request)
     {
         $query = Order::with(['user', 'orderDetails'])->withCount('orderDetails');
+
+        $scope = $this->orderScopeForUser($request->user());
+        if ($scope === 'none') {
+            return $this->errorResponse(translate('You do not have permission to view orders.'), 403);
+        }
+        if ($scope === 'inhouse') {
+            $adminIds = User::where('user_type', 'admin')->pluck('id');
+            $query->where(fn ($q) => $q->whereNull('seller_id')->orWhereIn('seller_id', $adminIds));
+        } elseif ($scope === 'seller') {
+            $adminIds = User::where('user_type', 'admin')->pluck('id');
+            $query->whereNotNull('seller_id')->whereNotIn('seller_id', $adminIds);
+        }
 
         if ($request->filled('delivery_status')) {
             $query->where('delivery_status', $request->delivery_status);
@@ -105,7 +146,7 @@ class AdminOperationsController extends Controller
         $perPage = min(60, max(10, (int) $request->integer('per_page', 20)));
         $orders = $query->latest()->paginate($perPage);
 
-        $items = $orders->getCollection()->map(function ($o) {
+        $items = $orders->getCollection()->map(function ($o) use ($request) {
             $addr = json_decode((string) $o->shipping_address, true) ?: [];
             $isGuest = empty($o->user_id);
             $customerName = $o->user?->name ?: ($addr['name'] ?? 'Guest');
@@ -152,6 +193,18 @@ class AdminOperationsController extends Controller
     {
         $order = Order::with(['user', 'orderDetails.product.product_translations', 'orderDetails.product.thumbnail', 'orderDetails.product.stocks'])
             ->findOrFail($this->resolveOrderId($id));
+
+        $scope = $this->orderScopeForUser($request->user());
+        if ($scope === 'none') {
+            return $this->errorResponse(translate('You do not have permission to view this order.'), 403);
+        }
+        if ($scope !== 'all') {
+            $adminIds = User::where('user_type', 'admin')->pluck('id')->all();
+            $isInhouse = $order->seller_id === null || in_array((int) $order->seller_id, $adminIds, true);
+            if (($scope === 'inhouse' && !$isInhouse) || ($scope === 'seller' && $isInhouse)) {
+                return $this->errorResponse(translate('You do not have permission to view this order.'), 403);
+            }
+        }
 
         if (!$order->viewed) {
             $order->viewed = 1;

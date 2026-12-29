@@ -567,17 +567,23 @@ class SecurityIdorTest extends TestCase
         $this->assertStringContainsString('signature=', $sellerUrl);
         $this->assertStringContainsString('expires=', $sellerUrl);
 
-        // 3. AdminOperationsController (admin gets signed URL; unauthorized staff gets null)
+        // 3. AdminOperationsController (admin & authorized staff get signed URL; unauthorized staff denied 403 by Task 1.4 RBAC)
         $adminDetail = $this->actingAs($this->admin(), 'sanctum')
             ->getJson("/api/v1/admin/orders/{$order->id}")
             ->assertOk();
         $adminUrl = (string) $adminDetail->json('data.invoice_url');
         $this->assertStringContainsString('signature=', $adminUrl);
 
+        $orderStaff = $this->createStaffWithPermissions(['view_all_orders']);
+        $orderStaffDetail = $this->actingAs($orderStaff, 'sanctum')
+            ->getJson("/api/v1/admin/orders/{$order->id}")
+            ->assertOk();
+        $this->assertStringContainsString('signature=', (string) $orderStaffDetail->json('data.invoice_url'));
+
         $noOrderStaff = $this->createStaffWithPermissions(['view_dashboard']);
         $staffDetail = $this->actingAs($noOrderStaff, 'sanctum')
             ->getJson("/api/v1/admin/orders/{$order->id}")
-            ->assertOk();
+            ->assertStatus(403);
         $this->assertNull($staffDetail->json('data.invoice_url'));
 
         // 4. CheckoutController::confirmation (unauthenticated -> null; owner -> signed URL)

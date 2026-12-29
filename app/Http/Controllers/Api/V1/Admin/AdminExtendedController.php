@@ -3071,6 +3071,70 @@ class AdminExtendedController extends Controller
         return Role::whereRaw('LOWER(name) = ?', ['super admin'])->first();
     }
 
+    protected function isPrivilegedAdmin(?User $user): bool
+    {
+        if (!$user || !empty($user->banned)) {
+            return false;
+        }
+
+        return $user->user_type === 'admin'
+            || (method_exists($user, 'hasRole') && $user->hasRole('Super Admin'));
+    }
+
+    protected function actorHoldsAllPermissions(?User $actor, iterable $permissionNames): bool
+    {
+        if (!$actor || !empty($actor->banned)) {
+            return false;
+        }
+        if ($this->isPrivilegedAdmin($actor)) {
+            return true;
+        }
+
+        foreach ($permissionNames as $permName) {
+            if (!$actor->can((string) $permName)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    protected function actorDominatesRole(?User $actor, Role $role): bool
+    {
+        if (!$actor || !empty($actor->banned)) {
+            return false;
+        }
+        if ($this->isPrivilegedAdmin($actor)) {
+            return true;
+        }
+        if ($this->isSuperAdminRoleName($role->name)) {
+            return false;
+        }
+
+        $role->loadMissing('permissions');
+
+        return $this->actorHoldsAllPermissions($actor, $role->permissions->pluck('name')->all());
+    }
+
+    protected function actorDominatesStaff(?User $actor, User $target): bool
+    {
+        if (!$actor || !empty($actor->banned)) {
+            return false;
+        }
+        if ($this->isPrivilegedAdmin($actor)) {
+            return true;
+        }
+        if ($target->user_type === 'admin' || (method_exists($target, 'hasRole') && $target->hasRole('Super Admin'))) {
+            return false;
+        }
+
+        $targetPerms = method_exists($target, 'getAllPermissions')
+            ? $target->getAllPermissions()->pluck('name')->all()
+            : [];
+
+        return $this->actorHoldsAllPermissions($actor, $targetPerms);
+    }
+
     public function rolesList()
     {
         $roles = Role::with('permissions')->get()->map(fn ($r) => [
@@ -3092,43 +3156,80 @@ class AdminExtendedController extends Controller
         if ($this->isSuperAdminRoleName($name)) {
             return $this->errorResponse(translate('Super Admin role is reserved and cannot be created again.'), 422);
         }
-        $role = Role::create(['name' => $name, 'guard_name' => 'web']);
-        if (!empty($validated['permissions'])) {
-            foreach ($validated['permissions'] as $permName) {
-                Permission::firstOrCreate(['name' => (string) $permName, 'guard_name' => 'web']);
-            }
-            $role->syncPermissions($validated['permissions']);
+
+        $perms = array_values(array_unique(array_map('strval', $validated['permissions'] ?? [])));
+        if (!empty($perms) && !$this->actorHoldsAllPermissions($request->user(), $perms)) {
+            return $this->errorResponse(translate('You cannot grant permissions that you do not hold.'), 403);
         }
-        return $this->successResponse($role, translate('Role created.'), 201);
+
+        $role = DB::transaction(function () use ($name, $perms) {
+            $role = Role::create(['name' => $name, 'guard_name' => 'web']);
+            if (!empty($perms)) {
+                foreach ($perms as $permName) {
+                    Permission::firstOrCreate(['name' => $permName, 'guard_name' => 'web']);
+                }
+                $role->syncPermissions($perms);
+            }
+
+            return $role;
+        });
+
+        return $this->successResponse($role->load('permissions'), translate('Role created.'), 201);
     }
 
     public function updateRole(Request $request, int $id)
     {
-        $role = Role::findOrFail($id);
+        $role = Role::with('permissions')->findOrFail($id);
         if ($this->isSuperAdminRoleName($role->name)) {
             return $this->errorResponse(translate('Super Admin role always has all permissions and cannot be modified.'), 422);
         }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120', 'unique:roles,name,' . $role->id],
             'permissions' => ['nullable', 'array'],
         ]);
-        $role->name = trim($validated['name']);
-        $role->save();
-        if (array_key_exists('permissions', $validated)) {
-            $perms = $validated['permissions'] ?? [];
-            foreach ($perms as $permName) {
-                Permission::firstOrCreate(['name' => (string) $permName, 'guard_name' => 'web']);
-            }
-            $role->syncPermissions($perms);
+        $newName = trim($validated['name']);
+        if ($this->isSuperAdminRoleName($newName)) {
+            return $this->errorResponse(translate('Super Admin role name is reserved.'), 422);
         }
-        return $this->successResponse($role->load('permissions'), translate('Role updated.'));
+
+        $actor = $request->user();
+        if (!$this->actorDominatesRole($actor, $role)) {
+            return $this->errorResponse(translate('You cannot modify a role whose permissions exceed your own.'), 403);
+        }
+
+        $hasPermissionsInput = array_key_exists('permissions', $validated);
+        $perms = $hasPermissionsInput
+            ? array_values(array_unique(array_map('strval', $validated['permissions'] ?? [])))
+            : [];
+
+        if ($hasPermissionsInput && !$this->actorHoldsAllPermissions($actor, $perms)) {
+            return $this->errorResponse(translate('You cannot grant permissions that you do not hold.'), 403);
+        }
+
+        DB::transaction(function () use ($role, $newName, $hasPermissionsInput, $perms) {
+            $role->name = $newName;
+            $role->save();
+
+            if ($hasPermissionsInput) {
+                foreach ($perms as $permName) {
+                    Permission::firstOrCreate(['name' => $permName, 'guard_name' => 'web']);
+                }
+                $role->syncPermissions($perms);
+            }
+        });
+
+        return $this->successResponse($role->fresh('permissions'), translate('Role updated.'));
     }
 
-    public function deleteRole(int $id)
+    public function deleteRole(Request $request, int $id)
     {
-        $role = Role::findOrFail($id);
+        $role = Role::with('permissions')->findOrFail($id);
         if ($this->isSuperAdminRoleName($role->name)) {
             return $this->errorResponse(translate('Super Admin role cannot be deleted.'), 422);
+        }
+        if (!$this->actorDominatesRole($request->user(), $role)) {
+            return $this->errorResponse(translate('You cannot delete a role whose permissions exceed your own.'), 403);
         }
         $role->delete();
         return $this->successResponse(null, translate('Role deleted.'));
@@ -3144,37 +3245,59 @@ class AdminExtendedController extends Controller
             'role_id' => ['required', 'integer', 'exists:roles,id'],
         ]);
 
-        $role = Role::find($validated['role_id']);
+        $role = Role::with('permissions')->find($validated['role_id']);
         if (!$role || $this->isSuperAdminRoleName($role->name)) {
             return $this->errorResponse(translate('Super Admin role cannot be assigned to staff.'), 422);
         }
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'password' => Hash::make($validated['password']),
-            'user_type' => 'staff',
-            'email_verified_at' => now(),
-        ]);
-
-        $user->assignRole($role->name);
-
-        if (Schema::hasTable('staff')) {
-            DB::table('staff')->insert([
-                'user_id' => $user->id,
-                'role_id' => $role->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        if (!$this->actorDominatesRole($request->user(), $role)) {
+            return $this->errorResponse(translate('You cannot assign a role containing permissions that you do not hold.'), 403);
         }
 
-        return $this->successResponse($user, translate('Staff member added.'), 201);
+        $user = DB::transaction(function () use ($validated, $role) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'] ?? null,
+                'password' => Hash::make($validated['password']),
+                'user_type' => 'staff',
+                'email_verified_at' => now(),
+            ]);
+
+            $user->assignRole($role->name);
+
+            if (Schema::hasTable('staff')) {
+                DB::table('staff')->insert([
+                    'user_id' => $user->id,
+                    'role_id' => $role->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return $user;
+        });
+
+        return $this->successResponse($user->load('roles'), translate('Staff member added.'), 201);
     }
 
     public function updateStaff(Request $request, int $id)
     {
         $user = User::whereIn('user_type', ['admin', 'staff'])->findOrFail($id);
+        $actor = $request->user();
+
+        if ($user->user_type === 'admin' && $actor?->user_type !== 'admin') {
+            return $this->errorResponse(translate('Only administrators can modify an administrator account.'), 403);
+        }
+        if (!$this->isPrivilegedAdmin($actor)) {
+            if ($actor && (int) $user->id === (int) $actor->id) {
+                return $this->errorResponse(translate('You cannot modify your own staff account or role.'), 403);
+            }
+            if (!$this->actorDominatesStaff($actor, $user)) {
+                return $this->errorResponse(translate('You cannot modify a staff account whose permissions exceed your own.'), 403);
+            }
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:191'],
             'email' => ['required', 'email', 'unique:users,email,' . $user->id],
@@ -3183,7 +3306,7 @@ class AdminExtendedController extends Controller
             'role_id' => ['required', 'integer', 'exists:roles,id'],
         ]);
 
-        $role = Role::find($validated['role_id']);
+        $role = Role::with('permissions')->find($validated['role_id']);
         if (!$role) {
             return $this->errorResponse(translate('Selected role was not found.'), 422);
         }
@@ -3193,26 +3316,30 @@ class AdminExtendedController extends Controller
             $role = $this->superAdminRole() ?: $role;
         } elseif ($this->isSuperAdminRoleName($role->name)) {
             return $this->errorResponse(translate('Super Admin role cannot be assigned to staff.'), 422);
+        } elseif (!$this->actorDominatesRole($actor, $role)) {
+            return $this->errorResponse(translate('You cannot assign a role containing permissions that you do not hold.'), 403);
         }
 
-        $user->name = $validated['name'];
-        $user->email = $validated['email'];
-        $user->phone = $validated['phone'] ?? null;
-        if (!empty($validated['password'])) {
-            $user->password = Hash::make($validated['password']);
-        }
-        $user->save();
+        DB::transaction(function () use ($user, $validated, $role) {
+            $user->name = $validated['name'];
+            $user->email = $validated['email'];
+            $user->phone = $validated['phone'] ?? null;
+            if (!empty($validated['password'])) {
+                $user->password = Hash::make($validated['password']);
+            }
+            $user->save();
 
-        $user->syncRoles([$role->name]);
+            $user->syncRoles([$role->name]);
 
-        if (Schema::hasTable('staff')) {
-            DB::table('staff')->updateOrInsert(
-                ['user_id' => $user->id],
-                ['role_id' => $role->id, 'updated_at' => now()]
-            );
-        }
+            if (Schema::hasTable('staff')) {
+                DB::table('staff')->updateOrInsert(
+                    ['user_id' => $user->id],
+                    ['role_id' => $role->id, 'updated_at' => now()]
+                );
+            }
+        });
 
-        return $this->successResponse($user->load('roles'), translate('Staff member updated.'));
+        return $this->successResponse($user->fresh('roles'), translate('Staff member updated.'));
     }
 
     public function deleteStaff(Request $request, int $id)
@@ -3221,11 +3348,18 @@ class AdminExtendedController extends Controller
         if ($user->id === $request->user()?->id || $user->user_type === 'admin') {
             return $this->errorResponse(translate('Primary admin account cannot be deleted.'), 422);
         }
-        if (Schema::hasTable('staff')) {
-            DB::table('staff')->where('user_id', $user->id)->delete();
+        if (!$this->actorDominatesStaff($request->user(), $user)) {
+            return $this->errorResponse(translate('You cannot delete a staff account whose permissions exceed your own.'), 403);
         }
-        $user->syncRoles([]);
-        $user->delete();
+
+        DB::transaction(function () use ($user) {
+            if (Schema::hasTable('staff')) {
+                DB::table('staff')->where('user_id', $user->id)->delete();
+            }
+            $user->syncRoles([]);
+            $user->delete();
+        });
+
         return $this->successResponse(null, translate('Staff member deleted.'));
     }
 
@@ -3284,8 +3418,10 @@ class AdminExtendedController extends Controller
         ]);
     }
 
-    public function toggleAddon(int $id)
+    public function toggleAddon(int $id, Request $request)
     {
+        abort_unless($request->user()?->user_type === 'admin', 403, 'Only super administrators can toggle platform addons.');
+
         $addon = Addon::findOrFail($id);
         $addon->activated = $addon->activated ? 0 : 1;
         $addon->save();
@@ -3415,6 +3551,28 @@ class AdminExtendedController extends Controller
         $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
         $entity = $validated['entity'];
         $action = $validated['action'];
+
+        $entityPermissions = match ($entity) {
+            'flash_deals' => $action === 'delete'
+                ? ['manage_flash_deals', 'delete_flash_deal']
+                : ['manage_flash_deals', 'edit_flash_deal', 'publish_flash_deal'],
+            'coupons' => $action === 'delete'
+                ? ['manage_coupons', 'delete_coupon']
+                : ['manage_coupons', 'edit_coupon'],
+            'affiliates' => ['manage_affiliate', 'accept_affiliate_withdraw_requests'],
+            'club_points' => ['manage_club_points', 'set_club_points'],
+            'blogs' => $action === 'delete'
+                ? ['manage_blogs', 'delete_blog']
+                : ['manage_blogs', 'edit_blog', 'publish_blog'],
+            'blog_categories' => $action === 'delete'
+                ? ['manage_blogs', 'delete_blog_category']
+                : ['manage_blogs', 'edit_blog_category'],
+        };
+
+        if ($denied = $this->denyIfCannot($request, $entityPermissions)) {
+            return $denied;
+        }
+
         $affected = 0;
 
         if ($entity === 'flash_deals') {
