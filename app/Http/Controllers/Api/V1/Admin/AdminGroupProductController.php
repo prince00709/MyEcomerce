@@ -272,15 +272,21 @@ class AdminGroupProductController extends Controller
         }
         $validated = $request->validate([
             'field' => ['required', 'in:published,featured,active'],
+            'value' => ['nullable', 'boolean'],
         ]);
         $gp = GroupProduct::findOrFail($id);
         $field = $validated['field'];
-        $gp->{$field} = !$gp->{$field};
+        $gp->{$field} = array_key_exists('value', $validated) && $validated['value'] !== null
+            ? (bool) $validated['value']
+            : !$gp->{$field};
         $gp->save();
         HomepageService::clearCache();
 
         return $this->successResponse([
-            'id' => $gp->id,
+            'id' => (int) $gp->id,
+            'published' => (bool) $gp->published,
+            'featured' => (bool) $gp->featured,
+            'active' => (bool) $gp->active,
             $field => (bool) $gp->{$field},
         ], translate('Updated successfully.'));
     }

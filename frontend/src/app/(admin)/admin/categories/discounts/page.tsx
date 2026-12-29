@@ -196,6 +196,17 @@ export default function AdminCategoryDiscountsPage() {
       return;
     }
 
+    const ok = await confirmAction({
+      title: tr("Save category discounts for \"{name}\"?", { name: row.name }),
+      text: tr("Retail: {r} · Wholesale: {w}. Individual product discounts will not be overwritten.", {
+        r: `${draft.discount || 0}${draft.discount_type === "percent" ? "%" : ""}`,
+        w: `${draft.wholesale_discount || 0}${draft.wholesale_discount_type === "percent" ? "%" : ""}`,
+      }),
+      confirmButtonText: tr("Save Discount"),
+      icon: "question",
+    });
+    if (!ok) return;
+
     applyMutation.mutate({ row, draft });
   };
 

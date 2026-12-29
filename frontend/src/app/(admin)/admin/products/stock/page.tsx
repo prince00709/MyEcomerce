@@ -33,6 +33,7 @@ import {
   StatStrip,
 } from "@/components/admin/AdminViewPrimitives";
 import { AdminTabPanel } from "@/components/admin/ui/AdminTabPanel";
+import { AdminWorkspaceModal } from "@/components/admin/AdminWorkspaceModal";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alert";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { tr } from "@/lib/i18n";
@@ -1156,40 +1157,34 @@ function AdjustDialog({
     "w-full rounded-xl border border-[var(--admin-line)] bg-transparent px-3 py-2 text-sm text-[var(--admin-ink)] outline-none transition-colors focus:border-[var(--admin-accent-border)]";
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={tr("Adjust stock")}
-    >
-      <form
-        onSubmit={onSubmit}
-        onClick={(e) => e.stopPropagation()}
-        className="admin-card max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-card)] p-5 shadow-xl"
-      >
-        <div className="-mx-5 -mt-5 mb-4 flex items-start justify-between gap-3 border-b border-[var(--admin-line)] bg-[var(--admin-accent-soft)] px-5 py-4">
-          <div className="flex items-start gap-2.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]">
-              <Warehouse className="h-4 w-4" />
-            </span>
-            <div>
-              <h3 className="text-lg font-bold text-[var(--admin-ink)]">{tr("Adjust stock")}</h3>
-              <p className="text-sm text-[var(--admin-muted)]">
-                {row.name}
-                {selected ? ` · ${selected.variant}` : ""}
-              </p>
-            </div>
-          </div>
+    <AdminWorkspaceModal
+      open={true}
+      onClose={onClose}
+      title={tr("Adjust stock")}
+      subtitle={`${row.name}${selected ? ` · ${selected.variant}` : ""}`}
+      maxWidth="max-w-lg"
+      footer={
+        <div className="flex w-full justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--admin-muted)] transition-colors hover:bg-[var(--admin-line)] hover:text-[var(--admin-ink)] cursor-pointer"
-            aria-label={tr("Close")}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 text-xs font-semibold text-[var(--admin-ink)] transition-colors hover:bg-[var(--admin-accent-soft)] cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            {conflict ? tr("Close") : tr("Cancel")}
+          </button>
+          <button
+            type="button"
+            disabled={saveMutation.isPending || !valid}
+            onClick={(e) => void onSubmit(e)}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--admin-accent)] px-4 text-xs font-semibold text-[var(--admin-accent-ink)] transition-colors hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          >
+            <Warehouse className="h-4 w-4" />
+            {saveMutation.isPending ? tr("Saving…") : tr("Save")}
           </button>
         </div>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
 
         {conflict && (
           <div className="mb-4 flex items-start gap-2 rounded-xl border border-[var(--admin-warning-border)] bg-[var(--admin-warning-bg)] px-3 py-2.5 text-xs text-[var(--admin-ink)]">
@@ -1364,25 +1359,7 @@ function AdjustDialog({
             />
           </label>
         </div>
-
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-card)] px-4 text-xs font-semibold text-[var(--admin-ink)] transition-colors hover:bg-[var(--admin-accent-soft)] cursor-pointer"
-          >
-            {conflict ? tr("Close") : tr("Cancel")}
-          </button>
-          <button
-            type="submit"
-            disabled={saveMutation.isPending || !valid}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--admin-accent)] px-4 text-xs font-semibold text-[var(--admin-accent-ink)] transition-colors hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-          >
-            <Warehouse className="h-4 w-4" />
-            {saveMutation.isPending ? tr("Saving…") : tr("Save")}
-          </button>
-        </div>
       </form>
-    </div>
+    </AdminWorkspaceModal>
   );
 }
