@@ -308,6 +308,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         Route::get('/', [AdminStockController::class, 'index']);
         Route::get('/history', [AdminStockController::class, 'history']);
         Route::post('/{id}/adjust', [AdminStockController::class, 'adjust']);
+        Route::post('/{id}/threshold', [AdminStockController::class, 'updateThreshold']);
         Route::post('/{id}/tracking', [AdminStockController::class, 'toggleTracking']);
     });
     Route::get('/products/bulk-import/meta', [AdminCatalogToolsController::class, 'bulkImportMeta']);

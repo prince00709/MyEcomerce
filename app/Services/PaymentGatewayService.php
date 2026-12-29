@@ -801,6 +801,11 @@ class PaymentGatewayService
                 'gateway' => $gateway,
                 'combined_order_id' => $result['combined_order_id'],
             ]);
+        } elseif (!$result['paid'] && $result['combined_order_id']) {
+            $outcome = strtolower((string) $request->query('outcome', ''));
+            if (in_array($outcome, ['fail', 'failed', 'cancel', 'cancelled'], true) || !empty($result['payload'])) {
+                $this->markCombinedOrderFailed((int) $result['combined_order_id'], $gateway, $result['payload']);
+            }
         }
 
         return $result;
@@ -808,8 +813,10 @@ class PaymentGatewayService
 
     public function markCombinedOrderPaid(int $combinedOrderId, string $gateway, array $payload): void
     {
-        DB::transaction(function () use ($combinedOrderId, $gateway, $payload) {
-            $orders = Order::where('combined_order_id', $combinedOrderId)->get();
+        $stockService = app(StockService::class);
+        DB::transaction(function () use ($combinedOrderId, $gateway, $payload, $stockService) {
+            $orders = Order::where('combined_order_id', $combinedOrderId)->lockForUpdate()->get();
+            $cartUserId = null;
             foreach ($orders as $order) {
                 if ($order->payment_status === 'paid') {
                     continue;
@@ -819,12 +826,69 @@ class PaymentGatewayService
                 $order->payment_details = json_encode([
                     'gateway' => $gateway,
                     'paid_at' => now()->toDateTimeString(),
-                    // Late payment: order was already cancelled by the auto-cancel job.
+                    // Late payment: order was already cancelled/expired before payment arrived.
                     'late_payment' => $wasCancelled,
                     'response' => $payload,
                 ]);
                 $order->save();
                 OrderDetail::where('order_id', $order->id)->update(['payment_status' => 'paid']);
+
+                // Commit active reservations (or fulfill/flag late payment without ever reverting payment_status!)
+                $stockService->commitOrderReservations($order);
+
+                if ($order->user_id) {
+                    $cartUserId = (int) $order->user_id;
+                }
+            }
+
+            // Payment succeeded: now clear the customer's cart
+            if ($cartUserId) {
+                \App\Models\Cart::where('user_id', $cartUserId)->delete();
+            }
+            $tempUserId = Session::get('temp_user_id');
+            if ($tempUserId) {
+                \App\Models\Cart::where('temp_user_id', $tempUserId)->delete();
+            }
+        });
+    }
+
+    public function markCombinedOrderFailed(int $combinedOrderId, string $gateway, array $payload = []): void
+    {
+        $stockService = app(StockService::class);
+        DB::transaction(function () use ($combinedOrderId, $gateway, $payload, $stockService) {
+            $orders = Order::with('orderDetails')
+                ->where('combined_order_id', $combinedOrderId)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($orders as $order) {
+                if ($order->payment_status === 'paid') {
+                    continue;
+                }
+                $stockService->releaseOrderReservations($order, 'released', null, "Payment {$gateway} failed/cancelled");
+                $order->payment_status = 'failed';
+                $order->delivery_status = 'cancelled';
+                $order->payment_details = json_encode([
+                    'gateway' => $gateway,
+                    'failed_at' => now()->toDateTimeString(),
+                    'response' => $payload,
+                ]);
+                $order->save();
+
+                foreach ($order->orderDetails as $detail) {
+                    $detail->delivery_status = 'cancelled';
+                    $detail->save();
+                }
+
+                $couponCode = trim((string) ($order->coupon_code ?? ''));
+                if ($couponCode !== '' && $order->user_id) {
+                    $coupon = \App\Models\Coupon::where('code', $couponCode)->first();
+                    if ($coupon) {
+                        \App\Models\CouponUsage::where('user_id', $order->user_id)
+                            ->where('coupon_id', $coupon->id)
+                            ->delete();
+                    }
+                }
             }
         });
     }

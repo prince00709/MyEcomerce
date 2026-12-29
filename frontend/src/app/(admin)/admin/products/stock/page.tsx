@@ -46,7 +46,7 @@ type Tone = "success" | "warning" | "danger" | "info" | "neutral";
 
 interface TierRow {
   min_qty: number;
-  max_qty: number;
+  max_qty: number | null;
   price: number;
 }
 
@@ -55,6 +55,10 @@ interface VariantRow {
   variant: string;
   sku: string | null;
   qty: number;
+  reserved_qty?: number;
+  available_qty?: number;
+  low_stock_threshold?: number | null;
+  effective_threshold?: number;
   tiers: TierRow[];
 }
 
@@ -63,6 +67,8 @@ interface StockRow {
   name: string;
   part_number: string | null;
   current_stock: number;
+  reserved_qty?: number;
+  available_qty?: number;
   low_stock_quantity: number;
   stock_tracking: boolean;
   published: boolean;
@@ -76,13 +82,17 @@ interface StockSummary {
   out: number;
   low: number;
   untracked: number;
+  reserved_total?: number;
 }
 
 interface StockMovement {
   id: number;
   product_id: number;
+  product_stock_id?: number | null;
   product_name: string | null;
   part_number: string | null;
+  variant_name?: string | null;
+  resolved_variant_name?: string | null;
   type: string;
   quantity_change: number;
   stock_before: number;
@@ -127,6 +137,8 @@ const TYPE_META: Record<string, { label: string; tone: Tone }> = {
   adjust_out: { label: tr("Stock out"), tone: "warning" },
   set: { label: tr("Set total"), tone: "info" },
   sale: { label: tr("Sale"), tone: "neutral" },
+  reserve: { label: tr("Reserved"), tone: "warning" },
+  release: { label: tr("Released"), tone: "info" },
   restock: { label: tr("Restock"), tone: "success" },
   return: { label: tr("Return"), tone: "success" },
   tracking: { label: tr("Tracking"), tone: "neutral" },
@@ -136,6 +148,8 @@ const TYPE_META: Record<string, { label: string; tone: Tone }> = {
 const TYPE_FILTERS: Array<{ id: string; label: string }> = [
   { id: "all", label: tr("All types") },
   { id: "sale", label: tr("Sale") },
+  { id: "reserve", label: tr("Reserved") },
+  { id: "release", label: tr("Released") },
   { id: "adjust_in", label: tr("Stock in") },
   { id: "adjust_out", label: tr("Stock out") },
   { id: "set", label: tr("Set total") },
@@ -271,12 +285,17 @@ export default function ProductStockPage() {
 
   const trackingMutation = useMutation({
     mutationFn: async (row: StockRow) => {
-      await apiClient.post(`/admin/products/stock/${row.id}/tracking`, { target: !row.stock_tracking });
+      const res = await apiClient.post<ApiResponse<{ stock_tracking: boolean; warning?: string | null }>>(
+        `/admin/products/stock/${row.id}/tracking`,
+        { target: !row.stock_tracking },
+      );
+      return res.data;
     },
-    onSuccess: (_data, row) => {
+    onSuccess: (res, row) => {
+      const warning = res?.data?.warning;
       notifySuccess(
         row.stock_tracking ? tr("Stock tracking turned off") : tr("Stock tracking turned on"),
-        row.name,
+        warning || row.name,
       );
       queryClient.invalidateQueries({ queryKey: ["admin-product-stock"] });
       queryClient.invalidateQueries({ queryKey: ["admin-product-stock-history"] });
@@ -424,6 +443,49 @@ export default function ProductStockPage() {
       </section>
 
       <StatStrip items={statItems} animate />
+
+      {((summary?.low ?? 0) > 0 || (summary?.out ?? 0) > 0 || (summary?.reserved_total ?? 0) > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/80 px-4 py-3 text-xs text-amber-950">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span className="font-semibold">
+              {tr("Inventory alerts: {out} out of stock, {low} low stock, {reserved} unit(s) currently reserved in pending online orders.", {
+                out: summary?.out ?? 0,
+                low: summary?.low ?? 0,
+                reserved: summary?.reserved_total ?? 0,
+              })}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(summary?.out ?? 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setView("stock");
+                  setStatus("out");
+                  setPage(1);
+                }}
+                className="rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer"
+              >
+                {tr("View Out of Stock")} ({summary?.out})
+              </button>
+            )}
+            {(summary?.low ?? 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setView("stock");
+                  setStatus("low");
+                  setPage(1);
+                }}
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+              >
+                {tr("View Low Stock")} ({summary?.low})
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <AdminSegmentedFilter
@@ -597,11 +659,22 @@ export default function ProductStockPage() {
                           <td className="px-4 py-3 align-top">
                             {row.stock_tracking ? (
                               <div>
-                                <div
-                                  className={`inline-flex min-w-[2.25rem] items-center justify-center rounded-lg px-2 py-1 text-base font-bold leading-none tabular-nums ${stockQtyClass(row)}`}
-                                  style={{ background: `color-mix(in srgb, ${stockRailColor(row)} 12%, transparent)` }}
-                                >
-                                  {row.current_stock}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <div
+                                    className={`inline-flex min-w-[2.25rem] items-center justify-center rounded-lg px-2 py-1 text-base font-bold leading-none tabular-nums ${stockQtyClass(row)}`}
+                                    style={{ background: `color-mix(in srgb, ${stockRailColor(row)} 12%, transparent)` }}
+                                    title={tr("On hand")}
+                                  >
+                                    {row.current_stock}
+                                  </div>
+                                  {(row.reserved_qty ?? 0) > 0 && (
+                                    <span className="rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-amber-800">
+                                      {tr("Res: {n}", { n: row.reserved_qty ?? 0 })}
+                                    </span>
+                                  )}
+                                  <span className="rounded-md border border-[var(--admin-line)] bg-[var(--admin-bg)] px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-[var(--admin-muted)]">
+                                    {tr("Avail: {n}", { n: row.available_qty ?? row.current_stock })}
+                                  </span>
                                 </div>
                                 <div className="mt-1.5 text-[11px] text-[var(--admin-muted)]">
                                   {tr("min {n}", { n: row.low_stock_quantity })}
@@ -676,7 +749,7 @@ export default function ProductStockPage() {
                                           key={i}
                                           className="rounded-md border border-[var(--admin-line)] bg-[var(--admin-card)] px-1.5 py-0.5 tabular-nums"
                                         >
-                                          {t.min_qty}–{t.max_qty}: {t.price}
+                                          {t.max_qty ? `${t.min_qty}–${t.max_qty}` : `${t.min_qty}+`}: {t.price}
                                         </span>
                                       ))}
                                     </div>
@@ -684,16 +757,28 @@ export default function ProductStockPage() {
                                 </div>
                               </td>
                               <td className="px-4 py-2.5">
-                                <span
-                                  className={`inline-flex min-w-[2rem] items-center justify-center rounded-md px-1.5 py-0.5 text-sm font-bold tabular-nums ${variantQtyClass(row, v.qty)}`}
-                                  style={{
-                                    background: row.stock_tracking
-                                      ? `color-mix(in srgb, ${variantRailColor(row, v.qty)} 12%, transparent)`
-                                      : undefined,
-                                  }}
-                                >
-                                  {row.stock_tracking ? v.qty : "—"}
-                                </span>
+                                <div className="flex flex-wrap items-center gap-1">
+                                  <span
+                                    className={`inline-flex min-w-[2rem] items-center justify-center rounded-md px-1.5 py-0.5 text-sm font-bold tabular-nums ${variantQtyClass(row, v.qty)}`}
+                                    style={{
+                                      background: row.stock_tracking
+                                        ? `color-mix(in srgb, ${variantRailColor(row, v.qty)} 12%, transparent)`
+                                        : undefined,
+                                    }}
+                                  >
+                                    {row.stock_tracking ? v.qty : "—"}
+                                  </span>
+                                  {row.stock_tracking && (v.reserved_qty ?? 0) > 0 && (
+                                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 tabular-nums">
+                                      {tr("Res {n}", { n: v.reserved_qty ?? 0 })}
+                                    </span>
+                                  )}
+                                  {row.stock_tracking && (
+                                    <span className="text-[10.5px] text-[var(--admin-muted)] tabular-nums">
+                                      ({tr("Avail {n}", { n: v.available_qty ?? v.qty })})
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="px-4 py-2.5 text-xs text-[var(--admin-muted)]">
                                 {variantLabel(row, v.qty)}
@@ -867,8 +952,13 @@ export default function ProductStockPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-[var(--admin-ink)]">
-                            {m.product_name ?? `#${m.product_id}`}
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[var(--admin-ink)]">
+                            <span>{m.product_name ?? `#${m.product_id}`}</span>
+                            {(m.resolved_variant_name || m.variant_name) && (
+                              <span className="rounded-md border border-[var(--admin-line)] bg-[var(--admin-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--admin-muted)]">
+                                {m.resolved_variant_name || m.variant_name}
+                              </span>
+                            )}
                           </div>
                           {m.part_number && <div className="text-xs text-[var(--admin-muted)]">{m.part_number}</div>}
                         </td>

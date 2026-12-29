@@ -275,6 +275,7 @@ class ExtendedPortalController extends Controller
         $validated = $request->validate([
             'order_detail_id' => ['required', 'integer', 'exists:order_details,id'],
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'return_quantity' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $detail = OrderDetail::with('order')->findOrFail($validated['order_detail_id']);
@@ -282,22 +283,41 @@ class ExtendedPortalController extends Controller
             return $this->errorResponse(translate('Unauthorized order item.'), 403);
         }
 
-        $id = DB::table('refund_requests')->insertGetId([
+        $totalQty = max(1, (int) $detail->quantity);
+        $alreadyReturned = (int) ($detail->returned_qty ?? 0);
+        $remaining = max(0, $totalQty - $alreadyReturned);
+        if ($remaining <= 0) {
+            return $this->errorResponse(translate('All units of this item have already been returned.'), 422);
+        }
+
+        $reqQty = isset($validated['return_quantity']) ? (int) $validated['return_quantity'] : $remaining;
+        if ($reqQty > $remaining) {
+            return $this->errorResponse(translate('Return quantity exceeds remaining returnable units.'), 422);
+        }
+
+        $lineFullAmount = (float) $detail->price + (float) ($detail->tax ?? 0);
+        $refundAmount = round(($lineFullAmount / $totalQty) * $reqQty, 2);
+
+        $insert = [
             'user_id' => $request->user()->id,
             'order_id' => $detail->order_id,
             'order_detail_id' => $detail->id,
             'seller_id' => $detail->seller_id ?? 0,
             'seller_approval' => 0,
             'admin_approval' => 0,
-            'refund_amount' => (float) $detail->price + (float) ($detail->tax ?? 0),
+            'refund_amount' => $refundAmount,
             'reason' => $validated['reason'],
             'admin_seen' => 0,
             'refund_status' => 0,
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ];
+        if (Schema::hasColumn('refund_requests', 'return_quantity')) {
+            $insert['return_quantity'] = $reqQty;
+        }
+        $id = DB::table('refund_requests')->insertGetId($insert);
 
-        return $this->successResponse(['id' => $id], translate('Refund request submitted successfully.'), 201);
+        return $this->successResponse(['id' => $id, 'return_quantity' => $reqQty, 'refund_amount' => $refundAmount], translate('Refund request submitted successfully.'), 201);
     }
 
     public function followedSellers(Request $request)
@@ -874,7 +894,9 @@ class ExtendedPortalController extends Controller
         $discount = (float) ($validated['discount'] ?? 0);
         $shipping = (float) ($validated['shipping'] ?? 0);
 
-        $order = DB::transaction(function () use ($validated, $request, &$receiptItems, &$subtotal, &$taxPayableTotal, $discount, $shipping) {
+        $stockService = app(\App\Services\StockService::class);
+        try {
+        $order = DB::transaction(function () use ($validated, $request, &$receiptItems, &$subtotal, &$taxPayableTotal, $discount, $shipping, $stockService) {
             $order = new Order();
             $order->user_id = $request->user()->id;
             $order->seller_id = $request->user()->id;
@@ -894,7 +916,7 @@ class ExtendedPortalController extends Controller
             $order->grand_total = 0;
             $order->save();
 
-            foreach ($validated['items'] as $row) {
+            foreach (collect($validated['items'])->sortBy('product_id') as $row) {
                 $product = Product::with(['stocks.wholesalePrices', 'taxes'])->where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($row['product_id']);
                 $qty = (int) $row['qty'];
                 $variant = isset($row['variant']) ? (string) $row['variant'] : '';
@@ -911,7 +933,7 @@ class ExtendedPortalController extends Controller
                 $subtotal += $lineTotal;
                 $taxPayableTotal += $lineTaxPayable;
 
-                OrderDetail::create([
+                $detail = OrderDetail::create([
                     'order_id' => $order->id,
                     'seller_id' => $request->user()->id,
                     'product_id' => $product->id,
@@ -924,36 +946,17 @@ class ExtendedPortalController extends Controller
                     'delivery_status' => 'delivered',
                 ]);
 
-                // Safely decrement stock (variant row and product total, one lock)
-                if ($stock && $stock->qty < $qty && $product->stock_tracking) {
-                    throw new \RuntimeException(translate('Insufficient stock for') . ' ' . $product->getTranslation('name'));
-                }
-                $stockBefore = (int) $product->current_stock;
-                $applied = 0;
-                if ($stock) {
-                    $applied = min($qty, (int) $stock->qty);
-                    $stock->decrement('qty', $applied);
-                }
-                $product->current_stock = (int) ProductStock::where('product_id', $product->id)->sum('qty');
-                $product->num_of_sale = (int) $product->num_of_sale + $qty;
-                $product->save();
-                if ($applied > 0 && \Illuminate\Support\Facades\Schema::hasTable('stock_movements')) {
-                    DB::table('stock_movements')->insert([
-                        'product_id' => $product->id,
-                        'product_stock_id' => $stock ? $stock->id : null,
-                        'type' => 'sale',
-                        'quantity_change' => -$applied,
-                        'stock_before' => $stockBefore,
-                        'stock_after' => (int) $product->current_stock,
-                        'reason' => 'Seller portal POS sale',
-                        'reference' => 'order:' . $order->code . ' portal_order:' . $order->id . ':' . $product->id,
-                        'actor_id' => $request->user()->id,
-                        'actor_name' => $request->user()->name,
-                        'source' => 'order',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
+                // Deduct via unified StockService (respects reserved_qty & logs variant movement)
+                $stockService->deductForOrderDetail(
+                    $order,
+                    $detail,
+                    $product,
+                    $stock,
+                    $qty,
+                    'pos',
+                    $request->user(),
+                    'Seller portal POS sale (' . $order->code . ')'
+                );
 
                 $receiptItems[] = [
                     'product_name' => $product->getTranslation('name'),
@@ -971,6 +974,9 @@ class ExtendedPortalController extends Controller
             $order->save();
             return $order;
         });
+        } catch (\RuntimeException $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
 
         return $this->successResponse([
             'id' => $order->id,

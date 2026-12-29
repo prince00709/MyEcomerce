@@ -229,6 +229,7 @@ class CheckoutController extends Controller
             'pickup_point_id' => ['nullable', 'integer'],
             'additional_info' => ['nullable', 'string', 'max:1000'],
             'offline_trx_id' => ['nullable', 'string', 'max:120'],
+            'idempotency_key' => ['nullable', 'string', 'max:80'],
         ]);
 
         $tempUserId = Session::get('temp_user_id');
@@ -316,15 +317,43 @@ class CheckoutController extends Controller
         ];
         $paymentOption = (string) $validated['payment_option'];
         $gatewayService = app(\App\Services\PaymentGatewayService::class);
-        if ($gatewayService->isOnlineGateway($paymentOption)) {
+        $isOnlineGateway = $gatewayService->isOnlineGateway($paymentOption);
+        if ($isOnlineGateway) {
             $configError = $gatewayService->configurationError($paymentOption);
             if ($configError !== null) {
                 return $this->errorResponse($configError, 422);
             }
         }
 
+        $idempotencyKey = trim((string) ($validated['idempotency_key'] ?? $request->header('X-Idempotency-Key', '')));
+        if ($idempotencyKey === '') {
+            $idempotencyKey = null;
+        }
+        $holdMinutes = max(1, (int) get_setting('payment_hold_minutes', 30));
+        $stockService = app(\App\Services\StockService::class);
+
         try {
-            $result = DB::transaction(function () use ($carts, $user, $tempUserId, $shippingSnapshot, $validated, $resolvedCityId, $resolvedAreaId, $fxContext) {
+            $result = DB::transaction(function () use ($carts, $user, $tempUserId, $shippingSnapshot, $validated, $resolvedCityId, $resolvedAreaId, $fxContext, $isOnlineGateway, $idempotencyKey, $holdMinutes, $stockService) {
+                // Correction #3: cancel any earlier pending unpaid online order matching this checkout idempotency key and release its reservation
+                if ($isOnlineGateway && $idempotencyKey !== null && Schema::hasColumn('orders', 'checkout_idempotency_key')) {
+                    $priorQuery = Order::with('orderDetails')
+                        ->where('checkout_idempotency_key', $idempotencyKey)
+                        ->where('payment_status', 'unpaid')
+                        ->where('delivery_status', 'pending');
+                    if ($user) {
+                        $priorQuery->where('user_id', $user->id);
+                    }
+                    foreach ($priorQuery->lockForUpdate()->get() as $priorOrder) {
+                        $stockService->releaseOrderReservations($priorOrder, 'released', $user, 'Replaced by retry checkout');
+                        $priorOrder->delivery_status = 'cancelled';
+                        $priorOrder->save();
+                        foreach ($priorOrder->orderDetails as $pd) {
+                            $pd->delivery_status = 'cancelled';
+                            $pd->save();
+                        }
+                    }
+                }
+
                 $combinedOrder = new CombinedOrder();
                 $combinedOrder->user_id = $user?->id ?? 0;
                 $combinedOrder->shipping_address = json_encode($shippingSnapshot);
@@ -352,6 +381,9 @@ class CheckoutController extends Controller
                         $orderCode = $orderPrefix . date('Ymd-His') . rand(100, 999);
                     }
                     $order->code = $orderCode;
+                    if ($idempotencyKey !== null && Schema::hasColumn('orders', 'checkout_idempotency_key')) {
+                        $order->checkout_idempotency_key = $idempotencyKey;
+                    }
                     $order->date = strtotime('now');
                     $order->payment_status = 'unpaid';
                     $order->currency_code = $fxContext['code'];
@@ -437,20 +469,31 @@ class CheckoutController extends Controller
                     $couponLinesForEval = [];
                     $requestedCouponCode = null;
 
-                    foreach ($sellerCarts as $cartItem) {
+                    // Lock in deterministic product_id order to prevent deadlocks under concurrent orders
+                    foreach ($sellerCarts->sortBy('product_id') as $cartItem) {
                         $product = Product::with(['stocks.wholesalePrices', 'taxes'])->lockForUpdate()->findOrFail($cartItem->product_id);
                         $stock = $cartItem->variation !== ''
                             ? $product->stocks->where('variant', $cartItem->variation)->first()
                             : $product->stocks->first();
 
-                        // Stock tracking off: the product sells without a stock check.
-                        if (!$stock || ($product->stock_tracking && (int) $stock->qty < (int) $cartItem->quantity)) {
-                            throw new \RuntimeException(
-                                translate('Insufficient stock for') . ' ' . $product->getTranslation('name')
-                            );
+                        $qty = max(1, (int) $cartItem->quantity);
+                        if ($stockService->isTrackingActive($product)) {
+                            if (!$stock) {
+                                throw new \RuntimeException(
+                                    translate('Selected variation is unavailable for') . ' ' . $product->getTranslation('name')
+                                );
+                            }
+                            $lockedStockRow = \App\Models\ProductStock::whereKey($stock->id)->lockForUpdate()->first();
+                            $available = $lockedStockRow ? $stockService->availableQty($lockedStockRow) : 0;
+                            if ($available < $qty) {
+                                throw new \RuntimeException(
+                                    translate('Insufficient stock for') . ' ' . $product->getTranslation('name') .
+                                    ' (' . $available . ' ' . translate('available') . ').'
+                                );
+                            }
+                            $stock = $lockedStockRow;
                         }
 
-                        $qty = max(1, (int) $cartItem->quantity);
                         $isBundle = !empty($cartItem->group_product_id);
                         $pricing = $isBundle
                             ? ['unit_price' => round((float) $cartItem->price, 2), 'is_wholesale_tier' => false]
@@ -543,33 +586,6 @@ class CheckoutController extends Controller
                                 'carrier_wise_shipping' => round($carrierZoneFee / $sellerItemCount, 2),
                                 default => round($productWiseLineFee, 2),
                             };
-                        // Deduct inventory atomically
-                        $stockBefore = (int) $product->current_stock;
-                        $qtyBefore = (int) $stock->qty;
-                        $stock->qty = max(0, $qtyBefore - $qtyFactor);
-                        $stock->save();
-
-                        $product->num_of_sale = (int) $product->num_of_sale + $qtyFactor;
-                        $product->current_stock = (int) \App\Models\ProductStock::where('product_id', $product->id)->sum('qty');
-                        $product->save();
-
-                        $qtyChange = (int) $stock->qty - $qtyBefore;
-                        if ($qtyChange !== 0 && \Illuminate\Support\Facades\Schema::hasTable('stock_movements')) {
-                            \Illuminate\Support\Facades\DB::table('stock_movements')->insert([
-                                'product_id' => $product->id,
-                                'product_stock_id' => $stock->id,
-                                'type' => 'sale',
-                                'quantity_change' => $qtyChange,
-                                'stock_before' => $stockBefore,
-                                'stock_after' => (int) $product->current_stock,
-                                'reason' => 'Order placed',
-                                'reference' => 'order:' . $order->code . ' cart_item:' . $cartItem->id,
-                                'source' => 'order',
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ]);
-                        }
-
                         $detail = new OrderDetail();
                         $detail->order_id = $order->id;
                         $detail->seller_id = $product->user_id;
@@ -584,6 +600,31 @@ class CheckoutController extends Controller
                         $detail->payment_status = 'unpaid';
                         $detail->delivery_status = 'pending';
                         $detail->save();
+
+                        // Reserve stock for online gateways (hold until payment), or deduct immediately for COD/offline
+                        if ($isOnlineGateway) {
+                            $stockService->reserveForOrderDetail(
+                                $order,
+                                $detail,
+                                $product,
+                                $stock,
+                                $qtyFactor,
+                                $holdMinutes,
+                                $user?->id,
+                                $tempUserId
+                            );
+                        } else {
+                            $stockService->deductForOrderDetail(
+                                $order,
+                                $detail,
+                                $product,
+                                $stock,
+                                $qtyFactor,
+                                'order',
+                                $user,
+                                'Order placed (' . $order->code . ')'
+                            );
+                        }
 
                         $subtotal += $lineSubtotal;
                         $tax += $lineTax;
@@ -626,11 +667,13 @@ class CheckoutController extends Controller
 
                 $combinedOrder->save();
 
-                // Clear cart items
-                if ($user) {
-                    Cart::where('user_id', $user->id)->delete();
-                } elseif ($tempUserId) {
-                    Cart::where('temp_user_id', $tempUserId)->delete();
+                // Business decision: keep cart until online payment succeeds; clear immediately for COD/offline
+                if (!$isOnlineGateway) {
+                    if ($user) {
+                        Cart::where('user_id', $user->id)->delete();
+                    } elseif ($tempUserId) {
+                        Cart::where('temp_user_id', $tempUserId)->delete();
+                    }
                 }
 
                 Session::put('combined_order_id', $combinedOrder->id);
@@ -655,7 +698,7 @@ class CheckoutController extends Controller
                 ];
             });
 
-            if ($gatewayService->isOnlineGateway($paymentOption)) {
+            if ($isOnlineGateway) {
                 try {
                     $combined = CombinedOrder::findOrFail($result['combined_order_id']);
                     $init = $gatewayService->initiate($paymentOption, $combined, $user);
@@ -667,11 +710,20 @@ class CheckoutController extends Controller
                         'combined_order_id' => $result['combined_order_id'] ?? null,
                         'error' => $e->getMessage(),
                     ]);
-                    $result['payment_redirect_url'] = null;
-                    return $this->successResponse(
-                        $result,
-                        translate('Order placed, but the payment gateway could not be started: ') . $e->getMessage(),
-                        201
+                    // Release reservations immediately when gateway initiation fails so stock is never stranded
+                    foreach (Order::with('orderDetails')->where('combined_order_id', $result['combined_order_id'])->get() as $failedOrder) {
+                        $stockService->releaseOrderReservations($failedOrder, 'released', $user, 'Payment gateway initiation failed');
+                        $failedOrder->delivery_status = 'cancelled';
+                        $failedOrder->payment_status = 'failed';
+                        $failedOrder->save();
+                        foreach ($failedOrder->orderDetails as $fd) {
+                            $fd->delivery_status = 'cancelled';
+                            $fd->save();
+                        }
+                    }
+                    return $this->errorResponse(
+                        translate('Payment gateway could not be started: ') . $e->getMessage(),
+                        422
                     );
                 }
             }

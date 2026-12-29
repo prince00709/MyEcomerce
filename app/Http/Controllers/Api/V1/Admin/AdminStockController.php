@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\Product;
+use App\Models\ProductStock;
 use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ class AdminStockController extends Controller
         return $this->errorResponse('You do not have permission for this action.', 403);
     }
 
-    /** Product stock list with filters, summary counts and paging. */
+    /** Product stock list with filters, reserved/available breakdown, summary counts and paging. */
     public function index(Request $request)
     {
         if ($denied = $this->allow($request, 'view_stock')) {
@@ -46,9 +47,20 @@ class AdminStockController extends Controller
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
         ]);
 
+        $stockCols = ['id', 'product_id', 'variant', 'sku', 'qty'];
+        foreach (['reserved_qty', 'low_stock_threshold', 'low_stock_alerted_at'] as $col) {
+            if (Schema::hasColumn('product_stocks', $col)) {
+                $stockCols[] = $col;
+            }
+        }
+
         $query = Product::query()->select([
-            'id', 'name', 'part_number', 'current_stock', 'low_stock_quantity', 'stock_tracking', 'published', 'wholesale_product',
-        ])->with(['stocks' => fn ($q) => $q->select(['id', 'product_id', 'variant', 'sku', 'qty'])->with(['wholesalePrices:id,product_stock_id,min_qty,max_qty,price'])]);
+            'id', 'name', 'part_number', 'oem_number', 'current_stock', 'low_stock_quantity', 'stock_tracking', 'published', 'wholesale_product',
+        ])->with(['stocks' => fn ($q) => $q->select($stockCols)->with(['wholesalePrices:id,product_stock_id,min_qty,max_qty,price'])]);
+
+        if (Schema::hasColumn('products', 'archived_at')) {
+            $query->whereNull('archived_at');
+        }
 
         $wholesale = $validated['wholesale'] ?? 'all';
         if ($wholesale === 'wholesale') {
@@ -60,7 +72,10 @@ class AdminStockController extends Controller
         if (!empty($validated['search'])) {
             $term = '%' . $validated['search'] . '%';
             $query->where(function ($q) use ($term) {
-                $q->where('name', 'like', $term)->orWhere('part_number', 'like', $term);
+                $q->where('name', 'like', $term)
+                    ->orWhere('part_number', 'like', $term)
+                    ->orWhere('oem_number', 'like', $term)
+                    ->orWhereHas('stocks', fn ($sq) => $sq->where('sku', 'like', $term)->orWhere('variant', 'like', $term));
             });
         }
 
@@ -79,35 +94,60 @@ class AdminStockController extends Controller
         $paged = $query->orderBy('current_stock')->orderBy('id', 'desc')
             ->paginate((int) ($validated['per_page'] ?? 20));
 
-        $items = collect($paged->items())->map(fn (Product $p) => [
-            'id' => $p->id,
-            'name' => $p->name,
-            'part_number' => $p->part_number,
-            'current_stock' => (int) $p->current_stock,
-            'low_stock_quantity' => (int) ($p->low_stock_quantity ?? 1),
-            'stock_tracking' => (bool) $p->stock_tracking,
-            'published' => (bool) $p->published,
-            'wholesale_product' => (bool) $p->wholesale_product,
-            'variants' => $p->stocks->map(fn ($s) => [
-                'id' => $s->id,
-                'variant' => $s->variant ?: 'Default',
-                'sku' => $s->sku,
-                'qty' => (int) $s->qty,
-                'tiers' => $s->wholesalePrices->map(fn ($t) => [
-                    'min_qty' => (int) $t->min_qty,
-                    'max_qty' => ($t->max_qty !== null && (int) $t->max_qty > 0) ? (int) $t->max_qty : null,
-                    'price' => (float) $t->price,
-                ])->values(),
-            ])->values(),
-        ]);
+        $items = collect($paged->items())->map(function (Product $p) {
+            $reservedSum = (int) $p->stocks->sum(fn ($s) => (int) ($s->reserved_qty ?? 0));
+            $onHandSum = $p->stocks->isNotEmpty() ? (int) $p->stocks->sum('qty') : (int) $p->current_stock;
+            return [
+                'id' => $p->id,
+                'name' => $p->name,
+                'part_number' => $p->part_number,
+                'oem_number' => $p->oem_number,
+                'current_stock' => $onHandSum,
+                'reserved_qty' => $reservedSum,
+                'available_qty' => max(0, $onHandSum - $reservedSum),
+                'low_stock_quantity' => (int) ($p->low_stock_quantity ?? 1),
+                'stock_tracking' => (bool) $p->stock_tracking,
+                'published' => (bool) $p->published,
+                'wholesale_product' => (bool) $p->wholesale_product,
+                'variants' => $p->stocks->map(function ($s) use ($p) {
+                    $qty = (int) $s->qty;
+                    $reserved = (int) ($s->reserved_qty ?? 0);
+                    return [
+                        'id' => $s->id,
+                        'variant' => $s->variant ?: 'Default',
+                        'sku' => $s->sku,
+                        'qty' => $qty,
+                        'reserved_qty' => $reserved,
+                        'available_qty' => max(0, $qty - $reserved),
+                        'low_stock_threshold' => $s->low_stock_threshold !== null ? (int) $s->low_stock_threshold : null,
+                        'effective_threshold' => $this->stock->effectiveThreshold($p, $s),
+                        'low_stock_alerted_at' => $s->low_stock_alerted_at ?? null,
+                        'tiers' => $s->wholesalePrices->map(fn ($t) => [
+                            'min_qty' => (int) $t->min_qty,
+                            'max_qty' => ($t->max_qty !== null && (int) $t->max_qty > 0) ? (int) $t->max_qty : null,
+                            'price' => (float) $t->price,
+                        ])->values(),
+                    ];
+                })->values(),
+            ];
+        });
+
+        $baseQuery = Product::query();
+        if (Schema::hasColumn('products', 'archived_at')) {
+            $baseQuery->whereNull('archived_at');
+        }
+        $reservedTotal = Schema::hasColumn('product_stocks', 'reserved_qty')
+            ? (int) DB::table('product_stocks')->sum('reserved_qty')
+            : 0;
 
         $summary = [
-            'total' => Product::count(),
-            'tracked' => Product::where('stock_tracking', true)->count(),
-            'out' => Product::where('stock_tracking', true)->where('current_stock', '<=', 0)->count(),
-            'low' => Product::where('stock_tracking', true)->where('current_stock', '>', 0)
+            'total' => (clone $baseQuery)->count(),
+            'tracked' => (clone $baseQuery)->where('stock_tracking', true)->count(),
+            'out' => (clone $baseQuery)->where('stock_tracking', true)->where('current_stock', '<=', 0)->count(),
+            'low' => (clone $baseQuery)->where('stock_tracking', true)->where('current_stock', '>', 0)
                 ->whereColumn('current_stock', '<=', 'low_stock_quantity')->count(),
-            'untracked' => Product::where('stock_tracking', false)->count(),
+            'untracked' => (clone $baseQuery)->where('stock_tracking', false)->count(),
+            'reserved_total' => $reservedTotal,
         ];
 
         return $this->paginatedResponse($paged, $items, 'Stock list loaded', ['summary' => $summary]);
@@ -168,6 +208,40 @@ class AdminStockController extends Controller
         return $this->successResponse($movement, 'Stock updated');
     }
 
+    /** Update per-variant or product-level low-stock threshold. */
+    public function updateThreshold(Request $request, int $id)
+    {
+        if ($denied = $this->allow($request, 'adjust_stock')) {
+            return $denied;
+        }
+
+        $validated = $request->validate([
+            'variant_id' => ['nullable', 'integer'],
+            'low_stock_threshold' => ['nullable', 'integer', 'min:0', 'max:100000'],
+        ]);
+
+        $product = Product::findOrFail($id);
+        if (!empty($validated['variant_id'])) {
+            $stock = ProductStock::where('product_id', $product->id)->whereKey($validated['variant_id'])->firstOrFail();
+            if (Schema::hasColumn('product_stocks', 'low_stock_threshold')) {
+                $stock->low_stock_threshold = $validated['low_stock_threshold'];
+                $stock->save();
+                $this->stock->evaluateLowStockAlert($product, $stock);
+            }
+            return $this->successResponse([
+                'variant_id' => $stock->id,
+                'low_stock_threshold' => $stock->low_stock_threshold,
+            ], 'Variant low-stock threshold updated');
+        }
+
+        $product->low_stock_quantity = (int) ($validated['low_stock_threshold'] ?? 1);
+        $product->save();
+        return $this->successResponse([
+            'product_id' => $product->id,
+            'low_stock_quantity' => (int) $product->low_stock_quantity,
+        ], 'Product low-stock threshold updated');
+    }
+
     /** Turn stock tracking on or off for one product. */
     public function toggleTracking(Request $request, int $id)
     {
@@ -177,9 +251,9 @@ class AdminStockController extends Controller
 
         $validated = $request->validate(['target' => ['required', 'boolean']]);
         $product = Product::findOrFail($id);
-        $this->stock->setTracking($product, (bool) $validated['target'], $request->user());
+        $result = $this->stock->setTracking($product, (bool) $validated['target'], $request->user());
 
-        return $this->successResponse(['stock_tracking' => (bool) $validated['target']], 'Stock tracking updated');
+        return $this->successResponse($result, $result['warning'] ?: 'Stock tracking updated');
     }
 
     /** Audit history for one product, or all products. */
@@ -202,7 +276,13 @@ class AdminStockController extends Controller
 
         $query = DB::table('stock_movements as m')
             ->leftJoin('products as p', 'p.id', '=', 'm.product_id')
-            ->select('m.*', 'p.name as product_name', 'p.part_number');
+            ->leftJoin('product_stocks as ps', 'ps.id', '=', 'm.product_stock_id')
+            ->select(
+                'm.*',
+                'p.name as product_name',
+                'p.part_number',
+                DB::raw("COALESCE(NULLIF(m.variant_name, ''), NULLIF(ps.variant, ''), 'Default') as resolved_variant_name")
+            );
 
         if (!empty($validated['product_id'])) {
             $query->where('m.product_id', $validated['product_id']);

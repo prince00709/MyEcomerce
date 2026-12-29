@@ -24,6 +24,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('orders:release-expired-reservations')->everyTwoMinutes()->withoutOverlapping();
         $schedule->command('orders:cancel-unpaid')->everyTenMinutes()->withoutOverlapping();
         $schedule->command('currency:update-rates')->daily()->withoutOverlapping()
             ->when(fn () => (string) get_setting('currency_auto_update', '0') === '1');

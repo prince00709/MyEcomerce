@@ -3300,6 +3300,9 @@ class AdminExtendedController extends Controller
         $validated = $request->validate([
             'action' => ['required', 'in:approve,reject'],
             'reject_reason' => ['nullable', 'string', 'max:500'],
+            'restock_items' => ['nullable', 'boolean'],
+            'return_quantity' => ['nullable', 'integer', 'min:1'],
+            'refund_method' => ['nullable', 'in:wallet,manual,gateway'],
         ]);
 
         $refund = DB::table('refund_requests')->where('id', $id)->first();
@@ -3308,13 +3311,74 @@ class AdminExtendedController extends Controller
         }
 
         if ($validated['action'] === 'approve') {
-            DB::table('refund_requests')->where('id', $id)->update([
-                'admin_approval' => 1,
-                'refund_status' => 1,
-                'admin_seen' => 1,
-                'updated_at' => now(),
-            ]);
-            return $this->successResponse(null, translate('Refund approved.'));
+            if ((int) ($refund->refund_status ?? 0) === 1) {
+                return $this->successResponse(['restocked' => false], translate('Refund was already approved.'));
+            }
+
+            $restockItems = array_key_exists('restock_items', $validated)
+                ? (bool) $validated['restock_items']
+                : (bool) ($refund->restock_items ?? true);
+            $refundMethod = $validated['refund_method'] ?? ($refund->refund_method ?? 'wallet');
+            $stockService = app(\App\Services\StockService::class);
+            $restocked = false;
+
+            DB::transaction(function () use ($id, $refund, $validated, $restockItems, $refundMethod, $stockService, $request, &$restocked) {
+                $detail = \App\Models\OrderDetail::find($refund->order_detail_id);
+                $qtyToReturn = (int) ($validated['return_quantity'] ?? ($refund->return_quantity ?? 0));
+                if ($qtyToReturn <= 0 && $detail) {
+                    $qtyToReturn = max(0, (int) $detail->quantity - (int) ($detail->returned_qty ?? 0));
+                }
+
+                if ($restockItems && $detail && $qtyToReturn > 0) {
+                    $restocked = $stockService->restockForReturn(
+                        $detail,
+                        $qtyToReturn,
+                        $id,
+                        $request->user(),
+                        'Refund #' . $id . ' approved'
+                    );
+                }
+
+                // Credit customer wallet when refund method is wallet
+                $amount = round((float) ($refund->refund_amount ?? 0), 2);
+                if ($refundMethod === 'wallet' && $amount > 0 && !empty($refund->user_id)) {
+                    $customer = User::whereKey($refund->user_id)->lockForUpdate()->first();
+                    if ($customer) {
+                        $customer->balance = round((float) ($customer->balance ?? 0) + $amount, 2);
+                        $customer->save();
+                        if (Schema::hasTable('wallets')) {
+                            DB::table('wallets')->insert([
+                                'user_id' => $customer->id,
+                                'added_by' => 'admin',
+                                'amount' => $amount,
+                                'payment_method' => 'refund',
+                                'payment_details' => json_encode(['refund_request_id' => $id, 'order_id' => $refund->order_id]),
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    }
+                }
+
+                $update = [
+                    'admin_approval' => 1,
+                    'refund_status' => 1,
+                    'admin_seen' => 1,
+                    'updated_at' => now(),
+                ];
+                if (Schema::hasColumn('refund_requests', 'restock_items')) {
+                    $update['restock_items'] = $restockItems ? 1 : 0;
+                }
+                if (Schema::hasColumn('refund_requests', 'restocked_at') && $restocked) {
+                    $update['restocked_at'] = now();
+                }
+                if (Schema::hasColumn('refund_requests', 'refund_method')) {
+                    $update['refund_method'] = $refundMethod;
+                }
+                DB::table('refund_requests')->where('id', $id)->update($update);
+            });
+
+            return $this->successResponse(['restocked' => $restocked], translate('Refund approved.'));
         }
 
         DB::table('refund_requests')->where('id', $id)->update([
