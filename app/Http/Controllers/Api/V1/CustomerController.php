@@ -284,6 +284,11 @@ class CustomerController extends Controller
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
 
+        $bundleIds = $order->orderDetails->pluck('combo_id')->filter()->unique()->values();
+        $slotIds = $order->orderDetails->pluck('group_product_slot_id')->filter()->unique()->values();
+        $bundles = $bundleIds->isNotEmpty() ? \App\Models\GroupProduct::whereIn('id', $bundleIds)->pluck('name', 'id') : collect();
+        $slots = $slotIds->isNotEmpty() ? \App\Models\GroupProductSlot::whereIn('id', $slotIds)->pluck('name', 'id') : collect();
+
         return $this->successResponse([
             'id' => $order->id,
             'code' => $order->code,
@@ -303,6 +308,10 @@ class CustomerController extends Controller
             'items' => $order->orderDetails->map(fn ($d) => [
                 'id' => $d->id,
                 'product_id' => $d->product_id,
+                'combo_id' => $d->combo_id ? (int) $d->combo_id : null,
+                'bundle_name' => $d->combo_id ? ($bundles[$d->combo_id] ?? null) : null,
+                'slot_name' => $d->group_product_slot_id ? ($slots[$d->group_product_slot_id] ?? null) : null,
+                'bundle_hash' => $d->group_product_slot_combination_hash ?: null,
                 'product_name' => $d->product?->getTranslation('name') ?? 'Product',
                 'product_slug' => $d->product?->slug,
                 'thumbnail' => $d->product?->thumbnail_img ? uploaded_asset($d->product->thumbnail_img) : static_asset('assets/img/placeholder.jpg'),

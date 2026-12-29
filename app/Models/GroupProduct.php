@@ -13,18 +13,23 @@ class GroupProduct extends Model
         'name',
         'description',
         'slug',
+        'category_id',
         'thumbnail_img',
         'deal_type',
+        'pricing_mode',
         'buy_quantity',
         'free_quantity',
         'random_free_products',
         'has_discount',
         'discount_amount',
         'discount_type',
+        'discount_start_date',
+        'discount_end_date',
         'bundle_price',
         'refundable',
         'refund_note_id',
         'published',
+        'featured',
         'active',
         'meta_title',
         'meta_description',
@@ -35,7 +40,11 @@ class GroupProduct extends Model
         'has_discount' => 'boolean',
         'refundable' => 'boolean',
         'published' => 'boolean',
+        'featured' => 'boolean',
         'active' => 'boolean',
+        'category_id' => 'integer',
+        'discount_start_date' => 'integer',
+        'discount_end_date' => 'integer',
         'buy_quantity' => 'integer',
         'free_quantity' => 'integer',
         'discount_amount' => 'decimal:2',
@@ -55,6 +64,11 @@ class GroupProduct extends Model
     public function freeItems()
     {
         return $this->hasMany(GroupProductItem::class)->where('is_free', true)->orderBy('sort_order');
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     public function slots()

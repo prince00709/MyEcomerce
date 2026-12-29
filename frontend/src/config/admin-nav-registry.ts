@@ -189,6 +189,7 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
               ],
             },
             { id: "prod-stock", href: "/admin/products/stock", label: tr("Stock"), group: 3, matchPaths: ["/admin/products/stock"] },
+            { id: "prod-groups", href: "/admin/group-products", label: tr("Group Products"), group: 3, matchPaths: ["/admin/group-products"] },
             { id: "prod-reviews", href: "/admin/reviews", label: tr("Reviews"), group: 3 },
             {
               id: "prod-data",

@@ -340,6 +340,14 @@ export function MegaMenuBar({
                 <span>{t("Wholesale", "الجملة")}</span>
               </Link>
             )}
+            {isFeatureEnabled("products.groups") && (
+              <Link
+                href="/bundles"
+                className="inline-flex h-8 items-center gap-1 rounded-xl border border-[var(--sg-border)] bg-[var(--sg-surface)] px-2.5 text-[11px] font-bold text-[var(--sg-ink)] hover:border-[var(--sg-red)] hover:text-[var(--sg-red)] transition whitespace-nowrap"
+              >
+                <span>{t("Bundles", "الباقات")}</span>
+              </Link>
+            )}
             {showRfq && (
               <Link
                 href="/track-your-order"

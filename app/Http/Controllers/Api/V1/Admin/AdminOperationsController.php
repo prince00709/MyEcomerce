@@ -205,10 +205,16 @@ class AdminOperationsController extends Controller
                 $deliveryType = ($d->shipping_type ?: $order->shipping_type) === 'pickup_point'
                     ? 'Pickup Point'
                     : 'Home Delivery';
+                $bundleName = $d->combo_id ? \App\Models\GroupProduct::whereKey($d->combo_id)->value('name') : null;
+                $slotName = $d->group_product_slot_id ? \App\Models\GroupProductSlot::whereKey($d->group_product_slot_id)->value('name') : null;
 
                 return [
                     'id' => $d->id,
                     'product_id' => $d->product_id,
+                    'combo_id' => $d->combo_id ? (int) $d->combo_id : null,
+                    'bundle_name' => $bundleName,
+                    'slot_name' => $slotName,
+                    'bundle_hash' => $d->group_product_slot_combination_hash ?: null,
                     'product_name' => $d->product?->getTranslation('name') ?? 'Product',
                     'sku' => $sku,
                     'thumbnail' => $d->product?->thumbnail_img ? uploaded_asset($d->product->thumbnail_img) : null,

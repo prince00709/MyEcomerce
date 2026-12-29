@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminCatalogController;
 use App\Http\Controllers\Api\V1\Admin\AdminCatalogToolsController;
 use App\Http\Controllers\Api\V1\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\AdminExtendedController;
+use App\Http\Controllers\Api\V1\Admin\AdminGroupProductController;
 use App\Http\Controllers\Api\V1\Admin\AdminLocationController;
 use App\Http\Controllers\Api\V1\Admin\AdminModuleController;
 use App\Http\Controllers\Api\V1\Admin\AdminStockController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\ExtendedPortalController;
+use App\Http\Controllers\Api\V1\GroupProductController;
 use App\Http\Controllers\Api\V1\HomepageController;
 use App\Http\Controllers\Api\V1\SellerController;
 use App\Http\Controllers\Api\V1\UploadController;
@@ -123,6 +125,13 @@ Route::get('/products/{slug}', [CatalogController::class, 'productDetail']);
 Route::post('/products/{slug}/variant-price', [CatalogController::class, 'variantPrice']);
 Route::post('/products/{slug}/queries', [CatalogController::class, 'submitQuery'])->middleware(['auth:sanctum', 'module:product_queries']);
 
+// Group Products (Slot-based Bundles)
+Route::prefix('bundles')->middleware('module:products.groups')->group(function () {
+    Route::get('/', [GroupProductController::class, 'index']);
+    Route::get('/{slug}', [GroupProductController::class, 'show']);
+    Route::post('/{slug}/price', [GroupProductController::class, 'price']);
+});
+
 Route::get('/compare', [CatalogController::class, 'compareList'])->middleware('module:catalog.compare');
 Route::post('/compare/toggle', [CatalogController::class, 'toggleCompare'])->middleware('module:catalog.compare');
 Route::post('/compare/reset', [CatalogController::class, 'resetCompare'])->middleware('module:catalog.compare');
@@ -142,6 +151,8 @@ Route::prefix('cart')->group(function () {
     Route::post('/items', [CartController::class, 'addItem'])->middleware('module:orders');
     Route::patch('/items/{id}', [CartController::class, 'updateItem'])->middleware('module:orders');
     Route::delete('/items/{id}', [CartController::class, 'removeItem']);
+    Route::post('/bundles', [GroupProductController::class, 'addToCart'])->middleware(['module:products.groups', 'module:orders']);
+    Route::delete('/bundles/{hash}', [GroupProductController::class, 'removeFromCart']);
     Route::delete('/clear', [CartController::class, 'clear']);
     Route::post('/coupon', [CartController::class, 'applyCoupon'])->middleware('module:coupons');
     Route::delete('/coupon', [CartController::class, 'removeCoupon']);
@@ -310,6 +321,15 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         Route::post('/{id}/adjust', [AdminStockController::class, 'adjust']);
         Route::post('/{id}/threshold', [AdminStockController::class, 'updateThreshold']);
         Route::post('/{id}/tracking', [AdminStockController::class, 'toggleTracking']);
+    });
+    Route::prefix('group-products')->middleware('module:products.groups')->group(function () {
+        Route::get('/', [AdminGroupProductController::class, 'index']);
+        Route::get('/meta', [AdminGroupProductController::class, 'meta']);
+        Route::get('/{id}', [AdminGroupProductController::class, 'show']);
+        Route::post('/', [AdminGroupProductController::class, 'store']);
+        Route::put('/{id}', [AdminGroupProductController::class, 'update']);
+        Route::post('/{id}/toggle', [AdminGroupProductController::class, 'toggle']);
+        Route::delete('/{id}', [AdminGroupProductController::class, 'destroy']);
     });
     Route::middleware('module:catalog.bulk_tools')->group(function () {
         Route::get('/products/bulk-import/meta', [AdminCatalogToolsController::class, 'bulkImportMeta']);

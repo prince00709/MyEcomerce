@@ -42,3 +42,16 @@ Branch: `feat/product-module-bundles`
   1. Open `/admin/addons` and toggle `Wholesale & B2B` OFF → confirm `/wholesale` hides, wholesale products disappear immediately from `/search`, and toggling back ON restores them with zero data loss.
   2. Toggle `Orders & Checkout` OFF → confirm adding to cart / checkout / POS order creation are blocked while `/admin/orders` and `/customer/orders` still show existing orders; toggle back ON.
   3. Toggle `Attributes & Colors` OFF → edit an existing variant product in `/admin/products` and confirm its variants remain intact; toggle back ON.
+
+## Phase 6 — Group Products (Slot-Based Bundles)
+- **Migration**: `database/migrations/2026_12_29_174001_phase6_group_products_extensions.php` (tested `up -> down -> up` on `myecomerce_db_test`, applied to `myecomerce_db`): adds `category_id` (regular `categories`), `pricing_mode`, `discount_start_date`, `discount_end_date`, `featured` on `group_products`; `min_qty`, `max_qty`, `is_required`, `allow_duplicates` on `group_product_slots`; `product_stock_id`, `override_price` on `group_product_slot_items`.
+- **Changes**:
+  - Registered `products.groups` module under `products` in `ModuleManager` and synced on live & test DBs.
+  - Built `GroupProductService` enforcing single-seller/in-house rule, Correction #10 (fixed-price requires all slots required with `min_qty === max_qty`), Correction #11 (free slots have their own explicit allowed product list), real savings computed against `PricingService` standalone prices, and admin `costs_more_warning`.
+  - Built `AdminGroupProductController` (`/api/v1/admin/group-products*`) and `GroupProductController` (`/api/v1/bundles*`, `POST /api/v1/cart/bundles`, `DELETE /api/v1/cart/bundles/{hash}`), wired into `CartController`, `CheckoutController` (persists `combo_id`, `group_product_slot_id`, `group_product_slot_combination_hash`, deducts/reserves per-item stock via `StockService`, cancels & restocks cleanly, blocks coupons on bundle lines), and order detail views.
+  - Built Admin CRUD + Slot Builder (`/admin/group-products`), Storefront Bundle Listing (`/bundles`), Storefront Slot-by-Slot Order Page (`/bundles/[slug]`), and header/mega-menu/mobile/footer links gated by `products.groups`.
+- **Verification**: 62/62 PHPUnit tests (768 assertions), 5/5 Vitest, Next.js build (126/126 routes), both live & test DBs invariant.
+- **Browser check**:
+  1. Open `/admin/group-products` → create a bundle with 2 slots (try Fixed Price vs Sum of Slots and a Free Gift slot) and confirm savings & any price warning show cleanly.
+  2. Open `/bundles` → click into `/bundles/[slug]`, pick products/variants slot by slot, confirm live total & real savings update, add to cart, checkout, and cancel from `/customer/orders` to verify per-item stock deduction & restock in `/admin/products/stock`.
+  3. Toggle `Group Products & Bundles` OFF in `/admin/addons` → confirm `/bundles` and `/admin/group-products` hide/block cleanly while existing bundle orders stay readable; toggle back ON.

@@ -477,6 +477,11 @@ class CheckoutController extends Controller
                                 translate('Wholesale ordering is currently disabled. Please remove') . ' ' . $product->getTranslation('name') . ' ' . translate('from your cart.')
                             );
                         }
+                        if (!empty($cartItem->group_product_id) && !\App\Services\ModuleManager::isEnabled('products.groups')) {
+                            throw new \RuntimeException(
+                                translate('Bundle ordering is currently disabled. Please remove bundle items from your cart.')
+                            );
+                        }
                         $stock = $cartItem->variation !== ''
                             ? $product->stocks->where('variant', $cartItem->variation)->first()
                             : $product->stocks->first();
@@ -595,6 +600,9 @@ class CheckoutController extends Controller
                         $detail->order_id = $order->id;
                         $detail->seller_id = $product->user_id;
                         $detail->product_id = $product->id;
+                        $detail->combo_id = $cartItem->group_product_id ?: null;
+                        $detail->group_product_slot_id = $cartItem->group_product_slot_id ?: null;
+                        $detail->group_product_slot_combination_hash = $cartItem->group_product_slot_combination_hash ?: null;
                         $detail->variation = $cartItem->variation ?? '';
                         $detail->price = $lineSubtotal;
                         $detail->coupon_discount = $lineDiscount;
@@ -605,6 +613,15 @@ class CheckoutController extends Controller
                         $detail->payment_status = 'unpaid';
                         $detail->delivery_status = 'pending';
                         $detail->save();
+
+                        $deductReason = 'Order placed (' . $order->code . ')';
+                        if (!empty($cartItem->group_product_id)) {
+                            $bName = \App\Models\GroupProduct::whereKey($cartItem->group_product_id)->value('name') ?? ('Bundle #' . $cartItem->group_product_id);
+                            $sName = $cartItem->group_product_slot_id
+                                ? (\App\Models\GroupProductSlot::whereKey($cartItem->group_product_slot_id)->value('name') ?? 'Slot')
+                                : 'Slot';
+                            $deductReason = "Bundle order placed ({$bName} / {$sName})";
+                        }
 
                         // Reserve stock for online gateways (hold until payment), or deduct immediately for COD/offline
                         if ($isOnlineGateway) {
@@ -627,7 +644,7 @@ class CheckoutController extends Controller
                                 $qtyFactor,
                                 'order',
                                 $user,
-                                'Order placed (' . $order->code . ')'
+                                $deductReason
                             );
                         }
 

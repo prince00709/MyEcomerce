@@ -373,6 +373,15 @@ class CartController extends Controller
         $totalQty = 0;
         $items = [];
 
+        $bundleIds = collect($prepared)->pluck('cart.group_product_id')->filter()->unique()->values();
+        $slotIds = collect($prepared)->pluck('cart.group_product_slot_id')->filter()->unique()->values();
+        $bundleMap = $bundleIds->isNotEmpty()
+            ? \App\Models\GroupProduct::whereIn('id', $bundleIds)->get(['id', 'name', 'slug'])->keyBy('id')
+            : collect();
+        $slotMap = $slotIds->isNotEmpty()
+            ? \App\Models\GroupProductSlot::whereIn('id', $slotIds)->get(['id', 'name'])->keyBy('id')
+            : collect();
+
         foreach ($prepared as $entry) {
             $cart = $entry['cart'];
             $product = $entry['product'];
@@ -380,6 +389,8 @@ class CartController extends Controller
             $qty = $entry['qty'];
             $pricing = $entry['pricing'];
             $unitPrice = $pricing['unit_price'];
+            $bundleObj = $cart->group_product_id ? $bundleMap->get($cart->group_product_id) : null;
+            $slotObj = $cart->group_product_slot_id ? $slotMap->get($cart->group_product_slot_id) : null;
 
             $maxQty = $stock ? (int) $stock->qty : (int) $product->current_stock;
             $minQty = max(1, (int) ($product->min_qty ?: 1));
@@ -404,12 +415,20 @@ class CartController extends Controller
             $unavailableReason = null;
             if ((bool) ($product->wholesale_product ?? false) && !\App\Services\ModuleManager::isEnabled('wholesale')) {
                 $unavailableReason = translate('Wholesale ordering is currently disabled. Remove this item to proceed.');
+            } elseif (!empty($cart->group_product_id) && !\App\Services\ModuleManager::isEnabled('products.groups')) {
+                $unavailableReason = translate('Bundle ordering is currently disabled. Remove this bundle to proceed.');
             }
 
             $items[] = [
                 'id' => $cart->id,
                 'product_id' => $product->id,
                 'owner_id' => (int) $cart->owner_id,
+                'group_product_id' => $cart->group_product_id ? (int) $cart->group_product_id : null,
+                'group_product_name' => $bundleObj?->name,
+                'group_product_slug' => $bundleObj?->slug,
+                'group_product_slot_id' => $cart->group_product_slot_id ? (int) $cart->group_product_slot_id : null,
+                'group_product_slot_name' => $slotObj?->name,
+                'bundle_hash' => $cart->group_product_slot_combination_hash ?: null,
                 'name' => $product->getTranslation('name'),
                 'slug' => $product->slug,
                 'thumbnail' => $product->thumbnail_img ? uploaded_asset($product->thumbnail_img) : static_asset('assets/img/placeholder.jpg'),

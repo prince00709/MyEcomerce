@@ -167,6 +167,7 @@ export function StorefrontFooter() {
     : [
         { label_en: "Flash Deals", label_ar: "العروض السريعة", url: "/flash-deals" },
         { label_en: "Wholesale Products", label_ar: "منتجات الجملة", url: "/wholesale" },
+        { label_en: "Bundle Deals", label_ar: "عروض الباقات", url: "/bundles" },
         { label_en: "All Brands", label_ar: "جميع الماركات", url: "/brands" },
         { label_en: "Track Your Order", label_ar: "تتبع طلبك", url: "/track-your-order" },
         { label_en: "Become a Seller", label_ar: "انضم كبائع", url: "/seller/register" },
