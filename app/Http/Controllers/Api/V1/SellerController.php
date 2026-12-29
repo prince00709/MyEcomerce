@@ -268,6 +268,9 @@ class SellerController extends Controller
     {
         $query = Product::with(['product_translations', 'thumbnail', 'main_category.category_translations', 'brand.brand_translations', 'stocks'])
             ->where('user_id', $request->user()->id);
+        if (Schema::hasColumn('products', 'archived_at')) {
+            $query->whereNull('archived_at');
+        }
 
         if ($request->filled('search')) {
             $s = trim((string) $request->search);
@@ -456,9 +459,12 @@ class SellerController extends Controller
             ->firstOrFail();
 
         $videoLinks = [];
-        if (!empty($p->video_link)) {
-            $decoded = json_decode($p->video_link, true);
-            $videoLinks = is_array($decoded) ? array_values(array_filter($decoded)) : [(string) $p->video_link];
+        $rawVideoLink = $p->video_link;
+        if (is_array($rawVideoLink)) {
+            $videoLinks = array_values(array_filter(array_map('trim', $rawVideoLink)));
+        } elseif (is_string($rawVideoLink) && trim($rawVideoLink) !== '') {
+            $decoded = json_decode($rawVideoLink, true);
+            $videoLinks = is_array($decoded) ? array_values(array_filter($decoded)) : [trim($rawVideoLink)];
         }
 
         $fqBought = $p->frequently_bought_products;
@@ -473,6 +479,7 @@ class SellerController extends Controller
         $hasVariants = $p->stocks->count() > 1 || ($p->stocks->count() === 1 && $p->stocks->first()->variant !== '');
         $variants = $hasVariants
             ? $p->stocks->map(fn ($s) => [
+                'id' => $s->id,
                 'variant' => $s->variant,
                 'price' => (float) $s->price,
                 'sku' => $s->sku ?? '',
@@ -647,11 +654,14 @@ class SellerController extends Controller
         $hasCol = fn (string $col) => in_array($col, $columns, true);
 
         $product->name = $validated['name'];
+        $coreService = app(\App\Services\ProductCoreService::class);
         if ($isCreate) {
             $product->added_by = 'seller';
             $product->user_id = $request->user()->id;
-            $product->slug = Str::slug($validated['name']) . '-' . Str::random(5);
+            $product->slug = $coreService->uniqueSlug(Product::class, $validated['name'], null, 'product');
             $product->approved = get_setting('product_approve_by_admin') == 1 ? 0 : 1;
+        } elseif (get_setting('product_approve_by_admin') == 1) {
+            $product->approved = 0;
         }
         $product->category_id = $validated['category_id'];
         $product->brand_id = $validated['brand_id'] ?? null;
@@ -694,35 +704,36 @@ class SellerController extends Controller
         }
         if ($hasCol('video_link')) {
             $links = array_values(array_filter(array_map('trim', $validated['video_link'] ?? [])));
-            $product->video_link = count($links) > 0 ? json_encode($links) : null;
+            $product->video_link = count($links) > 0 ? $links : null;
         }
         if ($hasCol('pdf')) {
             $product->pdf = $validated['pdf'] ?? null;
         }
 
         // Price, Stock & Variants
-        $colorsActive = !empty($validated['colors_active']);
-        $colors = $colorsActive ? array_values($validated['colors'] ?? []) : [];
-        $choiceAttrs = array_values($validated['choice_attributes'] ?? []);
-        $choiceOpts = array_values($validated['choice_options'] ?? []);
-        $variants = array_values($validated['variants'] ?? []);
+        if (\App\Services\ModuleManager::isEnabled('catalog.attributes')) {
+            $colorsActive = !empty($validated['colors_active']);
+            $colors = $colorsActive ? array_values($validated['colors'] ?? []) : [];
+            $choiceAttrs = array_values($validated['choice_attributes'] ?? []);
+            $choiceOpts = array_values($validated['choice_options'] ?? []);
 
-        $product->colors = json_encode($colors);
-        $product->attributes = json_encode(array_map('strval', $choiceAttrs));
-        $product->choice_options = json_encode($choiceOpts);
-        $product->variant_product = count($variants) > 0 ? 1 : 0;
+            $product->colors = json_encode($colors);
+            $product->attributes = json_encode(array_map('strval', $choiceAttrs));
+            $product->choice_options = json_encode($choiceOpts);
+        }
         $product->unit_price = $validated['unit_price'];
-        $product->discount = $validated['discount'] ?? 0;
-        $product->discount_type = $validated['discount_type'] ?? 'amount';
+        $discountType = $validated['discount_type'] ?? 'amount';
+        $discountVal = (float) ($validated['discount'] ?? 0);
+        if ($discountType === 'percent' && $discountVal > 100) {
+            $discountVal = 100;
+        }
+        $product->discount = $discountVal;
+        $product->discount_type = $discountType;
         $product->discount_start_date = !empty($validated['discount_start_date']) ? (strtotime($validated['discount_start_date']) ?: null) : null;
         $product->discount_end_date = !empty($validated['discount_end_date']) ? (strtotime($validated['discount_end_date']) ?: null) : null;
         if ($hasCol('earn_point')) {
             $product->earn_point = (float) ($validated['earn_point'] ?? 0);
         }
-        $totalStock = count($variants) > 0
-            ? array_sum(array_map(fn ($v) => (int) ($v['qty'] ?? 0), $variants))
-            : (int) ($validated['current_stock'] ?? 0);
-        $product->current_stock = $totalStock;
         if ($hasCol('external_link')) {
             $product->external_link = $validated['external_link'] ?? null;
         }
@@ -792,28 +803,15 @@ class SellerController extends Controller
         $catIds = array_values(array_unique(array_merge([$validated['category_id']], $validated['category_ids'] ?? [])));
         $product->categories()->sync($catIds);
 
-        // Sync Stocks / Variants
-        $product->stocks()->delete();
-        if (count($variants) > 0) {
-            foreach ($variants as $v) {
-                ProductStock::create([
-                    'product_id' => $product->id,
-                    'variant' => $v['variant'],
-                    'sku' => $v['sku'] ?: null,
-                    'price' => (float) $v['price'],
-                    'qty' => (int) $v['qty'],
-                    'image' => !empty($v['image']) ? (int) $v['image'] : null,
-                ]);
-            }
-        } else {
-            ProductStock::create([
-                'product_id' => $product->id,
-                'variant' => '',
-                'sku' => $validated['sku'] ?? ('SKU-' . $product->id),
-                'price' => $validated['unit_price'],
-                'qty' => (int) ($validated['current_stock'] ?? 0),
-            ]);
-        }
+        // Sync Stocks / Variants (in-place upsert preserving stock IDs & wholesale tiers)
+        $coreService->syncVariantsAndWholesale(
+            $product,
+            $validated,
+            $isCreate || $request->has('variants'),
+            false,
+            null,
+            'SKU-'
+        );
 
         // Sync Taxes
         if (Schema::hasTable('product_taxes')) {
@@ -889,15 +887,17 @@ class SellerController extends Controller
         $products = Product::where('user_id', $uid)->whereIn('id', $validated['ids'])->get();
         $count = $products->count();
 
-        DB::transaction(function () use ($products, $validated) {
-            if ($validated['action'] === 'delete') {
-                foreach ($products as $p) {
-                    $p->stocks()->delete();
-                    $p->product_translations()->delete();
-                    $p->delete();
-                }
-                return;
+        if ($validated['action'] === 'delete') {
+            $core = app(\App\Services\ProductCoreService::class);
+            $summary = ['deleted' => 0, 'archived' => 0];
+            foreach ($products as $p) {
+                $res = $core->deleteOrArchive($p);
+                $summary[$res['action'] === 'archived' ? 'archived' : 'deleted']++;
             }
+            return $this->successResponse(array_merge(['count' => $count], $summary), translate('Bulk action applied successfully.'));
+        }
+
+        DB::transaction(function () use ($products, $validated) {
             $published = $validated['action'] === 'publish' ? 1 : 0;
             Product::whereIn('id', $products->pluck('id'))->update(['published' => $published]);
         });
@@ -908,11 +908,9 @@ class SellerController extends Controller
     public function deleteProduct(int $id, Request $request)
     {
         $product = Product::where('id', $id)->where('user_id', $request->user()->id)->firstOrFail();
-        $product->stocks()->delete();
-        $product->product_translations()->delete();
-        $product->delete();
+        $result = app(\App\Services\ProductCoreService::class)->deleteOrArchive($product);
 
-        return $this->successResponse(null, translate('Product deleted successfully.'));
+        return $this->successResponse($result, $result['message']);
     }
 
     public function orders(Request $request)

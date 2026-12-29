@@ -434,7 +434,7 @@ class AdminOperationsController extends Controller
                 'vat_number' => $u->vat_number ?? null,
                 'b2b_status' => $u->b2b_status,
                 'customer_group_id' => $u->customer_group_id,
-                'customer_group' => $u->customerGroup?->name,
+                'customer_group' => $u->customerGroup?->localizedName(),
                 'address' => $u->address ?? null,
                 'city' => $u->city ?? null,
                 'country' => $u->country ?? null,

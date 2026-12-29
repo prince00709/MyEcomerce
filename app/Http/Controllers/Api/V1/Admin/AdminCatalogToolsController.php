@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
+use App\Http\Traits\ChecksAdminPermissions;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -25,11 +26,25 @@ use Maatwebsite\Excel\Facades\Excel;
 class AdminCatalogToolsController extends Controller
 {
     use ApiResponseTrait;
+    use ChecksAdminPermissions;
 
     public function __construct(
         private readonly MetaCatalogFeedService $metaCatalogFeedService,
         private readonly ProductService $productService,
     ) {}
+
+    /** Neutralize spreadsheet formula injection characters in CSV exports. */
+    private function sanitizeCsvCell(mixed $value): mixed
+    {
+        if (!is_string($value) || $value === '') {
+            return $value;
+        }
+        $first = $value[0];
+        if (in_array($first, ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        return $value;
+    }
 
     // =========================================================================
     // 1. CATEGORY-WISE PRODUCT DISCOUNT
@@ -37,6 +52,9 @@ class AdminCatalogToolsController extends Controller
 
     public function categoryDiscounts(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_category_discounts', 'manage_categories', 'view_products'])) {
+            return $denied;
+        }
         $query = Category::with(['category_translations', 'parentCategory', 'sellerDiscounts'])
             ->withCount([
                 'products as inhouse_products_count' => fn ($q) => $q->where('added_by', 'admin'),
@@ -88,6 +106,9 @@ class AdminCatalogToolsController extends Controller
 
     public function setCategoryDiscount(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_category_discounts', 'manage_categories'])) {
+            return $denied;
+        }
         $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'discount' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -126,8 +147,11 @@ class AdminCatalogToolsController extends Controller
     // 2. PRODUCT BULK IMPORT & BULK EXPORT
     // =========================================================================
 
-    public function bulkImportMeta()
+    public function bulkImportMeta(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $categories = Category::with('category_translations')
             ->orderByDesc('order_level')
             ->orderBy('id')
@@ -154,8 +178,11 @@ class AdminCatalogToolsController extends Controller
         ]);
     }
 
-    public function bulkImportTemplate()
+    public function bulkImportTemplate(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $headers = [
             'name',
             'description',
@@ -218,8 +245,11 @@ class AdminCatalogToolsController extends Controller
         ]);
     }
 
-    public function bulkImportReference(string $type)
+    public function bulkImportReference(string $type, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $type = strtolower($type);
         if (!in_array($type, ['categories', 'brands'], true)) {
             return $this->errorResponse('Invalid reference type.', 404);
@@ -231,14 +261,14 @@ class AdminCatalogToolsController extends Controller
             fputcsv($stream, ['id', 'name', 'parent_id', 'level']);
             $rows = Category::with('category_translations')->orderByDesc('order_level')->orderBy('id')->get();
             foreach ($rows as $c) {
-                fputcsv($stream, [$c->id, $c->getTranslation('name'), $c->parent_id, $c->level]);
+                fputcsv($stream, [$c->id, $this->sanitizeCsvCell($c->getTranslation('name')), $c->parent_id, $c->level]);
             }
             $filename = 'ecomercenext_categories_reference.csv';
         } else {
             fputcsv($stream, ['id', 'name']);
             $rows = Brand::with('brand_translations')->orderBy('name')->get();
             foreach ($rows as $b) {
-                fputcsv($stream, [$b->id, $b->getTranslation('name')]);
+                fputcsv($stream, [$b->id, $this->sanitizeCsvCell($b->getTranslation('name'))]);
             }
             $filename = 'ecomercenext_brands_reference.csv';
         }
@@ -255,6 +285,9 @@ class AdminCatalogToolsController extends Controller
 
     public function bulkImport(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products'])) {
+            return $denied;
+        }
         $request->validate([
             'bulk_file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:20480'],
         ]);
@@ -425,10 +458,13 @@ class AdminCatalogToolsController extends Controller
                         $catIds[] = $categoryId;
                     }
                     if (!empty($row['multi_categories'])) {
-                        foreach (explode(',', $row['multi_categories']) as $cid) {
-                            if (is_numeric(trim($cid))) {
-                                $catIds[] = (int) trim($cid);
-                            }
+                        $extraCatIds = array_values(array_filter(array_map(
+                            fn ($cid) => is_numeric(trim($cid)) ? (int) trim($cid) : 0,
+                            explode(',', $row['multi_categories'])
+                        )));
+                        if (!empty($extraCatIds)) {
+                            $validExtraIds = Category::whereIn('id', $extraCatIds)->pluck('id')->all();
+                            $catIds = array_merge($catIds, $validExtraIds);
                         }
                     }
                     foreach (array_unique($catIds) as $cid) {
@@ -459,6 +495,9 @@ class AdminCatalogToolsController extends Controller
 
     public function bulkExportCount(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $count = $this->filteredExportQuery($request)->count();
 
         return $this->successResponse([
@@ -468,6 +507,9 @@ class AdminCatalogToolsController extends Controller
 
     public function bulkExport(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products'])) {
+            return $denied;
+        }
         $format = strtolower((string) $request->input('format', 'csv'));
         if (!in_array($format, ['csv', 'xlsx'], true)) {
             $format = 'csv';
@@ -549,7 +591,7 @@ class AdminCatalogToolsController extends Controller
         $stream = fopen('php://temp', 'w+');
         fputcsv($stream, $headers);
         foreach ($rows as $row) {
-            fputcsv($stream, $row);
+            fputcsv($stream, array_map(fn ($cell) => $this->sanitizeCsvCell($cell), $row));
         }
         rewind($stream);
         $csv = stream_get_contents($stream);
@@ -567,6 +609,9 @@ class AdminCatalogToolsController extends Controller
 
     public function metaCatalogSummary(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_meta_catalog', 'view_products'])) {
+            return $denied;
+        }
         $publishedOnly = $request->boolean('published_only', true);
         $allRows = $this->metaCatalogFeedService->getRows($publishedOnly, false);
         $inStockRows = array_values(array_filter($allRows, fn ($r) => ($r['availability'] ?? '') === 'in stock'));
@@ -588,6 +633,9 @@ class AdminCatalogToolsController extends Controller
 
     public function metaCatalogDownload(string $format, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_meta_catalog'])) {
+            return $denied;
+        }
         $publishedOnly = $request->boolean('published_only', true);
         return $this->buildMetaFeedResponse($format, $publishedOnly, true);
     }

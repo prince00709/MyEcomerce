@@ -3,10 +3,12 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class EcomerceNextApiV1Test extends TestCase
 {
+    use DatabaseTransactions;
     public function test_bootstrap_endpoint_returns_expected_contract(): void
     {
         $response = $this->getJson('/api/v1/bootstrap');

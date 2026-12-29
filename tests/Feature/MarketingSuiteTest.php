@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class MarketingSuiteTest extends TestCase
 {
+    use DatabaseTransactions;
     private function actingAsAdmin(): User
     {
         $admin = User::where('user_type', 'admin')->first();

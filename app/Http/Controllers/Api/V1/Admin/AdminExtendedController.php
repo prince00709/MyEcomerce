@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
+use App\Http\Traits\ChecksAdminPermissions;
 use App\Models\Addon;
 use App\Models\Attribute;
 use App\Models\AttributeValue;
@@ -48,6 +49,8 @@ use App\Models\Upload;
 use App\Models\User;
 use App\Models\Zone;
 use App\Services\HomepageService;
+use App\Services\Localization;
+use App\Services\ProductCoreService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +64,7 @@ use Spatie\Permission\Models\Role;
 class AdminExtendedController extends Controller
 {
     use ApiResponseTrait;
+    use ChecksAdminPermissions;
 
     protected function clearCommerceSettingsCache(): void
     {
@@ -75,9 +79,13 @@ class AdminExtendedController extends Controller
      * PRODUCT DETAIL, FULL EDIT & COMPATIBILITY TOGGLE
      * ===================================================================== */
 
-    public function showProduct(int $id)
+    public function showProduct(int $id, Request $request)
     {
-        $p = Product::with([
+        if ($denied = $this->denyIfCannot($request, ['view_products', 'edit_products', 'manage_wholesale_products'])) {
+            return $denied;
+        }
+
+        $relations = [
             'stocks',
             'product_translations',
             'categories',
@@ -88,7 +96,11 @@ class AdminExtendedController extends Controller
             'main_category.category_translations',
             'brand.brand_translations',
             'user',
-        ])->findOrFail($id);
+        ];
+        if (Schema::hasTable('wholesale_prices')) {
+            $relations[] = 'stocks.wholesalePrices';
+        }
+        $p = Product::with($relations)->findOrFail($id);
 
         $resolveUploads = function (?string $csv) {
             if (!$csv) {
@@ -112,12 +124,15 @@ class AdminExtendedController extends Controller
         };
 
         $videoLinks = [];
-        if (!empty($p->video_link)) {
-            $decoded = json_decode($p->video_link, true);
+        $rawVideoLink = $p->video_link;
+        if (is_array($rawVideoLink)) {
+            $videoLinks = array_values(array_filter(array_map('trim', $rawVideoLink)));
+        } elseif (is_string($rawVideoLink) && trim($rawVideoLink) !== '') {
+            $decoded = json_decode($rawVideoLink, true);
             if (is_array($decoded)) {
                 $videoLinks = array_values(array_filter($decoded));
             } else {
-                $videoLinks = [(string) $p->video_link];
+                $videoLinks = [trim($rawVideoLink)];
             }
         }
 
@@ -131,17 +146,30 @@ class AdminExtendedController extends Controller
         $choiceAttrs = json_decode($p->attributes ?: '[]', true) ?: [];
         $choiceOpts = json_decode($p->choice_options ?: '[]', true) ?: [];
 
+        $mapWholesale = fn ($s) => ($s->relationLoaded('wholesalePrices') ? $s->wholesalePrices : collect())
+            ->sortBy('min_qty')
+            ->map(fn ($w) => [
+                'id' => $w->id,
+                'min_qty' => (int) $w->min_qty,
+                'max_qty' => $w->max_qty !== null ? (int) $w->max_qty : null,
+                'price' => (float) $w->price,
+            ])->values()->all();
+
         $hasVariants = $p->stocks->count() > 1 || ($p->stocks->count() === 1 && $p->stocks->first()->variant !== '');
         $variants = $hasVariants
             ? $p->stocks->map(fn ($s) => [
+                'id' => $s->id,
                 'variant' => $s->variant,
                 'price' => (float) $s->price,
                 'sku' => $s->sku ?? '',
                 'qty' => (int) $s->qty,
                 'image' => $s->image ? (string) $s->image : '',
                 'image_url' => $s->image ? uploaded_asset($s->image) : null,
+                'wholesale_prices' => $mapWholesale($s),
             ])->values()->all()
             : [];
+        $primaryStock = $p->stocks->first();
+        $topWholesalePrices = $primaryStock ? $mapWholesale($primaryStock) : [];
 
         $refundNote = (!empty($p->refund_note_id) && Schema::hasTable('notes'))
             ? Note::find($p->refund_note_id)?->getTranslation('description')
@@ -207,6 +235,15 @@ class AdminExtendedController extends Controller
             'choice_options' => $choiceOpts,
             'unit_price' => (float) $p->unit_price,
             'unit_price_formatted' => single_price((float) $p->unit_price),
+            'purchase_price' => $p->purchase_price !== null ? (float) $p->purchase_price : null,
+            'wholesale_product' => (bool) ($p->wholesale_product ?? false),
+            'wholesale_prices' => $topWholesalePrices,
+            'stock_tracking' => (bool) ($p->stock_tracking ?? true),
+            'digital' => (bool) ($p->digital ?? false),
+            'file_name' => $p->file_name ?? '',
+            'file_path' => $p->file_path ?? '',
+            'archived_at' => $p->archived_at ? optional($p->archived_at)->toIso8601String() : null,
+            'primary_stock_id' => $primaryStock?->id,
             'discount_start_date' => $p->discount_start_date ? date('Y-m-d\TH:i', (int) $p->discount_start_date) : '',
             'discount_end_date' => $p->discount_end_date ? date('Y-m-d\TH:i', (int) $p->discount_end_date) : '',
             'discount' => (float) $p->discount,
@@ -268,6 +305,10 @@ class AdminExtendedController extends Controller
 
     public function updateProduct(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['edit_products', 'manage_wholesale_products'])) {
+            return $denied;
+        }
+
         $product = Product::findOrFail($id);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -275,7 +316,7 @@ class AdminExtendedController extends Controller
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['integer', 'exists:categories,id'],
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
-            'unit' => ['nullable', 'string', 'max:40'],
+            'unit' => ['nullable', 'string', 'max:50'],
             'weight' => ['nullable', 'numeric', 'min:0'],
             'min_qty' => ['nullable', 'integer', 'min:1'],
             'tags' => ['nullable'],
@@ -287,6 +328,16 @@ class AdminExtendedController extends Controller
             'approved' => ['nullable', 'boolean'],
             'featured' => ['nullable', 'boolean'],
             'todays_deal' => ['nullable', 'boolean'],
+            'digital' => ['nullable', 'boolean'],
+            'file_name' => ['nullable', 'string', 'max:255'],
+            'file_path' => ['nullable', 'string', 'max:255'],
+            'stock_tracking' => ['nullable', 'boolean'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_product' => ['nullable', 'boolean'],
+            'wholesale_prices' => ['nullable', 'array'],
+            'wholesale_prices.*.min_qty' => ['required_with:wholesale_prices', 'integer', 'min:1'],
+            'wholesale_prices.*.max_qty' => ['nullable', 'integer', 'min:1'],
+            'wholesale_prices.*.price' => ['required_with:wholesale_prices', 'numeric', 'min:0'],
 
             'flash_deal_id' => ['nullable', 'integer', 'exists:flash_deals,id'],
             'flash_discount' => ['nullable', 'numeric', 'min:0'],
@@ -321,11 +372,13 @@ class AdminExtendedController extends Controller
             'external_link' => ['nullable', 'string', 'max:500'],
             'external_link_btn' => ['nullable', 'string', 'max:255'],
             'variants' => ['nullable', 'array'],
+            'variants.*.id' => ['nullable', 'integer'],
             'variants.*.variant' => ['required_with:variants', 'string', 'max:255'],
             'variants.*.price' => ['required_with:variants', 'numeric', 'min:0'],
             'variants.*.sku' => ['nullable', 'string', 'max:120'],
             'variants.*.qty' => ['required_with:variants', 'integer', 'min:0'],
             'variants.*.image' => ['nullable', 'string'],
+            'variants.*.wholesale_prices' => ['nullable', 'array'],
             'low_stock_quantity' => ['nullable', 'integer', 'min:0'],
             'stock_visibility_state' => ['nullable', 'in:quantity,text,hide'],
 
@@ -360,7 +413,24 @@ class AdminExtendedController extends Controller
             'fq_bought_product_category_id' => ['nullable', 'integer'],
         ]);
 
-        DB::transaction(function () use ($product, $validated, $request) {
+        if (($validated['discount_type'] ?? $product->discount_type ?? 'amount') === 'percent' && (float) ($validated['discount'] ?? 0) > 100) {
+            return $this->errorResponse(translate('Percentage discount cannot exceed 100%.'), 422);
+        }
+        $startTs = array_key_exists('discount_start_date', $validated)
+            ? (!empty($validated['discount_start_date']) ? (strtotime($validated['discount_start_date']) ?: null) : null)
+            : $product->discount_start_date;
+        $endTs = array_key_exists('discount_end_date', $validated)
+            ? (!empty($validated['discount_end_date']) ? (strtotime($validated['discount_end_date']) ?: null) : null)
+            : $product->discount_end_date;
+        if ($startTs && $endTs && $endTs < $startTs) {
+            return $this->errorResponse(translate('Discount end date must be on or after the start date.'), 422);
+        }
+
+        $coreService = app(ProductCoreService::class);
+        $variantsProvided = $request->has('variants');
+        $wholesalePricesProvided = $request->has('wholesale_prices');
+
+        DB::transaction(function () use ($product, $validated, $request, $coreService, $variantsProvided, $wholesalePricesProvided) {
             $columns = Schema::getColumnListing('products');
             $hasCol = fn (string $col) => in_array($col, $columns, true);
 
@@ -410,26 +480,48 @@ class AdminExtendedController extends Controller
             }
             if ($hasCol('video_link') && array_key_exists('video_link', $validated)) {
                 $links = array_values(array_filter(array_map('trim', $validated['video_link'] ?? [])));
-                $product->video_link = count($links) > 0 ? json_encode($links) : null;
+                $product->video_link = count($links) > 0 ? $links : null;
             }
             if ($hasCol('pdf') && array_key_exists('pdf', $validated)) {
                 $product->pdf = $validated['pdf'] ?: null;
             }
 
-            // Price, Stock & Variants
-            $variants = array_values($validated['variants'] ?? []);
-            if (array_key_exists('colors_active', $validated) || array_key_exists('colors', $validated)) {
-                $colorsActive = !empty($validated['colors_active']);
-                $product->colors = json_encode($colorsActive ? array_values($validated['colors'] ?? []) : []);
+            // Price, Stock & Variants (preserve existing variant attributes if catalog.attributes is disabled)
+            $attributesEnabled = \App\Services\ModuleManager::isEnabled('catalog.attributes');
+            if ($attributesEnabled) {
+                if (array_key_exists('colors_active', $validated) || array_key_exists('colors', $validated)) {
+                    $colorsActive = !empty($validated['colors_active']);
+                    $product->colors = json_encode($colorsActive ? array_values($validated['colors'] ?? []) : []);
+                }
+                if (array_key_exists('choice_attributes', $validated)) {
+                    $product->attributes = json_encode(array_map('strval', array_values($validated['choice_attributes'] ?? [])));
+                }
+                if (array_key_exists('choice_options', $validated)) {
+                    $product->choice_options = json_encode(array_values($validated['choice_options'] ?? []));
+                }
             }
-            if (array_key_exists('choice_attributes', $validated)) {
-                $product->attributes = json_encode(array_map('strval', array_values($validated['choice_attributes'] ?? [])));
-            }
-            if (array_key_exists('choice_options', $validated)) {
-                $product->choice_options = json_encode(array_values($validated['choice_options'] ?? []));
-            }
-            $product->variant_product = count($variants) > 0 ? 1 : 0;
             $product->unit_price = $validated['unit_price'];
+            if ($hasCol('purchase_price') && array_key_exists('purchase_price', $validated)) {
+                $product->purchase_price = $validated['purchase_price'] !== null ? (float) $validated['purchase_price'] : null;
+            }
+            if ($hasCol('wholesale_product') && $request->has('wholesale_product')) {
+                $product->wholesale_product = $request->boolean('wholesale_product') ? 1 : 0;
+            }
+            if ($hasCol('stock_tracking') && array_key_exists('stock_tracking', $validated)) {
+                $product->stock_tracking = $validated['stock_tracking'] ? 1 : 0;
+            }
+            if ($hasCol('digital') && array_key_exists('digital', $validated)) {
+                $product->digital = !empty($validated['digital']) ? 1 : 0;
+            }
+            if ($hasCol('file_name') && array_key_exists('file_name', $validated)) {
+                $product->file_name = $validated['file_name'];
+            }
+            if ($hasCol('file_path') && array_key_exists('file_path', $validated)) {
+                $product->file_path = $validated['file_path'];
+            }
+            if ($hasCol('tax_exempt') && array_key_exists('tax_exempt', $validated)) {
+                $product->tax_exempt = !empty($validated['tax_exempt']) ? 1 : 0;
+            }
             $product->discount = $validated['discount'] ?? 0;
             $product->discount_type = $validated['discount_type'] ?? 'amount';
             if (array_key_exists('discount_start_date', $validated)) {
@@ -441,10 +533,6 @@ class AdminExtendedController extends Controller
             if ($hasCol('earn_point') && array_key_exists('earn_point', $validated)) {
                 $product->earn_point = (float) ($validated['earn_point'] ?? 0);
             }
-            $totalStock = count($variants) > 0
-                ? array_sum(array_map(fn ($v) => (int) ($v['qty'] ?? 0), $variants))
-                : (int) ($validated['current_stock'] ?? 0);
-            $product->current_stock = $totalStock;
             if ($hasCol('external_link') && array_key_exists('external_link', $validated)) {
                 $product->external_link = $validated['external_link'];
             }
@@ -534,33 +622,15 @@ class AdminExtendedController extends Controller
             $catIds = array_values(array_unique(array_merge([$validated['category_id']], $validated['category_ids'] ?? [])));
             $product->categories()->sync($catIds);
 
-            // Stocks / Variants
-            $product->stocks()->delete();
-            if (count($variants) > 0) {
-                foreach ($variants as $v) {
-                    ProductStock::create([
-                        'product_id' => $product->id,
-                        'variant' => $v['variant'],
-                        'sku' => $v['sku'] ?: null,
-                        'price' => (float) $v['price'],
-                        'qty' => (int) $v['qty'],
-                        'image' => !empty($v['image']) ? (int) $v['image'] : null,
-                    ]);
-                }
-            } else {
-                ProductStock::create([
-                    'product_id' => $product->id,
-                    'variant' => '',
-                    'sku' => $validated['sku'] ?? ('SG-' . $product->id),
-                    'price' => $validated['unit_price'],
-                    'qty' => (int) ($validated['current_stock'] ?? 0),
-                ]);
-            }
-
-            // Tax mode (exempt products never get tax added)
-            if ($hasCol('tax_exempt')) {
-                $product->tax_exempt = !empty($validated['tax_exempt']) ? 1 : 0;
-            }
+            // Stocks / Variants & Wholesale Tiers (safe in-place upsert preserving stock IDs & wholesale tiers)
+            $coreService->syncVariantsAndWholesale(
+                $product,
+                $validated,
+                $variantsProvided,
+                $wholesalePricesProvided,
+                $wholesalePricesProvided ? (array) $request->input('wholesale_prices', []) : null,
+                'SG-'
+            );
 
             // Taxes
             if (array_key_exists('taxes', $validated)) {
@@ -634,17 +704,21 @@ class AdminExtendedController extends Controller
                 }
             }
 
+            $defaultLang = Localization::defaultLanguage();
             ProductTranslation::updateOrCreate(
-                ['product_id' => $product->id, 'lang' => 'en'],
+                ['product_id' => $product->id, 'lang' => $defaultLang],
                 ['name' => $product->name, 'unit' => $product->unit, 'description' => $product->description]
             );
         });
 
-        return $this->successResponse($product, translate('Product updated successfully.'));
+        return $this->successResponse($product->fresh(['stocks.wholesalePrices']), translate('Product updated successfully.'));
     }
 
     public function toggleProductField(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['edit_products'])) {
+            return $denied;
+        }
         $product = Product::findOrFail($id);
         $allowed = ['published', 'approved', 'featured', 'todays_deal'];
 
@@ -695,7 +769,7 @@ class AdminExtendedController extends Controller
                 'vat_number' => $u->vat_number,
                 'b2b_status' => $u->b2b_status ?: 'pending',
                 'customer_group_id' => $u->customer_group_id,
-                'customer_group' => $u->customerGroup?->name,
+                'customer_group' => $u->customerGroup?->localizedName(),
                 'orders_count' => (int) ($u->orders_count ?? 0),
                 'banned' => (bool) ($u->banned ?? false),
                 'city' => $u->city ?? null,
@@ -761,8 +835,11 @@ class AdminExtendedController extends Controller
      * ATTRIBUTES & COLORS
      * ===================================================================== */
 
-    public function attributes()
+    public function attributes(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_attributes', 'view_products', 'edit_products'])) {
+            return $denied;
+        }
         $attrs = Attribute::with('attribute_values')->orderBy('name')->get()->map(fn ($a) => [
             'id' => $a->id,
             'name' => $a->name,
@@ -779,6 +856,9 @@ class AdminExtendedController extends Controller
 
     public function storeAttribute(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_attributes'])) {
+            return $denied;
+        }
         $validated = $request->validate(['name' => ['required', 'string', 'max:120']]);
         $attr = Attribute::create(['name' => $validated['name']]);
         return $this->successResponse($attr, translate('Attribute created.'), 201);
@@ -786,6 +866,9 @@ class AdminExtendedController extends Controller
 
     public function storeAttributeValue(int $attributeId, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_attributes'])) {
+            return $denied;
+        }
         Attribute::findOrFail($attributeId);
         $validated = $request->validate([
             'value' => ['required', 'string', 'max:120'],
@@ -799,8 +882,11 @@ class AdminExtendedController extends Controller
         return $this->successResponse($val, translate('Attribute value added.'), 201);
     }
 
-    public function deleteAttribute(int $id)
+    public function deleteAttribute(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_attributes'])) {
+            return $denied;
+        }
         $attr = Attribute::findOrFail($id);
         $attr->attribute_values()->delete();
         $attr->delete();
@@ -809,6 +895,9 @@ class AdminExtendedController extends Controller
 
     public function storeColor(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_attributes'])) {
+            return $denied;
+        }
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'code' => ['required', 'string', 'max:20'],
@@ -817,8 +906,11 @@ class AdminExtendedController extends Controller
         return $this->successResponse($color, translate('Color added.'), 201);
     }
 
-    public function deleteColor(int $id)
+    public function deleteColor(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_attributes'])) {
+            return $denied;
+        }
         Color::findOrFail($id)->delete();
         return $this->successResponse(null, translate('Color deleted.'));
     }

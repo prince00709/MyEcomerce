@@ -28,6 +28,11 @@ class CustomerGroup extends Model
         return $this->hasMany(User::class, 'customer_group_id');
     }
 
+    public function getNameAttribute(): string
+    {
+        return $this->localizedName();
+    }
+
     public function localizedName(): string
     {
         $isAr = app()->getLocale() === 'sa' || str_starts_with(app()->getLocale(), 'ar');

@@ -22,7 +22,10 @@ class AdminStockController extends Controller
     private function allow(Request $request, string $permission): ?\Illuminate\Http\JsonResponse
     {
         $user = $request->user();
-        if (!$user || $user->user_type === 'admin' || $user->can($permission)) {
+        if (!$user) {
+            return $this->errorResponse('Authentication required.', 401);
+        }
+        if ($user->user_type === 'admin' || (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) || $user->can($permission)) {
             return null;
         }
 

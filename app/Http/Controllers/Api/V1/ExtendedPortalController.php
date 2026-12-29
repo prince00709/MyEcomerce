@@ -478,19 +478,8 @@ class ExtendedPortalController extends Controller
 
     public function duplicateSellerProduct(int $id, Request $request)
     {
-        $product = Product::with('stocks')->where('user_id', $request->user()->id)->findOrFail($id);
-        $copy = $product->replicate();
-        $copy->name = $product->name . ' (Copy)';
-        $copy->slug = Str::slug($copy->name) . '-' . Str::random(5);
-        $copy->published = 0;
-        $copy->save();
-
-        foreach ($product->stocks as $stock) {
-            $newStock = $stock->replicate();
-            $newStock->product_id = $copy->id;
-            $newStock->sku = ($stock->sku ?: 'SKU') . '-' . Str::upper(Str::random(3));
-            $newStock->save();
-        }
+        $product = Product::where('user_id', $request->user()->id)->findOrFail($id);
+        $copy = app(\App\Services\ProductCoreService::class)->duplicate($product, true);
 
         return $this->successResponse(['id' => $copy->id, 'name' => $copy->name], translate('Product duplicated as draft.'), 201);
     }

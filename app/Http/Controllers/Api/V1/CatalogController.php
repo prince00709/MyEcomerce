@@ -158,10 +158,13 @@ class CatalogController extends Controller
 
                 $categoryIds = CategoryUtility::children_ids($activeCategory->id);
                 $categoryIds[] = $activeCategory->id;
-                $query->whereIn('id', function ($sub) use ($categoryIds) {
-                    $sub->select('product_id')
-                        ->from('product_categories')
-                        ->whereIn('category_id', $categoryIds);
+                $query->where(function ($catQuery) use ($categoryIds) {
+                    $catQuery->whereIn('category_id', $categoryIds)
+                        ->orWhereIn('id', function ($sub) use ($categoryIds) {
+                            $sub->select('product_id')
+                                ->from('product_categories')
+                                ->whereIn('category_id', $categoryIds);
+                        });
                 });
 
                 // Build ancestor breadcrumb chain (root -> ... -> activeCategory)
@@ -231,7 +234,7 @@ class CatalogController extends Controller
         }
 
         if ($request->filled('keyword')) {
-            $kw = trim((string) $request->keyword);
+            $kw = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $request->keyword));
             $query->where(function ($q) use ($kw) {
                 $q->where('name', 'like', "%{$kw}%")
                     ->orWhere('tags', 'like', "%{$kw}%")
@@ -495,23 +498,23 @@ class CatalogController extends Controller
 
     public function productDetail(string $slug, Request $request)
     {
-        $product = Product::with([
-            'product_translations',
-            'thumbnail',
-            'brand.brand_translations',
-            'main_category.category_translations',
-            'user.shop',
-            'taxes',
-            'stocks.wholesalePrices',
-            'vehicle_fitments.make',
-            'vehicle_fitments.model',
-            'vehicle_fitments.year',
-            'vehicle_fitments.engine',
-            'warranty',
-        ])
+        $product = filter_products(
+            Product::with([
+                'product_translations',
+                'thumbnail',
+                'brand.brand_translations',
+                'main_category.category_translations',
+                'user.shop',
+                'taxes',
+                'stocks.wholesalePrices',
+                'vehicle_fitments.make',
+                'vehicle_fitments.model',
+                'vehicle_fitments.year',
+                'vehicle_fitments.engine',
+                'warranty',
+            ])
+        )
             ->where('slug', $slug)
-            ->where('published', 1)
-            ->where('approved', 1)
             ->firstOrFail();
 
         $photos = collect(explode(',', (string) $product->photos))
@@ -524,10 +527,17 @@ class CatalogController extends Controller
             $photos = collect([$thumb]);
         }
 
-        $choiceOptions = collect(json_decode((string) $product->choice_options, true) ?: [])->map(function ($opt) {
-            $attr = Attribute::find($opt['attribute_id'] ?? null);
+        $rawChoiceOptions = collect(json_decode((string) $product->choice_options, true) ?: []);
+        $attrIds = $rawChoiceOptions->pluck('attribute_id')->filter()->unique()->values()->all();
+        $attrsById = !empty($attrIds)
+            ? Attribute::with('attribute_translations')->whereIn('id', $attrIds)->get()->keyBy('id')
+            : collect();
+
+        $choiceOptions = $rawChoiceOptions->map(function ($opt) use ($attrsById) {
+            $attrId = $opt['attribute_id'] ?? null;
+            $attr = $attrId ? $attrsById->get($attrId) : null;
             return [
-                'attribute_id' => $opt['attribute_id'] ?? null,
+                'attribute_id' => $attrId,
                 'name' => $attr ? $attr->getTranslation('name') : 'Option',
                 'values' => $opt['values'] ?? [],
             ];
@@ -538,6 +548,9 @@ class CatalogController extends Controller
             ? Color::whereIn('code', $colorCodes)->get()->map(fn ($c) => ['name' => $c->name, 'code' => $c->code])->values()
             : collect();
 
+        $exposeWholesale = (bool) ($product->wholesale_product ?? false)
+            && \App\Services\ModuleManager::isEnabled('wholesale');
+
         $stocks = $product->stocks->map(fn ($s) => [
             'id' => $s->id,
             'variant' => $s->variant,
@@ -546,12 +559,14 @@ class CatalogController extends Controller
             'price_formatted' => single_price((float) $s->price),
             'qty' => (int) $s->qty,
             'image' => $s->image ? uploaded_asset($s->image) : null,
-            'wholesale_prices' => $s->wholesalePrices->map(fn ($w) => [
-                'min_qty' => (int) $w->min_qty,
-                'max_qty' => (int) $w->max_qty,
-                'price' => (float) $w->price,
-                'price_formatted' => single_price((float) $w->price),
-            ])->values(),
+            'wholesale_prices' => $exposeWholesale
+                ? $s->wholesalePrices->sortBy('min_qty')->map(fn ($w) => [
+                    'min_qty' => (int) $w->min_qty,
+                    'max_qty' => $w->max_qty !== null ? (int) $w->max_qty : null,
+                    'price' => (float) $w->price,
+                    'price_formatted' => single_price((float) $w->price),
+                ])->values()
+                : collect(),
         ])->values();
 
         $fitments = $product->vehicle_fitments->map(fn ($f) => [
@@ -670,7 +685,9 @@ class CatalogController extends Controller
 
     public function variantPrice(string $slug, Request $request)
     {
-        $product = Product::with(['stocks.wholesalePrices', 'taxes'])->where('slug', $slug)->firstOrFail();
+        $product = filter_products(Product::with(['stocks.wholesalePrices', 'taxes']))
+            ->where('slug', $slug)
+            ->firstOrFail();
         $qty = max(1, (int) $request->input('quantity', 1));
         $variant = (string) $request->input('variant', '');
 

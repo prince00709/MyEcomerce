@@ -22,7 +22,19 @@ class B2BController extends Controller
     {
         $groups = CustomerGroup::where('status', true)
             ->orderBy('discount_percent')
-            ->get(['id', 'name', 'slug', 'discount_percent', 'description']);
+            ->get(['id', 'name_en', 'name_ar', 'slug', 'discount_percent', 'min_order_amount', 'is_default'])
+            ->map(fn (CustomerGroup $g) => [
+                'id' => $g->id,
+                'name' => $g->localizedName(),
+                'name_en' => $g->name_en,
+                'name_ar' => $g->name_ar,
+                'slug' => $g->slug,
+                'discount_percent' => (float) $g->discount_percent,
+                'min_order_amount' => (float) $g->min_order_amount,
+                'is_default' => (bool) $g->is_default,
+                'description' => null,
+            ])
+            ->values();
 
         return $this->successResponse($groups, 'Customer groups retrieved');
     }

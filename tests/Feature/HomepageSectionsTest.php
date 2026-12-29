@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Services\HomepageService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class HomepageSectionsTest extends TestCase
 {
+    use DatabaseTransactions;
     public function test_homepage_returns_category_product_showcase_with_products(): void
     {
         HomepageService::clearCache();

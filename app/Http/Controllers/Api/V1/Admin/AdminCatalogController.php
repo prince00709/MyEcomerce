@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
+use App\Http\Traits\ChecksAdminPermissions;
 use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\Category;
@@ -25,6 +26,8 @@ use App\Models\VehicleModel;
 use App\Models\VehicleYear;
 use App\Models\Warranty;
 use App\Models\WholesalePrice;
+use App\Services\Localization;
+use App\Services\ProductCoreService;
 use App\Utility\CategoryUtility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -35,18 +38,39 @@ use Illuminate\Support\Str;
 class AdminCatalogController extends Controller
 {
     use ApiResponseTrait;
+    use ChecksAdminPermissions;
 
     // --- Products ---
     public function products(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['view_products', 'edit_products', 'manage_wholesale_products'])) {
+            return $denied;
+        }
+
         $relations = ['product_translations', 'thumbnail', 'user', 'main_category.category_translations', 'brand.brand_translations', 'stocks'];
         if (Schema::hasTable('wholesale_prices')) {
             $relations[] = 'stocks.wholesalePrices';
         }
         $query = Product::with($relations);
+
+        $archivedMode = (string) $request->input('archived', '');
+        if (Schema::hasColumn('products', 'archived_at')) {
+            if ($archivedMode === 'only' || $archivedMode === '1') {
+                $query->whereNotNull('archived_at');
+            } elseif ($archivedMode !== 'with' && $archivedMode !== 'all') {
+                $query->whereNull('archived_at');
+            }
+        }
+
         if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('oem_number', 'like', "%{$s}%")->orWhere('part_number', 'like', "%{$s}%"));
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $request->search));
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('oem_number', 'like', "%{$escaped}%")
+                    ->orWhere('part_number', 'like', "%{$escaped}%")
+                    ->orWhereHas('product_translations', fn ($tq) => $tq->where('name', 'like', "%{$escaped}%"))
+                    ->orWhereHas('stocks', fn ($sq) => $sq->where('sku', 'like', "%{$escaped}%"));
+            });
         }
         if ($request->filled('added_by')) {
             $query->where('added_by', $request->added_by);
@@ -61,6 +85,12 @@ class AdminCatalogController extends Controller
                     ->orWhereHas('categories', fn ($cq) => $cq->where('categories.id', $catId));
             });
         }
+        if ($request->filled('brand_id')) {
+            $query->where('brand_id', (int) $request->brand_id);
+        }
+        if ($request->filled('digital')) {
+            $query->where('digital', (int) $request->digital);
+        }
         if ($request->filled('published')) {
             $query->where('published', (int) $request->published);
         }
@@ -71,10 +101,17 @@ class AdminCatalogController extends Controller
             $query->where('wholesale_product', (int) $request->wholesale);
         }
         if ($request->filled('stock_status')) {
+            $hasTrackingCol = Schema::hasColumn('products', 'stock_tracking');
             if ($request->stock_status === 'out') {
+                if ($hasTrackingCol) {
+                    $query->where('stock_tracking', 1);
+                }
                 $query->where('current_stock', '<=', 0);
             } elseif ($request->stock_status === 'low') {
-                $query->where('current_stock', '<=', 5);
+                if ($hasTrackingCol) {
+                    $query->where('stock_tracking', 1);
+                }
+                $query->whereRaw('current_stock <= COALESCE(NULLIF(low_stock_quantity, 0), 5)');
             }
         }
 
@@ -118,6 +155,9 @@ class AdminCatalogController extends Controller
             'rating' => round((float) ($p->rating ?? 0), 1),
             'current_stock' => (int) ($p->stocks->sum('qty') ?: $p->current_stock),
             'low_stock_quantity' => (int) ($p->low_stock_quantity ?? 1),
+            'stock_tracking' => (bool) ($p->stock_tracking ?? true),
+            'digital' => (bool) ($p->digital ?? false),
+            'archived_at' => $p->archived_at ? optional($p->archived_at)->toIso8601String() : null,
             'published' => (bool) $p->published,
             'approved' => (bool) $p->approved,
             'featured' => (bool) $p->featured,
@@ -130,11 +170,39 @@ class AdminCatalogController extends Controller
             'num_of_sale' => (int) $p->num_of_sale,
         ])->values();
 
-        return $this->paginatedResponse($products, $items);
+        $summaryBase = Product::query();
+        if (Schema::hasColumn('products', 'archived_at')) {
+            $summaryBase->whereNull('archived_at');
+        }
+        if ($request->filled('added_by')) {
+            $summaryBase->where('added_by', $request->added_by);
+        }
+        if ($request->filled('wholesale')) {
+            $summaryBase->where('wholesale_product', (int) $request->wholesale);
+        }
+        $summary = [
+            'total' => (clone $summaryBase)->count(),
+            'published' => (clone $summaryBase)->where('published', 1)->count(),
+            'draft' => (clone $summaryBase)->where('published', 0)->count(),
+            'pending' => (clone $summaryBase)->where('approved', 0)->count(),
+            'low_stock' => (clone $summaryBase)
+                ->when(Schema::hasColumn('products', 'stock_tracking'), fn ($q) => $q->where('stock_tracking', 1))
+                ->whereRaw('current_stock <= COALESCE(NULLIF(low_stock_quantity, 0), 5)')
+                ->count(),
+            'archived' => Schema::hasColumn('products', 'archived_at') ? Product::whereNotNull('archived_at')->count() : 0,
+        ];
+
+        $response = $this->paginatedResponse($products, $items);
+        $payload = $response->getData(true);
+        $payload['meta']['summary'] = $summary;
+        return response()->json($payload, $response->getStatusCode());
     }
 
-    public function productMeta()
+    public function productMeta(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['view_products', 'edit_products', 'manage_wholesale_products'])) {
+            return $denied;
+        }
         $buildCategoryTree = function ($parentId = 0) use (&$buildCategoryTree) {
             return Category::with('category_translations')
                 ->where('parent_id', $parentId)
@@ -252,13 +320,17 @@ class AdminCatalogController extends Controller
 
     public function storeProduct(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['edit_products', 'manage_wholesale_products'])) {
+            return $denied;
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['integer', 'exists:categories,id'],
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
-            'unit' => ['nullable', 'string', 'max:40'],
+            'unit' => ['nullable', 'string', 'max:50'],
             'weight' => ['nullable', 'numeric', 'min:0'],
             'min_qty' => ['nullable', 'integer', 'min:1'],
             'tags' => ['nullable'],
@@ -269,6 +341,16 @@ class AdminCatalogController extends Controller
             'published' => ['nullable', 'boolean'],
             'featured' => ['nullable', 'boolean'],
             'todays_deal' => ['nullable', 'boolean'],
+            'digital' => ['nullable', 'boolean'],
+            'file_name' => ['nullable', 'string', 'max:255'],
+            'file_path' => ['nullable', 'string', 'max:255'],
+            'stock_tracking' => ['nullable', 'boolean'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_product' => ['nullable', 'boolean'],
+            'wholesale_prices' => ['nullable', 'array'],
+            'wholesale_prices.*.min_qty' => ['required_with:wholesale_prices', 'integer', 'min:1'],
+            'wholesale_prices.*.max_qty' => ['nullable', 'integer', 'min:1'],
+            'wholesale_prices.*.price' => ['required_with:wholesale_prices', 'numeric', 'min:0'],
 
             // Flash Deal
             'flash_deal_id' => ['nullable', 'integer', 'exists:flash_deals,id'],
@@ -312,6 +394,7 @@ class AdminCatalogController extends Controller
             'variants.*.sku' => ['nullable', 'string', 'max:120'],
             'variants.*.qty' => ['required_with:variants', 'integer', 'min:0'],
             'variants.*.image' => ['nullable', 'string'],
+            'variants.*.wholesale_prices' => ['nullable', 'array'],
             'low_stock_quantity' => ['nullable', 'integer', 'min:0'],
             'stock_visibility_state' => ['nullable', 'in:quantity,text,hide'],
 
@@ -351,7 +434,17 @@ class AdminCatalogController extends Controller
             'fq_bought_product_category_id' => ['nullable', 'integer'],
         ]);
 
-        $product = DB::transaction(function () use ($validated, $request) {
+        if (($validated['discount_type'] ?? 'amount') === 'percent' && (float) ($validated['discount'] ?? 0) > 100) {
+            return $this->errorResponse(translate('Percentage discount cannot exceed 100%.'), 422);
+        }
+        $startTs = !empty($validated['discount_start_date']) ? strtotime($validated['discount_start_date']) : null;
+        $endTs = !empty($validated['discount_end_date']) ? strtotime($validated['discount_end_date']) : null;
+        if ($startTs && $endTs && $endTs < $startTs) {
+            return $this->errorResponse(translate('Discount end date must be on or after the start date.'), 422);
+        }
+
+        $coreService = app(ProductCoreService::class);
+        $product = DB::transaction(function () use ($validated, $request, $coreService, $startTs, $endTs) {
             $columns = Schema::getColumnListing('products');
             $hasCol = fn (string $col) => in_array($col, $columns, true);
 
@@ -400,7 +493,7 @@ class AdminCatalogController extends Controller
             }
             if ($hasCol('video_link')) {
                 $links = array_values(array_filter(array_map('trim', $validated['video_link'] ?? [])));
-                $product->video_link = count($links) > 0 ? json_encode($links) : null;
+                $product->video_link = count($links) > 0 ? $links : null;
             }
             if ($hasCol('pdf')) {
                 $product->pdf = $validated['pdf'] ?? null;
@@ -418,13 +511,27 @@ class AdminCatalogController extends Controller
             $product->choice_options = json_encode($choiceOpts);
             $product->variant_product = count($variants) > 0 ? 1 : 0;
             $product->unit_price = $validated['unit_price'];
+            if ($hasCol('purchase_price') && array_key_exists('purchase_price', $validated)) {
+                $product->purchase_price = $validated['purchase_price'] !== null ? (float) $validated['purchase_price'] : null;
+            }
             $product->discount = $validated['discount'] ?? 0;
             $product->discount_type = $validated['discount_type'] ?? 'amount';
-            if (!empty($validated['discount_start_date'])) {
-                $product->discount_start_date = strtotime($validated['discount_start_date']) ?: null;
+            $product->discount_start_date = $startTs ?: null;
+            $product->discount_end_date = $endTs ?: null;
+            if ($hasCol('digital') && array_key_exists('digital', $validated)) {
+                $product->digital = !empty($validated['digital']) ? 1 : 0;
             }
-            if (!empty($validated['discount_end_date'])) {
-                $product->discount_end_date = strtotime($validated['discount_end_date']) ?: null;
+            if ($hasCol('file_name') && array_key_exists('file_name', $validated)) {
+                $product->file_name = $validated['file_name'];
+            }
+            if ($hasCol('file_path') && array_key_exists('file_path', $validated)) {
+                $product->file_path = $validated['file_path'];
+            }
+            if ($hasCol('stock_tracking') && array_key_exists('stock_tracking', $validated)) {
+                $product->stock_tracking = $validated['stock_tracking'] ? 1 : 0;
+            }
+            if ($hasCol('tax_exempt')) {
+                $product->tax_exempt = !empty($validated['tax_exempt']) ? 1 : 0;
             }
             if ($hasCol('earn_point')) {
                 $product->earn_point = (float) ($validated['earn_point'] ?? 0);
@@ -504,7 +611,7 @@ class AdminCatalogController extends Controller
                 $product->frequently_bought_selection_type = $validated['frequently_bought_selection_type'] ?? 'product';
             }
 
-            $product->slug = Str::slug($validated['name']) . '-' . Str::random(5);
+            $product->slug = $coreService->uniqueSlug(Product::class, $validated['name'], null, 'product');
             $product->published = array_key_exists('published', $validated) ? ($validated['published'] ? 1 : 0) : 1;
             $product->approved = 1;
             $product->featured = !empty($validated['featured']) ? 1 : 0;
@@ -518,54 +625,15 @@ class AdminCatalogController extends Controller
             $catIds = array_values(array_unique(array_merge([$validated['category_id']], $validated['category_ids'] ?? [])));
             $product->categories()->sync($catIds);
 
-            // Stocks / Variants
-            $primaryStock = null;
-            if (count($variants) > 0) {
-                foreach ($variants as $v) {
-                    $st = ProductStock::create([
-                        'product_id' => $product->id,
-                        'variant' => $v['variant'],
-                        'sku' => $v['sku'] ?: null,
-                        'price' => (float) $v['price'],
-                        'qty' => (int) $v['qty'],
-                        'image' => !empty($v['image']) ? (int) $v['image'] : null,
-                    ]);
-                    if (!$primaryStock) {
-                        $primaryStock = $st;
-                    }
-                }
-            } else {
-                $primaryStock = ProductStock::create([
-                    'product_id' => $product->id,
-                    'variant' => '',
-                    'sku' => $validated['sku'] ?? ($validated['oem_number'] ?? 'SG-' . $product->id),
-                    'price' => $validated['unit_price'],
-                    'qty' => (int) ($validated['current_stock'] ?? 0),
-                ]);
-            }
-
-            // Wholesale Price Tiers
-            if ($primaryStock && $request->boolean('wholesale_product') && is_array($request->input('wholesale_prices')) && Schema::hasTable('wholesale_prices')) {
-                foreach ($request->input('wholesale_prices') as $tier) {
-                    $minQ = (int) ($tier['min_qty'] ?? 0);
-                    $maxQ = (int) ($tier['max_qty'] ?? 0);
-                    $tierPrice = (float) ($tier['price'] ?? 0);
-                    if ($minQ > 0 && $tierPrice > 0) {
-                        WholesalePrice::create([
-                            'product_stock_id' => $primaryStock->id,
-                            'min_qty' => $minQ,
-                            'max_qty' => $maxQ > 0 ? $maxQ : $minQ,
-                            'price' => $tierPrice,
-                        ]);
-                    }
-                }
-            }
-
-            // Tax mode (exempt products never get tax added)
-            if (Schema::hasColumn('products', 'tax_exempt')) {
-                $product->tax_exempt = !empty($validated['tax_exempt']) ? 1 : 0;
-                $product->save();
-            }
+            // Stocks / Variants & Wholesale Tiers (safe upsert preserving stock IDs and open-ended max_qty)
+            $coreService->syncVariantsAndWholesale(
+                $product,
+                $validated,
+                true,
+                $request->boolean('wholesale_product') && is_array($request->input('wholesale_prices')),
+                $request->boolean('wholesale_product') ? (array) $request->input('wholesale_prices', []) : null,
+                'SG-'
+            );
 
             // Taxes
             if (!empty($validated['taxes'])) {
@@ -633,12 +701,19 @@ class AdminCatalogController extends Controller
                 }
             }
 
+            $defaultLang = Localization::defaultLanguage();
             ProductTranslation::updateOrCreate(
-                ['product_id' => $product->id, 'lang' => 'en'],
+                ['product_id' => $product->id, 'lang' => $defaultLang],
                 ['name' => $product->name, 'unit' => $product->unit, 'description' => $product->description]
             );
+            if ($defaultLang !== 'en') {
+                ProductTranslation::firstOrCreate(
+                    ['product_id' => $product->id, 'lang' => 'en'],
+                    ['name' => $product->name, 'unit' => $product->unit, 'description' => $product->description]
+                );
+            }
 
-            return $product;
+            return $product->fresh(['stocks.wholesalePrices']);
         });
 
         return $this->successResponse($product, translate('Product created successfully.'), 201);
@@ -646,6 +721,9 @@ class AdminCatalogController extends Controller
 
     public function updateProductFlag(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['edit_products'])) {
+            return $denied;
+        }
         $product = Product::findOrFail($id);
         foreach (['published', 'approved', 'featured', 'todays_deal'] as $field) {
             if ($request->has($field)) {
@@ -656,84 +734,23 @@ class AdminCatalogController extends Controller
         return $this->successResponse($product, translate('Product status updated.'));
     }
 
-    public function deleteProduct(int $id)
+    public function deleteProduct(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['delete_products'])) {
+            return $denied;
+        }
         $product = Product::findOrFail($id);
-        $product->stocks()->delete();
-        $product->product_translations()->delete();
-        $product->delete();
-        return $this->successResponse(null, translate('Product deleted.'));
+        $result = app(ProductCoreService::class)->deleteOrArchive($product);
+        return $this->successResponse($result, $result['message']);
     }
 
-    public function duplicateProduct(int $id)
+    public function duplicateProduct(int $id, Request $request)
     {
-        $product = Product::with(['stocks', 'categories', 'taxes', 'product_translations', 'vehicle_fitments', 'frequently_bought_products'])->findOrFail($id);
-
-        $copy = DB::transaction(function () use ($product) {
-            $clone = $product->replicate();
-            $clone->name = $product->name . ' (Copy)';
-            $clone->slug = Str::slug($product->name) . '-' . Str::random(5);
-            $clone->num_of_sale = 0;
-            $clone->created_at = now();
-            $clone->updated_at = now();
-            $clone->save();
-
-            // Categories
-            $catIds = $product->categories->pluck('id')->all();
-            if (!empty($catIds)) {
-                $clone->categories()->sync($catIds);
-            } elseif ($product->category_id) {
-                $clone->categories()->sync([$product->category_id]);
-            }
-
-            // Stocks
-            foreach ($product->stocks as $stock) {
-                $stockClone = $stock->replicate();
-                $stockClone->product_id = $clone->id;
-                $stockClone->sku = $stock->sku ? ($stock->sku . '-COPY') : null;
-                $stockClone->save();
-            }
-
-            // Taxes
-            foreach ($product->taxes as $tax) {
-                $taxClone = $tax->replicate();
-                $taxClone->product_id = $clone->id;
-                $taxClone->save();
-            }
-
-            // Vehicle fitments
-            if (Schema::hasTable('product_vehicle_fitments')) {
-                foreach ($product->vehicle_fitments as $fit) {
-                    $fitClone = $fit->replicate();
-                    $fitClone->product_id = $clone->id;
-                    $fitClone->save();
-                }
-            }
-
-            // Frequently bought
-            if (Schema::hasTable('frequently_bought_products')) {
-                foreach ($product->frequently_bought_products as $fq) {
-                    FrequentlyBoughtProduct::insert([
-                        'product_id' => $clone->id,
-                        'frequently_bought_product_id' => $fq->frequently_bought_product_id,
-                        'category_id' => $fq->category_id,
-                    ]);
-                }
-            }
-
-            // Translations
-            foreach ($product->product_translations as $tr) {
-                ProductTranslation::create([
-                    'product_id' => $clone->id,
-                    'lang' => $tr->lang,
-                    'name' => $tr->name . ' (Copy)',
-                    'unit' => $tr->unit,
-                    'description' => $tr->description,
-                ]);
-            }
-
-            return $clone;
-        });
+        if ($denied = $this->denyIfCannot($request, ['edit_products'])) {
+            return $denied;
+        }
+        $product = Product::findOrFail($id);
+        $copy = app(ProductCoreService::class)->duplicate($product, false);
 
         return $this->successResponse($copy, translate('Product duplicated successfully.'), 201);
     }
@@ -746,20 +763,31 @@ class AdminCatalogController extends Controller
             'ids.*' => ['integer', 'exists:products,id'],
         ]);
 
+        $requiredPerm = $validated['action'] === 'delete' ? 'delete_products' : 'edit_products';
+        if ($denied = $this->denyIfCannot($request, [$requiredPerm])) {
+            return $denied;
+        }
+
         $ids = array_values(array_unique($validated['ids']));
         $action = $validated['action'];
+        $summary = ['deleted' => 0, 'archived' => 0];
+
+        if ($action === 'delete') {
+            $core = app(ProductCoreService::class);
+            $products = Product::whereIn('id', $ids)->get();
+            foreach ($products as $p) {
+                $res = $core->deleteOrArchive($p);
+                $summary[$res['action'] === 'archived' ? 'archived' : 'deleted']++;
+            }
+            return $this->successResponse(
+                array_merge(['count' => count($ids)], $summary),
+                $summary['archived'] > 0
+                    ? translate("Processed: {$summary['deleted']} deleted, {$summary['archived']} archived due to order history.")
+                    : translate('Products deleted.')
+            );
+        }
 
         DB::transaction(function () use ($ids, $action) {
-            if ($action === 'delete') {
-                $products = Product::whereIn('id', $ids)->get();
-                foreach ($products as $p) {
-                    $p->stocks()->delete();
-                    $p->product_translations()->delete();
-                    $p->delete();
-                }
-                return;
-            }
-
             $updates = match ($action) {
                 'publish' => ['published' => 1],
                 'unpublish' => ['published' => 0],
@@ -778,6 +806,9 @@ class AdminCatalogController extends Controller
     // --- Categories ---
     public function categories(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_categories', 'view_products', 'edit_products'])) {
+            return $denied;
+        }
         $query = Category::with(['category_translations', 'parentCategory', 'attributes'])
             ->withCount('products')
             ->orderByDesc('order_level')
@@ -828,8 +859,11 @@ class AdminCatalogController extends Controller
 
     public function storeCategory(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_categories'])) {
+            return $denied;
+        }
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:180'],
+            'name' => ['required', 'string', 'max:191'],
             'parent_id' => ['nullable', 'integer'],
             'order_level' => ['nullable', 'integer'],
             'digital' => ['nullable', 'boolean'],
@@ -847,8 +881,12 @@ class AdminCatalogController extends Controller
 
         $cat = new Category();
         $cat->name = $validated['name'];
-        $baseSlug = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['name']);
-        $cat->slug = ($baseSlug ?: 'category') . '-' . Str::lower(Str::random(4));
+        $cat->slug = app(ProductCoreService::class)->uniqueSlug(
+            Category::class,
+            !empty($validated['slug']) ? $validated['slug'] : $validated['name'],
+            null,
+            'category'
+        );
         $cat->parent_id = (int) ($validated['parent_id'] ?? 0);
         $cat->level = $cat->parent_id ? ((Category::find($cat->parent_id)?->level ?? 0) + 1) : 0;
         $cat->order_level = (int) ($validated['order_level'] ?? 0);
@@ -867,7 +905,7 @@ class AdminCatalogController extends Controller
         }
 
         CategoryTranslation::firstOrCreate(
-            ['lang' => 'en', 'category_id' => $cat->id],
+            ['lang' => Localization::defaultLanguage(), 'category_id' => $cat->id],
             ['name' => $cat->name]
         );
         Cache::forget('featured_categories');
@@ -877,9 +915,12 @@ class AdminCatalogController extends Controller
 
     public function updateCategory(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_categories'])) {
+            return $denied;
+        }
         $cat = Category::findOrFail($id);
         $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:180'],
+            'name' => ['sometimes', 'required', 'string', 'max:191'],
             'parent_id' => ['nullable', 'integer'],
             'order_level' => ['nullable', 'integer'],
             'digital' => ['nullable', 'boolean'],
@@ -900,10 +941,20 @@ class AdminCatalogController extends Controller
         }
         if ($request->has('parent_id')) {
             $parentId = (int) ($validated['parent_id'] ?? 0);
-            if ($parentId !== $cat->id) {
-                $cat->parent_id = $parentId;
-                $cat->level = $parentId ? ((Category::find($parentId)?->level ?? 0) + 1) : 0;
+            if ($parentId === $cat->id) {
+                return $this->errorResponse(translate('A category cannot be its own parent.'), 422);
             }
+            if ($parentId > 0) {
+                $descendantIds = CategoryUtility::children_ids($cat->id);
+                if (in_array($parentId, $descendantIds, true)) {
+                    return $this->errorResponse(translate('A category cannot be moved under one of its own subcategories.'), 422);
+                }
+                if (!Category::whereKey($parentId)->exists()) {
+                    return $this->errorResponse(translate('Selected parent category does not exist.'), 422);
+                }
+            }
+            $cat->parent_id = $parentId;
+            $cat->level = $parentId ? ((Category::find($parentId)?->level ?? 0) + 1) : 0;
         }
         if ($request->has('order_level')) {
             $cat->order_level = (int) ($validated['order_level'] ?? 0);
@@ -933,7 +984,7 @@ class AdminCatalogController extends Controller
             $cat->meta_description = $validated['meta_description'];
         }
         if (!empty($validated['slug'])) {
-            $cat->slug = strtolower(trim($validated['slug']));
+            $cat->slug = app(ProductCoreService::class)->uniqueSlug(Category::class, $validated['slug'], $cat->id, 'category');
         }
 
         $cat->save();
@@ -945,7 +996,7 @@ class AdminCatalogController extends Controller
 
         if (isset($validated['name'])) {
             $tr = CategoryTranslation::firstOrNew([
-                'lang' => 'en',
+                'lang' => Localization::defaultLanguage(),
                 'category_id' => $cat->id,
             ]);
             $tr->name = $cat->name;
@@ -956,13 +1007,52 @@ class AdminCatalogController extends Controller
         return $this->successResponse($cat, translate('Category updated.'));
     }
 
-    public function deleteCategory(int $id)
+    public function deleteCategory(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_categories'])) {
+            return $denied;
+        }
+
         $cat = Category::findOrFail($id);
-        $cat->attributes()->detach();
-        $cat->category_translations()->delete();
-        Product::where('category_id', $cat->id)->update(['category_id' => null]);
-        CategoryUtility::delete_category($id);
+        $treeIds = array_values(array_unique(array_merge([$cat->id], CategoryUtility::children_ids($cat->id))));
+        $affectedProductsCount = Product::whereIn('category_id', $treeIds)->count();
+        $reassignId = $request->filled('reassign_category_id') ? (int) $request->input('reassign_category_id') : null;
+
+        if ($affectedProductsCount > 0) {
+            if (!$reassignId) {
+                return $this->errorResponse(
+                    translate("Cannot delete category because {$affectedProductsCount} product(s) are assigned to it. Provide a reassign_category_id or move products first."),
+                    422,
+                    ['products_count' => $affectedProductsCount]
+                );
+            }
+            if (in_array($reassignId, $treeIds, true) || !Category::whereKey($reassignId)->exists()) {
+                return $this->errorResponse(translate('Invalid replacement category.'), 422);
+            }
+        }
+
+        DB::transaction(function () use ($cat, $treeIds, $reassignId) {
+            if ($reassignId) {
+                $affectedProductIds = Product::whereIn('category_id', $treeIds)->pluck('id')->all();
+                Product::whereIn('category_id', $treeIds)->update(['category_id' => $reassignId]);
+                if (Schema::hasTable('product_categories') && !empty($affectedProductIds)) {
+                    foreach ($affectedProductIds as $pid) {
+                        DB::table('product_categories')->updateOrInsert([
+                            'product_id' => $pid,
+                            'category_id' => $reassignId,
+                        ]);
+                    }
+                }
+            }
+
+            if (Schema::hasTable('product_categories')) {
+                DB::table('product_categories')->whereIn('category_id', $treeIds)->delete();
+            }
+            $cat->attributes()->detach();
+            $cat->category_translations()->delete();
+            CategoryUtility::delete_category($cat->id);
+        });
+
         Cache::forget('featured_categories');
         return $this->successResponse(null, translate('Category deleted.'));
     }
@@ -970,6 +1060,9 @@ class AdminCatalogController extends Controller
     // --- Brands ---
     public function brands(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_brands', 'view_products', 'edit_products'])) {
+            return $denied;
+        }
         $query = Brand::with('brand_translations')->withCount('products')->orderByDesc('top')->orderBy('name');
         if ($request->filled('search')) {
             $s = trim((string) $request->search);
@@ -997,6 +1090,9 @@ class AdminCatalogController extends Controller
 
     public function storeBrand(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_brands'])) {
+            return $denied;
+        }
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:140'],
             'logo' => ['nullable', 'integer'],
@@ -1008,8 +1104,12 @@ class AdminCatalogController extends Controller
 
         $brand = new Brand();
         $brand->name = $validated['name'];
-        $baseSlug = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['name']);
-        $brand->slug = ($baseSlug ?: 'brand') . '-' . Str::lower(Str::random(4));
+        $brand->slug = app(ProductCoreService::class)->uniqueSlug(
+            Brand::class,
+            !empty($validated['slug']) ? $validated['slug'] : $validated['name'],
+            null,
+            'brand'
+        );
         $brand->logo = $validated['logo'] ?? null;
         $brand->top = !empty($validated['top']) ? 1 : 0;
         $brand->meta_title = $validated['meta_title'] ?? null;
@@ -1021,6 +1121,9 @@ class AdminCatalogController extends Controller
 
     public function updateBrand(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_brands'])) {
+            return $denied;
+        }
         $brand = Brand::findOrFail($id);
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:140'],
@@ -1041,7 +1144,7 @@ class AdminCatalogController extends Controller
             $brand->top = $request->boolean('top') ? 1 : 0;
         }
         if (!empty($validated['slug'])) {
-            $brand->slug = strtolower(trim($validated['slug']));
+            $brand->slug = app(ProductCoreService::class)->uniqueSlug(Brand::class, $validated['slug'], $brand->id, 'brand');
         }
         if ($request->has('meta_title')) {
             $brand->meta_title = $validated['meta_title'];
@@ -1054,8 +1157,11 @@ class AdminCatalogController extends Controller
         return $this->successResponse($brand, translate('Brand updated.'));
     }
 
-    public function deleteBrand(int $id)
+    public function deleteBrand(int $id, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_brands'])) {
+            return $denied;
+        }
         Brand::findOrFail($id)->delete();
         return $this->successResponse(null, translate('Brand deleted.'));
     }
