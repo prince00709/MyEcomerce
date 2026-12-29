@@ -28,3 +28,17 @@ Branch: `feat/product-module-bundles`
   1. Open `/admin/products/create` and `/admin/products/[id]/edit` — test adding variants with images and enabling Wholesale Tier Pricing with an open-ended top tier (blank Max Qty); save and reload to confirm IDs, images, and tiers persist.
   2. Open `/wholesale` (and via header/footer/mobile menu) — filter/search wholesale products and click into a product page; switch variants and quantities to verify live tier prices and variant image swap.
   3. Add items to cart, open `/checkout`, verify currency symbol, tax/shipping display, and place + cancel a COD order.
+
+## Phase 5 — Module On/Off Guards
+- **Changes**:
+  - `ModuleManager::clearCache()` now flushes `addons` cache, `HomepageService`, and `PricingService`; toggling `pos` also syncs `pos_system` in `addons`.
+  - `Helpers.php`: `addon_is_activated()` consults `ModuleManager::enabledMap()` first (zero 24h stale cache lag); `filter_products()` checks `ModuleManager::isEnabled('wholesale')`, `ModuleManager::isEnabled('sellers')`, and excludes archived products (`archived_at IS NULL`).
+  - `routes/api_v1.php`: added `module:orders` to `POST /seller/pos/orders` (so turning `orders` OFF blocks both storefront and POS orders) and module guards on admin catalog endpoints (`products`, `catalog.categories`, `catalog.brands`, `catalog.attributes`, `catalog.bulk_tools`, `catalog.reviews`) while keeping `/admin/orders*`, `/customer/orders*`, `/payments/callback/*`, and `DELETE /cart/*` open.
+  - `AdminExtendedController::updateProduct()`: preserves existing product variants untouched when `catalog.attributes` is OFF (Correction #12).
+  - `CartController` & `CheckoutController`: flags wholesale items unavailable in cart when `wholesale` is disabled mid-session (still removable) and blocks checkout with 422.
+  - `module-nav-filter.ts`: added `products.stock` & `products.groups` guards and kept `/admin/orders` accessible when `orders` is OFF so admins can view and fulfil existing orders.
+- **Verification**: 60/60 PHPUnit tests (750 assertions), 5/5 Vitest, Next.js build (124/124 routes), both live & test DBs invariant.
+- **Browser check**:
+  1. Open `/admin/addons` and toggle `Wholesale & B2B` OFF → confirm `/wholesale` hides, wholesale products disappear immediately from `/search`, and toggling back ON restores them with zero data loss.
+  2. Toggle `Orders & Checkout` OFF → confirm adding to cart / checkout / POS order creation are blocked while `/admin/orders` and `/customer/orders` still show existing orders; toggle back ON.
+  3. Toggle `Attributes & Colors` OFF → edit an existing variant product in `/admin/products` and confirm its variants remain intact; toggle back ON.

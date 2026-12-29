@@ -276,7 +276,7 @@ Route::middleware(['auth:sanctum', 'api_v1_role:seller,admin'])->prefix('seller'
     Route::put('/profile', [ExtendedPortalController::class, 'updateSellerProfile']);
     Route::post('/change-password', [ExtendedPortalController::class, 'changeSellerPassword']);
     Route::get('/pos/products', [ExtendedPortalController::class, 'sellerPosProducts'])->middleware('module:pos');
-    Route::post('/pos/orders', [ExtendedPortalController::class, 'sellerPosPlaceOrder'])->middleware('module:pos');
+    Route::post('/pos/orders', [ExtendedPortalController::class, 'sellerPosPlaceOrder'])->middleware(['module:pos', 'module:orders']);
     Route::get('/packages', [ExtendedPortalController::class, 'sellerPackages'])->middleware('module:seller_subscription');
 });
 
@@ -301,9 +301,9 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         Route::get('/orders-analytics', [AdminReportController::class, 'ordersAnalytics']);
     });
 
-    Route::get('/products', [AdminCatalogController::class, 'products']);
-    Route::get('/products/meta', [AdminCatalogController::class, 'productMeta']);
-    Route::post('/products/bulk-action', [AdminCatalogController::class, 'bulkProductAction']);
+    Route::get('/products', [AdminCatalogController::class, 'products'])->middleware('module:products');
+    Route::get('/products/meta', [AdminCatalogController::class, 'productMeta'])->middleware('module:products');
+    Route::post('/products/bulk-action', [AdminCatalogController::class, 'bulkProductAction'])->middleware('module:products');
     Route::prefix('products/stock')->middleware('module:products.stock')->group(function () {
         Route::get('/', [AdminStockController::class, 'index']);
         Route::get('/history', [AdminStockController::class, 'history']);
@@ -311,46 +311,54 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         Route::post('/{id}/threshold', [AdminStockController::class, 'updateThreshold']);
         Route::post('/{id}/tracking', [AdminStockController::class, 'toggleTracking']);
     });
-    Route::get('/products/bulk-import/meta', [AdminCatalogToolsController::class, 'bulkImportMeta']);
-    Route::get('/products/bulk-import/template', [AdminCatalogToolsController::class, 'bulkImportTemplate']);
-    Route::get('/products/bulk-import/reference/{type}', [AdminCatalogToolsController::class, 'bulkImportReference']);
-    Route::post('/products/bulk-import', [AdminCatalogToolsController::class, 'bulkImport']);
-    Route::get('/products/bulk-export/count', [AdminCatalogToolsController::class, 'bulkExportCount']);
-    Route::get('/products/bulk-export', [AdminCatalogToolsController::class, 'bulkExport']);
-    Route::get('/products/{id}', [AdminExtendedController::class, 'showProduct']);
-    Route::post('/products', [AdminCatalogController::class, 'storeProduct']);
-    Route::post('/products/{id}/duplicate', [AdminCatalogController::class, 'duplicateProduct']);
-    Route::put('/products/{id}', [AdminExtendedController::class, 'updateProduct']);
-    Route::patch('/products/{id}/flags', [AdminCatalogController::class, 'updateProductFlag']);
-    Route::post('/products/{id}/toggle', [AdminExtendedController::class, 'toggleProductField']);
-    Route::delete('/products/{id}', [AdminCatalogController::class, 'deleteProduct']);
+    Route::middleware('module:catalog.bulk_tools')->group(function () {
+        Route::get('/products/bulk-import/meta', [AdminCatalogToolsController::class, 'bulkImportMeta']);
+        Route::get('/products/bulk-import/template', [AdminCatalogToolsController::class, 'bulkImportTemplate']);
+        Route::get('/products/bulk-import/reference/{type}', [AdminCatalogToolsController::class, 'bulkImportReference']);
+        Route::post('/products/bulk-import', [AdminCatalogToolsController::class, 'bulkImport']);
+        Route::get('/products/bulk-export/count', [AdminCatalogToolsController::class, 'bulkExportCount']);
+        Route::get('/products/bulk-export', [AdminCatalogToolsController::class, 'bulkExport']);
+    });
+    Route::get('/products/{id}', [AdminExtendedController::class, 'showProduct'])->middleware('module:products');
+    Route::post('/products', [AdminCatalogController::class, 'storeProduct'])->middleware('module:products');
+    Route::post('/products/{id}/duplicate', [AdminCatalogController::class, 'duplicateProduct'])->middleware('module:products');
+    Route::put('/products/{id}', [AdminExtendedController::class, 'updateProduct'])->middleware('module:products');
+    Route::patch('/products/{id}/flags', [AdminCatalogController::class, 'updateProductFlag'])->middleware('module:products');
+    Route::post('/products/{id}/toggle', [AdminExtendedController::class, 'toggleProductField'])->middleware('module:products');
+    Route::delete('/products/{id}', [AdminCatalogController::class, 'deleteProduct'])->middleware('module:products');
 
-    Route::get('/categories/discounts', [AdminCatalogToolsController::class, 'categoryDiscounts']);
-    Route::post('/categories/discounts', [AdminCatalogToolsController::class, 'setCategoryDiscount']);
-    Route::get('/categories', [AdminCatalogController::class, 'categories']);
-    Route::post('/categories', [AdminCatalogController::class, 'storeCategory']);
-    Route::put('/categories/{id}', [AdminCatalogController::class, 'updateCategory']);
-    Route::delete('/categories/{id}', [AdminCatalogController::class, 'deleteCategory']);
+    Route::middleware('module:catalog.categories')->group(function () {
+        Route::get('/categories/discounts', [AdminCatalogToolsController::class, 'categoryDiscounts']);
+        Route::post('/categories/discounts', [AdminCatalogToolsController::class, 'setCategoryDiscount']);
+        Route::get('/categories', [AdminCatalogController::class, 'categories']);
+        Route::post('/categories', [AdminCatalogController::class, 'storeCategory']);
+        Route::put('/categories/{id}', [AdminCatalogController::class, 'updateCategory']);
+        Route::delete('/categories/{id}', [AdminCatalogController::class, 'deleteCategory']);
+    });
 
     Route::get('/meta-catalog/summary', [AdminCatalogToolsController::class, 'metaCatalogSummary'])->middleware('module:meta_catalog');
     Route::get('/meta-catalog/download/{format}', [AdminCatalogToolsController::class, 'metaCatalogDownload'])
         ->where('format', 'csv|xml')
         ->middleware('module:meta_catalog');
 
-    Route::get('/brands', [AdminCatalogController::class, 'brands']);
-    Route::post('/brands', [AdminCatalogController::class, 'storeBrand']);
-    Route::put('/brands/{id}', [AdminCatalogController::class, 'updateBrand']);
-    Route::delete('/brands/{id}', [AdminCatalogController::class, 'deleteBrand']);
+    Route::middleware('module:catalog.brands')->group(function () {
+        Route::get('/brands', [AdminCatalogController::class, 'brands']);
+        Route::post('/brands', [AdminCatalogController::class, 'storeBrand']);
+        Route::put('/brands/{id}', [AdminCatalogController::class, 'updateBrand']);
+        Route::delete('/brands/{id}', [AdminCatalogController::class, 'deleteBrand']);
+    });
 
-    Route::get('/attributes', [AdminExtendedController::class, 'attributes']);
-    Route::post('/attributes', [AdminExtendedController::class, 'storeAttribute']);
-    Route::post('/attributes/{id}/values', [AdminExtendedController::class, 'storeAttributeValue']);
-    Route::delete('/attributes/{id}', [AdminExtendedController::class, 'deleteAttribute']);
-    Route::post('/colors', [AdminExtendedController::class, 'storeColor']);
-    Route::delete('/colors/{id}', [AdminExtendedController::class, 'deleteColor']);
+    Route::middleware('module:catalog.attributes')->group(function () {
+        Route::get('/attributes', [AdminExtendedController::class, 'attributes']);
+        Route::post('/attributes', [AdminExtendedController::class, 'storeAttribute']);
+        Route::post('/attributes/{id}/values', [AdminExtendedController::class, 'storeAttributeValue']);
+        Route::delete('/attributes/{id}', [AdminExtendedController::class, 'deleteAttribute']);
+        Route::post('/colors', [AdminExtendedController::class, 'storeColor']);
+        Route::delete('/colors/{id}', [AdminExtendedController::class, 'deleteColor']);
+    });
 
-    Route::get('/reviews', [AdminExtendedController::class, 'reviews']);
-    Route::post('/reviews/{id}/toggle', [AdminExtendedController::class, 'toggleReview']);
+    Route::get('/reviews', [AdminExtendedController::class, 'reviews'])->middleware('module:catalog.reviews');
+    Route::post('/reviews/{id}/toggle', [AdminExtendedController::class, 'toggleReview'])->middleware('module:catalog.reviews');
 
     Route::get('/vehicles/makes', [AdminCatalogController::class, 'vehicleMakes'])->middleware('module:vehicle');
     Route::post('/vehicles/makes', [AdminCatalogController::class, 'storeVehicleMake'])->middleware('module:vehicle');

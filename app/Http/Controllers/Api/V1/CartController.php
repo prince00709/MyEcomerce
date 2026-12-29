@@ -401,6 +401,11 @@ class CartController extends Controller
             $discountTotal += $lineDiscount;
             $totalQty += $qty;
 
+            $unavailableReason = null;
+            if ((bool) ($product->wholesale_product ?? false) && !\App\Services\ModuleManager::isEnabled('wholesale')) {
+                $unavailableReason = translate('Wholesale ordering is currently disabled. Remove this item to proceed.');
+            }
+
             $items[] = [
                 'id' => $cart->id,
                 'product_id' => $product->id,
@@ -415,7 +420,8 @@ class CartController extends Controller
                 'quantity' => $qty,
                 'min_qty' => $minQty,
                 'max_qty' => max($minQty, $maxQty),
-                'in_stock' => $maxQty > 0 || !($product->stock_tracking ?? true),
+                'in_stock' => ($maxQty > 0 || !($product->stock_tracking ?? true)) && $unavailableReason === null,
+                'unavailable_reason' => $unavailableReason,
                 'unit_price' => $unitPrice,
                 'unit_price_formatted' => single_price($unitPrice),
                 'retail_base_price' => $pricing['retail_base_price'],

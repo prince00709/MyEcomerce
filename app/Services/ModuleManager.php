@@ -165,6 +165,13 @@ class ModuleManager
     public static function clearCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget('addons');
+        if (class_exists(HomepageService::class)) {
+            HomepageService::clearCache();
+        }
+        if (class_exists(PricingService::class)) {
+            PricingService::flush();
+        }
     }
 
     public static function all(): array
@@ -365,7 +372,11 @@ class ModuleManager
             }
 
             if (Schema::hasTable('addons')) {
-                DB::table('addons')->where('unique_identifier', $key)->update([
+                $addonKeys = [$key];
+                if ($key === 'pos') {
+                    $addonKeys[] = 'pos_system';
+                }
+                DB::table('addons')->whereIn('unique_identifier', $addonKeys)->update([
                     'activated' => $target ? 1 : 0,
                 ]);
             }

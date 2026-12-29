@@ -622,11 +622,12 @@ class AdminExtendedController extends Controller
             $catIds = array_values(array_unique(array_merge([$validated['category_id']], $validated['category_ids'] ?? [])));
             $product->categories()->sync($catIds);
 
-            // Stocks / Variants & Wholesale Tiers (safe in-place upsert preserving stock IDs & wholesale tiers)
+            // Stocks / Variants & Wholesale Tiers (safe in-place upsert preserving stock IDs & wholesale tiers;
+            // Correction #12: when catalog.attributes is disabled, never mutate or delete existing variants!)
             $coreService->syncVariantsAndWholesale(
                 $product,
                 $validated,
-                $variantsProvided,
+                $variantsProvided && $attributesEnabled,
                 $wholesalePricesProvided,
                 $wholesalePricesProvided ? (array) $request->input('wholesale_prices', []) : null,
                 'SG-'

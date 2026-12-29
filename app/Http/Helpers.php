@@ -139,22 +139,29 @@ if (!function_exists('get_active_countries')) {
 if (!function_exists('filter_products')) {
     function filter_products($products)
     {
-
         $products = $products->isApprovedPublished()->where('auction_product', 0);
 
-        if (!addon_is_activated('wholesale')) {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'archived_at')) {
+            $products = $products->whereNull('products.archived_at');
+        }
+
+        if (!\App\Services\ModuleManager::isEnabled('wholesale')) {
             $products = $products->where('wholesale_product', 0);
         }
-        $verified_sellers = verified_sellers_id();
-        if (get_setting('vendor_system_activation') == 1) {
+
+        $sellersEnabled = \App\Services\ModuleManager::isEnabled('sellers')
+            && (int) get_setting('vendor_system_activation', 1) === 1;
+
+        if ($sellersEnabled) {
+            $verified_sellers = verified_sellers_id();
             return $products->where(function ($p) use ($verified_sellers) {
                 $p->where('added_by', 'admin')->orWhere(function ($q) use ($verified_sellers) {
                     $q->whereIn('user_id', $verified_sellers);
                 });
             });
-        } else {
-            return $products->where('added_by', 'admin');
         }
+
+        return $products->where('added_by', 'admin');
     }
 }
 
@@ -1776,6 +1783,15 @@ if (!function_exists('calculateCommissionAffilationClubPoint')) {
 if (!function_exists('addon_is_activated')) {
     function addon_is_activated($identifier, $default = null)
     {
+        $aliases = [
+            'pos_system' => 'pos',
+        ];
+        $moduleKey = $aliases[$identifier] ?? $identifier;
+        $moduleMap = \App\Services\ModuleManager::enabledMap();
+        if (array_key_exists($moduleKey, $moduleMap)) {
+            return (bool) $moduleMap[$moduleKey];
+        }
+
         $addons = Cache::remember('addons', 86400, function () {
             return Addon::all();
         });

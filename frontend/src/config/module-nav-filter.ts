@@ -11,6 +11,8 @@ interface ModuleRoute {
 const MODULE_ROUTES: ModuleRoute[] = [
   // Product & Catalog
   { module: "products", path: "/admin/products" },
+  { module: "products.stock", path: "/admin/products/stock" },
+  { module: "products.groups", path: "/admin/group-products" },
   { module: "catalog.bulk_tools", path: "/admin/products/bulk-import" },
   { module: "catalog.bulk_tools", path: "/admin/products/bulk-export" },
   { module: "catalog.categories", path: "/admin/categories" },
@@ -23,8 +25,7 @@ const MODULE_ROUTES: ModuleRoute[] = [
   { module: "wholesale", path: "/admin/wholesale-product" },
   { module: "b2b_rfq", path: "/admin/ecomercenext/b2b" },
 
-  // Orders & Refunds
-  { module: "orders", path: "/admin/orders" },
+  // Refunds (Note: /admin/orders intentionally stays open when `orders` is OFF so admins can view & fulfil existing orders)
   { module: "refund_request", path: "/admin/refunds" },
   { module: "refund_request", path: "/admin/addons", tabs: ["refunds", "refund-requests"] },
 
@@ -79,7 +80,6 @@ const MODULE_ROUTES: ModuleRoute[] = [
 ];
 
 const TOGGLEABLE_NAV_GROUPS: AdminNavModule["id"][] = [
-  "orders",
   "products",
   "customers",
   "sellers",
@@ -151,7 +151,7 @@ export function filterAdminNavByModules(
   const visible = (href: string) => checkRoute(href, "", modules, false);
 
   return registry.flatMap((module) => {
-    if (module.id !== "dashboard" && module.id !== "settings" && isDisabled(modules, module.id)) {
+    if (module.id !== "dashboard" && module.id !== "settings" && module.id !== "orders" && isDisabled(modules, module.id)) {
       return [];
     }
 

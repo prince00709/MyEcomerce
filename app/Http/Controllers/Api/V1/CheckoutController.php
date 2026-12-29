@@ -472,6 +472,11 @@ class CheckoutController extends Controller
                     // Lock in deterministic product_id order to prevent deadlocks under concurrent orders
                     foreach ($sellerCarts->sortBy('product_id') as $cartItem) {
                         $product = Product::with(['stocks.wholesalePrices', 'taxes'])->lockForUpdate()->findOrFail($cartItem->product_id);
+                        if ((bool) ($product->wholesale_product ?? false) && !\App\Services\ModuleManager::isEnabled('wholesale')) {
+                            throw new \RuntimeException(
+                                translate('Wholesale ordering is currently disabled. Please remove') . ' ' . $product->getTranslation('name') . ' ' . translate('from your cart.')
+                            );
+                        }
                         $stock = $cartItem->variation !== ''
                             ? $product->stocks->where('variant', $cartItem->variation)->first()
                             : $product->stocks->first();
