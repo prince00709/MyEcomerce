@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class Phase5ContractTest extends TestCase
@@ -53,6 +55,7 @@ class Phase5ContractTest extends TestCase
     {
         $product = Product::where('published', 1)
             ->where('approved', 1)
+            ->whereNull('archived_at')
             ->whereHas('stocks', fn ($query) => $query->where('qty', '>', 0))
             ->first();
 
@@ -63,10 +66,16 @@ class Phase5ContractTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.product.slug', $product->slug);
 
-        $customer = User::where('user_type', 'customer')->first()
-            ?: User::whereIn('user_type', ['admin', 'staff'])->first();
-
-        $this->assertNotNull($customer, 'No user is available for cart/checkout checks.');
+        // Create an isolated test customer (rolled back by DatabaseTransactions) so pre-existing
+        // carts like cart #95 on seeded accounts are never touched or depended upon.
+        $customer = User::create([
+            'name' => 'Phase 5 Isolated Buyer',
+            'email' => 'phase5-buyer-' . Str::lower(Str::random(8)) . '@example.com',
+            'phone' => '0500000099',
+            'password' => Hash::make('Password123!'),
+            'user_type' => 'customer',
+            'email_verified_at' => now(),
+        ]);
 
         $this->actingAs($customer, 'sanctum');
 

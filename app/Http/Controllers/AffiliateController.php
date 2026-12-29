@@ -409,7 +409,7 @@ class AffiliateController extends Controller
                         if($referred_by_user != null) {
                             if(AffiliateOption::where('type', 'category_wise_affiliate')->first()->details != null){
                                 foreach (json_decode(AffiliateOption::where('type', 'category_wise_affiliate')->first()->details) as $key => $value) {
-                                    if($value->category_id == $orderDetail->product->category->id){
+                                    if($value->category_id == $orderDetail->product->category_id){
                                         if($value->commission_type == 'amount'){
                                             $amount = $value->commission;
                                         }

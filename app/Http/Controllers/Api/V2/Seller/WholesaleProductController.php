@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V2\Seller;
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\ProductTranslation;
+use App\Services\FrequentlyBoughtProductService;
+use App\Services\ProductCoreService;
 use App\Services\WholesaleService;
 use App\Services\ProductTaxService;
 use App\Http\Requests\WholesaleProductRequest;
@@ -68,20 +70,46 @@ class WholesaleProductController extends Controller
 
     public function product_edit(Request $request, $id)
     {
-        $product = Product::findOrFail($id);
-        $product->lang =  $request->lang == null ? \default_language() : $request->lang;
+        $product = Product::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->first();
+        if (!$product) {
+            return response()->json([
+                'result' => false,
+                'message' => translate('Product not found or access denied.'),
+            ], 403);
+        }
+        $product->lang = $request->lang == null ? \default_language() : $request->lang;
         return new WholesaleProductDetailsCollection($product);
     }
 
     public function product_update(WholesaleProductRequest $request, $id)
     {
-        (new WholesaleService)->update($request, $id);
+        $product = Product::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->first();
+        if (!$product) {
+            return response()->json([
+                'result' => false,
+                'message' => translate('Product not found or access denied.'),
+            ], 403);
+        }
+        (new WholesaleService)->update($request, $product->id);
         return $this->success(translate('Product has been updated successfully'));
     }
 
     public function product_destroy($id)
     {
-        (new WholesaleService)->destroy($id);
-        return $this->success("Product successfully deleted.");
+        $product = Product::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->first();
+        if (!$product) {
+            return response()->json([
+                'result' => false,
+                'message' => translate('Product not found or access denied.'),
+            ], 403);
+        }
+        $result = app(ProductCoreService::class)->deleteOrArchive($product);
+        return $this->success($result['message'] ?? "Product successfully deleted.");
     }
 }

@@ -1,10 +1,12 @@
 import React from "react";
 import {
+  Activity,
   BarChart3,
   BookOpen,
   Bot,
   Coins,
   CreditCard,
+  FileText,
   Globe,
   Image as ImageIcon,
   LayoutDashboard,
@@ -186,6 +188,8 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
                 { id: "sub-attributes", href: "/admin/attributes", label: tr("Attributes & Colors") },
               ],
             },
+            { id: "prod-stock", href: "/admin/products/stock", label: tr("Stock"), group: 3, matchPaths: ["/admin/products/stock"] },
+            { id: "prod-groups", href: "/admin/group-products", label: tr("Group Products"), group: 3, matchPaths: ["/admin/group-products"] },
             { id: "prod-reviews", href: "/admin/reviews", label: tr("Reviews"), group: 3 },
             {
               id: "prod-data",
@@ -324,19 +328,35 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
       inSidebar: true,
       mains: [
         {
-          id: "reports-main",
+          id: "reports-sales-main",
           href: "/admin/reports?tab=earnings",
-          label: tr("Reports"),
+          label: tr("Sales"),
           icon: ico(BarChart3),
           children: [
             { id: "rep-earnings", href: "/admin/reports?tab=earnings", label: tr("Earning Report"), group: 1 },
-            { id: "rep-inhouse", href: "/admin/reports?tab=inhouse", label: tr("In House Product Sale"), group: 2 },
-            { id: "rep-sellers", href: "/admin/reports?tab=sellers", label: tr("Seller Product Sale"), group: 2 },
-            { id: "rep-stock", href: "/admin/reports?tab=stock", label: tr("Products Stock"), group: 3 },
-            { id: "rep-wishlist", href: "/admin/reports?tab=wishlist", label: tr("Products Wishlist"), group: 3 },
-            { id: "rep-searches", href: "/admin/reports?tab=searches", label: tr("User Searches"), group: 4 },
-            { id: "rep-commission", href: "/admin/reports?tab=commission", label: tr("Commission History"), group: 4 },
-            { id: "rep-orders", href: "/admin/reports?tab=orders", label: tr("Orders & Revenue Analytics"), group: 5 },
+            { id: "rep-orders", href: "/admin/reports?tab=orders", label: tr("Orders & Revenue Analytics"), group: 1 },
+            {
+              id: "rep-product-sales",
+              href: "/admin/reports?tab=inhouse",
+              label: tr("Product Sales"),
+              group: 2,
+              subs: [
+                { id: "sub-rep-inhouse", href: "/admin/reports?tab=inhouse", label: tr("In House Product Sale") },
+                { id: "sub-rep-sellers", href: "/admin/reports?tab=sellers", label: tr("Seller Product Sale") },
+              ],
+            },
+            { id: "rep-commission", href: "/admin/reports?tab=commission", label: tr("Commission History"), group: 2 },
+          ],
+        },
+        {
+          id: "reports-catalog-main",
+          href: "/admin/reports?tab=stock",
+          label: tr("Catalog & Customers"),
+          icon: ico(Package),
+          children: [
+            { id: "rep-stock", href: "/admin/reports?tab=stock", label: tr("Products Stock"), group: 1 },
+            { id: "rep-wishlist", href: "/admin/reports?tab=wishlist", label: tr("Products Wishlist"), group: 2 },
+            { id: "rep-searches", href: "/admin/reports?tab=searches", label: tr("User Searches"), group: 2 },
           ],
         },
       ],
@@ -351,22 +371,46 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
         {
           id: "ai-main",
           href: "/admin/ai",
-          label: tr("AI Management"),
+          label: tr("Overview"),
           icon: ico(Bot),
           children: [
             { id: "ai-dashboard", href: "/admin/ai", label: tr("AI Dashboard"), group: 1 },
             { id: "ai-conv", href: "/admin/ai/conversations", label: tr("AI Chat History"), group: 1, matchPrefix: true },
-            { id: "ai-reports", href: "/admin/ai/reports", label: tr("AI Report Generator"), group: 2 },
-            { id: "ai-rep-hist", href: "/admin/ai/reports/history", label: tr("AI Report History"), group: 2 },
-            { id: "ai-rep-tpl", href: "/admin/ai/reports/templates", label: tr("Saved Report Templates"), group: 2 },
-            { id: "ai-providers", href: "/admin/ai/providers", label: tr("Provider Settings"), group: 3 },
-            { id: "ai-models", href: "/admin/ai/models", label: tr("Model Management"), group: 3 },
-            { id: "ai-features", href: "/admin/ai/features", label: tr("AI Feature Configuration"), group: 3 },
-            { id: "ai-prompts", href: "/admin/ai/prompts", label: tr("Prompt Management"), group: 4 },
-            { id: "ai-usage", href: "/admin/ai/usage", label: tr("Usage & Analytics"), group: 4 },
-            { id: "ai-logs", href: "/admin/ai/logs", label: tr("API Logs"), group: 4 },
-            { id: "ai-costs", href: "/admin/ai/costs", label: tr("Cost Management"), group: 5 },
-            { id: "ai-safety", href: "/admin/ai/safety", label: tr("Safety Configuration"), group: 5 },
+          ],
+        },
+        {
+          id: "ai-reports-main",
+          href: "/admin/ai/reports",
+          label: tr("Reports"),
+          icon: ico(FileText),
+          children: [
+            { id: "ai-reports", href: "/admin/ai/reports", label: tr("AI Report Generator"), group: 1 },
+            { id: "ai-rep-hist", href: "/admin/ai/reports/history", label: tr("AI Report History"), group: 1 },
+            { id: "ai-rep-tpl", href: "/admin/ai/reports/templates", label: tr("Saved Report Templates"), group: 1 },
+          ],
+        },
+        {
+          id: "ai-config-main",
+          href: "/admin/ai/providers",
+          label: tr("Configuration"),
+          icon: ico(Settings),
+          children: [
+            { id: "ai-providers", href: "/admin/ai/providers", label: tr("Provider Settings"), group: 1 },
+            { id: "ai-models", href: "/admin/ai/models", label: tr("Model Management"), group: 1 },
+            { id: "ai-features", href: "/admin/ai/features", label: tr("AI Feature Configuration"), group: 2 },
+            { id: "ai-prompts", href: "/admin/ai/prompts", label: tr("Prompt Management"), group: 2 },
+            { id: "ai-safety", href: "/admin/ai/safety", label: tr("Safety Configuration"), group: 2 },
+          ],
+        },
+        {
+          id: "ai-monitor-main",
+          href: "/admin/ai/usage",
+          label: tr("Monitoring"),
+          icon: ico(Activity),
+          children: [
+            { id: "ai-usage", href: "/admin/ai/usage", label: tr("Usage & Analytics"), group: 1 },
+            { id: "ai-logs", href: "/admin/ai/logs", label: tr("API Logs"), group: 1 },
+            { id: "ai-costs", href: "/admin/ai/costs", label: tr("Cost Management"), group: 2 },
           ],
         },
       ],
@@ -486,6 +530,9 @@ export function pillIsCurrent(pill: AdminNavPill, pathname: string, search: stri
   if (pill.id === "ai-dashboard") {
     return pathname === "/admin/ai";
   }
+  if (pill.id === "rep-product-sales") {
+    return pathname === "/admin/reports" && ["inhouse", "sellers"].includes(new URLSearchParams(search.replace(/^\?/, "")).get("tab") || "");
+  }
   if (pill.id === "ai-reports") {
     return (
       pathname === "/admin/ai/reports" ||
@@ -593,9 +640,12 @@ export function resolveNavContext(
   // Explicit AI module
   if (pathnameInModule(pathname, "/admin/ai")) {
     const mod = findMod("ai");
+    for (const main of mod.mains) {
+      const pill = main.children.find((c) => pillIsCurrent(c, pathname, search));
+      if (pill) return { module: mod, main, pill };
+    }
     const main = mod.mains[0];
-    const pill = main.children.find((c) => pillIsCurrent(c, pathname, search)) || main.children[0] || null;
-    return { module: mod, main, pill };
+    return { module: mod, main, pill: main.children[0] || null };
   }
 
   // Exact pill match (path + query)

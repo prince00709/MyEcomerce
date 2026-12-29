@@ -756,20 +756,15 @@ class HomeController extends Controller
             }
         }
 
-        $product_stock = $product->stocks->where('variant', $str)->first();
+        $product_stock = $product->stocks->where('variant', $str)->first()
+            ?? $product->stocks->first();
 
-        $price = $product_stock->price;
+        $reqQty = max(1, (int) ($request->quantity ?? 1));
+        $pricing = \App\Services\PricingService::resolve($product, $product_stock, $reqQty, auth()->user());
+        $price = $pricing['unit_price'];
 
-
-        if ($product->wholesale_product) {
-            $wholesalePrice = $product_stock->wholesalePrices->where('min_qty', '<=', $request->quantity)->where('max_qty', '>=', $request->quantity)->first();
-            if ($wholesalePrice) {
-                $price = $wholesalePrice->price;
-            }
-        }
-
-        $quantity = $product_stock->qty;
-        $max_limit = $product_stock->qty;
+        $quantity = $product_stock ? $product_stock->qty : 0;
+        $max_limit = $quantity;
 
         if ($quantity >= 1 && $product->min_qty <= $quantity) {
             $in_stock = 1;
@@ -786,39 +781,11 @@ class HomeController extends Controller
             }
         }
 
-        //discount calculation
-        $discount_applicable = false;
-
-        if ($product->discount_start_date == null) {
-            $discount_applicable = true;
-        } elseif (
-            strtotime(date('d-m-Y H:i:s')) >= $product->discount_start_date &&
-            strtotime(date('d-m-Y H:i:s')) <= $product->discount_end_date
-        ) {
-            $discount_applicable = true;
-        }
-
-        if ($discount_applicable) {
-            if ($product->discount_type == 'percent') {
-                $price -= ($price * $product->discount) / 100;
-            } elseif ($product->discount_type == 'amount') {
-                $price -= $product->discount;
-            }
-        }
-
-        // taxes
-        foreach ($product->taxes as $product_tax) {
-            if ($product_tax->tax_type == 'percent') {
-                $tax += ($price * $product_tax->tax) / 100;
-            } elseif ($product_tax->tax_type == 'amount') {
-                $tax += $product_tax->tax;
-            }
-        }
-
-        $price += $tax;
+        $taxBreakdown = \App\Services\TaxCalculator::unitTax($product, $price);
+        $price += $taxBreakdown['tax_payable'];
 
         return array(
-            'price' => single_price($price * $request->quantity),
+            'price' => single_price($price * $reqQty),
             'quantity' => $quantity,
             'digital' => $product->digital,
             'variation' => $str,

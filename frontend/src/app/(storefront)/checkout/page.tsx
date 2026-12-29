@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, CreditCard, Landmark, MapPin, ShieldCheck, Truck } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+import { baseCurrencySymbol } from "@/lib/currency";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { useCartStore } from "@/stores/useCartStore";
@@ -77,8 +78,9 @@ interface CheckoutSummaryData {
   guest_checkout_enabled: boolean;
 }
 
-function formatSar(amount: number) {
-  return `৳${Number(amount || 0).toLocaleString(intlLocale(), {
+function formatCurrency(amount: number, symbol?: string) {
+  const sym = symbol || baseCurrencySymbol() || "৳";
+  return `${sym}${Number(amount || 0).toLocaleString(intlLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -86,7 +88,13 @@ function formatSar(amount: number) {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { user, isArabic } = useApp();
+  const { user, bootstrap } = useApp();
+  const currencySymbol = bootstrap?.currency?.symbol || baseCurrencySymbol() || "৳";
+  const idempotencyKeyRef = React.useRef<string>(
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `chk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+  );
   const fetchCart = useCartStore((s) => s.fetchCart);
   const isAdminAccount = Boolean(user && ["admin", "staff"].includes(user.user_type));
 
@@ -233,8 +241,18 @@ export default function CheckoutPage() {
 
   const computedGrandTotal = useMemo(() => {
     if (!summary) return 0;
-    const s = summary.cart.summary;
-    return Math.max(0, Number(s.subtotal || 0) + Number(s.tax || 0) + computedShipping - Number(s.discount || 0));
+    const s = summary.cart.summary as unknown as Record<string, unknown>;
+    const taxAdded =
+      s.tax_added !== undefined
+        ? Number(s.tax_added || 0)
+        : s.tax_included
+          ? 0
+          : Number(s.tax || 0);
+    const shippingTax = Number(s.shipping_tax || 0);
+    return Math.max(
+      0,
+      Number(s.subtotal || 0) + taxAdded + computedShipping + shippingTax - Number(s.discount || 0),
+    );
   }, [summary, computedShipping]);
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -247,6 +265,7 @@ export default function CheckoutPage() {
         zone_id: selectedZoneId || undefined,
         offline_trx_id: offlineTrxId.trim() || undefined,
         additional_info: additionalInfo,
+        idempotency_key: idempotencyKeyRef.current,
       };
       if (selectedAddressId) {
         payload.address_id = selectedAddressId;
@@ -703,12 +722,19 @@ export default function CheckoutPage() {
                   <span className="font-bold">{summary.cart.summary.subtotal_formatted}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--sg-muted)]">{tr("Tax")}</span>
+                  <span className="text-[var(--sg-muted)]">
+                    {tr("Tax")}
+                    {(summary.cart.summary as unknown as { tax_included?: boolean }).tax_included
+                      ? ` (${tr("included")})`
+                      : ""}
+                  </span>
                   <span className="font-bold">{summary.cart.summary.tax_formatted}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--sg-muted)]">{tr("Shipping")}</span>
-                  <span className="font-bold">{formatSar(computedShipping)}</span>
+                  <span className="font-bold">
+                    {computedShipping > 0 ? formatCurrency(computedShipping, currencySymbol) : tr("Free")}
+                  </span>
                 </div>
                 {summary.cart.summary.discount > 0 && (
                   <div className="flex justify-between text-emerald-700">
@@ -718,7 +744,7 @@ export default function CheckoutPage() {
                 )}
                 <div className="flex justify-between border-t border-[var(--sg-border)] pt-3 text-base font-extrabold">
                   <span>{tr("Total Due")}</span>
-                  <span className="text-[var(--sg-red)]">{formatSar(computedGrandTotal)}</span>
+                  <span className="text-[var(--sg-red)]">{formatCurrency(computedGrandTotal, currencySymbol)}</span>
                 </div>
               </div>
 

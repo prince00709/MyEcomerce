@@ -42,6 +42,10 @@ class ProductStockService
             
             ProductStock::create($data);
         }
+
+        // Keep the product total in line with its stock rows.
+        $product->current_stock = (int) $product->stocks()->sum('qty');
+        $product->save();
     }
 
     public function product_duplicate_store($product_stocks , $product_new)

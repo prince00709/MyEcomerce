@@ -3,11 +3,19 @@
 namespace Tests\Feature;
 
 use App\Services\ModuleManager;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ModuleManagerTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    protected function tearDown(): void
+    {
+        ModuleManager::clearCache();
+        parent::tearDown();
+    }
     public function test_core_modules_are_locked_and_saudi_vehicle_are_removed(): void
     {
         ModuleManager::syncRegistry();

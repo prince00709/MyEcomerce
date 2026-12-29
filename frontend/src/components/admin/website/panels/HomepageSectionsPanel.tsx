@@ -105,6 +105,8 @@ interface HomepageAdminResponse {
     categories: CatalogMetaCategory[];
     brands: CatalogMetaBrand[];
     products: CatalogMetaProduct[];
+    wholesale_products?: CatalogMetaProduct[];
+    group_products?: CatalogMetaProduct[];
   };
 }
 
@@ -172,6 +174,7 @@ export default function AdminHomepageManagerPage() {
     cta_label: "",
     cta_url: "",
     banner_image: "",
+    source: "latest",
     selected_ids: [] as number[],
     category_showcases: [] as CategoryShowcaseEntry[],
   });
@@ -373,6 +376,7 @@ export default function AdminHomepageManagerPage() {
       cta_label: typeof cfg.cta_label === "string" ? cfg.cta_label : "",
       cta_url: typeof cfg.cta_url === "string" ? cfg.cta_url : "",
       banner_image: typeof cfg.banner_image === "string" ? cfg.banner_image : "",
+      source: typeof cfg.source === "string" ? cfg.source : "latest",
       selected_ids: Array.isArray(cfg.selected_ids)
         ? cfg.selected_ids.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0)
         : [],
@@ -404,6 +408,7 @@ export default function AdminHomepageManagerPage() {
         cta_label: sectionDraft.cta_label.trim() || null,
         cta_url: sectionDraft.cta_url.trim() || null,
         banner_image: sectionDraft.banner_image.trim() || null,
+        source: sectionDraft.source || "latest",
         selected_ids:
           sec.key === "category_product_showcase"
             ? sectionDraft.category_showcases.map((c) => c.category_id)
@@ -1102,6 +1107,37 @@ export default function AdminHomepageManagerPage() {
                         onChange={(next) => setSectionDraft((d) => ({ ...d, selected_ids: next }))}
                         brands={data.catalog_meta?.brands || []}
                       />
+                    ) : ["wholesale_products", "group_products"].includes(sec.key) ? (
+                      <div className="space-y-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-bg)]/40 p-3">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1 block text-[11px] font-bold text-[var(--admin-muted)]">
+                              {tr("Product Source")}
+                            </label>
+                            <select
+                              value={sectionDraft.source}
+                              onChange={(e) => setSectionDraft((d) => ({ ...d, source: e.target.value }))}
+                              className={FIELD_CLS}
+                            >
+                              <option value="latest">{tr("Latest Published")}</option>
+                              <option value="featured">{tr("Featured Only")}</option>
+                              <option value="hand_picked">{tr("Hand-Picked Items")}</option>
+                            </select>
+                          </div>
+                        </div>
+                        {sectionDraft.source === "hand_picked" && (
+                          <SectionCatalogPicker
+                            entityType="products"
+                            selectedIds={sectionDraft.selected_ids}
+                            onChange={(next) => setSectionDraft((d) => ({ ...d, selected_ids: next }))}
+                            products={
+                              sec.key === "wholesale_products"
+                                ? data.catalog_meta?.wholesale_products || []
+                                : data.catalog_meta?.group_products || []
+                            }
+                          />
+                        )}
+                      </div>
                     ) : ["featured_products", "best_selling", "new_arrivals", "wholesale_deals"].includes(sec.key) ? (
                       <SectionCatalogPicker
                         entityType="products"

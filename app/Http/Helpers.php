@@ -139,22 +139,29 @@ if (!function_exists('get_active_countries')) {
 if (!function_exists('filter_products')) {
     function filter_products($products)
     {
-
         $products = $products->isApprovedPublished()->where('auction_product', 0);
 
-        if (!addon_is_activated('wholesale')) {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'archived_at')) {
+            $products = $products->whereNull('products.archived_at');
+        }
+
+        if (!\App\Services\ModuleManager::isEnabled('wholesale')) {
             $products = $products->where('wholesale_product', 0);
         }
-        $verified_sellers = verified_sellers_id();
-        if (get_setting('vendor_system_activation') == 1) {
+
+        $sellersEnabled = \App\Services\ModuleManager::isEnabled('sellers')
+            && (int) get_setting('vendor_system_activation', 1) === 1;
+
+        if ($sellersEnabled) {
+            $verified_sellers = verified_sellers_id();
             return $products->where(function ($p) use ($verified_sellers) {
                 $p->where('added_by', 'admin')->orWhere(function ($q) use ($verified_sellers) {
                     $q->whereIn('user_id', $verified_sellers);
                 });
             });
-        } else {
-            return $products->where('added_by', 'admin');
         }
+
+        return $products->where('added_by', 'admin');
     }
 }
 
@@ -393,61 +400,19 @@ if (!function_exists('cart_product_price')) {
             if ($cart_product['variation'] != null) {
                 $str = $cart_product['variation'];
             }
-            $price = 0;
-            $product_stock = $product->stocks->where('variant', $str)->first();
-            if ($product_stock) {
-                $price = $product_stock->price;
-            }
-
-            if ($product->wholesale_product) {
-                $wholesalePrice = $product_stock->wholesalePrices->where('min_qty', '<=', $cart_product['quantity'])->where('max_qty', '>=', $cart_product['quantity'])->first();
-                if ($wholesalePrice) {
-                    $price = $wholesalePrice->price;
-                }
-            }
-
-            // Apply approved B2B customer group discount when applicable
-            if (auth()->check() && method_exists(auth()->user(), 'b2bDiscountPercent')) {
-                $b2bPct = auth()->user()->b2bDiscountPercent();
-                if ($b2bPct > 0) {
-                    $price -= ($price * $b2bPct) / 100;
-                }
-            }
-
-            //discount calculation
-            $discount_applicable = false;
-
-            if ($product->discount_start_date == null) {
-                $discount_applicable = true;
-            } elseif (
-                strtotime(date('d-m-Y H:i:s')) >= $product->discount_start_date &&
-                strtotime(date('d-m-Y H:i:s')) <= $product->discount_end_date
-            ) {
-                $discount_applicable = true;
-            }
-
-            if ($discount_applicable) {
-                if ($product->discount_type == 'percent') {
-                    $price -= ($price * $product->discount) / 100;
-                } elseif ($product->discount_type == 'amount') {
-                    $price -= $product->discount;
-                }
-            }
+            $product_stock = $product->stocks->where('variant', $str)->first()
+                ?? $product->stocks->first();
+            $qty = max(1, (int) ($cart_product['quantity'] ?? 1));
+            $pricing = \App\Services\PricingService::resolve($product, $product_stock, $qty, auth()->user());
+            $price = $pricing['unit_price'];
         } else {
-            $price = $product->bids->max('amount');
+            $price = (float) ($product->bids->max('amount') ?? 0);
         }
 
         //calculation of taxes
         if ($tax) {
-            $taxAmount = 0;
-            foreach ($product->taxes as $product_tax) {
-                if ($product_tax->tax_type == 'percent') {
-                    $taxAmount += ($price * $product_tax->tax) / 100;
-                } elseif ($product_tax->tax_type == 'amount') {
-                    $taxAmount += $product_tax->tax;
-                }
-            }
-            $price += $taxAmount;
+            $taxBreakdown = \App\Services\TaxCalculator::unitTax($product, $price);
+            $price += $taxBreakdown['tax_payable'];
         }
 
         if ($formatted) {
@@ -1782,25 +1747,14 @@ if (!function_exists('customer_purchase_payment_done')) {
 }
 
 if (!function_exists('product_restock')) {
-    function product_restock($orderDetail)
+    function product_restock($orderDetail, ?string $previousStatus = null)
     {
-        $variant = $orderDetail->variation;
-        if ($orderDetail->variation == null) {
-            $variant = '';
-        }
-
-        $product_stock = ProductStock::where('product_id', $orderDetail->product_id)
-            ->where('variant', $variant)
-            ->first();
-
-        if ($product_stock != null && (!in_array($orderDetail->delivery_status, ['delivered', 'cancelled']))) {
-            $product = $product_stock->product;
-            $product->num_of_sale -= $orderDetail->quantity;
-            $product->save();
-
-            $product_stock->qty += $orderDetail->quantity;
-            $product_stock->save();
-        }
+        // $previousStatus: the line status before the cancel. Pass it when the
+        // caller already set the line to 'cancelled'. A line is restored only once.
+        return app(\App\Services\OrderStockService::class)->restockCancelledDetail(
+            $orderDetail,
+            $previousStatus ?? $orderDetail->delivery_status
+        );
     }
 }
 
@@ -1829,6 +1783,15 @@ if (!function_exists('calculateCommissionAffilationClubPoint')) {
 if (!function_exists('addon_is_activated')) {
     function addon_is_activated($identifier, $default = null)
     {
+        $aliases = [
+            'pos_system' => 'pos',
+        ];
+        $moduleKey = $aliases[$identifier] ?? $identifier;
+        $moduleMap = \App\Services\ModuleManager::enabledMap();
+        if (array_key_exists($moduleKey, $moduleMap)) {
+            return (bool) $moduleMap[$moduleKey];
+        }
+
         $addons = Cache::remember('addons', 86400, function () {
             return Addon::all();
         });

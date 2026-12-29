@@ -10,7 +10,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState, Input, Textarea } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import type { ApiResponse } from "@/types";
 import type { AiGeneratedReportRecord, AiReportTemplateRecord } from "@/types/ai";
 import { tr } from "@/lib/i18n";
@@ -46,23 +46,23 @@ export default function AdminAiReportTemplatesPage() {
         is_public: true,
       }),
     onSuccess: () => {
-      notify.success(tr("Report template created"));
+      notifySuccess(tr("Report template created"));
       setName("");
       setDescription("");
       setPrompt("");
       setShowCreate(false);
       queryClient.invalidateQueries({ queryKey: ["admin-ai-report-templates"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Could not create template"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Could not create template"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => apiClient.delete(`/admin/ai/reports/templates/${id}`),
     onSuccess: () => {
-      notify.success(tr("Template deleted"));
+      notifySuccess(tr("Template deleted"));
       queryClient.invalidateQueries({ queryKey: ["admin-ai-report-templates"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Delete failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Delete failed"))),
   });
 
   const handleRunTemplate = async (id: number) => {
@@ -74,11 +74,11 @@ export default function AdminAiReportTemplatesPage() {
       );
       const report = res.data.data?.report;
       if (report?.uuid) {
-        notify.success(tr("Template report generated"));
+        notifySuccess(tr("Template report generated"));
         router.push(`/admin/ai/reports/${report.uuid}`);
       }
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("Failed to run template")));
+      notifyError(getApiErrorMessage(err, tr("Failed to run template")));
     } finally {
       setRunningId(null);
     }

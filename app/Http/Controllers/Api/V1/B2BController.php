@@ -22,21 +22,34 @@ class B2BController extends Controller
     {
         $groups = CustomerGroup::where('status', true)
             ->orderBy('discount_percent')
-            ->get(['id', 'name', 'slug', 'discount_percent', 'description']);
+            ->get(['id', 'name_en', 'name_ar', 'slug', 'discount_percent', 'min_order_amount', 'is_default'])
+            ->map(fn (CustomerGroup $g) => [
+                'id' => $g->id,
+                'name' => $g->localizedName(),
+                'name_en' => $g->name_en,
+                'name_ar' => $g->name_ar,
+                'slug' => $g->slug,
+                'discount_percent' => (float) $g->discount_percent,
+                'min_order_amount' => (float) $g->min_order_amount,
+                'is_default' => (bool) $g->is_default,
+                'description' => null,
+            ])
+            ->values();
 
         return $this->successResponse($groups, 'Customer groups retrieved');
     }
 
-    public function quickOrderSamples()
+    public function quickOrderSamples(Request $request)
     {
-        $samples = Product::with(['product_translations', 'stocks', 'brand.brand_translations'])
-            ->where('published', 1)
-            ->where('approved', 1)
+        $samples = filter_products(
+            Product::with(['product_translations', 'stocks.wholesalePrices', 'brand.brand_translations'])
+        )
             ->orderByDesc('num_of_sale')
             ->limit(6)
             ->get()
-            ->map(function ($p) {
+            ->map(function ($p) use ($request) {
                 $stock = $p->stocks->first();
+                $pricing = \App\Services\PricingService::resolve($p, $stock, max(1, (int) ($p->min_qty ?: 1)), $request->user());
                 return [
                     'product_id' => $p->id,
                     'name' => $p->getTranslation('name'),
@@ -44,7 +57,8 @@ class B2BController extends Controller
                     'sku' => $stock?->sku ?: $p->part_number,
                     'oem_number' => $p->oem_number,
                     'brand' => $p->brand?->getTranslation('name'),
-                    'price_formatted' => home_discounted_base_price($p),
+                    'unit_price' => $pricing['unit_price'],
+                    'price_formatted' => single_price($pricing['unit_price']),
                     'stock_qty' => (int) ($stock?->qty ?? $p->current_stock ?? 0),
                 ];
             });
@@ -65,30 +79,15 @@ class B2BController extends Controller
             ->orWhereHas('product', fn ($q) => $q->where('oem_number', $code)->orWhere('part_number', $code))
             ->first();
 
-        if (!$stock || !$stock->product || !$stock->product->published) {
+        if (!$stock || !$stock->product || !$stock->product->published || !$stock->product->approved || $stock->product->archived_at) {
             return $this->successResponse(['found' => false, 'message' => translate('Part not found')]);
         }
 
         $product = $stock->product;
         $minQty = max(1, (int) ($product->min_qty ?: 1));
         $effectiveQty = max($minQty, $qty);
-        $unitPrice = (float) $stock->price;
-
-        if ($product->wholesale_product) {
-            $tier = $stock->wholesalePrices
-                ->where('min_qty', '<=', $effectiveQty)
-                ->where('max_qty', '>=', $effectiveQty)
-                ->first();
-            if ($tier) {
-                $unitPrice = (float) $tier->price;
-            }
-        }
-        if ($request->user() && method_exists($request->user(), 'b2bDiscountPercent')) {
-            $pct = $request->user()->b2bDiscountPercent();
-            if ($pct > 0) {
-                $unitPrice -= ($unitPrice * $pct) / 100;
-            }
-        }
+        $pricing = \App\Services\PricingService::resolve($product, $stock, $effectiveQty, $request->user());
+        $unitPrice = $pricing['unit_price'];
 
         return $this->successResponse([
             'found' => true,
@@ -100,8 +99,10 @@ class B2BController extends Controller
             'brand' => $product->brand?->getTranslation('name'),
             'stock_qty' => (int) $stock->qty,
             'min_qty' => $minQty,
-            'unit_price' => round($unitPrice, 2),
+            'unit_price' => $unitPrice,
             'unit_price_formatted' => single_price($unitPrice),
+            'discount_source' => $pricing['discount_source'],
+            'is_wholesale_tier' => $pricing['is_wholesale_tier'],
             'line_total' => round($unitPrice * $effectiveQty, 2),
             'line_total_formatted' => single_price($unitPrice * $effectiveQty),
             'image' => $product->thumbnail_img ? uploaded_asset($product->thumbnail_img) : static_asset('assets/img/placeholder.jpg'),
@@ -140,39 +141,36 @@ class B2BController extends Controller
                     ->orWhereHas('product', fn ($q) => $q->where('oem_number', $code)->orWhere('part_number', $code))
                     ->first();
 
-                if (!$stock || !$stock->product || !$stock->product->published || $stock->qty < 1) {
+                if (!$stock || !$stock->product || !$stock->product->published || !$stock->product->approved || $stock->product->archived_at) {
                     $skipped[] = $code;
                     continue;
                 }
 
                 $product = $stock->product;
-                $qty = max((int) ($product->min_qty ?: 1), min($qty, (int) $stock->qty));
-                $price = (float) $stock->price;
-
-                if ($product->wholesale_product) {
-                    $tier = $stock->wholesalePrices->where('min_qty', '<=', $qty)->where('max_qty', '>=', $qty)->first();
-                    if ($tier) {
-                        $price = (float) $tier->price;
-                    }
-                }
-                if ($authUser && method_exists($authUser, 'b2bDiscountPercent')) {
-                    $pct = $authUser->b2bDiscountPercent();
-                    if ($pct > 0) {
-                        $price -= ($price * $pct) / 100;
-                    }
+                $tracked = (bool) ($product->stock_tracking ?? true);
+                if ($tracked && (int) $stock->qty < 1) {
+                    $skipped[] = $code;
+                    continue;
                 }
 
-                $tax = 0;
-                foreach ($product->taxes as $productTax) {
-                    $tax += $productTax->tax_type === 'percent' ? ($price * $productTax->tax) / 100 : (float) $productTax->tax;
-                }
+                $minQty = max(1, (int) ($product->min_qty ?: 1));
+                $qty = $tracked ? max($minQty, min($qty, (int) $stock->qty)) : max($minQty, $qty);
 
-                $cartQuery = Cart::where('product_id', $product->id)->where('variation', $stock->variant ?? '');
+                $cartQuery = Cart::where('product_id', $product->id)
+                    ->where('variation', $stock->variant ?? '')
+                    ->whereNull('group_product_id');
                 $userId ? $cartQuery->where('user_id', $userId) : $cartQuery->where('temp_user_id', $tempUserId);
                 $cart = $cartQuery->first();
 
+                $finalQty = $cart
+                    ? ($tracked ? min((int) $stock->qty, $cart->quantity + $qty) : ($cart->quantity + $qty))
+                    : $qty;
+
+                $price = \App\Services\PricingService::resolve($product, $stock, $finalQty, $authUser)['unit_price'];
+                $tax = \App\Services\TaxCalculator::unitTax($product, $price)['tax'];
+
                 if ($cart) {
-                    $cart->quantity = min((int) $stock->qty, $cart->quantity + $qty);
+                    $cart->quantity = $finalQty;
                     $cart->price = $price;
                     $cart->tax = $tax;
                     $cart->save();
@@ -185,8 +183,8 @@ class B2BController extends Controller
                         'variation' => $stock->variant ?? '',
                         'price' => $price,
                         'tax' => $tax,
-                        'shipping_cost' => 0,
-                        'quantity' => $qty,
+                        'shipping_cost' => ($product->shipping_type ?? '') === 'free' ? 0 : (float) ($product->shipping_cost ?? 0),
+                        'quantity' => $finalQty,
                     ]);
                 }
                 $added++;

@@ -12,6 +12,10 @@ class GroupProductSlot extends Model
     protected $fillable = [
         'group_product_id',
         'name',
+        'min_qty',
+        'max_qty',
+        'is_required',
+        'allow_duplicates',
         'discount_type',
         'discount_value',
         'is_free',
@@ -19,6 +23,10 @@ class GroupProductSlot extends Model
     ];
 
     protected $casts = [
+        'min_qty' => 'integer',
+        'max_qty' => 'integer',
+        'is_required' => 'boolean',
+        'allow_duplicates' => 'boolean',
         'discount_value' => 'decimal:2',
         'is_free' => 'boolean',
         'sort_order' => 'integer',

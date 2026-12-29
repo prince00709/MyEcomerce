@@ -23,7 +23,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AdminAiConversationDetail, AdminAiConversationSummary } from "@/types/ai";
@@ -113,11 +113,11 @@ export default function AdminAiConversationsPage() {
   const deleteMutation = useMutation({
     mutationFn: async (uuid: string) => apiClient.delete(`/admin/ai/conversations/${uuid}`),
     onSuccess: (_res, deletedUuid) => {
-      notify.success(tr("Conversation removed from history"));
+      notifySuccess(tr("Conversation removed from history"));
       if (selectedUuid === deletedUuid) setSelectedUuid(null);
       queryClient.invalidateQueries({ queryKey: ["admin-ai-conversations"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to delete conversation"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to delete conversation"))),
   });
 
   const handleExportCsv = async () => {
@@ -135,9 +135,9 @@ export default function AdminAiConversationsPage() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      notify.success(tr("Conversation Q&A CSV exported"));
+      notifySuccess(tr("Conversation Q&A CSV exported"));
     } catch (err) {
-      notify.error(getApiErrorMessage(err, tr("CSV export failed")));
+      notifyError(getApiErrorMessage(err, tr("CSV export failed")));
     } finally {
       setExportingCsv(false);
     }

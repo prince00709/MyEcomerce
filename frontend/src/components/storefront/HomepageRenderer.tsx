@@ -40,7 +40,9 @@ import {
   CategoryWiseProductShowcaseBands,
   CouponSpotlightBand,
   getMotionIntensity,
+  GroupProductsHomepageBand,
   PromoAndLevelBannersBand,
+  WholesaleProductsHomepageBand,
 } from "@/components/storefront/HomepageSharedBands";
 import type { ApiResponse, HomepageSectionEntry, ProductCardItem } from "@/types";
 import { tr } from "@/lib/i18n";
@@ -210,6 +212,10 @@ export function HomepageRenderer({
               );
             case "wholesale_deals":
               return <FlashAndWholesaleDealsSection section={section} />;
+            case "wholesale_products":
+              return <WholesaleProductsHomepageBand section={section} themeVariant="ecomercenext_default" />;
+            case "group_products":
+              return <GroupProductsHomepageBand section={section} themeVariant="ecomercenext_default" />;
             case "parts_manufacturers":
               return <TopBrandsSection section={section} isArabic={isArabic} />;
             case "why_ecomercenext":

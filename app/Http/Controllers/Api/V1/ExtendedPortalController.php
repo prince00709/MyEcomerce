@@ -275,6 +275,7 @@ class ExtendedPortalController extends Controller
         $validated = $request->validate([
             'order_detail_id' => ['required', 'integer', 'exists:order_details,id'],
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'return_quantity' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $detail = OrderDetail::with('order')->findOrFail($validated['order_detail_id']);
@@ -282,22 +283,41 @@ class ExtendedPortalController extends Controller
             return $this->errorResponse(translate('Unauthorized order item.'), 403);
         }
 
-        $id = DB::table('refund_requests')->insertGetId([
+        $totalQty = max(1, (int) $detail->quantity);
+        $alreadyReturned = (int) ($detail->returned_qty ?? 0);
+        $remaining = max(0, $totalQty - $alreadyReturned);
+        if ($remaining <= 0) {
+            return $this->errorResponse(translate('All units of this item have already been returned.'), 422);
+        }
+
+        $reqQty = isset($validated['return_quantity']) ? (int) $validated['return_quantity'] : $remaining;
+        if ($reqQty > $remaining) {
+            return $this->errorResponse(translate('Return quantity exceeds remaining returnable units.'), 422);
+        }
+
+        $lineFullAmount = (float) $detail->price + (float) ($detail->tax ?? 0);
+        $refundAmount = round(($lineFullAmount / $totalQty) * $reqQty, 2);
+
+        $insert = [
             'user_id' => $request->user()->id,
             'order_id' => $detail->order_id,
             'order_detail_id' => $detail->id,
             'seller_id' => $detail->seller_id ?? 0,
             'seller_approval' => 0,
             'admin_approval' => 0,
-            'refund_amount' => (float) $detail->price + (float) ($detail->tax ?? 0),
+            'refund_amount' => $refundAmount,
             'reason' => $validated['reason'],
             'admin_seen' => 0,
             'refund_status' => 0,
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ];
+        if (Schema::hasColumn('refund_requests', 'return_quantity')) {
+            $insert['return_quantity'] = $reqQty;
+        }
+        $id = DB::table('refund_requests')->insertGetId($insert);
 
-        return $this->successResponse(['id' => $id], translate('Refund request submitted successfully.'), 201);
+        return $this->successResponse(['id' => $id, 'return_quantity' => $reqQty, 'refund_amount' => $refundAmount], translate('Refund request submitted successfully.'), 201);
     }
 
     public function followedSellers(Request $request)
@@ -478,19 +498,8 @@ class ExtendedPortalController extends Controller
 
     public function duplicateSellerProduct(int $id, Request $request)
     {
-        $product = Product::with('stocks')->where('user_id', $request->user()->id)->findOrFail($id);
-        $copy = $product->replicate();
-        $copy->name = $product->name . ' (Copy)';
-        $copy->slug = Str::slug($copy->name) . '-' . Str::random(5);
-        $copy->published = 0;
-        $copy->save();
-
-        foreach ($product->stocks as $stock) {
-            $newStock = $stock->replicate();
-            $newStock->product_id = $copy->id;
-            $newStock->sku = ($stock->sku ?: 'SKU') . '-' . Str::upper(Str::random(3));
-            $newStock->save();
-        }
+        $product = Product::where('user_id', $request->user()->id)->findOrFail($id);
+        $copy = app(\App\Services\ProductCoreService::class)->duplicate($product, true);
 
         return $this->successResponse(['id' => $copy->id, 'name' => $copy->name], translate('Product duplicated as draft.'), 201);
     }
@@ -839,17 +848,23 @@ class ExtendedPortalController extends Controller
                 ->orWhereHas('stocks', fn ($sq) => $sq->where('sku', 'like', "%{$s}%")));
         }
 
-        $products = $query->latest()->limit(60)->get()->map(fn ($p) => [
-            'id' => $p->id,
-            'name' => $p->getTranslation('name'),
-            'sku' => $p->stocks->first()?->sku ?: ($p->barcode ?: null),
-            'category_id' => $p->category_id,
-            'category_name' => $p->main_category?->getTranslation('name') ?? 'General',
-            'unit_price' => (float) $p->unit_price,
-            'unit_price_formatted' => single_price((float) $p->unit_price),
-            'stock' => (int) ($p->stocks->sum('qty') ?: $p->current_stock),
-            'thumbnail' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
-        ])->values();
+        $products = $query->with('stocks.wholesalePrices')->latest()->limit(60)->get()->map(function ($p) {
+            $firstStock = $p->stocks->first();
+            $pricing = \App\Services\PricingService::resolve($p, $firstStock, 1, null);
+            return [
+                'id' => $p->id,
+                'name' => $p->getTranslation('name'),
+                'sku' => $firstStock?->sku ?: ($p->barcode ?: null),
+                'category_id' => $p->category_id,
+                'category_name' => $p->main_category?->getTranslation('name') ?? 'General',
+                'unit_price' => $pricing['unit_price'],
+                'unit_price_formatted' => single_price($pricing['unit_price']),
+                'retail_base_price' => $pricing['retail_base_price'],
+                'discount_source' => $pricing['discount_source'],
+                'stock' => (int) ($p->stocks->sum('qty') ?: $p->current_stock),
+                'thumbnail' => $p->thumbnail_img ? uploaded_asset($p->thumbnail_img) : null,
+            ];
+        })->values();
 
         return $this->successResponse([
             'addon_activated' => $posActive,
@@ -869,15 +884,19 @@ class ExtendedPortalController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.variant' => ['nullable', 'string', 'max:255'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
         ]);
 
         $receiptItems = [];
         $subtotal = 0.0;
+        $taxPayableTotal = 0.0;
         $discount = (float) ($validated['discount'] ?? 0);
         $shipping = (float) ($validated['shipping'] ?? 0);
 
-        $order = DB::transaction(function () use ($validated, $request, &$receiptItems, &$subtotal, $discount, $shipping) {
+        $stockService = app(\App\Services\StockService::class);
+        try {
+        $order = DB::transaction(function () use ($validated, $request, &$receiptItems, &$subtotal, &$taxPayableTotal, $discount, $shipping, $stockService) {
             $order = new Order();
             $order->user_id = $request->user()->id;
             $order->seller_id = $request->user()->id;
@@ -892,51 +911,72 @@ class ExtendedPortalController extends Controller
             $order->payment_status = 'paid';
             $order->delivery_status = 'delivered';
             $order->coupon_discount = $discount;
-            $order->code = 'POS-' . date('Ymd-His');
+            $order->code = 'POS-' . date('Ymd-His') . '-' . strtoupper(Str::random(4));
             $order->date = time();
             $order->grand_total = 0;
             $order->save();
 
-            foreach ($validated['items'] as $row) {
-                $product = Product::with('stocks')->where('user_id', $request->user()->id)->findOrFail($row['product_id']);
+            foreach (collect($validated['items'])->sortBy('product_id') as $row) {
+                $product = Product::with(['stocks.wholesalePrices', 'taxes'])->where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($row['product_id']);
                 $qty = (int) $row['qty'];
-                $lineTotal = (float) $product->unit_price * $qty;
-                $subtotal += $lineTotal;
+                $variant = isset($row['variant']) ? (string) $row['variant'] : '';
+                $stock = $variant !== ''
+                    ? $product->stocks->where('variant', $variant)->first()
+                    : $product->stocks->first();
 
-                OrderDetail::create([
+                $pricing = \App\Services\PricingService::resolve($product, $stock, $qty, null);
+                $unitPrice = $pricing['unit_price'];
+                $lineTotal = round($unitPrice * $qty, 2);
+                $taxInfo = \App\Services\TaxCalculator::unitTax($product, $unitPrice);
+                $lineTax = round($taxInfo['tax'] * $qty, 2);
+                $lineTaxPayable = round(($taxInfo['tax_payable'] ?? ($taxInfo['included'] ? 0.0 : $taxInfo['tax'])) * $qty, 2);
+                $subtotal += $lineTotal;
+                $taxPayableTotal += $lineTaxPayable;
+
+                $detail = OrderDetail::create([
                     'order_id' => $order->id,
                     'seller_id' => $request->user()->id,
                     'product_id' => $product->id,
+                    'variation' => $stock?->variant ?? '',
                     'price' => $lineTotal,
+                    'tax' => $lineTax,
                     'quantity' => $qty,
                     'shipping_cost' => 0,
                     'payment_status' => 'paid',
                     'delivery_status' => 'delivered',
                 ]);
 
-                // Safely decrement stock
-                $stock = $product->stocks->first();
-                if ($stock && $stock->qty >= $qty) {
-                    $stock->decrement('qty', $qty);
-                }
-                if ($product->current_stock >= $qty) {
-                    $product->decrement('current_stock', $qty);
-                }
-                $product->increment('num_of_sale', $qty);
+                // Deduct via unified StockService (respects reserved_qty & logs variant movement)
+                $stockService->deductForOrderDetail(
+                    $order,
+                    $detail,
+                    $product,
+                    $stock,
+                    $qty,
+                    'pos',
+                    $request->user(),
+                    'Seller portal POS sale (' . $order->code . ')'
+                );
 
                 $receiptItems[] = [
                     'product_name' => $product->getTranslation('name'),
                     'qty' => $qty,
-                    'unit_price_formatted' => single_price((float) $product->unit_price),
+                    'unit_price' => $unitPrice,
+                    'unit_price_formatted' => single_price($unitPrice),
+                    'line_total' => $lineTotal,
                     'line_total_formatted' => single_price($lineTotal),
+                    'discount_source' => $pricing['discount_source'],
                 ];
             }
 
-            $grandTotal = max(0, $subtotal - $discount + $shipping);
+            $grandTotal = round(max(0, $subtotal - $discount + $taxPayableTotal + $shipping), 2);
             $order->grand_total = $grandTotal;
             $order->save();
             return $order;
         });
+        } catch (\RuntimeException $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
 
         return $this->successResponse([
             'id' => $order->id,

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { baseCurrencyCode } from "@/lib/currency";
 import { Search, Trash2, Wand2, X } from "lucide-react";
+import { ImagePickButton } from "@/components/media/ImagePickButton";
 import { Button, Input } from "@/components/ui/primitives";
 import type { AttributeMeta, ColorMeta, VariantRow } from "./types";
 import { tr } from "@/lib/i18n";
@@ -146,6 +147,12 @@ export function VariantMatrix({
   const updateVariant = (idx: number, field: keyof VariantRow, value: string) => {
     const next = [...variants];
     next[idx] = { ...next[idx], [field]: value };
+    onChange({ variants: next });
+  };
+
+  const updateVariantImage = (idx: number, imageId: string, imageUrl: string | null) => {
+    const next = [...variants];
+    next[idx] = { ...next[idx], image: imageId, image_url: imageUrl };
     onChange({ variants: next });
   };
 
@@ -362,6 +369,7 @@ export function VariantMatrix({
               <thead className="border-b border-[var(--sg-border)] bg-slate-50 text-[11px] font-bold uppercase text-slate-600">
                 <tr>
                   <th className="px-3 py-2.5">{tr("Variant")}</th>
+                  <th className="px-3 py-2.5">{tr("Image")}</th>
                   <th className="px-3 py-2.5">{tr("Variant Price ({currency})", { currency: baseCurrencyCode() })}</th>
                   <th className="px-3 py-2.5">SKU</th>
                   <th className="px-3 py-2.5">{tr("Quantity")}</th>
@@ -370,8 +378,31 @@ export function VariantMatrix({
               </thead>
               <tbody className="divide-y divide-[var(--sg-border)] bg-white">
                 {variants.map((v, idx) => (
-                  <tr key={v.variant} className="hover:bg-slate-50/50">
+                  <tr key={v.id ? `id-${v.id}` : v.variant} className="hover:bg-slate-50/50">
                     <td className="px-3 py-2 font-semibold text-slate-800">{v.variant}</td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        {v.image_url ? (
+                          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={v.image_url} alt={v.variant} className="h-full w-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => updateVariantImage(idx, "", null)}
+                              title={tr("Remove image")}
+                              className="absolute right-0 top-0 rounded-bl bg-black/70 p-0.5 text-white hover:bg-red-600 cursor-pointer"
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </div>
+                        ) : null}
+                        <ImagePickButton
+                          label={v.image_url ? tr("Change") : tr("Pick")}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          onSelect={(file) => updateVariantImage(idx, String(file.id), file.url)}
+                        />
+                      </div>
+                    </td>
                     <td className="px-3 py-2">
                       <Input
                         type="number"

@@ -74,6 +74,9 @@ class ProductsImport implements ToCollection, WithHeadingRow, WithValidation, To
                     'sku' => $row['sku'],
                     'variant' => '',
                 ]);
+                // Keep the product total in line with its stock row.
+                $productId->current_stock = (int) $row['current_stock'];
+                $productId->save();
                 if($row['multi_categories'] != null){
                     foreach (explode(',', $row['multi_categories']) as $category_id) {
                         ProductCategory::insert([

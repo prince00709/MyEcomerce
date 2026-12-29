@@ -91,9 +91,10 @@ class PurchaseHistoryController extends Controller
             $order->save();
 
             foreach ($order->orderDetails as $key => $orderDetail) {
+                $previousStatus = $orderDetail->delivery_status;
                 $orderDetail->delivery_status = 'cancelled';
                 $orderDetail->save();
-                product_restock($orderDetail);
+                product_restock($orderDetail, $previousStatus);
             }
 
             // Order paid notification to Customer, Seller, & Admin

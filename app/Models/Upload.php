@@ -16,7 +16,7 @@ class Upload extends Model
     * @var array
     */
     protected $fillable = [
-        'file_original_name', 'file_name', 'user_id', 'extension', 'type', 'file_size',
+        'file_original_name', 'file_name', 'user_id', 'extension', 'type', 'file_size', 'is_demo',
     ];
 
     public function user()

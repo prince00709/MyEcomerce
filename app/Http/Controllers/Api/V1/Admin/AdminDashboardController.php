@@ -197,7 +197,7 @@ class AdminDashboardController extends Controller
             ->values();
 
         // Low-stock & Out-of-stock Inventory Watchlist
-        $inventoryWatchlist = Product::with(['product_translations', 'category.category_translations'])
+        $inventoryWatchlist = Product::with(['product_translations', 'main_category.category_translations'])
             ->where('current_stock', '<=', 5)
             ->orderBy('current_stock')
             ->limit(6)
@@ -205,7 +205,7 @@ class AdminDashboardController extends Controller
             ->map(fn ($p) => [
                 'id' => (int) $p->id,
                 'name' => $p->getTranslation('name') ?: $p->name,
-                'category' => $p->category?->getTranslation('name') ?? 'General',
+                'category' => $p->main_category?->getTranslation('name') ?? 'General',
                 'stock' => (int) $p->current_stock,
                 'price_formatted' => single_price((float) $p->unit_price),
             ])

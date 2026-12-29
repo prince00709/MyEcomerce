@@ -12,10 +12,14 @@ class GroupProductSlotItem extends Model
     protected $fillable = [
         'group_product_slot_id',
         'product_id',
+        'product_stock_id',
+        'override_price',
         'sort_order',
     ];
 
     protected $casts = [
+        'product_stock_id' => 'integer',
+        'override_price' => 'decimal:2',
         'sort_order' => 'integer',
     ];
 

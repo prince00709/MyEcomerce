@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
+use App\Http\Traits\ChecksAdminPermissions;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -14,6 +15,7 @@ use App\Models\ProductsExport;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\MetaCatalogFeedService;
+use App\Services\PricingService;
 use App\Services\ProductService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -25,11 +27,25 @@ use Maatwebsite\Excel\Facades\Excel;
 class AdminCatalogToolsController extends Controller
 {
     use ApiResponseTrait;
+    use ChecksAdminPermissions;
 
     public function __construct(
         private readonly MetaCatalogFeedService $metaCatalogFeedService,
         private readonly ProductService $productService,
     ) {}
+
+    /** Neutralize spreadsheet formula injection characters in CSV exports. */
+    private function sanitizeCsvCell(mixed $value): mixed
+    {
+        if (!is_string($value) || $value === '') {
+            return $value;
+        }
+        $first = $value[0];
+        if (in_array($first, ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        return $value;
+    }
 
     // =========================================================================
     // 1. CATEGORY-WISE PRODUCT DISCOUNT
@@ -37,6 +53,9 @@ class AdminCatalogToolsController extends Controller
 
     public function categoryDiscounts(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_category_discounts', 'manage_categories', 'view_products'])) {
+            return $denied;
+        }
         $query = Category::with(['category_translations', 'parentCategory', 'sellerDiscounts'])
             ->withCount([
                 'products as inhouse_products_count' => fn ($q) => $q->where('added_by', 'admin'),
@@ -50,18 +69,20 @@ class AdminCatalogToolsController extends Controller
             $query->where('name', 'like', "%{$s}%");
         }
         if ($request->filled('discounted_only') && $request->boolean('discounted_only')) {
-            $query->where('discount', '>', 0);
+            $query->where(function ($q) {
+                $q->where('discount', '>', 0);
+                if (Schema::hasColumn('categories', 'wholesale_discount')) {
+                    $q->orWhere('wholesale_discount', '>', 0);
+                }
+            });
         }
 
         $perPage = min(50, max(10, (int) $request->integer('per_page', 15)));
         $cats = $query->paginate($perPage);
 
         $items = $cats->getCollection()->map(function (Category $cat) {
-            $allMatch = $cat->sellerDiscounts->isNotEmpty() && $cat->sellerDiscounts->every(function ($d) use ($cat) {
-                return (float) $d->discount == (float) $cat->discount
-                    && (int) $d->discount_start_date === (int) $cat->discount_start_date
-                    && (int) $d->discount_end_date === (int) $cat->discount_end_date;
-            });
+            $applyToSeller = (bool) ($cat->apply_to_seller_products ?? false);
+            $applyToSubcategories = (bool) ($cat->apply_to_subcategories ?? true);
 
             return [
                 'id' => $cat->id,
@@ -72,13 +93,24 @@ class AdminCatalogToolsController extends Controller
                 'icon' => $cat->icon ? uploaded_asset($cat->icon) : null,
                 'inhouse_products_count' => (int) ($cat->inhouse_products_count ?? 0),
                 'seller_products_count' => (int) ($cat->seller_products_count ?? 0),
-                'seller_discount_enabled' => $allMatch,
+                'seller_discount_enabled' => $applyToSeller,
+                'apply_to_seller_products' => $applyToSeller,
+                'apply_to_subcategories' => $applyToSubcategories,
                 'discount' => (float) ($cat->discount ?? 0),
+                'discount_type' => ($cat->discount_type ?? 'percent') === 'amount' ? 'amount' : 'percent',
                 'discount_start_date' => $cat->discount_start_date
                     ? date('Y-m-d\TH:i', (int) $cat->discount_start_date)
                     : null,
                 'discount_end_date' => $cat->discount_end_date
                     ? date('Y-m-d\TH:i', (int) $cat->discount_end_date)
+                    : null,
+                'wholesale_discount' => (float) ($cat->wholesale_discount ?? 0),
+                'wholesale_discount_type' => ($cat->wholesale_discount_type ?? 'percent') === 'amount' ? 'amount' : 'percent',
+                'wholesale_discount_start_date' => $cat->wholesale_discount_start_date
+                    ? date('Y-m-d\TH:i', (int) $cat->wholesale_discount_start_date)
+                    : null,
+                'wholesale_discount_end_date' => $cat->wholesale_discount_end_date
+                    ? date('Y-m-d\TH:i', (int) $cat->wholesale_discount_end_date)
                     : null,
             ];
         })->values();
@@ -88,46 +120,99 @@ class AdminCatalogToolsController extends Controller
 
     public function setCategoryDiscount(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_category_discounts', 'manage_categories'])) {
+            return $denied;
+        }
         $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'discount' => ['required', 'numeric', 'min:0', 'max:100'],
+            'discount' => ['required', 'numeric', 'min:0'],
+            'discount_type' => ['nullable', 'in:percent,amount'],
             'start_date' => ['nullable', 'string'],
             'end_date' => ['nullable', 'string'],
+            'wholesale_discount' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_discount_type' => ['nullable', 'in:percent,amount'],
+            'wholesale_start_date' => ['nullable', 'string'],
+            'wholesale_end_date' => ['nullable', 'string'],
             'seller_product_discount' => ['nullable', 'boolean'],
+            'apply_to_seller_products' => ['nullable', 'boolean'],
+            'apply_to_subcategories' => ['nullable', 'boolean'],
         ]);
 
-        $dateRange = null;
-        if (!empty($validated['start_date']) && !empty($validated['end_date'])) {
-            $startTs = strtotime($validated['start_date']);
-            $endTs = strtotime($validated['end_date']);
-            if ($startTs && $endTs) {
-                $dateRange = date('d-m-Y H:i:s', $startTs) . ' to ' . date('d-m-Y H:i:s', $endTs);
-            }
+        $retailType = ($validated['discount_type'] ?? 'percent') === 'amount' ? 'amount' : 'percent';
+        if ($retailType === 'percent' && (float) $validated['discount'] > 100) {
+            return $this->errorResponse(translate('Retail percent discount cannot exceed 100%.'), 422);
         }
 
-        $ok = $this->productService->setCategoryWiseDiscount([
+        $wholesaleType = ($validated['wholesale_discount_type'] ?? 'percent') === 'amount' ? 'amount' : 'percent';
+        if (array_key_exists('wholesale_discount', $validated) && $wholesaleType === 'percent' && (float) ($validated['wholesale_discount'] ?? 0) > 100) {
+            return $this->errorResponse(translate('Wholesale percent discount cannot exceed 100%.'), 422);
+        }
+
+        $startTs = !empty($validated['start_date']) ? strtotime($validated['start_date']) : null;
+        $endTs = !empty($validated['end_date']) ? strtotime($validated['end_date']) : null;
+        if ($startTs && $endTs && $endTs < $startTs) {
+            return $this->errorResponse(translate('Retail discount end date must be after start date.'), 422);
+        }
+
+        $wsStartTs = !empty($validated['wholesale_start_date']) ? strtotime($validated['wholesale_start_date']) : null;
+        $wsEndTs = !empty($validated['wholesale_end_date']) ? strtotime($validated['wholesale_end_date']) : null;
+        if ($wsStartTs && $wsEndTs && $wsEndTs < $wsStartTs) {
+            return $this->errorResponse(translate('Wholesale discount end date must be after start date.'), 422);
+        }
+
+        $applyToSeller = array_key_exists('apply_to_seller_products', $validated)
+            ? (bool) $validated['apply_to_seller_products']
+            : !empty($validated['seller_product_discount']);
+
+        $payload = [
             'category_id' => (int) $validated['category_id'],
             'discount' => (float) $validated['discount'],
-            'date_range' => $dateRange,
-            'seller_product_discount' => !empty($validated['seller_product_discount']) ? 1 : 0,
-        ]);
+            'discount_type' => $retailType,
+            'start_date' => $startTs,
+            'end_date' => $endTs,
+            'apply_to_seller_products' => $applyToSeller ? 1 : 0,
+            'seller_product_discount' => $applyToSeller ? 1 : 0,
+        ];
+
+        if (array_key_exists('apply_to_subcategories', $validated)) {
+            $payload['apply_to_subcategories'] = (bool) $validated['apply_to_subcategories'];
+        }
+        if (array_key_exists('wholesale_discount', $validated)) {
+            $payload['wholesale_discount'] = (float) ($validated['wholesale_discount'] ?? 0);
+            $payload['wholesale_discount_type'] = $wholesaleType;
+            $payload['wholesale_start_date'] = $wsStartTs;
+            $payload['wholesale_end_date'] = $wsEndTs;
+        }
+
+        $ok = $this->productService->setCategoryWiseDiscount($payload);
 
         if (!$ok) {
             return $this->errorResponse(translate('Failed to apply category discount.'), 422);
         }
 
+        PricingService::flush();
+        $cat = Category::find((int) $validated['category_id']);
+
         return $this->successResponse([
             'category_id' => (int) $validated['category_id'],
-            'discount' => (float) $validated['discount'],
-        ], translate('Category wise product discount applied successfully.'));
+            'discount' => (float) ($cat?->discount ?? $validated['discount']),
+            'discount_type' => ($cat?->discount_type ?? $retailType),
+            'wholesale_discount' => (float) ($cat?->wholesale_discount ?? 0),
+            'wholesale_discount_type' => ($cat?->wholesale_discount_type ?? $wholesaleType),
+            'apply_to_subcategories' => (bool) ($cat?->apply_to_subcategories ?? true),
+            'apply_to_seller_products' => (bool) ($cat?->apply_to_seller_products ?? $applyToSeller),
+        ], translate('Category wise discount saved without modifying individual product discounts.'));
     }
 
     // =========================================================================
     // 2. PRODUCT BULK IMPORT & BULK EXPORT
     // =========================================================================
 
-    public function bulkImportMeta()
+    public function bulkImportMeta(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $categories = Category::with('category_translations')
             ->orderByDesc('order_level')
             ->orderBy('id')
@@ -154,8 +239,11 @@ class AdminCatalogToolsController extends Controller
         ]);
     }
 
-    public function bulkImportTemplate()
+    public function bulkImportTemplate(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $headers = [
             'name',
             'description',
@@ -218,8 +306,11 @@ class AdminCatalogToolsController extends Controller
         ]);
     }
 
-    public function bulkImportReference(string $type)
+    public function bulkImportReference(string $type, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $type = strtolower($type);
         if (!in_array($type, ['categories', 'brands'], true)) {
             return $this->errorResponse('Invalid reference type.', 404);
@@ -231,14 +322,14 @@ class AdminCatalogToolsController extends Controller
             fputcsv($stream, ['id', 'name', 'parent_id', 'level']);
             $rows = Category::with('category_translations')->orderByDesc('order_level')->orderBy('id')->get();
             foreach ($rows as $c) {
-                fputcsv($stream, [$c->id, $c->getTranslation('name'), $c->parent_id, $c->level]);
+                fputcsv($stream, [$c->id, $this->sanitizeCsvCell($c->getTranslation('name')), $c->parent_id, $c->level]);
             }
             $filename = 'ecomercenext_categories_reference.csv';
         } else {
             fputcsv($stream, ['id', 'name']);
             $rows = Brand::with('brand_translations')->orderBy('name')->get();
             foreach ($rows as $b) {
-                fputcsv($stream, [$b->id, $b->getTranslation('name')]);
+                fputcsv($stream, [$b->id, $this->sanitizeCsvCell($b->getTranslation('name'))]);
             }
             $filename = 'ecomercenext_brands_reference.csv';
         }
@@ -255,6 +346,9 @@ class AdminCatalogToolsController extends Controller
 
     public function bulkImport(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products'])) {
+            return $denied;
+        }
         $request->validate([
             'bulk_file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:20480'],
         ]);
@@ -425,10 +519,13 @@ class AdminCatalogToolsController extends Controller
                         $catIds[] = $categoryId;
                     }
                     if (!empty($row['multi_categories'])) {
-                        foreach (explode(',', $row['multi_categories']) as $cid) {
-                            if (is_numeric(trim($cid))) {
-                                $catIds[] = (int) trim($cid);
-                            }
+                        $extraCatIds = array_values(array_filter(array_map(
+                            fn ($cid) => is_numeric(trim($cid)) ? (int) trim($cid) : 0,
+                            explode(',', $row['multi_categories'])
+                        )));
+                        if (!empty($extraCatIds)) {
+                            $validExtraIds = Category::whereIn('id', $extraCatIds)->pluck('id')->all();
+                            $catIds = array_merge($catIds, $validExtraIds);
                         }
                     }
                     foreach (array_unique($catIds) as $cid) {
@@ -459,6 +556,9 @@ class AdminCatalogToolsController extends Controller
 
     public function bulkExportCount(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products', 'view_products'])) {
+            return $denied;
+        }
         $count = $this->filteredExportQuery($request)->count();
 
         return $this->successResponse([
@@ -468,6 +568,9 @@ class AdminCatalogToolsController extends Controller
 
     public function bulkExport(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['bulk_import_export_products'])) {
+            return $denied;
+        }
         $format = strtolower((string) $request->input('format', 'csv'));
         if (!in_array($format, ['csv', 'xlsx'], true)) {
             $format = 'csv';
@@ -549,7 +652,7 @@ class AdminCatalogToolsController extends Controller
         $stream = fopen('php://temp', 'w+');
         fputcsv($stream, $headers);
         foreach ($rows as $row) {
-            fputcsv($stream, $row);
+            fputcsv($stream, array_map(fn ($cell) => $this->sanitizeCsvCell($cell), $row));
         }
         rewind($stream);
         $csv = stream_get_contents($stream);
@@ -567,6 +670,9 @@ class AdminCatalogToolsController extends Controller
 
     public function metaCatalogSummary(Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_meta_catalog', 'view_products'])) {
+            return $denied;
+        }
         $publishedOnly = $request->boolean('published_only', true);
         $allRows = $this->metaCatalogFeedService->getRows($publishedOnly, false);
         $inStockRows = array_values(array_filter($allRows, fn ($r) => ($r['availability'] ?? '') === 'in stock'));
@@ -588,6 +694,9 @@ class AdminCatalogToolsController extends Controller
 
     public function metaCatalogDownload(string $format, Request $request)
     {
+        if ($denied = $this->denyIfCannot($request, ['manage_meta_catalog'])) {
+            return $denied;
+        }
         $publishedOnly = $request->boolean('published_only', true);
         return $this->buildMetaFeedResponse($format, $publishedOnly, true);
     }

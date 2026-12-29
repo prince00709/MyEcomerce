@@ -94,7 +94,7 @@ Route::group(['prefix' => 'v2/seller', 'middleware' => ['app_language']], functi
             Route::post('wholesale-product/create', 'product_store');
             Route::get('wholesale-product/edit/{id}', 'product_edit');
             Route::post('wholesale-product/update/{id}', 'product_update');
-            Route::get('wholesale-product/destroy/{id}', 'product_destroy');
+            Route::delete('wholesale-product/destroy/{id}', 'product_destroy');
         });
 
         // Auction Product Section

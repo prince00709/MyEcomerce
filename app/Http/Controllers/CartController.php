@@ -293,7 +293,7 @@ class CartController extends Controller
             'id' => $product->id,
             'name' => $product->getTranslation('name'),
             'price' => $price,
-            'category' => $product->category ? $product->category->getTranslation('name') : '',
+            'category' => $product->main_category ? $product->main_category->getTranslation('name') : '',
             'brand' => $product->brand ? $product->brand->name : '',
             'quantity' => $quantity
         ];

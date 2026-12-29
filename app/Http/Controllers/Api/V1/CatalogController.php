@@ -158,10 +158,13 @@ class CatalogController extends Controller
 
                 $categoryIds = CategoryUtility::children_ids($activeCategory->id);
                 $categoryIds[] = $activeCategory->id;
-                $query->whereIn('id', function ($sub) use ($categoryIds) {
-                    $sub->select('product_id')
-                        ->from('product_categories')
-                        ->whereIn('category_id', $categoryIds);
+                $query->where(function ($catQuery) use ($categoryIds) {
+                    $catQuery->whereIn('category_id', $categoryIds)
+                        ->orWhereIn('id', function ($sub) use ($categoryIds) {
+                            $sub->select('product_id')
+                                ->from('product_categories')
+                                ->whereIn('category_id', $categoryIds);
+                        });
                 });
 
                 // Build ancestor breadcrumb chain (root -> ... -> activeCategory)
@@ -230,8 +233,9 @@ class CatalogController extends Controller
             }
         }
 
-        if ($request->filled('keyword')) {
-            $kw = trim((string) $request->keyword);
+        $kwRaw = $request->filled('keyword') ? (string) $request->keyword : ($request->filled('q') ? (string) $request->q : '');
+        if ($kwRaw !== '') {
+            $kw = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($kwRaw));
             $query->where(function ($q) use ($kw) {
                 $q->where('name', 'like', "%{$kw}%")
                     ->orWhere('tags', 'like', "%{$kw}%")
@@ -240,6 +244,10 @@ class CatalogController extends Controller
                     ->orWhereHas('product_translations', fn ($tq) => $tq->where('name', 'like', "%{$kw}%"))
                     ->orWhereHas('stocks', fn ($sq) => $sq->where('sku', 'like', "%{$kw}%"));
             });
+        }
+
+        if ($request->boolean('wholesale')) {
+            $query->where('wholesale_product', 1);
         }
 
         // Vehicle fitment filtering (Make / Model / Year / Engine)
@@ -495,23 +503,23 @@ class CatalogController extends Controller
 
     public function productDetail(string $slug, Request $request)
     {
-        $product = Product::with([
-            'product_translations',
-            'thumbnail',
-            'brand.brand_translations',
-            'main_category.category_translations',
-            'user.shop',
-            'taxes',
-            'stocks.wholesalePrices',
-            'vehicle_fitments.make',
-            'vehicle_fitments.model',
-            'vehicle_fitments.year',
-            'vehicle_fitments.engine',
-            'warranty',
-        ])
+        $product = filter_products(
+            Product::with([
+                'product_translations',
+                'thumbnail',
+                'brand.brand_translations',
+                'main_category.category_translations',
+                'user.shop',
+                'taxes',
+                'stocks.wholesalePrices',
+                'vehicle_fitments.make',
+                'vehicle_fitments.model',
+                'vehicle_fitments.year',
+                'vehicle_fitments.engine',
+                'warranty',
+            ])
+        )
             ->where('slug', $slug)
-            ->where('published', 1)
-            ->where('approved', 1)
             ->firstOrFail();
 
         $photos = collect(explode(',', (string) $product->photos))
@@ -524,10 +532,17 @@ class CatalogController extends Controller
             $photos = collect([$thumb]);
         }
 
-        $choiceOptions = collect(json_decode((string) $product->choice_options, true) ?: [])->map(function ($opt) {
-            $attr = Attribute::find($opt['attribute_id'] ?? null);
+        $rawChoiceOptions = collect(json_decode((string) $product->choice_options, true) ?: []);
+        $attrIds = $rawChoiceOptions->pluck('attribute_id')->filter()->unique()->values()->all();
+        $attrsById = !empty($attrIds)
+            ? Attribute::with('attribute_translations')->whereIn('id', $attrIds)->get()->keyBy('id')
+            : collect();
+
+        $choiceOptions = $rawChoiceOptions->map(function ($opt) use ($attrsById) {
+            $attrId = $opt['attribute_id'] ?? null;
+            $attr = $attrId ? $attrsById->get($attrId) : null;
             return [
-                'attribute_id' => $opt['attribute_id'] ?? null,
+                'attribute_id' => $attrId,
                 'name' => $attr ? $attr->getTranslation('name') : 'Option',
                 'values' => $opt['values'] ?? [],
             ];
@@ -538,21 +553,34 @@ class CatalogController extends Controller
             ? Color::whereIn('code', $colorCodes)->get()->map(fn ($c) => ['name' => $c->name, 'code' => $c->code])->values()
             : collect();
 
-        $stocks = $product->stocks->map(fn ($s) => [
-            'id' => $s->id,
-            'variant' => $s->variant,
-            'sku' => $s->sku,
-            'price' => (float) $s->price,
-            'price_formatted' => single_price((float) $s->price),
-            'qty' => (int) $s->qty,
-            'image' => $s->image ? uploaded_asset($s->image) : null,
-            'wholesale_prices' => $s->wholesalePrices->map(fn ($w) => [
-                'min_qty' => (int) $w->min_qty,
-                'max_qty' => (int) $w->max_qty,
-                'price' => (float) $w->price,
-                'price_formatted' => single_price((float) $w->price),
-            ])->values(),
-        ])->values();
+        $exposeWholesale = (bool) ($product->wholesale_product ?? false)
+            && \App\Services\ModuleManager::isEnabled('wholesale');
+
+        $stocks = $product->stocks->map(function ($s) use ($product, $request, $exposeWholesale) {
+            $stockPricing = \App\Services\PricingService::resolve($product, $s, 1, $request->user());
+            return [
+                'id' => $s->id,
+                'variant' => $s->variant,
+                'sku' => $s->sku,
+                'price' => $stockPricing['unit_price'],
+                'price_formatted' => single_price($stockPricing['unit_price']),
+                'old_price' => $stockPricing['retail_base_price'],
+                'old_price_formatted' => single_price($stockPricing['retail_base_price']),
+                'has_discount' => $stockPricing['has_discount'],
+                'discount_pct' => $stockPricing['discount_pct'],
+                'discount_source' => $stockPricing['discount_source'],
+                'qty' => (int) $s->qty,
+                'image' => $s->image ? uploaded_asset($s->image) : null,
+                'wholesale_prices' => $exposeWholesale
+                    ? $s->wholesalePrices->sortBy('min_qty')->map(fn ($w) => [
+                        'min_qty' => (int) $w->min_qty,
+                        'max_qty' => ($w->max_qty !== null && (int) $w->max_qty > 0) ? (int) $w->max_qty : null,
+                        'price' => (float) $w->price,
+                        'price_formatted' => single_price((float) $w->price),
+                    ])->values()
+                    : collect(),
+            ];
+        })->values();
 
         $fitments = $product->vehicle_fitments->map(fn ($f) => [
             'id' => $f->id,
@@ -670,7 +698,9 @@ class CatalogController extends Controller
 
     public function variantPrice(string $slug, Request $request)
     {
-        $product = Product::with(['stocks.wholesalePrices', 'taxes'])->where('slug', $slug)->firstOrFail();
+        $product = filter_products(Product::with(['stocks.wholesalePrices', 'taxes']))
+            ->where('slug', $slug)
+            ->firstOrFail();
         $qty = max(1, (int) $request->input('quantity', 1));
         $variant = (string) $request->input('variant', '');
 
@@ -682,37 +712,25 @@ class CatalogController extends Controller
             return $this->errorResponse(translate('Selected variation is unavailable.'), 404);
         }
 
-        $unitPrice = (float) $stock->price;
-        if ($product->wholesale_product) {
-            $tier = $stock->wholesalePrices
-                ->where('min_qty', '<=', $qty)
-                ->where('max_qty', '>=', $qty)
-                ->first();
-            if ($tier) {
-                $unitPrice = (float) $tier->price;
-            }
-        }
-
-        if ($product->discount > 0 && (!$product->discount_start_date || (now()->timestamp >= $product->discount_start_date && now()->timestamp <= $product->discount_end_date))) {
-            $unitPrice = $product->discount_type === 'percent'
-                ? $unitPrice - ($unitPrice * $product->discount) / 100
-                : max(0, $unitPrice - $product->discount);
-        }
-
-        if ($request->user() && method_exists($request->user(), 'b2bDiscountPercent')) {
-            $pct = $request->user()->b2bDiscountPercent();
-            if ($pct > 0) {
-                $unitPrice -= ($unitPrice * $pct) / 100;
-            }
-        }
+        $pricing = \App\Services\PricingService::resolve($product, $stock, $qty, $request->user());
+        $unitPrice = $pricing['unit_price'];
 
         return $this->successResponse([
             'variant' => $stock->variant,
             'sku' => $stock->sku,
             'qty' => (int) $stock->qty,
-            'in_stock' => (int) $stock->qty > 0,
-            'unit_price' => round($unitPrice, 2),
+            'in_stock' => (int) $stock->qty > 0 || !($product->stock_tracking ?? true),
+            'unit_price' => $unitPrice,
             'unit_price_formatted' => single_price($unitPrice),
+            'old_price' => $pricing['retail_base_price'],
+            'old_price_formatted' => single_price($pricing['retail_base_price']),
+            'base_unit_price' => $pricing['base_unit_price'],
+            'has_discount' => $pricing['has_discount'],
+            'discount_pct' => $pricing['discount_pct'],
+            'discount_source' => $pricing['discount_source'],
+            'is_wholesale_tier' => $pricing['is_wholesale_tier'],
+            'matched_tier' => $pricing['matched_tier'],
+            'b2b_discount_percent' => $pricing['b2b_discount_percent'],
             'total_price' => round($unitPrice * $qty, 2),
             'total_price_formatted' => single_price($unitPrice * $qty),
         ]);

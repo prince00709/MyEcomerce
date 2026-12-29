@@ -8,7 +8,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState, Input, Textarea } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
@@ -74,10 +74,10 @@ export default function AdminAiSafetyPage() {
         })
       ).data,
     onSuccess: async () => {
-      notify.success(tr("Safety, domain scope & retention configuration saved"));
+      notifySuccess(tr("Safety, domain scope & retention configuration saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-safety"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Save failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Save failed"))),
   });
 
   return (

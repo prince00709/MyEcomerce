@@ -36,6 +36,8 @@ class ModuleManager
             ['key' => 'catalog.bulk_tools', 'parent_key' => 'products', 'group_key' => 'commerce', 'name' => 'Bulk Import & Export', 'name_ar' => 'الاستيراد والتصدير الجماعي', 'description' => 'CSV/Excel bulk product import and export pipelines.', 'icon' => 'Upload', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/products/bulk-import', 'dependencies' => ['products']],
             ['key' => 'catalog.reviews', 'parent_key' => 'products', 'group_key' => 'commerce', 'name' => 'Product Reviews & Ratings', 'name_ar' => 'تقييمات المنتجات', 'description' => 'Verified customer ratings and review moderation.', 'icon' => 'Star', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/reviews', 'dependencies' => ['products', 'orders']],
             ['key' => 'catalog.wishlist', 'parent_key' => 'products', 'group_key' => 'commerce', 'name' => 'Wishlist', 'name_ar' => 'المفضلة', 'description' => 'Customer saved product wishlists.', 'icon' => 'Heart', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/reports?tab=wishlist', 'dependencies' => ['products', 'customers']],
+            ['key' => 'products.stock', 'parent_key' => 'products', 'group_key' => 'commerce', 'name' => 'Stock Management', 'name_ar' => 'إدارة المخزون', 'description' => 'Track product stock, adjust quantities, and keep a full audit history.', 'icon' => 'Warehouse', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/products/stock', 'dependencies' => ['products']],
+            ['key' => 'products.groups', 'parent_key' => 'products', 'group_key' => 'commerce', 'name' => 'Group Products & Bundles', 'name_ar' => 'المنتجات المجمعة والباقات', 'description' => 'Slot-based product bundles with custom pricing, real savings, and per-item stock deduction.', 'icon' => 'Layers', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/group-products', 'dependencies' => ['products']],
             ['key' => 'catalog.compare', 'parent_key' => 'products', 'group_key' => 'commerce', 'name' => 'Product Compare', 'name_ar' => 'مقارنة المنتجات', 'description' => 'Side-by-side product specification comparison.', 'icon' => 'GitCompareArrows', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/website/header', 'dependencies' => ['products']],
 
             // ======================== COMMERCE: WHOLESALE & B2B ========================
@@ -164,6 +166,13 @@ class ModuleManager
     public static function clearCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget('addons');
+        if (class_exists(HomepageService::class)) {
+            HomepageService::clearCache();
+        }
+        if (class_exists(PricingService::class)) {
+            PricingService::flush();
+        }
     }
 
     public static function all(): array
@@ -364,7 +373,11 @@ class ModuleManager
             }
 
             if (Schema::hasTable('addons')) {
-                DB::table('addons')->where('unique_identifier', $key)->update([
+                $addonKeys = [$key];
+                if ($key === 'pos') {
+                    $addonKeys[] = 'pos_system';
+                }
+                DB::table('addons')->whereIn('unique_identifier', $addonKeys)->update([
                     'activated' => $target ? 1 : 0,
                 ]);
             }

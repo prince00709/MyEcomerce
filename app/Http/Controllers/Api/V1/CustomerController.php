@@ -21,6 +21,8 @@ use App\Models\RfqRequest;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\Wishlist;
+use App\Services\PricingService;
+use App\Services\TaxCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -282,6 +284,11 @@ class CustomerController extends Controller
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
 
+        $bundleIds = $order->orderDetails->pluck('combo_id')->filter()->unique()->values();
+        $slotIds = $order->orderDetails->pluck('group_product_slot_id')->filter()->unique()->values();
+        $bundles = $bundleIds->isNotEmpty() ? \App\Models\GroupProduct::whereIn('id', $bundleIds)->pluck('name', 'id') : collect();
+        $slots = $slotIds->isNotEmpty() ? \App\Models\GroupProductSlot::whereIn('id', $slotIds)->pluck('name', 'id') : collect();
+
         return $this->successResponse([
             'id' => $order->id,
             'code' => $order->code,
@@ -301,6 +308,10 @@ class CustomerController extends Controller
             'items' => $order->orderDetails->map(fn ($d) => [
                 'id' => $d->id,
                 'product_id' => $d->product_id,
+                'combo_id' => $d->combo_id ? (int) $d->combo_id : null,
+                'bundle_name' => $d->combo_id ? ($bundles[$d->combo_id] ?? null) : null,
+                'slot_name' => $d->group_product_slot_id ? ($slots[$d->group_product_slot_id] ?? null) : null,
+                'bundle_hash' => $d->group_product_slot_combination_hash ?: null,
                 'product_name' => $d->product?->getTranslation('name') ?? 'Product',
                 'product_slug' => $d->product?->slug,
                 'thumbnail' => $d->product?->thumbnail_img ? uploaded_asset($d->product->thumbnail_img) : static_asset('assets/img/placeholder.jpg'),
@@ -325,15 +336,10 @@ class CustomerController extends Controller
         $order->delivery_status = 'cancelled';
         $order->save();
         foreach ($order->orderDetails as $detail) {
+            $previousStatus = $detail->delivery_status;
             $detail->delivery_status = 'cancelled';
             $detail->save();
-            if ($detail->product) {
-                $stock = $detail->product->stocks()->where('variant', $detail->variation)->first()
-                    ?: $detail->product->stocks()->first();
-                if ($stock) {
-                    $stock->increment('qty', (int) $detail->quantity);
-                }
-            }
+            product_restock($detail, $previousStatus);
         }
 
         return $this->successResponse(null, translate('Order cancelled successfully.'));
@@ -341,7 +347,10 @@ class CustomerController extends Controller
 
     public function reorder(int $id, Request $request)
     {
-        $order = Order::with('orderDetails.product.stocks')->where('id', $id)->where('user_id', $request->user()->id)->firstOrFail();
+        $order = Order::with([
+            'orderDetails.product.stocks.wholesalePrices',
+            'orderDetails.product.taxes',
+        ])->where('id', $id)->where('user_id', $request->user()->id)->firstOrFail();
         $added = 0;
         foreach ($order->orderDetails as $detail) {
             $product = $detail->product;
@@ -355,6 +364,10 @@ class CustomerController extends Controller
                 continue;
             }
 
+            $qty = max(1, min((int) $stock->qty, (int) $detail->quantity));
+            $pricing = PricingService::resolve($product, $stock, $qty, $request->user());
+            $taxBreakdown = TaxCalculator::unitTax($product, $pricing['unit_price']);
+
             Cart::updateOrCreate(
                 [
                     'user_id' => $request->user()->id,
@@ -363,10 +376,10 @@ class CustomerController extends Controller
                 ],
                 [
                     'owner_id' => $product->user_id,
-                    'price' => (float) $stock->price,
-                    'tax' => 0,
+                    'price' => $pricing['unit_price'],
+                    'tax' => $taxBreakdown['tax_payable'],
                     'shipping_cost' => (float) ($product->shipping_cost ?? 0),
-                    'quantity' => min((int) $stock->qty, (int) $detail->quantity),
+                    'quantity' => $qty,
                 ]
             );
             $added++;

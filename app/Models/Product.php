@@ -163,9 +163,19 @@ class Product extends Model
         return $this->hasMany(Cart::class);
     }
     
+    public function groupProductSlotItems()
+    {
+        return $this->hasMany(GroupProductSlotItem::class);
+    }
+
+    public function scopeNotArchived($query)
+    {
+        return $query->whereNull('archived_at');
+    }
+
     public function scopeIsApprovedPublished($query)
     {
-        return $query->where('approved', '1')->where('published', 1);
+        return $query->where('approved', '1')->where('published', 1)->whereNull('archived_at');
     }
 
     public function last_viewed_products()
@@ -210,18 +220,41 @@ class Product extends Model
     protected function videoLink(): Attribute
     {
         return Attribute::make(
-           
-            get: fn($value) => json_decode($value, true), 
-
-         
-             set: function ($value) {
+            get: function ($value) {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+                if (is_array($value)) {
+                    return array_values(array_filter(array_map('trim', $value), fn ($v) => $v !== ''));
+                }
+                $decoded = json_decode((string) $value, true);
+                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                    return array_values(array_filter(array_map('trim', $decoded), fn ($v) => $v !== ''));
+                }
+                $trimmed = trim((string) $value);
+                return $trimmed !== '' ? [$trimmed] : null;
+            },
+            set: function ($value) {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+                if (is_string($value)) {
+                    $decoded = json_decode($value, true);
+                    if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                        $value = $decoded;
+                    } else {
+                        $trimmed = trim($value);
+                        $value = $trimmed !== '' ? [$trimmed] : [];
+                    }
+                }
                 if (!is_array($value)) {
                     return null;
                 }
-            
-                $filtered = array_filter($value, function ($item) {
-                    return trim($item) !== '';
-                });
+
+                $filtered = array_values(array_filter(
+                    array_map(fn ($item) => is_scalar($item) ? trim((string) $item) : '', $value),
+                    fn ($item) => $item !== ''
+                ));
 
                 return empty($filtered) ? null : json_encode($filtered);
             },

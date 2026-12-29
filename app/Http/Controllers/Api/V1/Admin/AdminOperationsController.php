@@ -205,10 +205,16 @@ class AdminOperationsController extends Controller
                 $deliveryType = ($d->shipping_type ?: $order->shipping_type) === 'pickup_point'
                     ? 'Pickup Point'
                     : 'Home Delivery';
+                $bundleName = $d->combo_id ? \App\Models\GroupProduct::whereKey($d->combo_id)->value('name') : null;
+                $slotName = $d->group_product_slot_id ? \App\Models\GroupProductSlot::whereKey($d->group_product_slot_id)->value('name') : null;
 
                 return [
                     'id' => $d->id,
                     'product_id' => $d->product_id,
+                    'combo_id' => $d->combo_id ? (int) $d->combo_id : null,
+                    'bundle_name' => $bundleName,
+                    'slot_name' => $slotName,
+                    'bundle_hash' => $d->group_product_slot_combination_hash ?: null,
                     'product_name' => $d->product?->getTranslation('name') ?? 'Product',
                     'sku' => $sku,
                     'thumbnail' => $d->product?->thumbnail_img ? uploaded_asset($d->product->thumbnail_img) : null,
@@ -237,8 +243,12 @@ class AdminOperationsController extends Controller
         if (!empty($validated['delivery_status'])) {
             $order->delivery_status = $validated['delivery_status'];
             foreach ($order->orderDetails as $d) {
+                $previousStatus = $d->delivery_status;
                 $d->delivery_status = $validated['delivery_status'];
                 $d->save();
+                if ($validated['delivery_status'] === 'cancelled') {
+                    product_restock($d, $previousStatus);
+                }
             }
         }
         if (!empty($validated['payment_status'])) {
@@ -430,7 +440,7 @@ class AdminOperationsController extends Controller
                 'vat_number' => $u->vat_number ?? null,
                 'b2b_status' => $u->b2b_status,
                 'customer_group_id' => $u->customer_group_id,
-                'customer_group' => $u->customerGroup?->name,
+                'customer_group' => $u->customerGroup?->localizedName(),
                 'address' => $u->address ?? null,
                 'city' => $u->city ?? null,
                 'country' => $u->country ?? null,
@@ -851,6 +861,7 @@ class AdminOperationsController extends Controller
     public function homepageConfig()
     {
         HomepageService::ensureCategoryShowcaseSection();
+        HomepageService::ensureCommerceShowcaseSections();
 
         $banners = TopBanner::orderBy('sort_order')->orderBy('id')->get();
         $sections = HomepageSection::whereNotIn('key', ['vehicle_finder', 'vehicle_manufacturers', 'featured_garages'])
@@ -904,6 +915,42 @@ class AdminOperationsController extends Controller
                 'image' => $p->thumbnail?->file_name ? my_asset($p->thumbnail->file_name) : null,
             ])->values();
 
+        $wholesaleProducts = \App\Models\Product::with('thumbnail')
+            ->where('published', 1)
+            ->where('wholesale_product', 1)
+            ->orderByDesc('featured')
+            ->orderByDesc('id')
+            ->limit(150)
+            ->get(['id', 'name', 'slug', 'unit_price', 'thumbnail_img', 'category_id', 'featured'])
+            ->map(fn ($p) => [
+                'id' => (int) $p->id,
+                'name' => (string) $p->name,
+                'slug' => (string) $p->slug,
+                'price' => (float) $p->unit_price,
+                'price_formatted' => single_price((float) $p->unit_price),
+                'category_id' => (int) ($p->category_id ?? 0),
+                'featured' => (bool) $p->featured,
+                'image' => $p->thumbnail?->file_name ? my_asset($p->thumbnail->file_name) : null,
+            ])->values();
+
+        $groupProducts = \Illuminate\Support\Facades\Schema::hasTable('group_products')
+            ? \App\Models\GroupProduct::where('published', 1)
+                ->where('active', 1)
+                ->orderByDesc('featured')
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get(['id', 'name', 'slug', 'bundle_price', 'thumbnail_img', 'featured'])
+                ->map(fn ($g) => [
+                    'id' => (int) $g->id,
+                    'name' => (string) $g->name,
+                    'slug' => (string) $g->slug,
+                    'price' => (float) ($g->bundle_price ?? 0),
+                    'price_formatted' => $g->bundle_price ? single_price((float) $g->bundle_price) : 'Slot Sum',
+                    'featured' => (bool) ($g->featured ?? false),
+                    'image' => $g->thumbnail_img ? (is_numeric($g->thumbnail_img) ? uploaded_asset($g->thumbnail_img) : (string) $g->thumbnail_img) : null,
+                ])->values()
+            : collect();
+
         return $this->successResponse([
             'homepage_select' => get_setting('homepage_select', 'metro'),
             'sections' => $sections,
@@ -915,6 +962,8 @@ class AdminOperationsController extends Controller
                 'categories' => $categories,
                 'brands' => $brands,
                 'products' => $products,
+                'wholesale_products' => $wholesaleProducts,
+                'group_products' => $groupProducts,
             ],
         ]);
     }

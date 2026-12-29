@@ -11,8 +11,16 @@ class Category extends Model
     use PreventDemoModeChanges;
     protected $fillable = [
         'discount',
+        'discount_type',
         'discount_start_date',
         'discount_end_date',
+        'wholesale_discount',
+        'wholesale_discount_type',
+        'wholesale_discount_start_date',
+        'wholesale_discount_end_date',
+        'apply_to_subcategories',
+        'apply_to_seller_products',
+        'is_demo',
     ];
 
     protected $with = ['category_translations'];

@@ -22,11 +22,12 @@ class OrderService{
 
         foreach ($order->orderDetails as $key => $orderDetail) {
 
+            $previousStatus = $orderDetail->delivery_status;
             $orderDetail->delivery_status = $request->status;
             $orderDetail->save();
 
             if ($request->status == 'cancelled') {
-                product_restock($orderDetail);
+                product_restock($orderDetail, $previousStatus);
             }
 
             if (addon_is_activated('affiliate_system') && auth()->user()->user_type == 'admin') {

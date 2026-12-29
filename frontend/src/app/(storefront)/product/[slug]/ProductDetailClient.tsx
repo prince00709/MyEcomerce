@@ -35,7 +35,7 @@ import { tr } from "@/lib/i18n";
 
 interface WholesaleTierItem {
   min_qty: number;
-  max_qty: number;
+  max_qty: number | null;
   price: number;
   price_formatted: string;
 }
@@ -149,15 +149,46 @@ export default function ProductDetailPage() {
 
   const gallery = useMemo(() => {
     if (!product) return [];
-    const list = (product.photos || []).filter(Boolean);
-    if (list.length > 0) return list;
-    return product.thumbnail ? [product.thumbnail] : [];
+    const urls: string[] = [];
+    const pushUnique = (u?: string | null) => {
+      if (u && !urls.includes(u)) urls.push(u);
+    };
+    (product.photos || []).forEach(pushUnique);
+    if (urls.length === 0 && product.thumbnail) pushUnique(product.thumbnail);
+    (product.stocks || []).forEach((s) => pushUnique(s.image));
+    return urls;
   }, [product]);
 
+  const computedVariantString = useMemo(() => {
+    const parts: string[] = [];
+    if (selectedColor) parts.push(selectedColor);
+    (product?.choice_options || []).forEach((opt) => {
+      const v = selectedChoices[String(opt.attribute_id)];
+      if (v) parts.push(v);
+    });
+    return parts.join("-");
+  }, [product, selectedColor, selectedChoices]);
+
+  const activeStock = useMemo(() => {
+    if (!product?.stocks || product.stocks.length === 0) return null;
+    if (computedVariantString) {
+      const exact = product.stocks.find((s) => s.variant === computedVariantString);
+      if (exact) return exact;
+    }
+    return product.stocks[0];
+  }, [product, computedVariantString]);
+
   const wholesaleTiers = useMemo(() => {
-    if (!product?.stocks || product.stocks.length === 0) return [];
-    return product.stocks[0]?.wholesale_prices || [];
-  }, [product]);
+    return activeStock?.wholesale_prices || [];
+  }, [activeStock]);
+
+  // Swap main gallery image when selected variant has its own image
+  useEffect(() => {
+    if (activeStock?.image) {
+      const idx = gallery.indexOf(activeStock.image);
+      if (idx >= 0) setActiveImage(idx);
+    }
+  }, [activeStock?.image, gallery]);
 
   useEffect(() => {
     if (!product) return;
@@ -178,16 +209,6 @@ export default function ProductDetailPage() {
     setSelectedChoices(defaults);
     setActiveTab("description");
   }, [product]);
-
-  const computedVariantString = useMemo(() => {
-    const parts: string[] = [];
-    if (selectedColor) parts.push(selectedColor);
-    (product?.choice_options || []).forEach((opt) => {
-      const v = selectedChoices[String(opt.attribute_id)];
-      if (v) parts.push(v);
-    });
-    return parts.join("-");
-  }, [product, selectedColor, selectedChoices]);
 
   // Live variant / wholesale tier price recalculation
   useEffect(() => {
@@ -442,9 +463,11 @@ export default function ProductDetailPage() {
                 {product.has_discount && (
                   <span className="text-sm text-[var(--sg-muted)] line-through">{product.old_price_formatted}</span>
                 )}
-                <span className="text-xs text-[var(--sg-muted)]">
-                  {tr("VAT Inclusive (KSA)")}
-                </span>
+                {variantPrice && qty > 1 && (
+                  <span className="text-xs font-bold text-[var(--sg-ink)]">
+                    · {tr("Total:")} {variantPrice.total_price_formatted}
+                  </span>
+                )}
               </div>
 
               {/* Wholesale Tiers */}
@@ -454,23 +477,32 @@ export default function ProductDetailPage() {
                     {tr("Wholesale Tier Pricing (Click to Apply Qty)")}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {wholesaleTiers.map((tier, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setQty(tier.min_qty)}
-                        className={`rounded-xl border p-2.5 text-start transition cursor-pointer ${
-                          qty >= tier.min_qty && qty <= tier.max_qty
-                            ? "border-[var(--sg-red)] bg-[var(--sg-red)]/5"
-                            : "border-[var(--sg-border)] bg-white hover:border-[var(--sg-red)]"
-                        }`}
-                      >
-                        <div className="text-[11px] text-[var(--sg-muted)]">
-                          {tier.min_qty} – {tier.max_qty} {product.unit || "pcs"}
-                        </div>
-                        <div className="text-sm font-extrabold text-[var(--sg-black)]">{tier.price_formatted}</div>
-                      </button>
-                    ))}
+                    {wholesaleTiers.map((tier, idx) => {
+                      const isActiveTier =
+                        tier.max_qty === null || tier.max_qty <= 0
+                          ? qty >= tier.min_qty
+                          : qty >= tier.min_qty && qty <= tier.max_qty;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setQty(Math.min(Math.max(tier.min_qty, product.min_qty || 1), Math.max(1, effectiveStock || tier.min_qty)))}
+                          className={`rounded-xl border p-2.5 text-start transition cursor-pointer ${
+                            isActiveTier
+                              ? "border-[var(--sg-red)] bg-[var(--sg-red)]/5 ring-1 ring-[var(--sg-red)]/30"
+                              : "border-[var(--sg-border)] bg-white hover:border-[var(--sg-red)]"
+                          }`}
+                        >
+                          <div className="text-[11px] text-[var(--sg-muted)]">
+                            {tier.max_qty && tier.max_qty > 0
+                              ? `${tier.min_qty} – ${tier.max_qty}`
+                              : `${tier.min_qty}+`}{" "}
+                            {product.unit || "pcs"}
+                          </div>
+                          <div className="text-sm font-extrabold text-[var(--sg-black)]">{tier.price_formatted}</div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -532,7 +564,20 @@ export default function ProductDetailPage() {
                 >
                   <Minus className="h-4 w-4" />
                 </button>
-                <span className="w-12 text-center text-sm font-extrabold">{qty}</span>
+                <input
+                  type="number"
+                  min={product.min_qty || 1}
+                  max={Math.max(1, effectiveStock)}
+                  value={qty}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value, 10);
+                    if (!Number.isNaN(n)) {
+                      setQty(Math.max(product.min_qty || 1, Math.min(Math.max(1, effectiveStock), n)));
+                    }
+                  }}
+                  aria-label={tr("Quantity")}
+                  className="w-14 bg-transparent text-center text-sm font-extrabold focus:outline-none"
+                />
                 <button
                   type="button"
                   onClick={() => setQty((q) => Math.min(Math.max(1, effectiveStock), q + 1))}

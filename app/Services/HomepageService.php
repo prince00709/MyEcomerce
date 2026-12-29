@@ -75,8 +75,6 @@ class HomepageService
                 'title_ar' => 'عرض المنتجات حسب الفئة',
                 'subtitle_en' => 'Curated category-themed collections with matching products across every homepage theme',
                 'subtitle_ar' => 'مجموعات مختارة حسب الفئة مع منتجاتها المطابقة',
-                'badge_en' => 'CATEGORY SPOTLIGHT',
-                'badge_ar' => 'تشكيلة الفئات',
                 'sort_order' => $maxOrder + 1,
                 'is_enabled' => true,
                 'config' => [
@@ -89,9 +87,64 @@ class HomepageService
         }
     }
 
+    public static function ensureCommerceShowcaseSections(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('homepage_sections')) {
+            return;
+        }
+
+        $createdAny = false;
+        $maxOrder = (int) HomepageSection::max('sort_order');
+
+        if (!HomepageSection::where('key', 'wholesale_products')->exists()) {
+            $maxOrder++;
+            HomepageSection::create([
+                'key' => 'wholesale_products',
+                'title_en' => 'Wholesale Products',
+                'title_ar' => 'منتجات الجملة',
+                'subtitle_en' => 'Order in bulk and unlock tiered wholesale savings automatically',
+                'subtitle_ar' => 'اطلب بالجملة واحصل على خصومات تلقائية حسب الكمية',
+                'sort_order' => $maxOrder,
+                'is_enabled' => true,
+                'config' => [
+                    'limit' => 8,
+                    'source' => 'latest',
+                    'banner_image' => '',
+                    'selected_ids' => [],
+                ],
+            ]);
+            $createdAny = true;
+        }
+
+        if (!HomepageSection::where('key', 'group_products')->exists()) {
+            $maxOrder++;
+            HomepageSection::create([
+                'key' => 'group_products',
+                'title_en' => 'Bundle Deals & Group Products',
+                'title_ar' => 'عروض الباقات والمنتجات المجمعة',
+                'subtitle_en' => 'Customize curated bundles slot by slot and save compared to buying separately',
+                'subtitle_ar' => 'اختر منتجاتك ضمن باقات مميزة ووفر أكثر مقارنة بالشراء الفردي',
+                'sort_order' => $maxOrder,
+                'is_enabled' => true,
+                'config' => [
+                    'limit' => 6,
+                    'source' => 'latest',
+                    'banner_image' => '',
+                    'selected_ids' => [],
+                ],
+            ]);
+            $createdAny = true;
+        }
+
+        if ($createdAny) {
+            self::clearCache();
+        }
+    }
+
     public function getSections(): Collection
     {
         self::ensureCategoryShowcaseSection();
+        self::ensureCommerceShowcaseSections();
 
         return Cache::remember(self::CACHE_KEY, 600, function () {
             return HomepageSection::where('is_enabled', true)
@@ -316,6 +369,46 @@ class HomepageService
                 }
 
                 return ['showcases' => $showcases];
+
+            case 'wholesale_products':
+                if (!ModuleManager::isEnabled('wholesale')) {
+                    return ['products' => collect(), 'banner_image' => ''];
+                }
+                $source = (string) ($cfg['source'] ?? (!empty($selectedIds) ? 'hand_picked' : 'latest'));
+                $q = $this->baseProductQuery()->where('wholesale_product', 1);
+                if ($source === 'hand_picked' && !empty($selectedIds)) {
+                    $q->whereIn('id', $selectedIds);
+                } elseif ($source === 'featured') {
+                    $q->where('featured', 1)->orderByDesc('id');
+                } else {
+                    $q->orderByDesc('id');
+                }
+                return [
+                    'products' => $q->limit($limit)->get(),
+                    'banner_image' => (string) ($cfg['banner_image'] ?? ''),
+                ];
+
+            case 'group_products':
+                if (!ModuleManager::isEnabled('products.groups') || !\Illuminate\Support\Facades\Schema::hasTable('group_products')) {
+                    return ['bundles' => collect(), 'banner_image' => ''];
+                }
+                $source = (string) ($cfg['source'] ?? (!empty($selectedIds) ? 'hand_picked' : 'latest'));
+                $q = \App\Models\GroupProduct::with([
+                    'category.category_translations',
+                    'slots.slotItems.product.stocks.wholesalePrices',
+                    'slots.slotItems.product.taxes',
+                ])->where('published', 1)->where('active', 1);
+                if ($source === 'hand_picked' && !empty($selectedIds)) {
+                    $q->whereIn('id', $selectedIds);
+                } elseif ($source === 'featured') {
+                    $q->where('featured', 1)->orderByDesc('id');
+                } else {
+                    $q->orderByDesc('id');
+                }
+                return [
+                    'bundles' => $q->limit($limit)->get(),
+                    'banner_image' => (string) ($cfg['banner_image'] ?? ''),
+                ];
 
             case 'parts_manufacturers':
                 $q = Brand::with(['brand_translations']);

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Boxes,
   Building2,
   Check,
   ChevronLeft,
@@ -11,6 +12,7 @@ import {
   Clock,
   Copy,
   Flame,
+  Layers,
   Loader2,
   Mail,
   Quote,
@@ -19,9 +21,11 @@ import {
   Sparkles,
   Star,
   Store,
+  Tag,
   Ticket,
   Truck,
 } from "lucide-react";
+import { useApp } from "@/providers/AppProviders";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { baseCurrencySymbol } from "@/lib/currency";
@@ -1064,5 +1068,300 @@ export function CategoryWiseProductShowcaseBands({
         );
       })}
     </div>
+  );
+}
+
+export type HomepageThemeVariant =
+  | "ecomercenext_default"
+  | "ecomercenext_motion"
+  | "napa_pro"
+  | "classic"
+  | "metro"
+  | "minima"
+  | "megamart"
+  | "reclassic";
+
+interface HomepageBundleCard {
+  id: number;
+  name: string;
+  slug: string;
+  thumbnail: string;
+  category?: { id: number; name: string; slug: string } | null;
+  slots_count: number;
+  price: number;
+  price_formatted: string;
+  standalone_total_formatted: string;
+  real_savings: number;
+  real_savings_formatted: string;
+  savings_pct: number;
+  has_savings: boolean;
+  in_stock: boolean;
+}
+
+function themeHeaderClasses(variant: HomepageThemeVariant, accent: "wholesale" | "bundles") {
+  switch (variant) {
+    case "napa_pro":
+      return {
+        wrap: "bg-[#0B1B7A] text-white border-[#1D329E]",
+        badge: "bg-[#F5C518] text-[#0B1B7A]",
+        cta: "bg-[#F5C518] text-[#0B1B7A] hover:bg-amber-300",
+        sub: "text-blue-100",
+        grid: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
+      };
+    case "minima":
+      return {
+        wrap: "bg-stone-50 text-zinc-900 border-stone-200",
+        badge: "bg-zinc-900 text-white",
+        cta: "bg-zinc-900 text-white hover:bg-zinc-700",
+        sub: "text-zinc-500",
+        grid: "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3",
+      };
+    case "metro":
+      return {
+        wrap: "bg-slate-950 text-white border-amber-500/30",
+        badge: "bg-amber-400 text-slate-950",
+        cta: "bg-amber-400 text-slate-950 hover:bg-amber-300",
+        sub: "text-slate-300",
+        grid: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
+      };
+    case "megamart":
+      return {
+        wrap: accent === "wholesale" ? "bg-blue-700 text-white border-blue-800" : "bg-rose-700 text-white border-rose-800",
+        badge: "bg-white/20 text-white",
+        cta: "bg-white text-slate-900 hover:bg-slate-100",
+        sub: "text-white/85",
+        grid: "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4",
+      };
+    case "reclassic":
+      return {
+        wrap: "bg-zinc-950 text-white border-emerald-500/40",
+        badge: "bg-emerald-500 text-white",
+        cta: "bg-emerald-500 text-white hover:bg-emerald-400",
+        sub: "text-zinc-300",
+        grid: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
+      };
+    case "ecomercenext_motion":
+      return {
+        wrap: "bg-gradient-to-r from-indigo-950 via-slate-950 to-slate-900 text-white border-indigo-500/30",
+        badge: "bg-indigo-500/30 text-indigo-200",
+        cta: "bg-white text-slate-950 hover:bg-indigo-50",
+        sub: "text-indigo-200/85",
+        grid: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
+      };
+    case "classic":
+      return {
+        wrap: "bg-white text-slate-900 border-slate-200",
+        badge: "bg-blue-50 text-blue-700",
+        cta: "bg-blue-600 text-white hover:bg-blue-700",
+        sub: "text-slate-500",
+        grid: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
+      };
+    default:
+      return {
+        wrap: "bg-gradient-to-r from-slate-900 to-slate-800 text-white border-slate-800",
+        badge: "bg-white/15 text-white",
+        cta: "bg-white text-slate-900 hover:bg-slate-100",
+        sub: "text-slate-300",
+        grid: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
+      };
+  }
+}
+
+export function WholesaleProductsHomepageBand({
+  section,
+  themeVariant = "ecomercenext_default",
+}: {
+  section?: {
+    id: number;
+    key: string;
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    config?: Record<string, unknown> | null;
+    data?: Record<string, unknown>;
+  } | null;
+  themeVariant?: HomepageThemeVariant;
+}) {
+  const { isFeatureEnabled } = useApp();
+  if (!section || !isFeatureEnabled("wholesale")) return null;
+
+  const data = (section.data || {}) as { products?: ProductCardItem[]; banner_image?: string | null };
+  const products = Array.isArray(data.products) ? data.products : [];
+  if (products.length === 0) return null;
+
+  const styles = themeHeaderClasses(themeVariant, "wholesale");
+  const banner = data.banner_image || (typeof section.config?.banner_image === "string" ? section.config.banner_image : "");
+
+  return (
+    <section className="sg-container py-8" data-homepage-section="wholesale_products" data-theme-variant={themeVariant}>
+      <div className={`relative mb-5 overflow-hidden rounded-2xl border p-5 sm:p-6 ${styles.wrap}`}>
+        {banner && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={banner} alt={section.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
+        )}
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-xl space-y-1.5">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[10px] font-black uppercase tracking-widest ${styles.badge}`}>
+              <Boxes className="h-3 w-3" />
+              {section.badge || tr("WHOLESALE")}
+            </span>
+            <h2 className="text-xl font-black tracking-tight sm:text-2xl">{section.title}</h2>
+            {section.subtitle && <p className={`text-xs ${styles.sub}`}>{section.subtitle}</p>}
+          </div>
+          <Link
+            href="/wholesale"
+            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-black shadow-sm transition active:scale-[0.97] ${styles.cta}`}
+          >
+            {tr("View All Wholesale")}
+            <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+          </Link>
+        </div>
+      </div>
+
+      <div className={styles.grid}>
+        {products.map((product) => (
+          <EcomerceNextProductCard key={product.id} product={product} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function GroupProductsHomepageBand({
+  section,
+  themeVariant = "ecomercenext_default",
+}: {
+  section?: {
+    id: number;
+    key: string;
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    config?: Record<string, unknown> | null;
+    data?: Record<string, unknown>;
+  } | null;
+  themeVariant?: HomepageThemeVariant;
+}) {
+  const { isFeatureEnabled } = useApp();
+  if (!section || !isFeatureEnabled("products.groups")) return null;
+
+  const data = (section.data || {}) as { bundles?: HomepageBundleCard[]; banner_image?: string | null };
+  const bundles = Array.isArray(data.bundles) ? data.bundles : [];
+  if (bundles.length === 0) return null;
+
+  const styles = themeHeaderClasses(themeVariant, "bundles");
+  const banner = data.banner_image || (typeof section.config?.banner_image === "string" ? section.config.banner_image : "");
+
+  return (
+    <section className="sg-container py-8" data-homepage-section="group_products" data-theme-variant={themeVariant}>
+      <div className={`relative mb-5 overflow-hidden rounded-2xl border p-5 sm:p-6 ${styles.wrap}`}>
+        {banner && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={banner} alt={section.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
+        )}
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-xl space-y-1.5">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[10px] font-black uppercase tracking-widest ${styles.badge}`}>
+              <Layers className="h-3 w-3" />
+              {section.badge || tr("BUNDLES")}
+            </span>
+            <h2 className="text-xl font-black tracking-tight sm:text-2xl">{section.title}</h2>
+            {section.subtitle && <p className={`text-xs ${styles.sub}`}>{section.subtitle}</p>}
+          </div>
+          <Link
+            href="/bundles"
+            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-black shadow-sm transition active:scale-[0.97] ${styles.cta}`}
+          >
+            {tr("Explore All Bundles")}
+            <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {bundles.map((b) => (
+          <Link
+            key={b.id}
+            href={`/bundles/${b.slug}`}
+            className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-[var(--sg-red)] hover:shadow-md"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={b.thumbnail} alt={b.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+              <div className="absolute start-3 top-3 flex gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                  <Layers className="h-2.5 w-2.5" /> {b.slots_count} {tr("Slots")}
+                </span>
+                {b.has_savings && b.savings_pct > 0 && (
+                  <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                    {tr("Save")} {b.savings_pct}%
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-1 flex-col justify-between p-4 space-y-2.5">
+              <div>
+                {b.category && <span className="text-[10.5px] font-bold text-[var(--sg-red)]">{b.category.name}</span>}
+                <h3 className="mt-0.5 line-clamp-2 text-sm font-extrabold text-slate-900 group-hover:text-[var(--sg-red)]">
+                  {b.name}
+                </h3>
+              </div>
+              <div className="border-t border-slate-100 pt-2.5">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-lg font-extrabold text-[var(--sg-red)]">{b.price_formatted}</span>
+                  {b.has_savings && (
+                    <span className="text-xs text-slate-400 line-through">{b.standalone_total_formatted}</span>
+                  )}
+                </div>
+                {b.has_savings && (
+                  <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                    <Tag className="h-3 w-3" /> {tr("Save")} {b.real_savings_formatted}
+                  </div>
+                )}
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Renders both Wholesale Products and Group Products sections in their exact configured `sort_order`
+ * for any theme layout. Each hides automatically when disabled, module off, or empty.
+ */
+export function WholesaleAndGroupShowcaseBands({
+  sections,
+  themeVariant,
+}: {
+  sections: Array<{
+    id: number;
+    key: string;
+    sort_order?: number;
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    config?: Record<string, unknown> | null;
+    data?: Record<string, unknown>;
+  }>;
+  themeVariant: HomepageThemeVariant;
+}) {
+  const ordered = sections
+    .filter((s) => s.key === "wholesale_products" || s.key === "group_products")
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
+  if (ordered.length === 0) return null;
+
+  return (
+    <>
+      {ordered.map((sec) =>
+        sec.key === "wholesale_products" ? (
+          <WholesaleProductsHomepageBand key={sec.id} section={sec} themeVariant={themeVariant} />
+        ) : (
+          <GroupProductsHomepageBand key={sec.id} section={sec} themeVariant={themeVariant} />
+        ),
+      )}
+    </>
   );
 }

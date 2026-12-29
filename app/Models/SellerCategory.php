@@ -14,8 +14,13 @@ class SellerCategory extends Model
         'seller_id',
         'category_id',
         'discount',
+        'discount_type',
         'discount_start_date',
-        'discount_end_date'
+        'discount_end_date',
+        'wholesale_discount',
+        'wholesale_discount_type',
+        'wholesale_discount_start_date',
+        'wholesale_discount_end_date',
     ];
 
     public function category()

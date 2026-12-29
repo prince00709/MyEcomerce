@@ -54,11 +54,16 @@ class UploadController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'file' => ['required', 'file', 'max:51200', 'mimes:jpg,jpeg,png,webp,gif,svg,pdf,csv,xlsx,mp4,webm,mov,avi'],
+            'file' => ['required', 'file', 'max:51200', 'mimes:jpg,jpeg,png,webp,gif,pdf,csv,xlsx,mp4,webm,mov,avi'],
         ]);
 
         $file = $request->file('file');
         $ext = strtolower($file->getClientOriginalExtension());
+        $mime = strtolower((string) $file->getMimeType());
+        if (in_array($ext, ['svg', 'svgz'], true) || str_contains($mime, 'svg')) {
+            return $this->errorResponse(translate('SVG uploads are not allowed for security reasons.'), 422);
+        }
+
         $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $storedName = Str::random(32) . '.' . $ext;
         $relativePath = 'uploads/all/' . $storedName;
@@ -69,9 +74,9 @@ class UploadController extends Controller
         }
         $file->move($destDir, $storedName);
 
-        // Apply the configured watermark once, at upload time. GIF/SVG are left untouched.
+        // Apply the configured watermark once, at upload time. GIF is left untouched.
         $storedPath = $destDir . DIRECTORY_SEPARATOR . $storedName;
-        $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+        $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
         if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
             try {
                 app(WatermarkService::class)->applyToFile($storedPath, $ext);
@@ -111,6 +116,30 @@ class UploadController extends Controller
 
         if (!in_array($user->user_type, ['admin', 'staff'], true) && (int) $upload->user_id !== (int) $user->id) {
             return $this->errorResponse(translate('You are not authorized to delete this file.'), 403);
+        }
+
+        if (!$request->boolean('force')) {
+            $idStr = (string) $upload->id;
+            $inProducts = \Illuminate\Support\Facades\DB::table('products')
+                ->where('thumbnail_img', $idStr)
+                ->orWhere('meta_img', $idStr)
+                ->orWhereRaw('FIND_IN_SET(?, photos) > 0', [$idStr])
+                ->exists();
+            $inStocks = \Illuminate\Support\Facades\DB::table('product_stocks')
+                ->where('image', $upload->id)
+                ->exists();
+            $inCategories = \Illuminate\Support\Facades\DB::table('categories')
+                ->where('banner', $idStr)
+                ->orWhere('icon', $idStr)
+                ->orWhere('cover_image', $idStr)
+                ->exists();
+            $inBrands = \Illuminate\Support\Facades\DB::table('brands')
+                ->where('logo', $idStr)
+                ->exists();
+
+            if ($inProducts || $inStocks || $inCategories || $inBrands) {
+                return $this->errorResponse(translate('This file is currently in use by a product, category, or brand and cannot be deleted.'), 409);
+            }
         }
 
         $fullPath = public_path($upload->file_name);

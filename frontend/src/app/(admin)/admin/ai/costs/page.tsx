@@ -8,7 +8,7 @@ import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Button, ErrorState, Input } from "@/components/ui/primitives";
 import { TableSkeleton } from "@/components/skeletons";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
-import { notify } from "@/lib/toast";
+import { notifySuccess, notifyError } from "@/lib/alert";
 import { useApp } from "@/providers/AppProviders";
 import type { ApiResponse } from "@/types";
 import type { AiModelRecord } from "@/types/ai";
@@ -79,10 +79,10 @@ export default function AdminAiCostsPage() {
         })
       ).data,
     onSuccess: async () => {
-      notify.success(tr("Global AI quotas and budget limits saved"));
+      notifySuccess(tr("Global AI quotas and budget limits saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-settings"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Failed to save limits"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to save limits"))),
   });
 
   const saveModelPriceMutation = useMutation({
@@ -96,10 +96,10 @@ export default function AdminAiCostsPage() {
         })
       ).data,
     onSuccess: async () => {
-      notify.success(tr("Model pricing updated"));
+      notifySuccess(tr("Model pricing updated"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-pricing"] });
     },
-    onError: (err) => notify.error(getApiErrorMessage(err, tr("Pricing update failed"))),
+    onError: (err) => notifyError(getApiErrorMessage(err, tr("Pricing update failed"))),
   });
 
   return (
