@@ -8,6 +8,8 @@ use App\Http\Traits\ApiResponseTrait;
 use App\Models\Cart;
 use App\Models\CustomerGroup;
 use App\Models\User;
+use App\Services\TokenLifecycleService;
+use App\Services\TwoFactorAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -74,18 +76,41 @@ class AuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        $request->session()->forget([
-            'impersonator_admin_id',
-            'impersonator_admin_name',
-            'impersonator_admin_remember',
-        ]);
+        // Enforce Admin/Staff TOTP 2FA challenge before creating an authenticated session
+        $twoFactor = app(TwoFactorAuthService::class);
+        if ($twoFactor->isEnabled($user)) {
+            $challenge = $twoFactor->createLoginChallenge(
+                $user,
+                (bool) ($validated['remember'] ?? false),
+                (string) $request->ip()
+            );
+
+            return $this->successResponse([
+                'requires_two_factor' => true,
+                'challenge_token' => $challenge['challenge_token'],
+                'challenge_expires_in' => $challenge['expires_in'],
+                'user' => null,
+                'redirect_to' => null,
+            ], translate('Two-factor authentication verification is required.'));
+        }
+
+        if ($request->hasSession()) {
+            $request->session()->forget([
+                'impersonator_admin_id',
+                'impersonator_admin_name',
+                'impersonator_admin_remember',
+            ]);
+        }
 
         Auth::guard('web')->login($user, (bool) ($validated['remember'] ?? false));
-        $request->session()->regenerate();
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
 
         $this->mergeGuestCart($user);
 
         return $this->successResponse([
+            'requires_two_factor' => false,
             'user' => (new UserResource($user->load(['shop', 'customerGroup'])))->resolve(),
             'redirect_to' => $this->resolveDashboardPath($user),
         ], translate('Signed in successfully.'));
@@ -196,11 +221,31 @@ class AuthController extends Controller
         ], translate('Your B2B business account has been submitted and is pending admin approval.'), 201);
     }
 
-    public function me(Request $request)
+    protected function rejectIfBanned(Request $request, User $user, TokenLifecycleService $tokens): ?\Illuminate\Http\JsonResponse
+    {
+        if (empty($user->banned)) {
+            return null;
+        }
+
+        $tokens->revokeAllTokens($user);
+        Auth::guard('web')->logout();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return $this->errorResponse(translate('Your account has been banned. Please contact support.'), 403);
+    }
+
+    public function me(Request $request, TokenLifecycleService $tokens)
     {
         $user = $request->user();
         if (!$user) {
             return $this->errorResponse('Unauthenticated.', 401);
+        }
+
+        if ($denied = $this->rejectIfBanned($request, $user, $tokens)) {
+            return $denied;
         }
 
         return $this->successResponse(
@@ -209,17 +254,144 @@ class AuthController extends Controller
         );
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request, TokenLifecycleService $tokens)
     {
+        $user = $request->user();
+        if ($user) {
+            $tokens->revokeCurrentToken($user);
+        }
+
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return $this->successResponse(null, translate('Logged out successfully.'));
     }
 
-    public function stopImpersonation(Request $request)
+    public function listTokens(Request $request, TokenLifecycleService $tokens)
     {
+        $user = $request->user();
+        if (!$user) {
+            return $this->errorResponse('Unauthenticated.', 401);
+        }
+        if ($denied = $this->rejectIfBanned($request, $user, $tokens)) {
+            return $denied;
+        }
+
+        return $this->successResponse([
+            'expiration_minutes' => $tokens->expirationMinutes(),
+            'tokens' => $tokens->listTokensForUser($user),
+        ], translate('Active tokens retrieved.'));
+    }
+
+    public function createToken(Request $request, TokenLifecycleService $tokens, TwoFactorAuthService $twoFactor)
+    {
+        $user = $request->user();
+        if (!$user) {
+            return $this->errorResponse('Unauthenticated.', 401);
+        }
+        if ($denied = $this->rejectIfBanned($request, $user, $tokens)) {
+            return $denied;
+        }
+
+        $requiresTwoFactor = $twoFactor->isEnabled($user);
+        $scope = 'token-create:' . $user->id . '|' . $request->ip();
+
+        if ($requiresTwoFactor && ($wait = $twoFactor->lockoutSecondsRemaining($scope))) {
+            return $this->errorResponse(
+                str_replace(':seconds', (string) $wait, translate('Too many verification attempts. Please try again in :seconds seconds.')),
+                429
+            );
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'current_password' => ['required', 'string'],
+            'code' => ['nullable', 'string', 'max:16'],
+        ]);
+
+        if (!Hash::check($validated['current_password'], (string) $user->password)) {
+            if ($requiresTwoFactor) {
+                $attempts = $twoFactor->recordFailedVerification($scope);
+                if ($attempts >= TwoFactorAuthService::MAX_FAILED_ATTEMPTS) {
+                    return $this->errorResponse(translate('Too many verification attempts. Please try again later.'), 429);
+                }
+            }
+            return $this->errorResponse(translate('Current password is incorrect.'), 422, [
+                'current_password' => [translate('Current password is incorrect.')],
+            ]);
+        }
+
+        if ($requiresTwoFactor) {
+            $totpCode = trim((string) ($validated['code'] ?? ''));
+            if ($totpCode === '' || !$twoFactor->verifyTotpForUser($user, $totpCode, 1, true)) {
+                $attempts = $twoFactor->recordFailedVerification($scope);
+                if ($attempts >= TwoFactorAuthService::MAX_FAILED_ATTEMPTS) {
+                    return $this->errorResponse(translate('Too many verification attempts. Please try again later.'), 429);
+                }
+                return $this->errorResponse(translate('A valid authenticator code is required to issue an API token.'), 422, [
+                    'code' => [translate('The provided authenticator code is missing, invalid, or already used.')],
+                ]);
+            }
+            $twoFactor->clearFailedVerifications($scope);
+        }
+
+        $issued = $tokens->issueToken($user, trim($validated['name']));
+
+        return $this->successResponse([
+            'id' => (int) $issued->accessToken->id,
+            'name' => (string) $issued->accessToken->name,
+            'token' => $issued->plainTextToken,
+            'token_type' => 'Bearer',
+            'expires_at' => optional($issued->accessToken->expires_at)->toIso8601String(),
+        ], translate('API token created. Copy it now as it will not be shown again.'), 201);
+    }
+
+    public function revokeToken(Request $request, int $tokenId, TokenLifecycleService $tokens)
+    {
+        $user = $request->user();
+        if (!$user) {
+            return $this->errorResponse('Unauthenticated.', 401);
+        }
+        if ($denied = $this->rejectIfBanned($request, $user, $tokens)) {
+            return $denied;
+        }
+
+        $revoked = $tokens->revokeTokenForUser($user, $tokenId);
+        if (!$revoked) {
+            return $this->errorResponse(translate('Token not found.'), 404);
+        }
+
+        return $this->successResponse(null, translate('Token revoked successfully.'));
+    }
+
+    public function revokeOtherTokens(Request $request, TokenLifecycleService $tokens)
+    {
+        $user = $request->user();
+        if (!$user) {
+            return $this->errorResponse('Unauthenticated.', 401);
+        }
+        if ($denied = $this->rejectIfBanned($request, $user, $tokens)) {
+            return $denied;
+        }
+
+        $current = $user->currentAccessToken();
+        $keep = $current instanceof \Laravel\Sanctum\PersonalAccessToken ? $current : null;
+        $revokedCount = $tokens->revokeTokensOnPasswordChange($user, $keep);
+
+        return $this->successResponse([
+            'revoked_count' => $revokedCount,
+        ], translate('Other API tokens revoked successfully.'));
+    }
+
+    public function stopImpersonation(Request $request, TokenLifecycleService $tokens)
+    {
+        if (!$request->hasSession()) {
+            return $this->errorResponse('No active admin impersonation session.', 403);
+        }
+
         $adminId = $request->session()->pull('impersonator_admin_id');
         $request->session()->forget('impersonator_admin_name');
         $wasRemembered = (bool) $request->session()->pull('impersonator_admin_remember', false);
@@ -229,9 +401,27 @@ class AuthController extends Controller
             return $this->errorResponse('No active admin impersonation session.', 403);
         }
 
-        $admin = User::whereIn('user_type', ['admin', 'staff'])->findOrFail((int) $adminId);
+        $admin = User::whereIn('user_type', ['admin', 'staff'])->find((int) $adminId);
+        if (!$admin || !empty($admin->banned)) {
+            if ($admin) {
+                $tokens->revokeAllTokens($admin);
+            }
+            Auth::guard('web')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+            return $this->errorResponse(
+                translate('Your administrator account is banned or no longer eligible to sign in.'),
+                403
+            );
+        }
+
         Auth::guard('web')->login($admin, $wasRemembered);
-        $request->session()->save();
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+            $request->session()->save();
+        }
 
         return $this->successResponse([
             'user' => (new UserResource($admin->load(['shop', 'customerGroup'])))->resolve(),
@@ -284,6 +474,8 @@ class AuthController extends Controller
         $user->password = Hash::make($validated['password']);
         $user->verification_code = null;
         $user->save();
+
+        app(TokenLifecycleService::class)->revokeAllTokens($user);
 
         return $this->successResponse(null, translate('Password has been reset successfully. You can now sign in.'));
     }

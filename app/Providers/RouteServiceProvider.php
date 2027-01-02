@@ -367,6 +367,34 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(600)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        RateLimiter::for('auth-login', function (Request $request) {
+            $identifier = strtolower(trim((string) ($request->input('email') ?? $request->input('email_or_phone') ?? '')));
+            return [
+                Limit::perMinute(10)->by($identifier !== '' ? $identifier . '|' . $request->ip() : $request->ip()),
+                Limit::perMinute(30)->by('ip:' . $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('auth-password', function (Request $request) {
+            $identifier = strtolower(trim((string) ($request->input('email') ?? $request->input('email_or_phone') ?? '')));
+            return [
+                Limit::perMinute(6)->by($identifier !== '' ? $identifier . '|' . $request->ip() : $request->ip()),
+                Limit::perMinute(15)->by('ip:' . $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('auth-tokens', function (Request $request) {
+            return Limit::perMinute(20)->by((string) (optional($request->user())->id ?: $request->ip()));
+        });
+
+        RateLimiter::for('two-factor-verify', function (Request $request) {
+            $scope = (string) ($request->input('challenge_token') ?: optional($request->user())->id ?: 'guest');
+            return [
+                Limit::perMinute(6)->by('2fa:' . sha1($scope . '|' . $request->ip())),
+                Limit::perMinute(20)->by('2fa-ip:' . $request->ip()),
+            ];
+        });
     }
 
 }

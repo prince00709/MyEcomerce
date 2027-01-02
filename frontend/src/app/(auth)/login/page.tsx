@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, useReducedMotion } from "framer-motion";
-import { Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, Store, User } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, ShieldCheck, Store, User } from "lucide-react";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
@@ -45,6 +45,14 @@ function LoginFormInner() {
   const [portal, setPortal] = useState<PortalType>(initialPortal);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState<{
+    token: string;
+    expiresAt: number;
+  } | null>(null);
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const [twoFactorInput, setTwoFactorInput] = useState("");
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
+  const [verifyingTwoFactor, setVerifyingTwoFactor] = useState(false);
 
   const siteName = bootstrap?.site?.name || "ecomerceNext";
 
@@ -59,17 +67,35 @@ function LoginFormInner() {
 
   const onSubmit = async (values: LoginFormValues) => {
     setSubmitting(true);
+    setTwoFactorError(null);
     try {
       const recaptchaToken = await getRecaptchaToken(bootstrap?.integrations?.google_recaptcha, "login");
-      const res = await apiClient.post<ApiResponse<{ user: UserProfile; redirect_to: string }>>(
-        "/auth/login",
-        {
-          ...values,
-          portal,
-          ...(recaptchaToken ? { "g-recaptcha-response": recaptchaToken } : {}),
-        }
-      );
+      const res = await apiClient.post<
+        ApiResponse<{
+          requires_two_factor?: boolean;
+          challenge_token?: string;
+          challenge_expires_in?: number;
+          user: UserProfile | null;
+          redirect_to: string | null;
+        }>
+      >("/auth/login", {
+        ...values,
+        portal,
+        ...(recaptchaToken ? { "g-recaptcha-response": recaptchaToken } : {}),
+      });
       if (res.data.success) {
+        if (res.data.data?.requires_two_factor && res.data.data?.challenge_token) {
+          const ttlSec = Number(res.data.data.challenge_expires_in || 300);
+          setTwoFactorChallenge({
+            token: res.data.data.challenge_token,
+            expiresAt: Date.now() + ttlSec * 1000,
+          });
+          setUseRecoveryCode(false);
+          setTwoFactorInput("");
+          setTwoFactorError(null);
+          notify.info(res.data.message || tr("Enter your two-factor authentication code."));
+          return;
+        }
         await refreshBootstrap();
         notify.success(res.data.message || tr("Signed in successfully"));
         router.push(nextUrl || res.data.data.redirect_to || "/customer/dashboard");
@@ -80,6 +106,156 @@ function LoginFormInner() {
       setSubmitting(false);
     }
   };
+
+  const handleTwoFactorSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!twoFactorChallenge) return;
+
+    if (Date.now() > twoFactorChallenge.expiresAt) {
+      const msg = tr("Your verification session expired. Please sign in again.");
+      setTwoFactorError(msg);
+      notify.error(msg);
+      setTwoFactorChallenge(null);
+      return;
+    }
+
+    const trimmed = twoFactorInput.trim();
+    if (!trimmed) {
+      setTwoFactorError(
+        useRecoveryCode
+          ? tr("Please enter a recovery code.")
+          : tr("Please enter the 6-digit code from your authenticator app.")
+      );
+      return;
+    }
+
+    setVerifyingTwoFactor(true);
+    setTwoFactorError(null);
+    try {
+      const payload = useRecoveryCode
+        ? { challenge_token: twoFactorChallenge.token, recovery_code: trimmed }
+        : { challenge_token: twoFactorChallenge.token, code: trimmed };
+
+      const res = await apiClient.post<
+        ApiResponse<{
+          user: UserProfile;
+          redirect_to: string;
+          used_recovery_code?: boolean;
+          recovery_codes_remaining?: number;
+        }>
+      >("/auth/two-factor/challenge", payload);
+
+      if (res.data.success) {
+        setTwoFactorChallenge(null);
+        setTwoFactorInput("");
+        await refreshBootstrap();
+        notify.success(res.data.message || tr("Signed in successfully"));
+        if (
+          res.data.data?.used_recovery_code &&
+          typeof res.data.data.recovery_codes_remaining === "number" &&
+          res.data.data.recovery_codes_remaining <= 2
+        ) {
+          notify.info(
+            tr("Low recovery codes remaining ({count}). Regenerate recovery codes in Account Security.", {
+              count: res.data.data.recovery_codes_remaining,
+            })
+          );
+        }
+        router.push(nextUrl || res.data.data.redirect_to || "/admin/dashboard");
+      }
+    } catch (err) {
+      const msg = getApiErrorMessage(err, tr("Invalid verification code."));
+      setTwoFactorError(msg);
+      notify.error(msg);
+    } finally {
+      setVerifyingTwoFactor(false);
+    }
+  };
+
+  if (twoFactorChallenge) {
+    return (
+      <div className="w-full rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-sm backdrop-blur-md sm:p-8">
+        <div className="mb-6 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
+            {useRecoveryCode ? <KeyRound className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
+          </div>
+          <h1 className="text-xl font-black tracking-tight text-slate-950">
+            {tr("Two-Factor Verification")}
+          </h1>
+          <p className="mt-1.5 text-xs text-slate-500">
+            {useRecoveryCode
+              ? tr("Enter one of your single-use backup recovery codes.")
+              : tr("Enter the 6-digit code from your authenticator app to finish signing in.")}
+          </p>
+        </div>
+
+        <form onSubmit={handleTwoFactorSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-slate-800">
+              {useRecoveryCode ? tr("Recovery Code") : tr("Authenticator Code")}
+            </label>
+            <Input
+              value={twoFactorInput}
+              onChange={(e) => {
+                setTwoFactorInput(e.target.value);
+                if (twoFactorError) setTwoFactorError(null);
+              }}
+              placeholder={useRecoveryCode ? "XXXX-XXXX-XXXX" : "000000"}
+              inputMode={useRecoveryCode ? "text" : "numeric"}
+              autoComplete="one-time-code"
+              maxLength={useRecoveryCode ? 24 : 8}
+              className="text-center font-mono text-base tracking-[0.22em]"
+              autoFocus
+            />
+            {twoFactorError && (
+              <p className="mt-1.5 text-xs font-medium text-rose-600" role="alert">
+                {twoFactorError}
+              </p>
+            )}
+          </div>
+
+          <Button
+            type="submit"
+            disabled={verifyingTwoFactor}
+            className="w-full transition-transform active:scale-[0.98]"
+            size="lg"
+          >
+            {verifyingTwoFactor && <Loader2 className="h-4 w-4 animate-spin" />}
+            {verifyingTwoFactor ? tr("Verifying...") : tr("Verify & Sign In")}
+          </Button>
+        </form>
+
+        <div className="mt-5 flex flex-col gap-2.5 border-t border-slate-100 pt-4 text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setUseRecoveryCode((prev) => !prev);
+              setTwoFactorInput("");
+              setTwoFactorError(null);
+            }}
+            className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+          >
+            {useRecoveryCode
+              ? tr("Use authenticator app code instead")
+              : tr("Lost your authenticator? Use a recovery code")}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTwoFactorChallenge(null);
+              setTwoFactorInput("");
+              setTwoFactorError(null);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{tr("Back to sign in")}</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-sm backdrop-blur-md sm:p-8">

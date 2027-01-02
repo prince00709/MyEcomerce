@@ -105,6 +105,10 @@ class LoginController extends Controller
         $existingUserByProviderId = User::where('provider_id', $user->id)->first();
 
         if ($existingUserByProviderId) {
+            if (in_array($existingUserByProviderId->user_type, ['admin', 'staff'], true) || !empty($existingUserByProviderId->banned)) {
+                flash(translate('Social login is not permitted for this account.'))->error();
+                return redirect()->route('user.login');
+            }
             $existingUserByProviderId->access_token = $user->token;
             $existingUserByProviderId->refresh_token = $user->refreshToken;
             if (!isset($user->user['is_private_email'])) {
@@ -118,6 +122,10 @@ class LoginController extends Controller
             $existing_or_new_user = User::firstOrNew([
                 'email' => $user->email
             ]);
+            if ($existing_or_new_user->exists && (in_array($existing_or_new_user->user_type, ['admin', 'staff'], true) || !empty($existing_or_new_user->banned))) {
+                flash(translate('Social login is not permitted for this account.'))->error();
+                return redirect()->route('user.login');
+            }
             $existing_or_new_user->provider_id = $user->id;
             $existing_or_new_user->access_token = $user->token;
             $existing_or_new_user->refresh_token = $user->refreshToken;
@@ -179,6 +187,9 @@ class LoginController extends Controller
         $existingUserByProviderId = User::where('provider_id', $user->id)->first();
 
         if ($existingUserByProviderId) {
+            if (in_array($existingUserByProviderId->user_type, ['admin', 'staff'], true) || !empty($existingUserByProviderId->banned)) {
+                return $this->socialFailureRedirect('Social login is not permitted for this account.');
+            }
             $existingUserByProviderId->access_token = $user->token;
             $existingUserByProviderId->save();
             //proceed to login
@@ -188,6 +199,9 @@ class LoginController extends Controller
             $existingUser = User::where('email', '!=', null)->where('email', $user->email)->first();
 
             if ($existingUser) {
+                if (in_array($existingUser->user_type, ['admin', 'staff'], true) || !empty($existingUser->banned)) {
+                    return $this->socialFailureRedirect('Social login is not permitted for this account.');
+                }
                 // Link an existing email account only when the provider confirms the email is verified.
                 $rawUser = is_array($user->user ?? null) ? $user->user : [];
                 $verified = filter_var($rawUser['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)

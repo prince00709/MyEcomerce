@@ -65,8 +65,41 @@ class User extends Authenticatable implements MustVerifyEmail
      * @var array
      */
     protected $hidden = [
-        'password', 'remember_token',
+        'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes',
     ];
+
+    protected $casts = [
+        'two_factor_confirmed_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $user): void {
+            $tokenService = app(\App\Services\TokenLifecycleService::class);
+
+            if ($user->wasChanged('banned') && !empty($user->banned)) {
+                $tokenService->revokeAllTokens($user);
+                return;
+            }
+
+            if ($user->wasChanged('password')) {
+                $authUser = auth()->user();
+                $currentToken = (
+                    $authUser
+                    && (int) $authUser->getAuthIdentifier() === (int) $user->getKey()
+                    && method_exists($authUser, 'currentAccessToken')
+                ) ? $authUser->currentAccessToken() : null;
+
+                $keep = $currentToken instanceof \Laravel\Sanctum\PersonalAccessToken ? $currentToken : null;
+                $tokenService->revokeTokensOnPasswordChange($user, $keep);
+            }
+        });
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return !empty($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
+    }
 
     public function wishlists()
     {

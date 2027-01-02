@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::group(['prefix' => 'v2/auth', 'middleware' => ['app_language']], function () {
 
-    Route::post('info', [AuthController::class, 'getUserInfoByAccessToken']);
+    Route::post('info', [AuthController::class, 'getUserInfoByAccessToken'])->middleware('throttle:auth-tokens');
     Route::controller(AuthController::class)->group(function () {
-        Route::post('login', 'login');
-        Route::post('signup', 'signup');
-        Route::post('social-login', 'socialLogin');
+        Route::post('login', 'login')->middleware('throttle:auth-login');
+        Route::post('signup', 'signup')->middleware('throttle:auth-login');
+        Route::post('social-login', 'socialLogin')->middleware('throttle:auth-login');
     });
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -26,9 +26,9 @@ Route::group(['prefix' => 'v2/auth', 'middleware' => ['app_language']], function
         });
     });
     Route::controller(PasswordResetController::class)->group(function () {
-        Route::post('password/forget_request', 'forgetRequest');
-        Route::post('password/confirm_reset', 'confirmReset');
-        Route::post('password/resend_code', 'resendCode');
+        Route::post('password/forget_request', 'forgetRequest')->middleware('throttle:auth-password');
+        Route::post('password/confirm_reset', 'confirmReset')->middleware('throttle:auth-password');
+        Route::post('password/resend_code', 'resendCode')->middleware('throttle:auth-password');
     });
 });
 

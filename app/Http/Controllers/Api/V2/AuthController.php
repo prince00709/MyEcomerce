@@ -89,8 +89,6 @@ class AuthController extends Controller
         }
 
         $user->save();
-        //create token
-        $user->createToken('tokens')->plainTextToken;
 
         $tempUserId = $request->has('temp_user_id') ? $request->temp_user_id : null;
         return $this->loginSuccess($user, '', $tempUserId);
@@ -227,7 +225,9 @@ class AuthController extends Controller
     {
 
         $user = request()->user();
-        $user->tokens()->where('id', $user->currentAccessToken()->id)->delete();
+        if ($user) {
+            app(\App\Services\TokenLifecycleService::class)->revokeCurrentToken($user);
+        }
 
         return response()->json([
             'result' => true,
@@ -282,9 +282,32 @@ class AuthController extends Controller
             return response()->json(['result' => false, 'message' => translate('No social account matches'), 'user' => null]);
         }
 
-        $existingUserByProviderId = User::where('provider_id', $request->provider)->first();
+        $isDisallowedSocialAccount = static fn (?User $candidate): bool =>
+            $candidate !== null && (
+                in_array($candidate->user_type, ['admin', 'staff'], true)
+                || !empty($candidate->banned)
+            );
+
+        $verifiedProviderId = trim((string) ($social_user_details->id ?? ''));
+        if ($verifiedProviderId === '') {
+            return response()->json([
+                'result' => false,
+                'message' => translate('Unable to verify social account identity.'),
+                'user' => null,
+            ], 401);
+        }
+
+        $existingUserByProviderId = User::where('provider_id', $verifiedProviderId)->first();
 
         if ($existingUserByProviderId) {
+            if ($isDisallowedSocialAccount($existingUserByProviderId)) {
+                return response()->json([
+                    'result' => false,
+                    'message' => translate('Social login is not permitted for this account.'),
+                    'user' => null,
+                ], 403);
+            }
+
             $existingUserByProviderId->access_token = $social_user_details->token;
             if ($request->social_provider == 'apple') {
                 $existingUserByProviderId->refresh_token = $social_user_details->refreshToken;
@@ -295,30 +318,60 @@ class AuthController extends Controller
             $existingUserByProviderId->save();
             return $this->loginSuccess($existingUserByProviderId);
         } else {
-            $existing_or_new_user = User::firstOrNew(
-                [['email', '!=', null], 'email' => $social_user_details->email]
-            );
+            $socialEmail = trim((string) ($social_user_details->email ?? ''));
+            $existingUserByEmail = $socialEmail !== ''
+                ? User::whereRaw('LOWER(email) = ?', [strtolower($socialEmail)])->first()
+                : null;
 
-            // $existing_or_new_user->user_type = 'customer';
-            $existing_or_new_user->provider_id = $social_user_details->id;
-
-            if (!$existing_or_new_user->exists) {
-                if ($request->social_provider == 'apple') {
-                    if ($request->name) {
-                        $existing_or_new_user->name = $request->name;
-                    } else {
-                        $existing_or_new_user->name = 'Apple User';
-                    }
-                } else {
-                    $existing_or_new_user->name = $social_user_details->name;
+            if ($existingUserByEmail) {
+                if ($isDisallowedSocialAccount($existingUserByEmail)) {
+                    return response()->json([
+                        'result' => false,
+                        'message' => translate('Social login is not permitted for this account.'),
+                        'user' => null,
+                    ], 403);
                 }
-                $existing_or_new_user->email = $social_user_details->email;
-                $existing_or_new_user->email_verified_at = date('Y-m-d H:m:s');
+
+                // Never auto-link an existing customer/seller account by email unless the
+                // OAuth provider explicitly confirms email verification in its raw profile payload.
+                // Never trust client-supplied request flags.
+                $rawSocialUser = is_array($social_user_details->user ?? null) ? $social_user_details->user : [];
+                $isVerifiedClaim = static function (mixed $value): bool {
+                    return $value === true || $value === 'true' || $value === 1 || $value === '1';
+                };
+                $providerVerifiedEmail = $isVerifiedClaim($rawSocialUser['email_verified'] ?? null)
+                    || $isVerifiedClaim($rawSocialUser['verified_email'] ?? null)
+                    || $isVerifiedClaim($rawSocialUser['verified'] ?? null);
+
+                if (!$providerVerifiedEmail) {
+                    return response()->json([
+                        'result' => false,
+                        'message' => translate('Social account email must be verified by the provider before linking to an existing account.'),
+                        'user' => null,
+                    ], 403);
+                }
+
+                $existingUserByEmail->provider_id = $verifiedProviderId;
+                $existingUserByEmail->access_token = $social_user_details->token ?? null;
+                $existingUserByEmail->save();
+
+                return $this->loginSuccess($existingUserByEmail);
             }
 
-            $existing_or_new_user->save();
+            $newUser = new User();
+            $newUser->user_type = 'customer';
+            $newUser->provider_id = $verifiedProviderId;
+            $newUser->access_token = $social_user_details->token ?? null;
+            if ($request->social_provider == 'apple') {
+                $newUser->name = $request->name ? $request->name : 'Apple User';
+            } else {
+                $newUser->name = $social_user_details->name ?: 'Customer';
+            }
+            $newUser->email = $socialEmail !== '' ? $socialEmail : null;
+            $newUser->email_verified_at = date('Y-m-d H:i:s');
+            $newUser->save();
 
-            return $this->loginSuccess($existing_or_new_user);
+            return $this->loginSuccess($newUser);
         }
     }
 
@@ -377,17 +430,22 @@ class AuthController extends Controller
                 'address_id' => $address->id
             ]);
 
-        //create token
-        $user->createToken('tokens')->plainTextToken;
-
         return $this->loginSuccess($user);
     }
 
-    public function loginSuccess($user, $token = null, $tempUserId = null)
+    public function loginSuccess($user, $token = null, $tempUserId = null, $expiresAt = null)
     {
+        $tokenService = app(\App\Services\TokenLifecycleService::class);
 
         if (!$token) {
-            $token = $user->createToken('API Token')->plainTextToken;
+            $issued = $tokenService->issueToken($user, 'API Token');
+            $token = $issued->plainTextToken;
+            $expiresAt = optional($issued->accessToken->expires_at)->toIso8601String();
+        } elseif ($expiresAt === null) {
+            $pat = PersonalAccessToken::findToken($token);
+            $effectiveExpiry = $pat?->expires_at
+                ?: ($pat?->created_at ? $pat->created_at->copy()->addMinutes($tokenService->expirationMinutes()) : null);
+            $expiresAt = optional($effectiveExpiry)->toIso8601String();
         }
 
         if($tempUserId != null){
@@ -411,7 +469,7 @@ class AuthController extends Controller
             'message' => translate('Successfully logged in'),
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'expires_at' => null,
+            'expires_at' => $expiresAt,
             'user' => [
                 'id' => $user->id,
                 'type' => $user->user_type,
@@ -454,10 +512,11 @@ class AuthController extends Controller
             Cart::where('user_id', auth()->user()->id)->delete();
         }
         $auth_user = auth()->user();
-        $auth_user->tokens()->where('id', $auth_user->currentAccessToken()->id)->delete();
-        $auth_user->customer_products()->delete();
-
-        User::destroy(auth()->user()->id);
+        if ($auth_user) {
+            app(\App\Services\TokenLifecycleService::class)->revokeAllTokens($auth_user);
+            $auth_user->customer_products()->delete();
+            User::destroy($auth_user->id);
+        }
 
         return response()->json([
             "result" => true,
@@ -467,16 +526,29 @@ class AuthController extends Controller
 
     public function getUserInfoByAccessToken(Request $request)
     {
+        $tokenService = app(\App\Services\TokenLifecycleService::class);
         $token = PersonalAccessToken::findToken($request->access_token);
         if (!$token) {
             return $this->loginFailed();
         }
-        $user = $token->tokenable;
 
-        if ($user == null) {
+        if ($tokenService->isTokenExpired($token)) {
+            $token->delete();
             return $this->loginFailed();
         }
 
-        return $this->loginSuccess($user, $request->access_token);
+        $user = $token->tokenable;
+
+        if ($user == null || !empty($user->banned)) {
+            if ($user && !empty($user->banned)) {
+                $tokenService->revokeAllTokens($user);
+            }
+            return $this->loginFailed();
+        }
+
+        $effectiveExpiry = $token->expires_at
+            ?: ($token->created_at ? $token->created_at->copy()->addMinutes($tokenService->expirationMinutes()) : null);
+
+        return $this->loginSuccess($user, $request->access_token, null, optional($effectiveExpiry)->toIso8601String());
     }
 }

@@ -55,12 +55,15 @@ return [
     |--------------------------------------------------------------------------
     |
     | This value controls the number of minutes until an issued token will be
-    | considered expired. If this value is null, personal access tokens do
-    | not expire. This won't tweak the lifetime of first-party sessions.
+    | considered expired. Finite token expiration is enforced by default
+    | (1440 minutes = 24 hours). Non-positive values safely fall back to 1440.
+    | This does not alter first-party cookie session lifetimes.
     |
     */
 
-    'expiration' => null,
+    'expiration' => (int) env('SANCTUM_TOKEN_EXPIRATION', 1440) > 0
+        ? (int) env('SANCTUM_TOKEN_EXPIRATION', 1440)
+        : 1440,
 
     /*
     |--------------------------------------------------------------------------

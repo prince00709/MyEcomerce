@@ -62,6 +62,9 @@ class UserResource extends JsonResource
             'roles' => $roles,
             'permissions' => $permissions,
             'is_super_admin' => $isSuperAdmin,
+            'two_factor_enabled' => method_exists($this->resource, 'hasTwoFactorEnabled')
+                ? $this->resource->hasTwoFactorEnabled()
+                : false,
             'created_at' => optional($this->created_at)->toIso8601String(),
         ];
     }

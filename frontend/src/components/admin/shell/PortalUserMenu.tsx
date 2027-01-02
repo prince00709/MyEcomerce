@@ -134,6 +134,7 @@ export const PortalUserMenu = React.memo(function PortalUserMenu({ portal }: Por
     portal === "admin"
       ? [
           { id: "dashboard", label: tr("Dashboard"), href: "/admin/dashboard", icon: LayoutDashboard },
+          { id: "security", label: tr("Security & 2FA"), href: "/admin/security", icon: ShieldCheck },
           { id: "profile", label: tr("My Profile & Account"), href: "/admin/staff", icon: User },
           { id: "settings", label: tr("Settings"), href: "/admin/settings", icon: Settings },
           { id: "addons", label: tr("Modules & Addons"), href: "/admin/addons", icon: SlidersHorizontal },

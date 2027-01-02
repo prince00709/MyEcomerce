@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\GroupProductController;
 use App\Http\Controllers\Api\V1\HomepageController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\SellerController;
+use App\Http\Controllers\Api\V1\TwoFactorController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -70,18 +71,36 @@ Route::prefix('geo')->group(function () {
     Route::get('/states/{stateId}/cities', [ExtendedPortalController::class, 'cities']);
 });
 
-// Authentication (Sanctum Stateful Cookie Auth)
+// Authentication (Sanctum Stateful Cookie & Finite-Expiry Token Auth)
 Route::prefix('auth')->group(function () {
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:30,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:20,1');
     Route::post('/register-b2b', [AuthController::class, 'registerB2B'])->middleware('throttle:20,1');
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:10,1');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-password');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password');
+    Route::post('/two-factor/challenge', [TwoFactorController::class, 'challenge'])->middleware('throttle:two-factor-verify');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/stop-impersonation', [AuthController::class, 'stopImpersonation']);
+
+        Route::middleware('throttle:auth-tokens')->group(function () {
+            Route::get('/tokens', [AuthController::class, 'listTokens']);
+            Route::post('/tokens', [AuthController::class, 'createToken']);
+            Route::delete('/tokens', [AuthController::class, 'revokeOtherTokens']);
+            Route::delete('/tokens/{tokenId}', [AuthController::class, 'revokeToken'])->whereNumber('tokenId');
+        });
+
+        Route::prefix('two-factor')->middleware('api_v1_role:admin,staff')->group(function () {
+            Route::get('/status', [TwoFactorController::class, 'status']);
+            Route::middleware('throttle:two-factor-verify')->group(function () {
+                Route::post('/setup', [TwoFactorController::class, 'setup']);
+                Route::post('/confirm', [TwoFactorController::class, 'confirm']);
+                Route::post('/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes']);
+                Route::post('/disable', [TwoFactorController::class, 'disable']);
+            });
+        });
     });
 });
 

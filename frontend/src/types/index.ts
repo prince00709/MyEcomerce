@@ -74,6 +74,7 @@ export interface UserProfile {
   roles: string[];
   permissions: string[];
   is_super_admin: boolean;
+  two_factor_enabled?: boolean;
   created_at: string | null;
 }
 
