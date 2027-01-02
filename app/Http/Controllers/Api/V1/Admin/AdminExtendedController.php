@@ -453,7 +453,7 @@ class AdminExtendedController extends Controller
             if ($hasCol('barcode') && array_key_exists('barcode', $validated)) {
                 $product->barcode = $validated['barcode'];
             }
-            $product->description = $validated['description'] ?? '';
+            $product->description = \App\Services\CmsHtmlSanitizer::clean($validated['description'] ?? '');
             if ($hasCol('refundable') && array_key_exists('refundable', $validated)) {
                 $product->refundable = !empty($validated['refundable']) ? 1 : 0;
             }
@@ -2246,7 +2246,9 @@ class AdminExtendedController extends Controller
             'meta_description' => ['nullable', 'string', 'max:500'],
         ]);
         $page->title = $validated['title'];
-        $page->content = $validated['content'] ?? $page->content;
+        $page->content = array_key_exists('content', $validated)
+            ? \App\Services\CmsHtmlSanitizer::clean($validated['content'] ?? '')
+            : $page->content;
         $page->meta_title = $validated['meta_title'] ?? $page->meta_title;
         $page->meta_description = $validated['meta_description'] ?? $page->meta_description;
         $page->save();
@@ -2305,26 +2307,27 @@ class AdminExtendedController extends Controller
         if (is_numeric($val)) {
             return (int) $val > 0 ? (int) $val : null;
         }
-        // Extract relative path like "uploads/..." from full URL or leading slash
+        // Extract relative path like "uploads/..." from full URL or leading slash, confined to public/uploads
         $path = ltrim((string) parse_url($val, PHP_URL_PATH), '/');
         if (preg_match('#(uploads/.+)$#', $path, $m)) {
             $rel = $m[1];
+            $safeFull = app(\App\Services\UploadSecurityService::class)->resolveSafePublicUploadPath($rel);
+            if ($safeFull === null) {
+                return null;
+            }
             $existing = \App\Models\Upload::where('file_name', $rel)->first();
             if ($existing) {
                 return (int) $existing->id;
             }
-            $full = public_path($rel);
-            if (file_exists($full)) {
-                $upload = \App\Models\Upload::create([
-                    'file_original_name' => pathinfo($rel, PATHINFO_FILENAME),
-                    'file_name' => $rel,
-                    'user_id' => $userId,
-                    'file_size' => filesize($full) ?: 0,
-                    'extension' => strtolower(pathinfo($rel, PATHINFO_EXTENSION) ?: 'jpg'),
-                    'type' => 'image',
-                ]);
-                return (int) $upload->id;
-            }
+            $upload = \App\Models\Upload::create([
+                'file_original_name' => app(\App\Services\UploadSecurityService::class)->normalizeBaseName(pathinfo($rel, PATHINFO_FILENAME)),
+                'file_name' => $rel,
+                'user_id' => $userId,
+                'file_size' => filesize($safeFull) ?: 0,
+                'extension' => strtolower(pathinfo($rel, PATHINFO_EXTENSION) ?: 'jpg'),
+                'type' => 'image',
+            ]);
+            return (int) $upload->id;
         }
         return null;
     }
@@ -2348,8 +2351,8 @@ class AdminExtendedController extends Controller
         $blog->category_id = $validated['category_id'];
         $blog->title = $validated['title'];
         $blog->slug = Str::slug($validated['title']) . '-' . Str::random(4);
-        $blog->short_description = $validated['short_description'] ?? '';
-        $blog->description = $validated['description'];
+        $blog->short_description = strip_tags((string) ($validated['short_description'] ?? ''));
+        $blog->description = \App\Services\CmsHtmlSanitizer::clean($validated['description']);
         $blog->banner = $this->resolveBlogBannerId($validated['banner'] ?? null, (int) ($request->user()->id ?? 1));
         $blog->meta_title = !empty($validated['meta_title']) ? $validated['meta_title'] : $validated['title'];
         $blog->meta_description = $validated['meta_description'] ?? ($validated['short_description'] ?? '');
@@ -2379,8 +2382,8 @@ class AdminExtendedController extends Controller
 
         $blog->category_id = $validated['category_id'];
         $blog->title = $validated['title'];
-        $blog->short_description = $validated['short_description'] ?? '';
-        $blog->description = $validated['description'];
+        $blog->short_description = strip_tags((string) ($validated['short_description'] ?? ''));
+        $blog->description = \App\Services\CmsHtmlSanitizer::clean($validated['description']);
         if (array_key_exists('banner', $validated)) {
             $blog->banner = $this->resolveBlogBannerId($validated['banner'] ?? null, (int) ($request->user()->id ?? 1));
         }

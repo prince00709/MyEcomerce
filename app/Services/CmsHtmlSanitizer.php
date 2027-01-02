@@ -48,9 +48,9 @@ class CmsHtmlSanitizer
             return '';
         }
 
-        // Strip dangerous container elements along with their inner payloads first.
-        $raw = preg_replace('#<(script|style|iframe|object|embed|applet|form|input|button|textarea|select|meta|link|base)\b[^>]*>.*?</\1>#is', '', $raw) ?? $raw;
-        $raw = preg_replace('#<(script|style|iframe|object|embed|applet|form|input|button|textarea|select|meta|link|base)\b[^>]*/?>#is', '', $raw) ?? $raw;
+        // Strip dangerous container elements along with their inner payloads first (including SVG/MathML/template mXSS vectors).
+        $raw = preg_replace('#<(script|style|svg|math|template|noscript|iframe|object|embed|applet|form|input|button|textarea|select|meta|link|base)\b[^>]*>.*?</\1>#is', '', $raw) ?? $raw;
+        $raw = preg_replace('#<(script|style|svg|math|template|noscript|iframe|object|embed|applet|form|input|button|textarea|select|meta|link|base)\b[^>]*/?>#is', '', $raw) ?? $raw;
 
         $doc = new \DOMDocument('1.0', 'UTF-8');
         $prevErrors = libxml_use_internal_errors(true);

@@ -1,9 +1,9 @@
 <?php
 
-use App\Http\Controllers\AizUploadController;
+use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\HeadlessStatusController;
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\VerificationController;
+use App\Http\Controllers\Api\V1\MediaDownloadController;
+use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Payment\AamarpayController;
 use App\Http\Controllers\Payment\AuthorizenetController;
@@ -43,18 +43,18 @@ Route::get('/invoice/{order_id}', [InvoiceController::class, 'invoice_download']
     ->whereNumber('order_id')
     ->middleware(['signed', 'throttle:60,1'])
     ->name('invoice.download');
-Route::get('/aiz-uploader/download/{id}', [AizUploadController::class, 'attachment_download'])->name('download_attachment');
+Route::get('/aiz-uploader/download/{id}', [MediaDownloadController::class, 'download'])->name('download_attachment');
 
-// Social OAuth & Email Verification Callbacks
-Route::controller(LoginController::class)->group(function () {
+// Social OAuth & Email Verification Callbacks (Independent V1 Controllers)
+Route::controller(SocialAuthController::class)->group(function () {
     Route::get('/social-login/redirect/{provider}', 'redirectToProvider')->name('social.login');
     Route::get('/social-login/{provider}/callback', 'handleProviderCallback')->name('social.callback');
     Route::post('/apple-callback', 'handleAppleCallback');
 });
 
-Route::controller(VerificationController::class)->group(function () {
-    Route::get('/email/resend', 'resend')->name('verification.resend');
-    Route::get('/verification-confirmation/{code}', 'verification_confirmation')->name('email.verification.confirmation');
+Route::controller(EmailVerificationController::class)->group(function () {
+    Route::get('/email/resend', 'resend')->middleware('throttle:6,1')->name('verification.resend');
+    Route::get('/verification-confirmation/{code}', 'confirm')->middleware('throttle:10,1')->name('email.verification.confirmation');
 });
 
 // Legacy Blade Payment Gateway Webhooks & Return Callbacks (isolated via ENABLE_LEGACY_WEB_ROUTES)

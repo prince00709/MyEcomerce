@@ -466,7 +466,7 @@ class AdminSettingsController extends Controller
         $page->type = 'custom_page';
         $page->title = $validated['title'];
         $page->slug = $validated['slug'] ? Str::slug($validated['slug']) : Str::slug($validated['title']);
-        $page->content = $validated['content'] ?? '';
+        $page->content = \App\Services\CmsHtmlSanitizer::clean($validated['content'] ?? '');
         $page->meta_title = $validated['meta_title'] ?? $validated['title'];
         $page->meta_description = $validated['meta_description'] ?? '';
         $page->save();

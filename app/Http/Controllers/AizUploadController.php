@@ -7,8 +7,9 @@ use App\Models\Upload;
 use Response;
 use Auth;
 use Storage;
+use App\Services\SvgSanitizer;
+use App\Services\UploadSecurityService;
 use Illuminate\Support\Facades\Image;
-use enshrined\svgSanitize\Sanitizer;
 use Str;
 
 class AizUploadController extends Controller
@@ -110,38 +111,20 @@ class AizUploadController extends Controller
         );
 
         if ($request->hasFile('aiz_file')) {
-            $upload = new Upload;
-            $extension = strtolower($request->file('aiz_file')->getClientOriginalExtension());
-
-            if (
-                env('DEMO_MODE') == 'On' &&
-                isset($type[$extension]) &&
-                $type[$extension] == 'archive'
-            ) {
-                return '{}';
+            $security = app(UploadSecurityService::class);
+            $check = $security->validate($request->file('aiz_file'), true, UploadSecurityService::DEFAULT_MAX_BYTES);
+            if (!$check['ok']) {
+                return response()->json(['error' => $check['error']], 422);
             }
 
+            $upload = new Upload;
+            $extension = $check['extension'];
+
             if (isset($type[$extension])) {
-                $upload->file_original_name = null;
-                $arr = explode('.', $request->file('aiz_file')->getClientOriginalName());
-                for ($i = 0; $i < count($arr) - 1; $i++) {
-                    if ($i == 0) {
-                        $upload->file_original_name .= $arr[$i];
-                    } else {
-                        $upload->file_original_name .= "." . $arr[$i];
-                    }
-                }
+                $upload->file_original_name = $check['original_name'];
 
                 if ($extension == 'svg') {
-                    $sanitizer = new Sanitizer();
-                    // Load the dirty svg
-                    $dirtySVG = file_get_contents($request->file('aiz_file'));
-
-                    // Pass it to the sanitizer and get it back clean
-                    $cleanSVG = $sanitizer->sanitize($dirtySVG);
-
-                    // Load the clean svg
-                    file_put_contents($request->file('aiz_file'), $cleanSVG);
+                    file_put_contents($request->file('aiz_file')->getRealPath(), (string) $check['sanitized_svg']);
                 }
 
                 $size = $request->file('aiz_file')->getSize();
@@ -207,8 +190,11 @@ class AizUploadController extends Controller
                         ]
                     );
 
-                    if ($arr[0] != 'updates') {
-                        unlink(base_path('public/') . $path);
+                    if ($check['original_name'] !== 'updates') {
+                        $safeLocal = $security->resolveSafePublicUploadPath($path);
+                        if ($safeLocal !== null && is_file($safeLocal)) {
+                            @unlink($safeLocal);
+                        }
                     }
                 }
 
@@ -255,18 +241,23 @@ class AizUploadController extends Controller
     {
         $upload = Upload::findOrFail($id);
 
-        if (auth()->user()->user_type == 'seller' && $upload->user_id != auth()->user()->id) {
+        if (!in_array(auth()->user()->user_type, ['admin', 'staff'], true) && (int) $upload->user_id !== (int) auth()->user()->id) {
             flash(translate("You don't have permission for deleting this!"))->error();
             return back();
         }
         try {
+            $security = app(UploadSecurityService::class);
+            $safePath = $security->resolveSafePublicUploadPath($upload->file_name);
             if (env('FILESYSTEM_DRIVER') != 'local') {
-                Storage::disk(env('FILESYSTEM_DRIVER'))->delete($upload->file_name);
-                if (file_exists(public_path() . '/' . $upload->file_name)) {
-                    unlink(public_path() . '/' . $upload->file_name);
+                $rel = trim(str_replace('\\', '/', (string) $upload->file_name), '/');
+                if ($rel !== '' && str_starts_with($rel, 'uploads/') && !str_contains($rel, '..') && !str_contains($rel, "\0")) {
+                    Storage::disk(env('FILESYSTEM_DRIVER'))->delete($rel);
                 }
-            } else {
-                unlink(public_path() . '/' . $upload->file_name);
+                if ($safePath !== null && is_file($safePath)) {
+                    @unlink($safePath);
+                }
+            } elseif ($safePath !== null && is_file($safePath)) {
+                @unlink($safePath);
             }
             $upload->delete();
             flash(translate('File deleted successfully'))->success();
@@ -310,16 +301,21 @@ class AizUploadController extends Controller
 
     public function all_file()
     {
+        $security = app(UploadSecurityService::class);
         $uploads = Upload::all();
         foreach ($uploads as $upload) {
             try {
+                $safePath = $security->resolveSafePublicUploadPath($upload->file_name);
                 if (env('FILESYSTEM_DRIVER') != 'local') {
-                    Storage::disk(env('FILESYSTEM_DRIVER'))->delete($upload->file_name);
-                    if (file_exists(public_path() . '/' . $upload->file_name)) {
-                        unlink(public_path() . '/' . $upload->file_name);
+                    $rel = trim(str_replace('\\', '/', (string) $upload->file_name), '/');
+                    if ($rel !== '' && str_starts_with($rel, 'uploads/') && !str_contains($rel, '..') && !str_contains($rel, "\0")) {
+                        Storage::disk(env('FILESYSTEM_DRIVER'))->delete($rel);
                     }
-                } else {
-                    unlink(public_path() . '/' . $upload->file_name);
+                    if ($safePath !== null && is_file($safePath)) {
+                        @unlink($safePath);
+                    }
+                } elseif ($safePath !== null && is_file($safePath)) {
+                    @unlink($safePath);
                 }
                 $upload->delete();
                 flash(translate('File deleted successfully'))->success();
@@ -338,13 +334,19 @@ class AizUploadController extends Controller
     public function attachment_download($id)
     {
         $project_attachment = Upload::find($id);
-        try {
-            $file_path = public_path($project_attachment->file_name);
-            return Response::download($file_path);
-        } catch (\Exception $e) {
-            flash(translate('File does not exist!'))->error();
-            return back();
+        if (!$project_attachment) {
+            return response('File not found.', 404);
         }
+        $safePath = app(UploadSecurityService::class)->resolveSafePublicUploadPath($project_attachment->file_name);
+        if ($safePath === null) {
+            return response('File not found.', 404);
+        }
+        $downloadName = app(UploadSecurityService::class)->normalizeBaseName((string) $project_attachment->file_original_name)
+            . '.' . strtolower((string) ($project_attachment->extension ?: pathinfo($safePath, PATHINFO_EXTENSION)));
+
+        return Response::download($safePath, $downloadName, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
     //Download project attachment
     public function file_info(Request $request)

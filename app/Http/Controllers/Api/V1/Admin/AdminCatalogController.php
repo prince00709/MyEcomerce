@@ -469,7 +469,7 @@ class AdminCatalogController extends Controller
             if ($hasCol('barcode')) {
                 $product->barcode = $validated['barcode'] ?? null;
             }
-            $product->description = $validated['description'] ?? '';
+            $product->description = \App\Services\CmsHtmlSanitizer::clean($validated['description'] ?? '');
             if ($hasCol('refundable')) {
                 $product->refundable = !empty($validated['refundable']) ? 1 : 0;
             }

@@ -178,8 +178,9 @@ Route::prefix('cart')->group(function () {
     Route::delete('/coupon', [CartController::class, 'removeCoupon']);
 });
 
-// Online payment gateway return / callback routes (SSLCommerz, bKash, Nagad, Stripe, PayPal)
+// Online payment gateway return / callback & server webhook routes (SSLCommerz, bKash, Nagad, Stripe, PayPal)
 Route::match(['get', 'post'], '/payments/callback/{gateway}', [\App\Http\Controllers\Api\V1\PaymentCallbackController::class, 'handle']);
+Route::post('/payments/webhook/{gateway}', [\App\Http\Controllers\Api\V1\PaymentCallbackController::class, 'webhook'])->middleware('throttle:120,1');
 
 // Checkout, Locations & Order Tracking
 Route::prefix('checkout')->group(function () {

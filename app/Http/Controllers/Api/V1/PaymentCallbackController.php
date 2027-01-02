@@ -15,6 +15,35 @@ class PaymentCallbackController extends Controller
     }
 
     /**
+     * Handle dedicated server-to-server payment webhook endpoints (Stripe, PayPal, SSLCommerz IPN, etc.).
+     */
+    public function webhook(Request $request, string $gateway)
+    {
+        if (!$this->gateways->isOnlineGateway($gateway)) {
+            return response()->json(['success' => false, 'message' => 'Unsupported payment gateway.'], 404);
+        }
+
+        try {
+            $result = $this->gateways->verifyWebhook($gateway, $request);
+            $status = (int) ($result['http_status'] ?? ($result['paid'] ? 200 : 400));
+
+            return response()->json([
+                'success' => $status >= 200 && $status < 300,
+                'paid' => (bool) ($result['paid'] ?? false),
+                'duplicate' => (bool) ($result['duplicate'] ?? false),
+                'message' => (string) ($result['message'] ?? ''),
+            ], $status);
+        } catch (\Throwable $e) {
+            Log::warning('Payment webhook error', ['gateway' => $gateway, 'error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'paid' => false,
+                'message' => 'Webhook verification error.',
+            ], 500);
+        }
+    }
+
+    /**
      * Handle browser return / server callback from an online payment gateway
      * and send the customer back to the Next.js storefront.
      */
@@ -24,23 +53,24 @@ class PaymentCallbackController extends Controller
             abort(404);
         }
 
-        $outcome = (string) $request->query('outcome', '');
+        $outcome = strtolower((string) $request->query('outcome', ''));
+        $isServerCallback = $outcome === 'ipn'
+            || $request->hasHeader('Stripe-Signature')
+            || $request->hasHeader('PAYPAL-TRANSMISSION-SIG');
+
+        if ($isServerCallback) {
+            return $this->webhook($request, $gateway);
+        }
+
         $combinedId = $this->gateways->extractCombinedId($request);
         $paid = false;
-        $message = translate('Payment failed.');
 
         try {
             $result = $this->gateways->verifyCallback($gateway, $request);
-            $paid = (bool) $result['paid'];
+            $paid = (bool) ($result['paid'] ?? false);
             $combinedId = $result['combined_order_id'] ?? $combinedId;
-            $message = (string) $result['message'];
         } catch (\Throwable $e) {
             Log::warning('Payment callback error', ['gateway' => $gateway, 'error' => $e->getMessage()]);
-            $message = $e->getMessage();
-        }
-
-        if ($outcome === 'ipn') {
-            return response('OK', 200);
         }
 
         $frontend = rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/');

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\Upload;
+use App\Services\UploadSecurityService;
 use App\Services\WatermarkService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -14,9 +16,17 @@ class UploadController extends Controller
 {
     use ApiResponseTrait;
 
+    public function __construct(protected UploadSecurityService $uploadSecurity)
+    {
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
+        if (!empty($user->banned)) {
+            return $this->errorResponse(translate('Your account has been suspended.'), 403);
+        }
+
         $query = Upload::query();
 
         if (!in_array($user->user_type, ['admin', 'staff'], true)) {
@@ -53,18 +63,23 @@ class UploadController extends Controller
 
     public function store(Request $request)
     {
+        $user = $request->user();
+        if (!empty($user->banned)) {
+            return $this->errorResponse(translate('Your account has been suspended.'), 403);
+        }
+
         $request->validate([
-            'file' => ['required', 'file', 'max:51200', 'mimes:jpg,jpeg,png,webp,gif,pdf,csv,xlsx,mp4,webm,mov,avi'],
+            'file' => ['required', 'file', 'max:51200'],
         ]);
 
         $file = $request->file('file');
-        $ext = strtolower($file->getClientOriginalExtension());
-        $mime = strtolower((string) $file->getMimeType());
-        if (in_array($ext, ['svg', 'svgz'], true) || str_contains($mime, 'svg')) {
-            return $this->errorResponse(translate('SVG uploads are not allowed for security reasons.'), 422);
+        $check = $this->uploadSecurity->validate($file, false, UploadSecurityService::DEFAULT_MAX_BYTES);
+        if (!$check['ok']) {
+            return $this->errorResponse(translate((string) $check['error']), 422);
         }
 
-        $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $ext = $check['extension'];
+        $originalName = $check['original_name'];
         $storedName = Str::random(32) . '.' . $ext;
         $relativePath = 'uploads/all/' . $storedName;
 
@@ -76,7 +91,6 @@ class UploadController extends Controller
 
         // Apply the configured watermark once, at upload time. GIF is left untouched.
         $storedPath = $destDir . DIRECTORY_SEPARATOR . $storedName;
-        $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
         if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
             try {
                 app(WatermarkService::class)->applyToFile($storedPath, $ext);
@@ -86,16 +100,14 @@ class UploadController extends Controller
                 ]);
             }
         }
-        $videoExts = ['mp4', 'webm', 'mov', 'avi'];
+
         $upload = new Upload();
         $upload->file_original_name = $originalName;
         $upload->file_name = $relativePath;
-        $upload->user_id = $request->user()->id;
+        $upload->user_id = $user->id;
         $upload->extension = $ext;
-        $upload->type = in_array($ext, $imageExts, true)
-            ? 'image'
-            : (in_array($ext, $videoExts, true) ? 'video' : 'document');
-        $upload->file_size = filesize($destDir . DIRECTORY_SEPARATOR . $storedName) ?: 0;
+        $upload->type = $check['type'];
+        $upload->file_size = filesize($storedPath) ?: 0;
         $upload->save();
 
         return $this->successResponse([
@@ -112,6 +124,10 @@ class UploadController extends Controller
     public function destroy(int $id, Request $request)
     {
         $user = $request->user();
+        if (!empty($user->banned)) {
+            return $this->errorResponse(translate('Your account has been suspended.'), 403);
+        }
+
         $upload = Upload::findOrFail($id);
 
         if (!in_array($user->user_type, ['admin', 'staff'], true) && (int) $upload->user_id !== (int) $user->id) {
@@ -120,20 +136,20 @@ class UploadController extends Controller
 
         if (!$request->boolean('force')) {
             $idStr = (string) $upload->id;
-            $inProducts = \Illuminate\Support\Facades\DB::table('products')
+            $inProducts = DB::table('products')
                 ->where('thumbnail_img', $idStr)
                 ->orWhere('meta_img', $idStr)
                 ->orWhereRaw('FIND_IN_SET(?, photos) > 0', [$idStr])
                 ->exists();
-            $inStocks = \Illuminate\Support\Facades\DB::table('product_stocks')
+            $inStocks = DB::table('product_stocks')
                 ->where('image', $upload->id)
                 ->exists();
-            $inCategories = \Illuminate\Support\Facades\DB::table('categories')
+            $inCategories = DB::table('categories')
                 ->where('banner', $idStr)
                 ->orWhere('icon', $idStr)
                 ->orWhere('cover_image', $idStr)
                 ->exists();
-            $inBrands = \Illuminate\Support\Facades\DB::table('brands')
+            $inBrands = DB::table('brands')
                 ->where('logo', $idStr)
                 ->exists();
 
@@ -142,9 +158,9 @@ class UploadController extends Controller
             }
         }
 
-        $fullPath = public_path($upload->file_name);
-        if (is_file($fullPath)) {
-            @unlink($fullPath);
+        $safePath = $this->uploadSecurity->resolveSafePublicUploadPath($upload->file_name);
+        if ($safePath !== null && is_file($safePath)) {
+            @unlink($safePath);
         }
         $upload->delete();
 
