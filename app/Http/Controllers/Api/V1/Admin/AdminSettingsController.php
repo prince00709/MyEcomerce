@@ -113,7 +113,6 @@ class AdminSettingsController extends Controller
         'FCM_SERVER_KEY' => ['manage_google_integrations', 'google_firebase_setting'],
         // Payment Method Activation Toggles
         'cash_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
-        'myfatoorah' => ['manage_payment_gateways', 'payment_methods_configurations'],
         'tap_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
         'stripe_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
         'paypal_payment' => ['manage_payment_gateways', 'payment_methods_configurations'],
@@ -132,7 +131,7 @@ class AdminSettingsController extends Controller
         'frontend_copyright_text', 'vendor_system_activation', 'guest_checkout_activation',
         'coupon_system', 'conversation_system', 'product_query_activation',
         'email_verification', 'pickup_point', 'classified_product', 'shipping_type',
-        'cash_payment', 'myfatoorah', 'tap_payment', 'stripe_payment', 'paypal_payment',
+        'cash_payment', 'tap_payment', 'stripe_payment', 'paypal_payment',
         'maintenance_mode', 'default_country_code', 'default_phone_code',
         'facebook_link', 'twitter_link', 'instagram_link', 'youtube_link', 'linkedin_link',
         // Languages & Currency & Tax

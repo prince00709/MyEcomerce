@@ -135,106 +135,100 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Saudi Arabia delivery zones metadata (covered cities, transit time, icon).
+     * Resolve the store's default checkout country dynamically from settings or active countries.
      */
-    protected function getSaudiZonesMetadata(): array
+    public static function resolveDefaultCheckoutCountry(): ?Country
     {
-        return [
-            'Central Region (Riyadh)' => [
-                'transit' => '1–2 Business Days',
-                'cities'  => ['Riyadh', 'Al-Kharj', 'Diriyah', 'Al-Majma\'ah', 'Buraidah', 'Unaizah', 'Al-Dawadmi'],
-                'badge'   => 'Express',
-            ],
-            'Western Region (Jeddah & Makkah)' => [
-                'transit' => '2–3 Business Days',
-                'cities'  => ['Jeddah', 'Makkah', 'Madinah', 'Taif', 'Yanbu', 'Rabigh'],
-                'badge'   => 'Fast',
-            ],
-            'Eastern Province (Dammam & Khobar)' => [
-                'transit' => '2–3 Business Days',
-                'cities'  => ['Dammam', 'Al Khobar', 'Dhahran', 'Jubail', 'Al-Ahsa (Hofuf)', 'Qatif', 'Hafr Al-Batin'],
-                'badge'   => 'Fast',
-            ],
-            'Southern Region (Asir, Jazan & Najran)' => [
-                'transit' => '3–4 Business Days',
-                'cities'  => ['Abha', 'Khamis Mushayt', 'Jazan', 'Najran', 'Al-Baha', 'Bisha'],
-                'badge'   => 'Standard',
-            ],
-            'Northern Region (Tabuk, Hail & Al-Jouf)' => [
-                'transit' => '3–4 Business Days',
-                'cities'  => ['Tabuk', 'Hail', 'Sakaka', 'Arar', 'Qurayyat'],
-                'badge'   => 'Standard',
-            ],
-        ];
+        $configured = trim((string) \App\Support\Settings::get('default_country', ''));
+        if ($configured !== '') {
+            $match = Country::where('status', 1)
+                ->where(function ($q) use ($configured) {
+                    $q->where('code', strtoupper($configured))
+                        ->orWhere('name', $configured);
+                })
+                ->first();
+            if ($match) {
+                return $match;
+            }
+        }
+
+        return Country::where('status', 1)->orderBy('id')->first()
+            ?: Country::orderBy('id')->first();
     }
 
     /**
-     * Arabic labels for the 13 official Saudi Arabia regions (provinces).
+     * Normalize an international phone number without hardcoding any single country dial code.
+     * Supports Bangladesh (+880), Saudi Arabia (+966), and general E.164 international numbers.
      */
-    protected function getKsaStateArabicNames(): array
+    public static function normalizeInternationalPhone(?string $phone, ?string $countryCode = null): string
     {
-        return [
-            'Riyadh Region'           => 'منطقة الرياض',
-            'Al-Qassim Region'        => 'منطقة القصيم',
-            'Makkah Region'           => 'منطقة مكة المكرمة',
-            'Al-Madinah Region'       => 'منطقة المدينة المنورة',
-            'Eastern Province'        => 'المنطقة الشرقية',
-            'Asir Region'             => 'منطقة عسير',
-            'Jazan Region'            => 'منطقة جازان',
-            'Najran Region'           => 'منطقة نجران',
-            'Al-Baha Region'          => 'منطقة الباحة',
-            'Tabuk Region'            => 'منطقة تبوك',
-            'Hail Region'             => 'منطقة حائل',
-            'Al-Jouf Region'          => 'منطقة الجوف',
-            'Northern Borders Region' => 'منطقة الحدود الشمالية',
+        $raw = trim((string) $phone);
+        if ($raw === '') {
+            return '';
+        }
+
+        $cleaned = preg_replace('/[^\d+]/', '', $raw) ?? '';
+        if ($cleaned === '') {
+            return '';
+        }
+
+        if (str_starts_with($cleaned, '+')) {
+            return '+' . preg_replace('/\D+/', '', substr($cleaned, 1));
+        }
+
+        if (str_starts_with($cleaned, '00')) {
+            $rest = preg_replace('/\D+/', '', substr($cleaned, 2));
+            return $rest !== '' ? '+' . $rest : '';
+        }
+
+        $digits = preg_replace('/\D+/', '', $cleaned) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        $dialMap = [
+            'BD' => '880',
+            'SA' => '966',
+            'AE' => '971',
+            'US' => '1',
+            'CA' => '1',
+            'GB' => '44',
+            'IN' => '91',
+            'PK' => '92',
+            'EG' => '20',
+            'MY' => '60',
+            'SG' => '65',
+            'AU' => '61',
+            'DE' => '49',
+            'FR' => '33',
         ];
+
+        $iso = strtoupper(trim((string) $countryCode));
+        $dial = $dialMap[$iso] ?? null;
+        if ($dial === null) {
+            $configuredDial = preg_replace('/\D+/', '', (string) \App\Support\Settings::get('default_phone_code', '')) ?? '';
+            if ($configuredDial !== '') {
+                $dial = $configuredDial;
+            }
+        }
+
+        if ($dial === null) {
+            return $digits;
+        }
+
+        if (str_starts_with($digits, $dial)) {
+            return '+' . $digits;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = ltrim($digits, '0');
+        }
+
+        return '+' . $dial . $digits;
     }
 
     /**
-     * Default 5-digit Saudi Postal Code suggestions per city.
-     */
-    protected function getKsaPostalCodeMap(): array
-    {
-        return [
-            'Riyadh'          => '12211',
-            'Al-Kharj'        => '16278',
-            'Diriyah'         => '13711',
-            'Al-Majma\'ah'    => '15362',
-            'Al-Dawadmi'      => '17461',
-            'Buraidah'        => '52361',
-            'Unaizah'         => '56433',
-            'Ar Rass'         => '58883',
-            'Jeddah'          => '23432',
-            'Makkah'          => '24231',
-            'Taif'            => '26513',
-            'Rabigh'          => '25755',
-            'Madinah'         => '42311',
-            'Yanbu'           => '46421',
-            'Al-Ula'          => '43511',
-            'Dammam'          => '32241',
-            'Al Khobar'       => '34424',
-            'Dhahran'         => '34464',
-            'Jubail'          => '35514',
-            'Al-Ahsa (Hofuf)' => '36361',
-            'Qatif'           => '32654',
-            'Hafr Al-Batin'   => '39951',
-            'Abha'            => '62521',
-            'Khamis Mushayt'  => '62461',
-            'Bisha'           => '67713',
-            'Jazan'           => '82723',
-            'Sabya'           => '85322',
-            'Najran'          => '66241',
-            'Al-Baha'         => '65511',
-            'Tabuk'           => '47311',
-            'Hail'            => '55421',
-            'Sakaka'          => '72341',
-            'Qurayyat'        => '77451',
-            'Arar'            => '73311',
-        ];
-    }
-
-    /**
-     * Resolve active Saudi delivery zone ID for a given city_id via areas -> zone_area.
+     * Resolve active delivery zone ID for a given city_id via areas -> zone_area.
      */
     protected function resolveZoneIdForCity(int $cityId): ?int
     {
@@ -250,12 +244,11 @@ class CheckoutController extends Controller
     }
 
     /**
-     * AJAX: Return active Saudi cities for a given region (state_id), localized for current locale.
+     * AJAX: Return active cities for a given region (state_id), localized for current locale.
      */
     public function getKsaCities(Request $request, $stateId)
     {
         $locale = app()->getLocale();
-        $postalMap = $this->getKsaPostalCodeMap();
 
         $cities = City::where('state_id', (int) $stateId)
             ->where('status', 1)
@@ -280,7 +273,7 @@ class CheckoutController extends Controller
             }
         }
 
-        $payload = $cities->map(function ($city) use ($locale, $postalMap, $cityZoneLookup) {
+        $payload = $cities->map(function ($city) use ($locale, $cityZoneLookup) {
             $tr = $city->city_translations->firstWhere('lang', $locale);
             return [
                 'id'          => (int) $city->id,
@@ -288,7 +281,7 @@ class CheckoutController extends Controller
                 'raw_name'    => $city->name,
                 'state_id'    => (int) $city->state_id,
                 'zone_id'     => $cityZoneLookup[(int) $city->id] ?? null,
-                'postal_code' => $postalMap[$city->name] ?? '',
+                'postal_code' => '',
             ];
         })->values();
 
@@ -298,13 +291,11 @@ class CheckoutController extends Controller
     }
 
     /**
-     * AJAX: Return active Saudi districts (areas) for a given city_id, localized for current locale.
+     * AJAX: Return active districts (areas) for a given city_id, localized for current locale.
      */
     public function getKsaDistricts(Request $request, $cityId)
     {
         $locale = app()->getLocale();
-        $city = City::find((int) $cityId);
-        $postalMap = $this->getKsaPostalCodeMap();
 
         $areas = Area::where('city_id', (int) $cityId)
             ->where('status', 1)
@@ -324,27 +315,8 @@ class CheckoutController extends Controller
         return response()->json([
             'districts'   => $payload,
             'zone_id'     => $this->resolveZoneIdForCity((int) $cityId),
-            'postal_code' => $city ? ($postalMap[$city->name] ?? '') : '',
+            'postal_code' => '',
         ]);
-    }
-
-    /**
-     * Normalize a Saudi Arabia phone number to +966XXXXXXXXX format.
-     */
-    protected function normalizeSaudiPhone(?string $phone): string
-    {
-        $digits = preg_replace('/\D+/', '', (string) $phone);
-        if (empty($digits)) {
-            return '';
-        }
-        if (strpos($digits, '00966') === 0) {
-            $digits = substr($digits, 5);
-        } elseif (strpos($digits, '966') === 0) {
-            $digits = substr($digits, 3);
-        } elseif (strpos($digits, '0') === 0) {
-            $digits = substr($digits, 1);
-        }
-        return '+966' . $digits;
     }
 
     //check the selected payment gateway and redirect to that controller accordingly
@@ -355,9 +327,26 @@ class CheckoutController extends Controller
             return redirect()->route('checkout.single_page_checkout');
         }
 
-        // Normalize Saudi phone number & national address if provided
+        // Resolve country context dynamically before normalizing phone
+        $resolvedCountry = null;
+        if ($request->filled('country_id')) {
+            $resolvedCountry = Country::find((int) $request->input('country_id'));
+        }
+        if (!$resolvedCountry) {
+            $resolvedCountry = self::resolveDefaultCheckoutCountry();
+            if ($resolvedCountry && !$request->filled('country_id')) {
+                $request->merge(['country_id' => $resolvedCountry->id]);
+            }
+        }
+
+        // Normalize phone number using country-aware international formatting
         if ($request->filled('phone')) {
-            $request->merge(['phone' => $this->normalizeSaudiPhone($request->input('phone'))]);
+            $request->merge([
+                'phone' => self::normalizeInternationalPhone(
+                    $request->input('phone'),
+                    $resolvedCountry?->code
+                ),
+            ]);
         }
         if ($request->filled('national_address')) {
             $cleanNat = strtoupper(preg_replace('/\s+/', '', (string) $request->input('national_address')));
@@ -377,12 +366,6 @@ class CheckoutController extends Controller
         if ($carts->isEmpty()) {
             flash(translate('Your cart is empty'))->warning();
             return redirect()->route('home');
-        }
-
-        $saudiCountry = Country::where('code', 'SA')->orWhere('name', 'Saudi Arabia')->first();
-        $saudiCountryId = $saudiCountry ? $saudiCountry->id : 191;
-        if (!$request->filled('country_id')) {
-            $request->merge(['country_id' => $saudiCountryId]);
         }
 
         // Resolve whether using a saved address or a new/guest address
@@ -499,7 +482,7 @@ class CheckoutController extends Controller
         $request->session()->put('payment_data', $data);
 
         if ($request->session()->get('combined_order_id') != null) {
-            // Online payment (MyFatoorah, Tap, etc.), wallet and cash on delivery
+            // Online payment, wallet and cash on delivery
             $decorator = __NAMESPACE__ . '\\Payment\\' . str_replace(' ', '', ucwords(str_replace('_', ' ', $request->payment_option))) . "Controller";
             if (class_exists($decorator)) {
                 return (new $decorator)->pay($request);
@@ -546,11 +529,11 @@ class CheckoutController extends Controller
             return redirect()->route('home');
         }
 
-        // Load Saudi Arabia country dynamically
-        $saudiCountry = Country::where('code', 'SA')->orWhere('name', 'Saudi Arabia')->first();
-        $saudiCountryId = $saudiCountry ? (int) $saudiCountry->id : 191;
+        // Load default checkout country dynamically from settings / active countries
+        $defaultCountry = self::resolveDefaultCheckoutCountry();
+        $saudiCountryId = $defaultCountry ? (int) $defaultCountry->id : 0;
 
-        // Load active Saudi Arabia delivery zones and their SAR shipping prices
+        // Load active delivery zones and their configured shipping prices
         $zones = Zone::where('status', 1)->with(['parentZone', 'areas.city.city_translations', 'carrier_range_prices'])->get();
         $zoneShippingPrices = [];
         foreach ($zones as $z) {
@@ -558,14 +541,13 @@ class CheckoutController extends Controller
             $zoneShippingPrices[$z->id] = (float) $price;
         }
 
-        // Load active Saudi regions (states) and build DB-driven city -> zone map
+        // Load active states/regions for the configured country and build DB-driven city -> zone map
         $locale = app()->getLocale();
-        $saudiStates = State::where('country_id', $saudiCountryId)
-            ->where('status', 1)
-            ->orderBy('id')
-            ->get();
-        $ksaStateArabicNames = $this->getKsaStateArabicNames();
-        $ksaPostalMap = $this->getKsaPostalCodeMap();
+        $saudiStates = $saudiCountryId > 0
+            ? State::where('country_id', $saudiCountryId)->where('status', 1)->orderBy('id')->get()
+            : collect();
+        $ksaStateArabicNames = [];
+        $ksaPostalMap = [];
 
         $cityZoneRows = DB::table('zone_area')
             ->join('areas', 'areas.id', '=', 'zone_area.area_id')
@@ -580,8 +562,8 @@ class CheckoutController extends Controller
             $cityZoneMap[(int) $row->city_id] = (int) $row->zone_id;
         }
 
-        // Build DB-driven city lists per zone for Step 2 zone cards
-        $saudiZonesMeta = $this->getSaudiZonesMetadata();
+        // Build DB-driven city lists per zone
+        $saudiZonesMeta = [];
         $zoneCitiesDisplay = [];
         foreach ($zones as $z) {
             $dbCities = $z->areas
@@ -595,36 +577,30 @@ class CheckoutController extends Controller
                 ->values()
                 ->all();
 
-            if (!empty($dbCities)) {
-                $zoneCitiesDisplay[$z->id] = $dbCities;
-            } else {
-                $zoneCitiesDisplay[$z->id] = $saudiZonesMeta[$z->name]['cities'] ?? [];
-            }
+            $zoneCitiesDisplay[$z->id] = $dbCities;
         }
 
-        // Build Quick-Pick popular Saudi cities from DB
-        $popularNames = ['Riyadh', 'Jeddah', 'Dammam', 'Makkah', 'Madinah', 'Al Khobar'];
-        $popularCityModels = City::where('country_id', $saudiCountryId)
-            ->where('status', 1)
-            ->whereIn('name', $popularNames)
-            ->with('city_translations')
-            ->get()
-            ->keyBy('name');
+        // Build Quick-Pick cities dynamically from active cities in the configured country
+        $popularCityModels = $saudiCountryId > 0
+            ? City::where('country_id', $saudiCountryId)
+                ->where('status', 1)
+                ->with('city_translations')
+                ->orderBy('id')
+                ->limit(6)
+                ->get()
+            : collect();
 
         $quickPickCities = [];
-        foreach ($popularNames as $pName) {
-            $c = $popularCityModels->get($pName);
-            if ($c) {
-                $tr = $c->city_translations->firstWhere('lang', $locale);
-                $quickPickCities[] = [
-                    'id'          => (int) $c->id,
-                    'name'        => $tr ? $tr->name : $c->name,
-                    'raw_name'    => $c->name,
-                    'state_id'    => (int) $c->state_id,
-                    'zone_id'     => $cityZoneMap[(int) $c->id] ?? null,
-                    'postal_code' => $ksaPostalMap[$c->name] ?? '',
-                ];
-            }
+        foreach ($popularCityModels as $c) {
+            $tr = $c->city_translations->firstWhere('lang', $locale);
+            $quickPickCities[] = [
+                'id'          => (int) $c->id,
+                'name'        => $tr ? $tr->name : $c->name,
+                'raw_name'    => $c->name,
+                'state_id'    => (int) $c->state_id,
+                'zone_id'     => $cityZoneMap[(int) $c->id] ?? null,
+                'postal_code' => '',
+            ];
         }
 
         // Load all saved addresses for authenticated user
@@ -687,35 +663,34 @@ class CheckoutController extends Controller
 
         $total = $subtotal + $tax + $shipping;
 
-        // Active KSA payment methods from admin payment_methods & business_settings
+        // Active payment methods from admin payment_methods & business_settings
         $activePaymentMethods = [
-            'myfatoorah'    => (bool) \App\Models\PaymentMethod::where('name', 'myfatoorah')->where('active', 1)->exists(),
             'tap'           => (bool) \App\Models\PaymentMethod::where('name', 'tap')->where('active', 1)->exists(),
             'bank_transfer' => (bool) \App\Models\PaymentMethod::where('name', 'bank_transfer')->where('active', 1)->exists(),
             'cash_payment'  => get_setting('cash_payment') == 1,
         ];
 
-        // Active KSA shipping providers from admin KSA shipping settings
+        // Active shipping providers from admin shipping settings
         $activeShippingProviders = [];
         if (get_setting('shipping_provider_smsa_active') == 1) {
             $activeShippingProviders[] = [
                 'code' => 'smsa',
-                'name' => 'SMSA Express (KSA)',
-                'desc' => translate('Door-to-door express courier across Saudi Arabia'),
+                'name' => 'SMSA Express',
+                'desc' => translate('Door-to-door express courier delivery'),
             ];
         }
         if (get_setting('shipping_provider_aramex_active') == 1) {
             $activeShippingProviders[] = [
                 'code' => 'aramex',
-                'name' => 'Aramex Express (KSA)',
-                'desc' => translate('Fast Kingdom-wide & GCC commercial delivery'),
+                'name' => 'Aramex Express',
+                'desc' => translate('Fast domestic and international courier delivery'),
             ];
         }
-        if (get_setting('shipping_provider_local_ksa_active') == 1) {
+        if (\App\Support\Settings::get('shipping_provider_local_express_active') == 1 || \App\Support\Settings::get('shipping_provider_local_ksa_active') == 1) {
             $activeShippingProviders[] = [
-                'code' => 'local_ksa',
-                'name' => env('LOCAL_KSA_DELIVERY_LABEL', 'ecomerceNext Fleet Express (KSA)'),
-                'desc' => translate('Direct warehouse dispatch for workshops & B2B orders'),
+                'code' => 'local_express',
+                'name' => env('LOCAL_EXPRESS_DELIVERY_LABEL', 'Local Fleet Express'),
+                'desc' => translate('Direct warehouse dispatch for retail and B2B orders'),
             ];
         }
 
@@ -815,7 +790,7 @@ class CheckoutController extends Controller
     }
 
     /**
-     * KSA Payment Gateway Sandbox (used when live MyFatoorah / Tap keys are not configured in .env)
+     * Payment Gateway Sandbox fallback (used when live gateway keys are not configured in .env)
      */
     public function ksaPaymentSandbox(string $gateway)
     {
@@ -826,17 +801,11 @@ class CheckoutController extends Controller
         }
 
         $combined_order = CombinedOrder::with('orders')->findOrFail($combined_order_id);
-        $gatewayInfo = $gateway === 'tap'
-            ? [
-                'code'    => 'tap',
-                'name'    => 'Tap Payments (KSA)',
-                'methods' => ['Apple Pay', 'STC Pay', 'mada', 'Visa / Mastercard'],
-            ]
-            : [
-                'code'    => 'myfatoorah',
-                'name'    => 'MyFatoorah (KSA)',
-                'methods' => ['mada Debit Card', 'Visa', 'Mastercard'],
-            ];
+        $gatewayInfo = [
+            'code'    => $gateway,
+            'name'    => ucfirst($gateway) . ' Sandbox',
+            'methods' => ['Card', 'Wallet'],
+        ];
 
         return view('frontend.ksa_payment_sandbox', compact('combined_order', 'gatewayInfo'));
     }
@@ -856,9 +825,9 @@ class CheckoutController extends Controller
 
         $paymentDetails = json_encode([
             'gateway'        => $gateway,
-            'mode'           => 'ksa_sandbox',
-            'card_brand'     => $request->input('card_brand', 'mada'),
-            'transaction_id' => strtoupper($gateway) . '-KSA-' . date('YmdHis') . '-' . rand(1000, 9999),
+            'mode'           => 'sandbox',
+            'card_brand'     => $request->input('card_brand', 'card'),
+            'transaction_id' => strtoupper($gateway) . '-TXN-' . date('YmdHis') . '-' . rand(1000, 9999),
             'currency'       => base_currency_code(),
             'status'         => 'PAID',
             'paid_at'        => now()->toDateTimeString(),

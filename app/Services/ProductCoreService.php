@@ -317,9 +317,6 @@ class ProductCoreService
                     ->orWhere('frequently_bought_product_id', $product->id)
                     ->delete();
             }
-            if (Schema::hasTable('product_vehicle_fitments')) {
-                $product->vehicle_fitments()->delete();
-            }
             if (Schema::hasTable('group_product_slot_items')) {
                 DB::table('group_product_slot_items')->where('product_id', $product->id)->delete();
             }
@@ -341,11 +338,11 @@ class ProductCoreService
 
     /**
      * Complete product duplication cloning categories, stocks, wholesale price tiers,
-     * taxes, fitments, frequently bought items, and translations.
+     * taxes, frequently bought items, and translations.
      */
     public function duplicate(Product $product, bool $asSeller = false): Product
     {
-        $relations = ['stocks', 'categories', 'taxes', 'product_translations', 'vehicle_fitments', 'frequently_bought_products'];
+        $relations = ['stocks', 'categories', 'taxes', 'product_translations', 'frequently_bought_products'];
         if (Schema::hasTable('wholesale_prices')) {
             $relations[] = 'stocks.wholesalePrices';
         }
@@ -399,15 +396,6 @@ class ProductCoreService
                 $taxClone = $tax->replicate();
                 $taxClone->product_id = $clone->id;
                 $taxClone->save();
-            }
-
-            // Vehicle fitments
-            if (Schema::hasTable('product_vehicle_fitments')) {
-                foreach ($product->vehicle_fitments as $fit) {
-                    $fitClone = $fit->replicate();
-                    $fitClone->product_id = $clone->id;
-                    $fitClone->save();
-                }
             }
 
             // Frequently bought

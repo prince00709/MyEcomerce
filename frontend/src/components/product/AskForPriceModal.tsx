@@ -215,14 +215,14 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
                   {canWebsiteChat && (
                     <div className="space-y-2">
                       <label className="block text-xs font-bold text-[var(--sg-ink)]">
-                        {tr("Optional note for the seller (quantity needed, VIN, or delivery city)")}
+                        {tr("Optional note for the seller (quantity needed, specifications, or delivery city)")}
                       </label>
                       <textarea
                         rows={2}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         placeholder={
-                          tr("e.g. Need 5 units delivered to Riyadh — please share best wholesale price.")
+                          tr("e.g. Need 5 units — please share best wholesale price and delivery estimate.")
                         }
                         className="w-full rounded-xl border border-[var(--sg-border)] bg-white px-3 py-2 text-xs text-[var(--sg-ink)] focus:border-[var(--sg-black)] focus:outline-none"
                       />
@@ -305,7 +305,7 @@ export function AskForPriceModal({ open, target, onClose }: AskForPriceModalProp
               <div className="flex items-center gap-2 border-t border-[var(--sg-border)] pt-3 text-[11px] font-medium text-[var(--sg-muted)]">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                 <span>
-                  {tr("Verified ecomerceNext sellers — genuine OEM/OES inventory with ZATCA e-invoices.")}
+                  {tr("Verified ecomerceNext sellers — authentic catalog inventory with VAT-ready invoices.")}
                 </span>
               </div>
             </div>

@@ -148,22 +148,22 @@ const FIELD_META: Record<
     secret: true,
     required: true,
   },
-  SAUDI_BANK_NAME: {
-    get label() { return tr("Bank Name (Bangladesh / International)"); },
-    get placeholder() { return tr("BRAC Bank / Dutch-Bangla Bank — Bangladesh"); },
+  BANK_TRANSFER_NAME: {
+    get label() { return tr("Bank Name"); },
+    get placeholder() { return tr("Enter bank name"); },
     required: true,
   },
-  SAUDI_BANK_BENEFICIARY: {
+  BANK_TRANSFER_BENEFICIARY: {
     get label() { return tr("Beneficiary Name"); },
-    get placeholder() { return tr("MarketHub Commerce Ltd."); },
+    get placeholder() { return tr("Account holder / company name"); },
     required: true,
   },
-  SAUDI_BANK_IBAN: {
+  BANK_TRANSFER_IBAN: {
     get label() { return tr("Routing / SWIFT / IBAN"); },
-    get placeholder() { return tr("DBBLBDDH / Routing # 090261728"); },
+    get placeholder() { return tr("SWIFT / IBAN / Routing number"); },
     required: true,
   },
-  SAUDI_BANK_ACCOUNT_NUMBER: {
+  BANK_TRANSFER_ACCOUNT_NUMBER: {
     get label() { return tr("Account Number"); },
     get placeholder() { return tr("Bank account number"); },
   },

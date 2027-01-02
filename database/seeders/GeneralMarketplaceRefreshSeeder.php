@@ -41,8 +41,7 @@ class GeneralMarketplaceRefreshSeeder extends Seeder
             'contact_phone' => '+880 1700-000000',
             'contact_email' => 'support@markethub.com',
             'guest_checkout_activation' => '1',
-            // Disable Saudi-only gateways & couriers
-            'myfatoorah' => '0',
+            // Disable unused legacy gateways & couriers
             'tap_payment' => '0',
             'shipping_provider_smsa_active' => '0',
             'shipping_provider_aramex_active' => '0',
@@ -59,13 +58,13 @@ class GeneralMarketplaceRefreshSeeder extends Seeder
             'shipping_provider_steadfast_active' => '1',
             'shipping_provider_redx_active' => '1',
             'shipping_provider_dhl_active' => '1',
-            'shipping_provider_local_ksa_active' => '1',
-            'LOCAL_KSA_DELIVERY_LABEL' => 'Standard Express Delivery',
-            // Bank details (Bangladesh / International)
-            'SAUDI_BANK_NAME' => 'BRAC Bank — Bangladesh',
-            'SAUDI_BANK_BENEFICIARY' => 'MarketHub Commerce Ltd.',
-            'SAUDI_BANK_IBAN' => 'BRAKBDDH / Routing 060261726',
-            'SAUDI_BANK_ACCOUNT_NUMBER' => '1501204488990001',
+            'shipping_provider_local_express_active' => '1',
+            'LOCAL_EXPRESS_DELIVERY_LABEL' => 'Standard Express Delivery',
+            // Bank details (Domestic / International)
+            'BANK_TRANSFER_NAME' => 'BRAC Bank — Bangladesh',
+            'BANK_TRANSFER_BENEFICIARY' => 'MarketHub Commerce Ltd.',
+            'BANK_TRANSFER_IBAN' => 'BRAKBDDH / Routing 060261726',
+            'BANK_TRANSFER_ACCOUNT_NUMBER' => '1501204488990001',
             'flat_rate_shipping_cost' => '80',
         ];
 

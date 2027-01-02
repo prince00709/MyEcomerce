@@ -7,13 +7,14 @@ use App\Models\AI\AiPromptVersion;
 use App\Models\User;
 use App\Services\AI\DTOs\AiRequest;
 use App\Services\AuditLogService;
+use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
 class PromptManagementService
 {
     public function __construct(
         private readonly AiGatewayService $gateway,
-        private readonly AutomotiveSafetyService $safety,
+        private readonly CommerceSafetyService $safety,
         private readonly AuditLogService $auditLog,
     ) {}
 
@@ -34,54 +35,53 @@ class PromptManagementService
             $sections[] = trim((string) $version->system_prompt);
             foreach ([
                 'Assistant Instructions' => $version->assistant_instructions,
-                'Automotive Guidance' => $version->automotive_instructions,
+                'Commerce Guidance' => $version->automotive_instructions,
                 'Language Instructions' => $version->language_instructions,
                 'Response Style' => $version->response_style,
                 'Product Recommendation Rules' => $version->recommendation_instructions,
                 'Compatibility Rules' => $version->compatibility_instructions,
-                'Garage Recommendation Rules' => $version->garage_instructions,
             ] as $heading => $body) {
                 if (is_string($body) && trim($body) !== '') {
                     $sections[] = "## {$heading}\n" . trim($body);
                 }
             }
         } else {
-            $sections[] = 'You are the ecomerceNext Spare Parts Assistant in Saudi Arabia (' . base_currency_symbol() . '). Assist buyers using only verified marketplace data.';
+            $storeName = (string) Settings::get('website_name', 'ecomerceNext');
+            $currency = function_exists('base_currency_code') ? base_currency_code() : 'BDT';
+            $sections[] = "You are the {$storeName} AI Shopping Assistant ({$currency}). Assist shoppers using only verified marketplace catalog data.";
         }
 
         $langName = match ($language) {
-            'ar', 'sa' => 'Arabic (العربية, clear Saudi automotive terminology, RTL-friendly formatting)',
-            'bn' => 'Bangla (বাংলা, clear and helpful automotive terminology)',
+            'ar', 'sa' => 'Arabic (العربية, clear natural e-commerce terminology, RTL-friendly formatting)',
+            'bn', 'bd' => 'Bengali (বাংলা, natural and helpful e-commerce terminology)',
             default => 'English',
         };
         $sections[] = "## Active Response Language\nRespond strictly in {$langName}.";
 
         if (!empty($safetyEvaluation['triggered'])) {
             $cats = implode(', ', (array) ($safetyEvaluation['categories'] ?? []));
-            $stop = !empty($safetyEvaluation['stop_driving']) ? 'YES - ADVISE STOPPING DRIVING SAFELY IMMEDIATELY' : 'Use caution';
             $sections[] = "## ACTIVE SAFETY ALERT DETECTED BY BACKEND ENGINE\n"
                 . "Categories: {$cats}\n"
                 . "Severity: {$safetyEvaluation['severity']}\n"
-                . "Stop Driving Required: {$stop}\n"
                 . "Mandatory Warning Shown to User: {$safetyEvaluation['warning_message']}\n"
-                . "You MUST reinforce this warning, advise professional inspection, avoid definitive diagnosis, and refuse to guarantee any unverified part as a fix.";
+                . "You MUST reinforce this warning, avoid unsafe advice, and direct the user to official store support.";
         }
 
         $sections[] = "## Domain Scope & Concise Answer Quality\n"
-            . "- Stay strictly within automotive spare parts, vehicle compatibility/VIN/OEM lookup, maintenance guidance, workshops/garages, and ecomerceNext marketplace help.\n"
-            . "- If the user asks anything unrelated to vehicles or ecomerceNext, politely decline and briefly explain what ecomerceNext AI can help with instead.\n"
-            . "- Give a clear, direct, concise, well-structured answer tailored strictly to what the user asked. Do NOT dump unnecessary data or list unrelated products/garages.\n"
-            . "- If matched_ecomercenext_products is empty, answer the automotive question clearly and suggest checking ecomerceNext search or submitting an RFQ — never invent catalog listings.";
+            . "- Stay strictly within online shopping, product discovery, comparisons, bundle/attribute compatibility, wholesale/B2B inquiries, and store policies.\n"
+            . "- If the user asks anything unrelated to shopping or the store, politely decline and briefly explain what the AI shopping assistant can help with instead.\n"
+            . "- Give a clear, direct, concise, well-structured answer tailored strictly to what the user asked.\n"
+            . "- If matched_catalog_products is empty, answer clearly and suggest browsing categories or refining search keywords — never invent catalog listings, prices, or stock.";
 
         if (!empty($groundedData)) {
             $json = json_encode($groundedData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $sections[] = "## GROUNDED_MARKETPLACE_DATA (SOURCE OF TRUTH - DO NOT INVENT OUTSIDE THIS DATA)\n"
-                . "Use ONLY these verified ecomerceNext database records when citing products, OEMs, prices, stock, fitment badges, or garages. Never invent or guess hidden prices.\n"
+                . "Use ONLY these verified marketplace database records when citing products, brands, prices, stock, bundles, or policies. Never invent or guess hidden values.\n"
                 . $json;
         }
 
         // Immutable safety block is ALWAYS last and highest priority
-        $sections[] = AutomotiveSafetyService::IMMUTABLE_SAFETY_DIRECTIVE;
+        $sections[] = CommerceSafetyService::IMMUTABLE_SAFETY_DIRECTIVE;
 
         return implode("\n\n", array_filter($sections));
     }

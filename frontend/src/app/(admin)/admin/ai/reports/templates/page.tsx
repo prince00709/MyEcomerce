@@ -85,7 +85,7 @@ export default function AdminAiReportTemplatesPage() {
   };
 
   const templates = data?.templates || [];
-  const categories = data?.categories || ["Sales", "Catalog", "Inventory", "POS", "Garages", "B2B & RFQ", "Finance", "AI Operations"];
+  const categories = data?.categories || ["Sales", "Catalog", "Inventory", "POS", "Sellers", "B2B & RFQ", "Finance", "AI Operations"];
 
   return (
     <div className="space-y-5">

@@ -35,7 +35,6 @@ import { FrequentlyBoughtSelector } from "./product-editor/FrequentlyBoughtSelec
 import { PresetNoteModal } from "./product-editor/PresetNoteModal";
 import type {
   EditorTabId,
-  FitmentRow,
   FqBoughtProduct,
   ProductFormState,
   ProductMetaResponse,
@@ -137,15 +136,6 @@ function createInitialFormState(): ProductFormState {
     part_condition: "new",
     part_type: "oem",
     warranty_text: "",
-    fitments: [
-      {
-        key: "fit-init-0",
-        vehicle_make_id: "",
-        vehicle_model_id: "",
-        vehicle_year_id: "",
-        vehicle_engine_id: "",
-      },
-    ],
 
     has_warranty: false,
     warranty_id: "",
@@ -319,18 +309,6 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
       price: String(w.price ?? ""),
     }));
 
-    const rawFitments = (existing.fitments as Array<Record<string, unknown>>) || [];
-    const fitments: FitmentRow[] =
-      rawFitments.length > 0
-        ? rawFitments.map((f, idx) => ({
-            key: `fit-existing-${idx}`,
-            vehicle_make_id: f.vehicle_make_id ? String(f.vehicle_make_id) : "",
-            vehicle_model_id: f.vehicle_model_id ? String(f.vehicle_model_id) : "",
-            vehicle_year_id: f.vehicle_year_id ? String(f.vehicle_year_id) : "",
-            vehicle_engine_id: f.vehicle_engine_id ? String(f.vehicle_engine_id) : "",
-          }))
-        : createInitialFormState().fitments;
-
     const rawVideos = (existing.video_link as string[]) || [];
 
     setForm({
@@ -417,7 +395,6 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
           : "new",
       part_type: String(existing.part_type || ""),
       warranty_text: String(existing.warranty_text || ""),
-      fitments,
 
       has_warranty: Boolean(existing.has_warranty ?? false),
       warranty_id: existing.warranty_id ? String(existing.warranty_id) : "",
@@ -472,7 +449,6 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
   // Tab badges (counts or completion)
   const tabBadges = useMemo(() => {
     const mediaCount = form.photos_files.length + form.thumbnail_files.length + form.short_video_files.length;
-    const fitmentCount = form.fitments.filter((f) => f.vehicle_make_id && f.vehicle_model_id).length;
     const fqCount =
       form.frequently_bought_selection_type === "product"
         ? form.fq_bought_products.length
@@ -490,7 +466,7 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
       price_and_stocks: form.variants.length > 0 ? `${form.variants.length}v` : priceDone ? "done" : null,
       seo: form.meta_title || form.meta_description ? "done" : null,
       shipping: null,
-      spare_parts: fitmentCount > 0 ? String(fitmentCount) : form.oem_number ? "done" : null,
+      spare_parts: form.oem_number ? "done" : null,
       warranty: form.has_warranty && form.warranty_id ? "done" : null,
       frequently_bought: fqCount > 0 ? String(fqCount) : null,
     } as Record<EditorTabId, string | null>;
@@ -594,15 +570,6 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         values: form.choice_options[attrId] || [],
       }));
 
-      const validFitments = form.fitments
-        .filter((f) => f.vehicle_make_id && f.vehicle_model_id)
-        .map((f) => ({
-          vehicle_make_id: Number(f.vehicle_make_id),
-          vehicle_model_id: Number(f.vehicle_model_id),
-          vehicle_year_id: f.vehicle_year_id ? Number(f.vehicle_year_id) : null,
-          vehicle_engine_id: f.vehicle_engine_id ? Number(f.vehicle_engine_id) : null,
-        }));
-
       const payload = {
         name: form.name.trim(),
         category_id: form.category_id,
@@ -694,7 +661,6 @@ export function ProductEditorForm({ mode, scope, productId }: ProductEditorFormP
         part_condition: form.part_condition,
         part_type: form.part_type || "oem",
         warranty_text: form.warranty_text.trim() || null,
-        fitments: validFitments,
 
         has_warranty: form.has_warranty,
         warranty_id: form.has_warranty && form.warranty_id ? Number(form.warranty_id) : null,

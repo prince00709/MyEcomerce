@@ -25,7 +25,8 @@ export default function B2BRegisterPage() {
     commercial_registration_no: "",
     vat_number: "",
     business_type: "retailer",
-    city: "Dhaka",
+    country: "",
+    city: "",
     address: "",
   });
 
@@ -66,7 +67,7 @@ export default function B2BRegisterPage() {
             {tr("Register a B2B Wholesale Account")}
           </h1>
           <p className="mt-2 text-sm text-white/70">
-            {tr("Access wholesale tier pricing, ZATCA-ready tax invoices, bulk SKU ordering, and dedicated account support.")}
+            {tr("Access wholesale tier pricing, VAT-ready tax invoices, bulk SKU ordering, and dedicated account support.")}
           </p>
           {groups.length > 0 && (
             <div className="mt-5 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
@@ -119,8 +120,12 @@ export default function B2BRegisterPage() {
               <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
             <div>
+              <label className="mb-1 block text-xs font-bold">{tr("Country")}</label>
+              <Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder={tr("Enter country")} />
+            </div>
+            <div>
               <label className="mb-1 block text-xs font-bold">{tr("City *")}</label>
-              <Input required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+              <Input required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={tr("Enter city")} />
             </div>
             <div className="md:col-span-2">
               <label className="mb-1 block text-xs font-bold">{tr("Street Address")}</label>

@@ -10,7 +10,6 @@ use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Testimonial;
 use App\Models\TopBanner;
-use App\Models\VehicleMake;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -193,23 +192,6 @@ class HomepageService
                     ->groupBy('product_categories.category_id')
                     ->pluck('total', 'category_id');
                 return ['categories' => $categories, 'categoryCounts' => $counts];
-
-            case 'vehicle_manufacturers':
-                $q = VehicleMake::where('status', 1);
-                if (!empty($selectedIds)) {
-                    $q->whereIn('id', $selectedIds);
-                }
-                $makes = $q->orderBy('sort')->orderBy('name')->limit($limit)->get();
-                $fitmentCounts = DB::table('product_vehicle_fitments')
-                    ->select('vehicle_make_id', DB::raw('COUNT(DISTINCT product_id) as total'))
-                    ->groupBy('vehicle_make_id')
-                    ->pluck('total', 'vehicle_make_id');
-                return ['makes' => $makes, 'fitmentCounts' => $fitmentCounts];
-
-            case 'vehicle_finder':
-                return [
-                    'vehicle_makes' => VehicleMake::where('status', 1)->orderBy('sort')->orderBy('name')->get(),
-                ];
 
             case 'featured_products':
                 $q = $this->baseProductQuery();

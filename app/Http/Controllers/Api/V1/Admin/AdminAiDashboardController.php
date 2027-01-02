@@ -12,7 +12,7 @@ use App\Models\AI\AiRequestLog;
 use App\Models\AI\AiSafetyEvent;
 use App\Models\AI\AiUsageRecord;
 use App\Services\AI\AiConfigService;
-use App\Services\AI\AutomotiveSafetyService;
+use App\Services\AI\CommerceSafetyService;
 use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +23,7 @@ class AdminAiDashboardController extends Controller
 
     public function __construct(
         private readonly AiConfigService $config,
-        private readonly AutomotiveSafetyService $safety,
+        private readonly CommerceSafetyService $safety,
         private readonly AuditLogService $auditLog,
     ) {}
 
@@ -37,6 +37,9 @@ class AdminAiDashboardController extends Controller
         $today = now()->toDateString();
         $monthStart = now()->startOfMonth()->toDateString();
 
+        $costCurrency = $this->config->resolveCostCurrency();
+        $localRate = (float) $costCurrency['rate_per_usd'];
+
         $todayAgg = AiUsageRecord::where('usage_date', $today)
             ->selectRaw('COALESCE(SUM(requests_count), 0) as requests, COALESCE(SUM(success_count), 0) as success, COALESCE(SUM(failed_count), 0) as failed, COALESCE(SUM(total_tokens), 0) as tokens, COALESCE(SUM(estimated_cost_usd), 0) as cost_usd, COALESCE(SUM(estimated_cost_sar), 0) as cost_sar, COALESCE(SUM(total_duration_ms), 0) as total_ms')
             ->first();
@@ -49,22 +52,36 @@ class AdminAiDashboardController extends Controller
             ->selectRaw('usage_date as date, SUM(requests_count) as requests, SUM(failed_count) as failed, SUM(total_tokens) as tokens, SUM(estimated_cost_usd) as cost_usd, SUM(estimated_cost_sar) as cost_sar')
             ->groupBy('usage_date')
             ->orderBy('usage_date')
-            ->get();
+            ->get()
+            ->map(function ($r) use ($localRate) {
+                $usd = round((float) $r->cost_usd, 4);
+                return [
+                    'date' => $r->date,
+                    'requests' => (int) $r->requests,
+                    'failed' => (int) $r->failed,
+                    'tokens' => (int) $r->tokens,
+                    'cost_usd' => $usd,
+                    'cost_local' => round($usd * $localRate, 4),
+                    'cost_sar' => round((float) $r->cost_sar, 4),
+                ];
+            });
 
         $byProvider = AiUsageRecord::where('usage_date', '>=', $since)
             ->selectRaw('provider_slug, SUM(requests_count) as requests, SUM(failed_count) as failed, SUM(fallback_count) as fallbacks, SUM(total_tokens) as tokens, SUM(estimated_cost_usd) as cost_usd, SUM(estimated_cost_sar) as cost_sar, SUM(total_duration_ms) as total_ms')
             ->groupBy('provider_slug')
             ->orderByDesc('requests')
             ->get()
-            ->map(function ($r) {
+            ->map(function ($r) use ($localRate) {
                 $reqs = max(1, (int) $r->requests);
+                $usd = round((float) $r->cost_usd, 4);
                 return [
                     'provider_slug' => $r->provider_slug,
                     'requests' => (int) $r->requests,
                     'failed' => (int) $r->failed,
                     'fallbacks' => (int) $r->fallbacks,
                     'tokens' => (int) $r->tokens,
-                    'cost_usd' => round((float) $r->cost_usd, 4),
+                    'cost_usd' => $usd,
+                    'cost_local' => round($usd * $localRate, 4),
                     'cost_sar' => round((float) $r->cost_sar, 4),
                     'avg_latency_ms' => (int) round(((int) $r->total_ms) / $reqs),
                 ];
@@ -74,14 +91,39 @@ class AdminAiDashboardController extends Controller
             ->selectRaw('feature_key, SUM(requests_count) as requests, SUM(failed_count) as failed, SUM(total_tokens) as tokens, SUM(estimated_cost_usd) as cost_usd, SUM(estimated_cost_sar) as cost_sar')
             ->groupBy('feature_key')
             ->orderByDesc('requests')
-            ->get();
+            ->get()
+            ->map(function ($r) use ($localRate) {
+                $usd = round((float) $r->cost_usd, 4);
+                return [
+                    'feature_key' => $r->feature_key,
+                    'requests' => (int) $r->requests,
+                    'failed' => (int) $r->failed,
+                    'tokens' => (int) $r->tokens,
+                    'cost_usd' => $usd,
+                    'cost_local' => round($usd * $localRate, 4),
+                    'cost_sar' => round((float) $r->cost_sar, 4),
+                ];
+            });
 
         $byModel = AiUsageRecord::where('usage_date', '>=', $since)
             ->selectRaw('provider_slug, model_identifier, SUM(requests_count) as requests, SUM(failed_count) as failed, SUM(total_tokens) as tokens, SUM(estimated_cost_usd) as cost_usd, SUM(estimated_cost_sar) as cost_sar')
             ->groupBy('provider_slug', 'model_identifier')
             ->orderByDesc('requests')
             ->limit(12)
-            ->get();
+            ->get()
+            ->map(function ($r) use ($localRate) {
+                $usd = round((float) $r->cost_usd, 4);
+                return [
+                    'provider_slug' => $r->provider_slug,
+                    'model_identifier' => $r->model_identifier,
+                    'requests' => (int) $r->requests,
+                    'failed' => (int) $r->failed,
+                    'tokens' => (int) $r->tokens,
+                    'cost_usd' => $usd,
+                    'cost_local' => round($usd * $localRate, 4),
+                    'cost_sar' => round((float) $r->cost_sar, 4),
+                ];
+            });
 
         $providers = AiProvider::withCount('models')->orderBy('priority')->get();
         $monthlyBudget = (float) ($this->config->getSetting('global_monthly_spending_limit_usd', 250) ?: 0);
@@ -92,24 +134,32 @@ class AdminAiDashboardController extends Controller
         $monthReqs = (int) ($monthAgg->requests ?? 0);
         $avgLatency = $monthReqs > 0 ? (int) round(((int) ($monthAgg->total_ms ?? 0)) / $monthReqs) : 0;
 
+        $todaySpendUsd = round((float) ($todayAgg->cost_usd ?? 0), 4);
+
         return $this->successResponse([
             'master_enabled' => $this->config->isMasterEnabled(),
+            'cost_currency' => $costCurrency,
             'kpis' => [
                 'today_requests' => (int) ($todayAgg->requests ?? 0),
                 'today_tokens' => (int) ($todayAgg->tokens ?? 0),
-                'today_cost_usd' => round((float) ($todayAgg->cost_usd ?? 0), 4),
+                'today_cost_usd' => $todaySpendUsd,
+                'today_cost_local' => round($todaySpendUsd * $localRate, 4),
                 'today_cost_sar' => round((float) ($todayAgg->cost_sar ?? 0), 4),
                 'month_requests' => $monthReqs,
                 'month_failed' => (int) ($monthAgg->failed ?? 0),
                 'month_fallbacks' => (int) ($monthAgg->fallbacks ?? 0),
                 'month_tokens' => (int) ($monthAgg->tokens ?? 0),
                 'month_cost_usd' => $monthSpend,
+                'month_cost_local' => round($monthSpend * $localRate, 4),
                 'month_cost_sar' => round((float) ($monthAgg->cost_sar ?? 0), 4),
+                'cost_currency_code' => $costCurrency['code'],
+                'cost_currency_symbol' => $costCurrency['symbol'],
+                'cost_currency_rate' => $localRate,
                 'avg_latency_ms' => $avgLatency,
                 'active_providers_count' => $providers->where('is_active', true)->count(),
                 'total_providers_count' => $providers->count(),
                 'active_models_count' => AiModel::where('is_active', true)->count(),
-                'enabled_features_count' => AiFeatureSetting::where('is_enabled', true)->count(),
+                'enabled_features_count' => AiFeatureSetting::where('is_enabled', true)->where('feature_key', '!=', 'ai_garage_recommendations')->count(),
                 'total_conversations' => AiConversation::count(),
                 'safety_events_30d' => AiSafetyEvent::where('created_at', '>=', now()->subDays(30))->count(),
                 'monthly_budget_usd' => $monthlyBudget,
@@ -149,7 +199,9 @@ class AdminAiDashboardController extends Controller
 
         $admin = $request->user();
         $old = $this->config->isMasterEnabled();
-        $this->config->setSetting('ai_enabled', (bool) $validated['enabled'], 'boolean', 'general', null, $admin?->id);
+        $target = (bool) $validated['enabled'];
+        \App\Services\ModuleManager::toggle('ai', $target, $admin);
+        $this->config->setSetting('ai_enabled', $target, 'boolean', 'general', null, $admin?->id);
 
         $this->auditLog->record(
             action: 'ai.master_switch.updated',
@@ -187,7 +239,9 @@ class AdminAiDashboardController extends Controller
             'global_daily_token_limit' => 'sometimes|nullable|integer|min:1000',
             'global_monthly_spending_limit_usd' => 'sometimes|nullable|numeric|min:0',
             'warning_threshold_percent' => 'sometimes|integer|min:10|max:100',
-            'sar_per_usd' => 'sometimes|numeric|min:0.1|max:100',
+            'ai_cost_currency_code' => 'sometimes|nullable|string|max:10',
+            'ai_cost_currency_rate' => 'sometimes|nullable|numeric|min:0.0001|max:100000',
+            'sar_per_usd' => 'sometimes|numeric|min:0.0001|max:100000',
             'retention_days' => 'sometimes|integer|min:1|max:3650',
             'guest_daily_limit' => 'sometimes|integer|min:0|max:10000',
             'daily_chat_limit_customer' => 'sometimes|integer|min:0|max:10000',
@@ -216,6 +270,8 @@ class AdminAiDashboardController extends Controller
             'global_daily_token_limit' => ['integer', 'limits'],
             'global_monthly_spending_limit_usd' => ['float', 'costs'],
             'warning_threshold_percent' => ['integer', 'costs'],
+            'ai_cost_currency_code' => ['string', 'costs'],
+            'ai_cost_currency_rate' => ['float', 'costs'],
             'sar_per_usd' => ['float', 'costs'],
             'retention_days' => ['integer', 'security'],
             'guest_daily_limit' => ['integer', 'limits'],
@@ -311,7 +367,7 @@ class AdminAiDashboardController extends Controller
             ->pluck('total', 'category');
 
         return $this->successResponse([
-            'immutable_policy' => AutomotiveSafetyService::IMMUTABLE_SAFETY_DIRECTIVE,
+            'immutable_policy' => CommerceSafetyService::IMMUTABLE_SAFETY_DIRECTIVE,
             'categories' => $this->safety->getCategoryCatalog(),
             'category_counts' => $categoryCounts,
             'config' => [

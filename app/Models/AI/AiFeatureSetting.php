@@ -9,25 +9,46 @@ class AiFeatureSetting extends Model
 {
     protected $table = 'ai_feature_settings';
 
-    public const FEATURE_PARTS_ASSISTANT = 'ai_parts_assistant';
+    public const FEATURE_SHOPPING_ASSISTANT = 'ai_shopping_assistant';
     public const FEATURE_PRODUCT_IDENTIFICATION = 'ai_product_identification';
-    public const FEATURE_VEHICLE_COMPATIBILITY = 'ai_vehicle_compatibility';
-    public const FEATURE_GARAGE_RECOMMENDATIONS = 'ai_garage_recommendations';
+    public const FEATURE_PRODUCT_COMPATIBILITY = 'ai_product_compatibility';
     public const FEATURE_PRODUCT_COMPARISON = 'ai_product_comparison';
     public const FEATURE_VOICE_ASSISTANT = 'ai_voice_assistant';
     public const FEATURE_MULTILINGUAL_ASSISTANT = 'ai_multilingual_assistant';
     public const FEATURE_REPORT_GENERATOR = 'ai_report_generator';
 
+    // Backward-compatible legacy DB key aliases (read fallback without mutating live DB rows)
+    public const LEGACY_KEY_MAP = [
+        self::FEATURE_SHOPPING_ASSISTANT => 'ai_parts_assistant',
+        self::FEATURE_PRODUCT_COMPATIBILITY => 'ai_vehicle_compatibility',
+    ];
+
     public const ALL_FEATURES = [
-        self::FEATURE_PARTS_ASSISTANT,
+        self::FEATURE_SHOPPING_ASSISTANT,
         self::FEATURE_PRODUCT_IDENTIFICATION,
-        self::FEATURE_VEHICLE_COMPATIBILITY,
-        self::FEATURE_GARAGE_RECOMMENDATIONS,
+        self::FEATURE_PRODUCT_COMPATIBILITY,
         self::FEATURE_PRODUCT_COMPARISON,
         self::FEATURE_VOICE_ASSISTANT,
         self::FEATURE_MULTILINGUAL_ASSISTANT,
         self::FEATURE_REPORT_GENERATOR,
     ];
+
+    public const MODULE_KEY_MAP = [
+        self::FEATURE_SHOPPING_ASSISTANT => 'ai.assistant',
+        'ai_parts_assistant' => 'ai.assistant',
+        self::FEATURE_PRODUCT_IDENTIFICATION => 'ai.visual_search',
+        self::FEATURE_PRODUCT_COMPATIBILITY => 'ai.compatibility',
+        'ai_vehicle_compatibility' => 'ai.compatibility',
+        self::FEATURE_PRODUCT_COMPARISON => 'ai.comparison',
+        self::FEATURE_VOICE_ASSISTANT => 'ai.voice',
+        self::FEATURE_MULTILINGUAL_ASSISTANT => 'ai.multilingual',
+        self::FEATURE_REPORT_GENERATOR => 'ai.reports',
+    ];
+
+    public static function moduleKeyFor(string $featureKey): ?string
+    {
+        return self::MODULE_KEY_MAP[$featureKey] ?? null;
+    }
 
     protected $fillable = [
         'feature_key',

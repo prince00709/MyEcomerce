@@ -250,37 +250,6 @@ class CatalogController extends Controller
             $query->where('wholesale_product', 1);
         }
 
-        // Vehicle fitment filtering (Make / Model / Year / Engine)
-        $makeId = $request->integer('make') ?: $request->integer('vehicle_make_id');
-        $modelId = $request->integer('model') ?: $request->integer('vehicle_model_id');
-        $year = $request->integer('year') ?: $request->integer('vehicle_year');
-        $engineId = $request->integer('engine') ?: $request->integer('vehicle_engine_id');
-
-        if ($makeId) {
-            $query->whereHas('vehicle_fitments', function ($fq) use ($makeId, $modelId, $year, $engineId) {
-                $fq->where('vehicle_make_id', $makeId);
-                if ($modelId) {
-                    $fq->where('vehicle_model_id', $modelId);
-                }
-                if ($engineId) {
-                    $fq->where(function ($eq) use ($engineId) {
-                        $eq->whereNull('vehicle_engine_id')->orWhere('vehicle_engine_id', $engineId);
-                    });
-                }
-                if ($year) {
-                    $fq->where(function ($yq) use ($year) {
-                        $yq->whereNull('vehicle_year_id')
-                            ->orWhereHas('year', function ($yr) use ($year) {
-                                $yr->where('year_start', '<=', $year)
-                                    ->where(function ($ye) use ($year) {
-                                        $ye->where('year_end', '>=', $year)->orWhereNull('year_end');
-                                    });
-                            });
-                    });
-                }
-            });
-        }
-
         // Compute dynamic facet metrics (price bounds, brand counts, part type counts) BEFORE narrow facets
         $facetBase = (clone $query)->reorder();
         $priceAgg = (clone $facetBase)
@@ -512,10 +481,6 @@ class CatalogController extends Controller
                 'user.shop',
                 'taxes',
                 'stocks.wholesalePrices',
-                'vehicle_fitments.make',
-                'vehicle_fitments.model',
-                'vehicle_fitments.year',
-                'vehicle_fitments.engine',
                 'warranty',
             ])
         )
@@ -582,26 +547,6 @@ class CatalogController extends Controller
             ];
         })->values();
 
-        $fitments = $product->vehicle_fitments->map(fn ($f) => [
-            'id' => $f->id,
-            'make' => $f->make?->name,
-            'model' => $f->model?->name,
-            'year' => $f->year?->label(),
-            'engine' => $f->engine?->label(),
-            'label' => $f->displayLabel(),
-        ])->values();
-
-        $selectedVehicle = Session::get('selected_vehicle', []);
-        $vehicleMatch = null;
-        if (!empty($selectedVehicle['make'])) {
-            $vehicleMatch = $product->isCompatibleWithVehicle(
-                (int) $selectedVehicle['make'],
-                !empty($selectedVehicle['model']) ? (int) $selectedVehicle['model'] : null,
-                !empty($selectedVehicle['year']) ? (int) $selectedVehicle['year'] : null,
-                !empty($selectedVehicle['engine']) ? (int) $selectedVehicle['engine'] : null
-            );
-        }
-
         $reviews = Review::with('user')
             ->where('product_id', $product->id)
             ->where('status', 1)
@@ -649,7 +594,9 @@ class CatalogController extends Controller
                 'video_link' => $product->video_link,
                 'unit' => $product->getTranslation('unit') ?: 'pc',
                 'weight' => (float) ($product->weight ?? 0),
-                'est_shipping_days' => (int) ($product->est_shipping_days ?? 2),
+                'est_shipping_days' => ($product->est_shipping_days !== null && (int) $product->est_shipping_days > 0)
+                    ? (int) $product->est_shipping_days
+                    : null,
                 'shipping_cost' => (float) ($product->shipping_cost ?? 0),
                 'shipping_cost_formatted' => single_price((float) ($product->shipping_cost ?? 0)),
                 'cash_on_delivery' => (bool) $product->cash_on_delivery,
@@ -682,8 +629,6 @@ class CatalogController extends Controller
                 'choice_options' => $choiceOptions,
                 'colors' => $colors,
                 'stocks' => $stocks,
-                'fitments' => $fitments,
-                'vehicle_match' => $vehicleMatch,
                 'in_wishlist' => $inWishlist,
                 'meta_title' => $product->meta_title ?: $product->getTranslation('name'),
                 'meta_description' => $product->meta_description ?: strip_tags((string) $product->getTranslation('description')),

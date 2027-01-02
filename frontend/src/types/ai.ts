@@ -3,6 +3,7 @@ export interface AiPublicStatus {
   has_active_provider: boolean;
   allow_guest_access: boolean;
   supported_languages: string[];
+  modules?: Record<string, boolean>;
   features: Record<string, boolean>;
 }
 
@@ -182,12 +183,12 @@ export interface AiGroundedProduct {
   warranty: string | null;
   specifications: Array<{ label: string; label_ar?: string | null; value: string; unit?: string | null }>;
   compatibility: {
-    status: "verified_fit" | "potential_fit" | "not_compatible" | "unknown";
+    status: "compatible" | "complementary" | "unknown" | string;
     label_en: string;
     label_ar: string;
     reason: string;
-    matching_fitments: Array<{ id: number; label: string; fitment_position?: string | null; verification_status: string }>;
-    total_fitments: number;
+    bundles?: Array<{ bundle_id: number; bundle_name: string; bundle_slug: string; slot_name: string }>;
+    attributes_count?: number;
   };
   alternatives: Array<{
     id: number;
@@ -220,53 +221,17 @@ export interface AiGroundedProduct {
   };
 }
 
-export interface AiGroundedGarage {
-  id: number;
-  name: string;
-  slug: string;
-  city: string;
-  district: string | null;
-  address: string | null;
-  phone: string | null;
-  email: string | null;
-  rating: number;
-  reviews_count: number;
-  supported_brands: string[];
-  operating_hours: Record<string, string>;
-  accepts_walkins: boolean;
-  accepts_home_service: boolean;
-  available_slots_count: number;
-  match_reasons: string[];
-  services: Array<{
-    id: number;
-    title_en: string;
-    title_ar: string;
-    category: string | null;
-    pricing_type: string;
-    base_price: number;
-    price_formatted: string;
-    estimated_duration_minutes: number;
-    warranty_days: number;
-  }>;
-  actions: {
-    view_garage_url: string;
-    book_appointment_url: string;
-    request_service_url: string;
-    whatsapp_url: string | null;
-    phone: string | null;
-    email: string | null;
-  };
-}
-
 export interface AiIdentificationResult {
   potential_category: string;
+  potential_product_name?: string;
   potential_part_name: string;
+  potential_brand?: string | null;
   potential_manufacturer: string | null;
-  potential_oem_numbers: string[];
+  visible_attributes?: string[];
   condition_observation: string | null;
   confidence: "low" | "medium" | "high";
   uncertainty_notes: string;
-  verification_status: "verified_catalog_oem_match" | "potential_catalog_match" | "unverified_visual_estimate";
+  verification_status: "potential_catalog_match" | "unverified_visual_estimate";
   requires_user_confirmation: boolean;
 }
 
@@ -277,22 +242,15 @@ export interface AiConversationRecord {
   language: string;
   entry_source: string;
   context_json: {
-    vehicle?: {
-      has_vehicle?: boolean;
-      make_id?: number | null;
-      make_name?: string | null;
-      model_id?: number | null;
-      model_name?: string | null;
-      year?: number | null;
-      engine_id?: number | null;
-      engine_text?: string | null;
-      trim?: string | null;
-      vin?: string | null;
-      label?: string | null;
+    shopping?: {
+      has_context?: boolean;
+      category?: string | null;
+      brand?: string | null;
+      min_price?: number | null;
+      max_price?: number | null;
     };
     city?: string | null;
     focus_product_id?: number | null;
-    oem_number?: string | null;
   } | null;
   message_count: number;
   last_message_at: string | null;
@@ -330,11 +288,9 @@ export interface AiMessageRecord {
     available_capabilities?: AiCapabilityItem[];
     token_truncated?: boolean;
     token_notice?: string | null;
-    vehicle_context?: Record<string, unknown>;
+    shopping_context?: Record<string, unknown>;
     city?: string | null;
-    oem_number?: string | null;
     products?: AiGroundedProduct[];
-    garages?: AiGroundedGarage[];
     identification?: AiIdentificationResult;
     compare_url?: string | null;
     compare_product_ids?: number[];

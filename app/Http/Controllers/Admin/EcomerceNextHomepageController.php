@@ -10,7 +10,6 @@ use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Testimonial;
 use App\Models\TopBanner;
-use App\Models\VehicleMake;
 use App\Services\HomepageService;
 use Illuminate\Http\Request;
 
@@ -23,13 +22,12 @@ class EcomerceNextHomepageController extends Controller
         $testimonials = Testimonial::orderBy('sort_order')->orderBy('id')->get();
         $partners = Partner::orderBy('sort_order')->orderBy('id')->get();
         $categories = Category::where('level', 0)->orderBy('name')->get();
-        $vehicleMakes = VehicleMake::orderBy('name')->get();
         $brands = Brand::orderBy('name')->get();
         $products = Product::where('published', 1)->orderBy('name')->limit(100)->get();
 
         return view('backend.ecomercenext.homepage_manager', compact(
             'sections', 'banners', 'testimonials', 'partners',
-            'categories', 'vehicleMakes', 'brands', 'products'
+            'categories', 'brands', 'products'
         ));
     }
 

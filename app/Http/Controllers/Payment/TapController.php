@@ -58,9 +58,10 @@ class TapController extends Controller
             }
         }
 
-        // Route to KSA Sandbox checkout when Sandbox Mode is enabled or live secret key is not configured
-        if (empty(env('TAP_SECRET_KEY')) || get_setting('tap_sandbox') == 1) {
-            return redirect()->route('checkout.ksa_sandbox', ['gateway' => 'tap']);
+        // Guard against missing credentials or sandbox mode without redirecting to removed regional sandbox routes
+        if (empty(env('TAP_SECRET_KEY')) || \App\Support\Settings::get('tap_sandbox') == 1) {
+            flash(translate('Tap payment gateway is not configured for live transactions.'))->warning();
+            return redirect()->route('home');
         }
 
         $requestbody = array(

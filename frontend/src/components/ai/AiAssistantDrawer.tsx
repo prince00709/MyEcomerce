@@ -12,7 +12,7 @@ export function AiAssistantDrawer() {
   const { isArabic, isAiEnabled, isAiFeatureEnabled } = useApp();
   const { isDrawerOpen, openAssistant, closeAssistant } = useAiAssistantStore();
 
-  if (!isAiEnabled || !isAiFeatureEnabled("ai_parts_assistant")) {
+  if (!isAiEnabled || !(isAiFeatureEnabled("ai_shopping_assistant") || isAiFeatureEnabled("ai_parts_assistant"))) {
     return null;
   }
 
@@ -26,10 +26,10 @@ export function AiAssistantDrawer() {
           className={`fixed bottom-20 z-40 inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-3 text-xs font-bold text-white shadow-xl ring-2 ring-[#E31824]/40 transition-transform hover:scale-105 hover:bg-[#E31824] ${
             isArabic ? "left-5" : "right-5"
           }`}
-          aria-label={tr("AI Spare Parts Assistant")}
+          aria-label={tr("AI Shopping Assistant")}
         >
           <Sparkles className="h-4 w-4" />
-          <span className="hidden sm:inline">{tr("AI Parts Assistant")}</span>
+          <span className="hidden sm:inline">{tr("AI Shopping Assistant")}</span>
         </button>
       )}
 

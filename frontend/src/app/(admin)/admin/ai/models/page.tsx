@@ -576,8 +576,27 @@ export default function AdminAiModelsPage() {
           </div>
         ) : filteredModels.length === 0 ? (
           <div className="py-12 text-center">
-            <p className="text-sm font-bold text-slate-900">{tr("No AI models match your filters")}</p>
-            <p className="mt-1 text-xs text-slate-500">{tr("Try clearing the search or registering a new model above.")}</p>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+              <Cpu className="h-6 w-6" />
+            </div>
+            <p className="mt-3 text-sm font-bold text-slate-900">
+              {(models || []).length === 0
+                ? tr("No AI models registered yet")
+                : tr("No AI models match your filters")}
+            </p>
+            <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
+              {(models || []).length === 0
+                ? tr("Add an AI provider first, then register or auto-discover chat and vision models for your store.")
+                : tr("Try clearing the search or registering a new model above.")}
+            </p>
+            {(models || []).length === 0 && (
+              <div className="mt-4 flex justify-center gap-2">
+                <Button size="sm" onClick={() => setShowAdd(true)}>
+                  <Plus className="me-1.5 h-3.5 w-3.5" />
+                  {tr("Register Model")}
+                </Button>
+              </div>
+            )}
           </div>
         ) : viewMode === "table" ? (
           <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">

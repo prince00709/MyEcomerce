@@ -1,7 +1,7 @@
 import * as React from "react";
 import en from "@/i18n/en.json";
-import bd from "@/i18n/bd.json";
-import sa from "@/i18n/sa.json";
+import bn from "@/i18n/bn.json";
+import ar from "@/i18n/ar.json";
 
 export type Dictionary = Record<string, string>;
 export type TranslationValue = string | number | boolean | null | undefined;
@@ -21,8 +21,10 @@ export interface TranslationState {
 
 export const catalogs: Record<string, Dictionary> = {
   en: en as Dictionary,
-  bd: bd as Dictionary,
-  sa: sa as Dictionary,
+  bn: bn as Dictionary,
+  ar: ar as Dictionary,
+  bd: bn as Dictionary,
+  sa: ar as Dictionary,
 };
 
 export function normalizeLocale(code?: string | null): string {

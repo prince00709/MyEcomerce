@@ -41,10 +41,12 @@ Extracted directly from `vendor/composer/installed.json` (backend) and `frontend
 ### B1. High-Attention Backend Licenses (Copyleft GPL & Proprietary — Flagged for Owner Review)
 | Package | Version | License | Commercial Distribution Note |
 | :--- | :--- | :--- | :--- |
-| `mpdf/mpdf` | `^8.1` | **`GPL-2.0-only`** | **Strong copyleft.** Used by `niklasravnsborg/laravel-pdf` for PDF invoice generation. Distributing proprietary software bundled with GPL-2.0 code requires legal review or replacing PDF engine with MIT/LGPL/Apache alternative (e.g., DomPDF `LGPL-2.1` or Chromium/Playwright/WeasyPrint). |
-| `enshrined/svg-sanitize` | `^1.1` | **`GPL-2.0-or-later`** | **Strong copyleft.** Must review or replace with MIT/BSD SVG sanitizer before proprietary distribution. |
-| `myfatoorah/laravel-package` | `^2.2` | **`GPL-3.0-only`** | **Strong copyleft.** Scheduled for complete removal in Phase 2 (Saudi cleanup). |
-| `authorizenet/authorizenet` | `^2.0` | **`proprietary`** | Unused legacy payment gateway; review/remove in Step 19. |
+| `mpdf/mpdf` | `^8.1` | **`GPL-2.0-only`** | **Strong copyleft (STILL PRESENT).** Used by `niklasravnsborg/laravel-pdf` (`InvoiceController` and `ReportExportService`). Scheduled for non-GPL replacement in `R10` (Step 9 / Step 18) after EN/BN/AR PDF benchmark. |
+| `enshrined/svg-sanitize` | ~~`^1.1`~~ | ~~**`GPL-2.0-or-later`**~~ | **REMOVED in Phase 2 Group A (`R4`)** — replaced by clean-room `App\Services\SvgSanitizer` in Phase 1 Group F and uninstalled from `composer.json` / `composer.lock`. |
+| `myfatoorah/laravel-package` | ~~`^2.2`~~ | ~~**`GPL-3.0-only`**~~ | **REMOVED in Phase 2 Group A (`R4`)** — all 3 controllers, routes, and Composer package (`myfatoorah/laravel-package` + `myfatoorah/library`) removed from `composer.json` / `composer.lock`. |
+| `authorizenet/authorizenet` | `^2.0` | **`proprietary`** | **STILL PRESENT.** Unused legacy payment gateway; scheduled for removal in `R10` (Step 9). |
+
+> **Important Legal Accuracy Note (Updated 2 Jan 2027 — Phase 2 Group A):** Removing `myfatoorah/laravel-package` (`GPL-3.0-only`) and `enshrined/svg-sanitize` (`GPL-2.0-or-later`) eliminates those two GPL packages, **but does NOT establish that the entire application is free of GPL, proprietary, or Active eCommerce CMS licensing obligations.** `mpdf/mpdf` (`GPL-2.0-only`), `authorizenet/authorizenet` (`proprietary`), and remaining Active eCommerce PHP/package components remain tracked in `docs/ACTIVE_ECOMMERCE_INDEPENDENCE_ROADMAP.md` (`R5`–`R13`).
 
 ### B2. Permissive Backend Composer Packages (`MIT` / `Apache-2.0` / `ISC`)
 - **MIT:** `laravel/framework`, `laravel/sanctum`, `laravel/socialite`, `laravel/tinker`, `laravel/ui`, `guzzlehttp/guzzle`, `intervention/image`, `league/flysystem-aws-s3-v3`, `maatwebsite/excel`, `niklasravnsborg/laravel-pdf`, `predis/predis`, `psr/log`, `simplesoftwareio/simple-qrcode`, `spatie/db-dumper`, `spatie/laravel-permission`, `spatie/laravel-sitemap`, `stichoza/google-translate-php`, `stripe/stripe-php`, `twilio/sdk`, `laracasts/flash`, `genealabs/laravel-sign-in-with-apple`, `genealabs/laravel-socialiter`, `anandsiddharth/laravel-paytm-wallet`, `instamojo/instamojo-php`, `iyzico/iyzipay-php`, `kingflamez/laravelrave`, `mercadopago/dx-php`, `razorpay/razorpay`, `sebacarrasco93/laravel-payku`, `unicodeveloper/laravel-paystack`.

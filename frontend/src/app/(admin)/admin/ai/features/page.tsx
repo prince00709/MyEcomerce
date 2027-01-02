@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Save, Sliders } from "lucide-react";
 import { AiAdminNavBar } from "@/components/admin/ai/AiAdminNavBar";
@@ -110,6 +111,26 @@ export default function AdminAiFeaturesPage() {
         <TableSkeleton rows={6} cols={4} />
       ) : isError || !data ? (
         <ErrorState title={tr("Failed to load AI features")} onRetry={() => refetch()} />
+      ) : data.features.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#CBD1DC] bg-white p-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F6F8] text-[#111111]">
+            <Sliders className="h-6 w-6" />
+          </div>
+          <h3 className="mt-4 text-sm font-bold text-[#111111]">
+            {tr("No AI feature routing profiles initialized yet")}
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-md text-xs text-[#666D7A]">
+            {tr("Configure an AI provider first or run the AI System Seeder to populate per-feature model routing profiles. You can toggle individual AI modules on or off at any time in Addons & Modules.")}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link href="/admin/ai/providers">
+              <Button size="sm">{tr("Configure AI Providers")}</Button>
+            </Link>
+            <Link href="/admin/addons">
+              <Button size="sm" variant="outline">{tr("Open Module Switchboard")}</Button>
+            </Link>
+          </div>
+        </div>
       ) : (
         <div className="space-y-4">
           {data.features.map((f) => {

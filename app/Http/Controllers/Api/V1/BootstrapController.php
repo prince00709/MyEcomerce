@@ -12,11 +12,10 @@ use App\Models\Currency;
 use App\Models\Language;
 use App\Models\Page;
 use App\Models\Translation;
-use App\Models\VehicleMake;
-use App\Models\VehicleModel;
 use App\Models\Wishlist;
 use App\Services\AI\AiConfigService;
 use App\Services\HomepageService;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
@@ -40,9 +39,10 @@ class BootstrapController extends Controller
 
         $activeLanguage = $languages->firstWhere('code', $locale) ?: $languages->first();
 
-        $currencies = Cache::remember('api_v1_bootstrap_currencies_v2', 600, function () {
+        $defaultCurrencyId = (int) Settings::get('system_default_currency', 29);
+        $currencies = Cache::remember('api_v1_bootstrap_currencies_v3_' . $defaultCurrencyId, 600, function () use ($defaultCurrencyId) {
             return Currency::where('status', 1)
-                ->orderByRaw("CASE WHEN code = 'SAR' THEN 0 WHEN code = 'AED' THEN 1 WHEN code = 'USD' THEN 2 WHEN code = 'EUR' THEN 3 ELSE 4 END")
+                ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$defaultCurrencyId])
                 ->orderBy('id')
                 ->get()
                 ->map(fn ($c) => [
@@ -54,7 +54,6 @@ class BootstrapController extends Controller
                 ])->values();
         });
 
-        $defaultCurrencyId = (int) get_setting('system_default_currency', 29);
         $activeCurrencyCode = Session::get('currency_code');
         $activeCurrency = $activeCurrencyCode
             ? $currencies->firstWhere('code', $activeCurrencyCode)
@@ -186,24 +185,6 @@ class BootstrapController extends Controller
         } else {
             $featuredCats = array_values(array_filter($allMegaCategories, static fn ($c) => !empty($c['featured'])));
             $megaCategories = array_slice(count($featuredCats) > 0 ? $featuredCats : $allMegaCategories, 0, 10);
-        }
-
-        $selectedVehicle = Session::get('selected_vehicle', []);
-        $vehicleBadge = null;
-        if (!empty($selectedVehicle['make'])) {
-            $vMake = VehicleMake::find($selectedVehicle['make']);
-            $vModel = !empty($selectedVehicle['model']) ? VehicleModel::find($selectedVehicle['model']) : null;
-            if ($vMake) {
-                $vehicleBadge = [
-                    'make_id' => (int) $selectedVehicle['make'],
-                    'make_name' => $vMake->name,
-                    'model_id' => $vModel?->id,
-                    'model_name' => $vModel?->name,
-                    'year' => $selectedVehicle['year'] ?? null,
-                    'engine_id' => $selectedVehicle['engine'] ?? null,
-                    'label' => trim($vMake->name . ' ' . ($vModel?->name ?? '') . ' ' . ($selectedVehicle['year'] ?? '')),
-                ];
-            }
         }
 
         $user = $request->user();
@@ -479,9 +460,9 @@ class BootstrapController extends Controller
                 'logo' => get_setting('system_logo_black') ? uploaded_asset(get_setting('system_logo_black')) : static_asset('assets/img/ecomercenext-logo.png'),
                 'logo_white' => get_setting('system_logo_white') ? uploaded_asset(get_setting('system_logo_white')) : static_asset('assets/img/ecomercenext-logo-white.png'),
                 'favicon' => get_setting('site_icon') ? uploaded_asset(get_setting('site_icon')) : static_asset('assets/img/ecomercenext-favicon.png'),
-                'contact_phone' => get_setting('contact_phone', '+966 11 510 8420'),
-                'contact_email' => get_setting('contact_email', 'support@ecomercenext.com'),
-                'contact_address' => get_setting('contact_address', 'Riyadh, Kingdom of Saudi Arabia'),
+                'contact_phone' => Settings::get('contact_phone', ''),
+                'contact_email' => Settings::get('contact_email', 'support@ecomercenext.com'),
+                'contact_address' => Settings::get('contact_address', ''),
                 'base_currency_code' => base_currency_code(),
                 'base_currency_symbol' => base_currency_symbol(),
                 'base_color' => get_setting('base_color', '#E31824'),
@@ -503,7 +484,7 @@ class BootstrapController extends Controller
             ],
             'localized_site' => [
                 'motto' => \App\Services\ContentTranslations::setting('site_motto', $locale, 'Multi-Vendor Online Marketplace'),
-                'contact_address' => \App\Services\ContentTranslations::setting('contact_address', $locale, 'Riyadh, Kingdom of Saudi Arabia'),
+                'contact_address' => \App\Services\ContentTranslations::setting('contact_address', $locale, ''),
                 'meta_title' => \App\Services\ContentTranslations::setting('meta_title', $locale, 'ecomerceNext | Multi-Vendor Online Marketplace'),
                 'meta_description' => \App\Services\ContentTranslations::setting('meta_description', $locale, ''),
                 'copyright_text' => \App\Services\ContentTranslations::setting('frontend_copyright_text', $locale, '© ecomerceNext. All rights reserved.'),
@@ -550,7 +531,6 @@ class BootstrapController extends Controller
             'all_mega_categories' => $allMegaCategories,
             'brands' => $brands,
             'footer_pages' => $footerPages,
-            'selected_vehicle' => $vehicleBadge,
             'counts' => [
                 'cart' => $cartCount,
                 'wishlist' => $wishlistCount,

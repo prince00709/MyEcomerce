@@ -216,10 +216,10 @@ export default function AdminOrderDetailPage() {
         <div className="hidden print:flex items-start justify-between border-b-2 border-slate-900 pb-4 mb-5">
           <div>
             <div className="text-2xl font-black tracking-tight text-slate-900">
-              SPARE<span className="text-[#E62E04]">GATE</span>
+              ecomerce<span className="text-[#E62E04]">Next</span>
             </div>
             <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-              {tr("B2B Automotive Spare Parts Marketplace • Saudi Arabia")}</div>
+              {tr("Multi-Vendor eCommerce Marketplace • Order Invoice")}</div>
           </div>
           <div className="text-right">
             <div className="text-base font-extrabold uppercase tracking-wider text-slate-900">

@@ -88,18 +88,15 @@ class SaudiCheckoutZonesSeeder extends Seeder
             );
         }
 
-        // 5. Ensure KSA payment settings & guest checkout are enabled
+        // 5. Ensure default payment settings & guest checkout are enabled
         $settings = [
             'guest_checkout_activation' => '1',
             'cash_payment' => '1',
-            'myfatoorah' => '1',
-            'myfatoorah_sandbox' => '1',
             'tap_payment' => '1',
             'shipping_provider_smsa_active' => '1',
             'shipping_provider_smsa_sandbox' => '1',
             'shipping_provider_aramex_active' => '1',
             'shipping_provider_aramex_sandbox' => '1',
-            'shipping_provider_local_ksa_active' => '1',
         ];
 
         foreach ($settings as $type => $value) {
@@ -109,8 +106,8 @@ class SaudiCheckoutZonesSeeder extends Seeder
             );
         }
 
-        // 6. Register KSA payment methods in payment_methods table so they appear in /admin/payment-method
-        foreach (['myfatoorah', 'tap', 'bank_transfer'] as $pmName) {
+        // 6. Register payment methods in payment_methods table
+        foreach (['tap', 'bank_transfer'] as $pmName) {
             \App\Models\PaymentMethod::updateOrCreate(
                 ['name' => $pmName],
                 [

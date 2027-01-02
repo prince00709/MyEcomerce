@@ -118,7 +118,7 @@ class BusinessSettingsController extends Controller
         CoreComponentRepository::instantiateShopRepository();
         CoreComponentRepository::initializeCache();
         $allMethods = PaymentMethod::whereNull('addon_identifier')->get();
-        $ksaOrder = ['myfatoorah', 'tap', 'bank_transfer'];
+        $ksaOrder = ['tap', 'bank_transfer'];
         $ksa_payment_methods = $allMethods
             ->whereIn('name', $ksaOrder)
             ->sortBy(function ($pm) use ($ksaOrder) {
@@ -158,7 +158,7 @@ class BusinessSettingsController extends Controller
 
         if ($request->filled('payment_method')) {
             $sandboxKey = $request->payment_method . '_sandbox';
-            if ($request->has($sandboxKey) || in_array($request->payment_method, ['myfatoorah', 'tap', 'paypal', 'sslcommerz', 'paystack', 'payhere', 'iyzico', 'bkash', 'nagad', 'aamarpay'])) {
+            if ($request->has($sandboxKey) || in_array($request->payment_method, ['tap', 'paypal', 'sslcommerz', 'paystack', 'payhere', 'iyzico', 'bkash', 'nagad', 'aamarpay'])) {
                 BusinessSetting::updateOrCreate(
                     ['type' => $sandboxKey],
                     ['value' => $request->has($sandboxKey) ? 1 : 0]

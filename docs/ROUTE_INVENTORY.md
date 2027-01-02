@@ -10,13 +10,13 @@
 
 | Route Group | Registered Count | Source File / Package | Classification | Switch / Behavior When Disabled |
 | :--- | :-: | :--- | :--- | :--- |
-| **API V1 (Active Headless)** | 523 | `routes/api_v1.php` | **Active (Core)** | **Never gated** (always mounted; powers Next.js storefront, customer, seller & admin portals) |
+| **API V1 (Active Headless)** | 524 | `routes/api_v1.php` | **Active (Core)** | **Never gated** (always mounted; powers Next.js storefront, customer, seller & admin portals; 11 vehicle/garage routes removed in Phase 2) |
 | **Web Active Headless** | 9 | `routes/web.php` (L37–54) | **Active (Core)** | **Never gated** (`/`, `/refresh-csrf`, `/invoice/{order_id}`, `/aiz-uploader/download/{id}`, `/social-login/*`, `/email/resend`, `/verification-confirmation/{code}`) |
 | **Web Legacy Payment Callbacks** | 25 | `routes/web.php` (L58–84) | **Legacy (Unused by V1)** | Gated by `ENABLE_LEGACY_WEB_ROUTES` (default `true`; returns `404` when `false`). All 5 active V1 gateways verified to use `/api/v1/payments/callback/{gateway}`. |
-| **API V2 (Mobile Customer)** | 249 | `routes/api.php` | **Legacy Mobile API** | Gated by `ENABLE_V2_MOBILE_API` (default `true`; returns `404` when `false`). Zero references from Next.js frontend. |
+| **API V2 (Mobile Customer)** | 246 | `routes/api.php` | **Legacy Mobile API** | Gated by `ENABLE_V2_MOBILE_API` (default `true`; returns `404` when `false`). Zero references from Next.js frontend. |
 | **API V2 Seller (Mobile Seller)** | 88 | `routes/api_seller.php` | **Legacy Mobile API** | Gated by `ENABLE_V2_MOBILE_API` (default `true`; returns `404` when `false`). Zero references from Next.js frontend. |
-| **Vendor Auto-Registered** | 22 | `sanctum`, `myfatoorah`, `payku`, `apple`, `debugbar`, `ignition` | **Mixed (Framework + Legacy Vendor)** | `sanctum` active; `myfatoorah` (5) removed in Phase 2; `payku` (6) removed in Step 9; `debugbar`/`ignition` dev-only. |
-| **Total Registered** | **916** | **4 mounted files + vendor providers** | — | — |
+| **Vendor & Fallback Auto-Registered** | 18 | `sanctum`, `payku`, `apple`, `debugbar`, `ignition`, `api/{fallback}` | **Mixed (Framework + Legacy Vendor)** | `sanctum` active; `myfatoorah` (5) **REMOVED in Phase 2 (`R4`)**; `payku` (6) removed in Step 9; `debugbar`/`ignition` dev-only. |
+| **Total Registered** | **910** | **4 mounted files + vendor providers** | — | *(Phase 2 removed 7 MyFatoorah routes + 10 Vehicle routes + 1 Garage AI route; 4-mode route-cache matrix: `910` / `575` / `885` / `550`)* |
 
 ### Key Findings Verified During Audit
 1. **Active Payment Gateways (`PaymentGatewayService.php` verified):** All 5 active online gateways (`sslcommerz`, `bkash`, `nagad`, `stripe`, `paypal`) build their initiate/success/fail/cancel/IPN URLs strictly from `/api/v1/payments/callback/{gateway}` (`PaymentCallbackController@handle`). Zero active gateways depend on `routes/web.php` legacy payment routes.
@@ -78,11 +78,11 @@
 
 | Method | URI | Controller / Action | Middleware | Classification | Plan Disposition |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/myfatoorah` | `App\Http\Controllers\MyFatoorahController@index` | `—` | Legacy Vendor (GPL-3.0) | Remove package in Phase 2 (`R4`) |
-| `GET` | `/myfatoorah/process` | `App\Http\Controllers\MyFatoorahController@process` | `—` | Legacy Vendor (GPL-3.0) | Remove package in Phase 2 (`R4`) |
-| `GET` | `/myfatoorah/callback` | `App\Http\Controllers\MyFatoorahController@callback` | `—` | Legacy Vendor (GPL-3.0) | Remove package in Phase 2 (`R4`) |
-| `GET` | `/myfatoorah/checkout` | `App\Http\Controllers\MyFatoorahController@checkout` | `—` | Legacy Vendor (GPL-3.0) | Remove package in Phase 2 (`R4`) |
-| `POST` | `/myfatoorah/webhook` | `App\Http\Controllers\MyFatoorahController@webhook` | `—` | Legacy Vendor (GPL-3.0) | Remove package in Phase 2 (`R4`) |
+| `GET` | `/myfatoorah` | *(Removed in Phase 2 Group A / `R4`)* | `—` | Removed (`myfatoorah/laravel-package` uninstalled) | **Removed in Phase 2 (`R4`)** |
+| `GET` | `/myfatoorah/process` | *(Removed in Phase 2 Group A / `R4`)* | `—` | Removed (`myfatoorah/laravel-package` uninstalled) | **Removed in Phase 2 (`R4`)** |
+| `GET` | `/myfatoorah/callback` | *(Removed in Phase 2 Group A / `R4`)* | `—` | Removed (`myfatoorah/laravel-package` uninstalled) | **Removed in Phase 2 (`R4`)** |
+| `GET` | `/myfatoorah/checkout` | *(Removed in Phase 2 Group A / `R4`)* | `—` | Removed (`myfatoorah/laravel-package` uninstalled) | **Removed in Phase 2 (`R4`)** |
+| `POST` | `/myfatoorah/webhook` | *(Removed in Phase 2 Group A / `R4`)* | `—` | Removed (`myfatoorah/laravel-package` uninstalled) | **Removed in Phase 2 (`R4`)** |
 | `GET` | `/_debugbar/open` | `Fruitcake\LaravelDebugbar\Controllers\OpenHandlerController@handle` | `Fruitcake\LaravelDebugbar\Middleware\DebugbarEnabled, Fruitcake\LaravelDebugbar\Middleware\StopRecordingTelescope` | Dev Only (APP_DEBUG) | Keep / Dev-only |
 | `DELETE` | `/_debugbar/cache` | `Fruitcake\LaravelDebugbar\Controllers\CacheController@delete` | `Fruitcake\LaravelDebugbar\Middleware\DebugbarEnabled, Fruitcake\LaravelDebugbar\Middleware\StopRecordingTelescope` | Dev Only (APP_DEBUG) | Keep / Dev-only |
 | `POST` | `/_debugbar/queries/explain` | `Fruitcake\LaravelDebugbar\Controllers\QueriesController@explain` | `Fruitcake\LaravelDebugbar\Middleware\DebugbarEnabled, Fruitcake\LaravelDebugbar\Middleware\StopRecordingTelescope` | Dev Only (APP_DEBUG) | Keep / Dev-only |
@@ -117,11 +117,11 @@
 | `DELETE` | `/api/v1/ai/conversations/{uuid}` | `App\Http\Controllers\Api\V1\AiAssistantController@deleteConversation` | `api_v1, module:ai.assistant, throttle:30,1` | Public / None | —Module: ai.assistant | Active V1 |
 | `POST` | `/api/v1/ai/conversations/{uuid}/messages` | `App\Http\Controllers\Api\V1\AiAssistantController@sendMessage` | `api_v1, module:ai.assistant, throttle:20,1` | Public / None | —Module: ai.assistant | Active V1 |
 | `POST` | `/api/v1/ai/conversations/{uuid}/messages/stream` | `App\Http\Controllers\Api\V1\AiAssistantController@streamMessage` | `api_v1, module:ai.assistant, throttle:20,1` | Public / None | —Module: ai.assistant | Active V1 |
-| `POST` | `/api/v1/ai/identify-image` | `App\Http\Controllers\Api\V1\AiAssistantController@identifyImage` | `api_v1, module:ai.assistant, throttle:12,1` | Public / None | —Module: ai.assistant | Active V1 |
-| `POST` | `/api/v1/ai/compatibility/explain` | `App\Http\Controllers\Api\V1\AiAssistantController@explainCompatibility` | `api_v1, module:ai.assistant, throttle:20,1` | Public / None | —Module: ai.assistant | Active V1 |
-| `POST` | `/api/v1/ai/compare/explain` | `App\Http\Controllers\Api\V1\AiAssistantController@explainComparison` | `api_v1, module:ai.assistant, throttle:20,1` | Public / None | —Module: ai.assistant | Active V1 |
-| `GET` | `/api/v1/ai/garages/recommend` | `App\Http\Controllers\Api\V1\AiAssistantController@recommendGarages` | `api_v1, module:ai.assistant, throttle:30,1` | Public / None | —Module: ai.assistant | Active V1 |
-| `POST` | `/api/v1/ai/recommendations/{id}/click` | `App\Http\Controllers\Api\V1\AiAssistantController@trackRecommendationClick` | `api_v1, module:ai.assistant, throttle:60,1` | Public / None | —Module: ai.assistant | Active V1 |
+| `POST` | `/api/v1/ai/identify-image` | `App\Http\Controllers\Api\V1\AiAssistantController@identifyImage` | `api_v1, module:ai, module:ai.visual_search, throttle:12,1` | Public / None | Module: ai, ai.visual_search | Active V1 |
+| `POST` | `/api/v1/ai/compatibility/explain` | `App\Http\Controllers\Api\V1\AiAssistantController@explainCompatibility` | `api_v1, module:ai, module:ai.compatibility, throttle:20,1` | Public / None | Module: ai, ai.compatibility | Active V1 |
+| `POST` | `/api/v1/ai/compare/explain` | `App\Http\Controllers\Api\V1\AiAssistantController@explainComparison` | `api_v1, module:ai, module:ai.comparison, throttle:20,1` | Public / None | Module: ai, ai.comparison | Active V1 |
+| `GET` | `/api/v1/ai/garages/recommend` | *(Removed in Phase 2 Group D)* | `—` | — | — | **Removed in Phase 2** |
+| `POST` | `/api/v1/ai/recommendations/{id}/click` | `App\Http\Controllers\Api\V1\AiAssistantController@trackRecommendationClick` | `api_v1, module:ai, module:ai.assistant, throttle:60,1` | Public / None | Module: ai, ai.assistant | Active V1 |
 | `GET` | `/api/v1/geo/countries` | `App\Http\Controllers\Api\V1\ExtendedPortalController@countries` | `api_v1` | Public / None | — | Active V1 |
 | `GET` | `/api/v1/geo/countries/{countryId}/states` | `App\Http\Controllers\Api\V1\ExtendedPortalController@states` | `api_v1` | Public / None | — | Active V1 |
 | `GET` | `/api/v1/geo/states/{stateId}/cities` | `App\Http\Controllers\Api\V1\ExtendedPortalController@cities` | `api_v1` | Public / None | — | Active V1 |
@@ -150,11 +150,11 @@
 | `GET` | `/api/v1/seo/sitemap` | `App\Http\Controllers\Api\V1\HomepageController@seoSitemap` | `api_v1` | Public / None | — | Active V1 |
 | `GET` | `/api/v1/feeds/meta-catalog.{format}` | `App\Http\Controllers\Api\V1\Admin\AdminCatalogToolsController@metaCatalogPublicFeed` | `api_v1, module:meta_catalog` | Public / None | —Module: meta_catalog | Active V1 |
 | `GET` | `/api/v1/orders/track` | `App\Http\Controllers\Api\V1\ExtendedPortalController@trackOrderGet` | `api_v1` | Public / None | — | Active V1 |
-| `GET` | `/api/v1/vehicles/makes` | `App\Http\Controllers\Api\V1\VehicleController@makes` | `api_v1, module:vehicle` | Public / None | —Module: vehicle | Active (Removed in Phase 2) |
-| `GET` | `/api/v1/vehicles/makes/{makeId}/models` | `App\Http\Controllers\Api\V1\VehicleController@models` | `api_v1, module:vehicle` | Public / None | —Module: vehicle | Active (Removed in Phase 2) |
-| `GET` | `/api/v1/vehicles/models/{modelId}/years` | `App\Http\Controllers\Api\V1\VehicleController@years` | `api_v1, module:vehicle` | Public / None | —Module: vehicle | Active (Removed in Phase 2) |
-| `GET` | `/api/v1/vehicles/models/{modelId}/engines` | `App\Http\Controllers\Api\V1\VehicleController@engines` | `api_v1, module:vehicle` | Public / None | —Module: vehicle | Active (Removed in Phase 2) |
-| `POST` | `/api/v1/vehicles/select` | `App\Http\Controllers\Api\V1\VehicleController@selectVehicle` | `api_v1, module:vehicle` | Public / None | —Module: vehicle | Active (Removed in Phase 2) |
+| `GET` | `/api/v1/vehicles/makes` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `GET` | `/api/v1/vehicles/makes/{makeId}/models` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `GET` | `/api/v1/vehicles/models/{modelId}/years` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `GET` | `/api/v1/vehicles/models/{modelId}/engines` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `POST` | `/api/v1/vehicles/select` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
 | `GET` | `/api/v1/categories` | `App\Http\Controllers\Api\V1\CatalogController@categories` | `api_v1` | Public / None | — | Active V1 |
 | `GET` | `/api/v1/categories/{slug}` | `App\Http\Controllers\Api\V1\CatalogController@categoryDetail` | `api_v1` | Public / None | — | Active V1 |
 | `GET` | `/api/v1/brands` | `App\Http\Controllers\Api\V1\CatalogController@brands` | `api_v1, module:catalog.brands` | Public / None | —Module: catalog.brands | Active V1 |
@@ -346,11 +346,11 @@
 | `DELETE` | `/api/v1/admin/colors/{id}` | `App\Http\Controllers\Api\V1\Admin\AdminExtendedController@deleteColor` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:catalog.attributes` | Sanctum Token/Cookie | Role: admin; Module: catalog.attributes | Active V1 |
 | `GET` | `/api/v1/admin/reviews` | `App\Http\Controllers\Api\V1\Admin\AdminExtendedController@reviews` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:catalog.reviews` | Sanctum Token/Cookie | Role: admin; Module: catalog.reviews | Active V1 |
 | `POST` | `/api/v1/admin/reviews/{id}/toggle` | `App\Http\Controllers\Api\V1\Admin\AdminExtendedController@toggleReview` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:catalog.reviews` | Sanctum Token/Cookie | Role: admin; Module: catalog.reviews | Active V1 |
-| `GET` | `/api/v1/admin/vehicles/makes` | `App\Http\Controllers\Api\V1\Admin\AdminCatalogController@vehicleMakes` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:vehicle` | Sanctum Token/Cookie | Role: admin; Module: vehicle | Active (Removed in Phase 2) |
-| `POST` | `/api/v1/admin/vehicles/makes` | `App\Http\Controllers\Api\V1\Admin\AdminCatalogController@storeVehicleMake` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:vehicle` | Sanctum Token/Cookie | Role: admin; Module: vehicle | Active (Removed in Phase 2) |
-| `PUT` | `/api/v1/admin/vehicles/makes/{id}` | `App\Http\Controllers\Api\V1\Admin\AdminCatalogController@updateVehicleMake` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:vehicle` | Sanctum Token/Cookie | Role: admin; Module: vehicle | Active (Removed in Phase 2) |
-| `DELETE` | `/api/v1/admin/vehicles/makes/{id}` | `App\Http\Controllers\Api\V1\Admin\AdminCatalogController@deleteVehicleMake` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:vehicle` | Sanctum Token/Cookie | Role: admin; Module: vehicle | Active (Removed in Phase 2) |
-| `POST` | `/api/v1/admin/vehicles/makes/{makeId}/models` | `App\Http\Controllers\Api\V1\Admin\AdminCatalogController@storeVehicleModel` | `api_v1, auth:sanctum, api_v1_role:admin,staff, module:vehicle` | Sanctum Token/Cookie | Role: admin; Module: vehicle | Active (Removed in Phase 2) |
+| `GET` | `/api/v1/admin/vehicles/makes` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `POST` | `/api/v1/admin/vehicles/makes` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `PUT` | `/api/v1/admin/vehicles/makes/{id}` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `DELETE` | `/api/v1/admin/vehicles/makes/{id}` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
+| `POST` | `/api/v1/admin/vehicles/makes/{makeId}/models` | *(Removed in Phase 2 Group C)* | `—` | — | — | **Removed in Phase 2** |
 | `GET` | `/api/v1/admin/orders` | `App\Http\Controllers\Api\V1\Admin\AdminOperationsController@orders` | `api_v1, auth:sanctum, api_v1_role:admin,staff` | Sanctum Token/Cookie | Role: admin | Active V1 |
 | `GET` | `/api/v1/admin/orders/{id}` | `App\Http\Controllers\Api\V1\Admin\AdminOperationsController@orderDetail` | `api_v1, auth:sanctum, api_v1_role:admin,staff` | Sanctum Token/Cookie | Role: admin | Active V1 |
 | `PUT|PATCH` | `/api/v1/admin/orders/{id}/status` | `App\Http\Controllers\Api\V1\Admin\AdminOperationsController@updateOrderStatus` | `api_v1, auth:sanctum, api_v1_role:admin,staff` | Sanctum Token/Cookie | Role: admin | Active V1 |
@@ -837,7 +837,7 @@
 | `GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY` | `/api/v2/paytm/payment/pay` | `App\Http\Controllers\Api\V2\PaytmController@pay` | `api, app_language` | Public / None |
 | `GET` | `/api/v2/instamojo/pay` | `App\Http\Controllers\Api\V2\InstamojoController@pay` | `api, app_language` | Public / None |
 | `GET` | `/api/v2/payfast/initiate` | `App\Http\Controllers\Api\V2\PayfastController@pay` | `api, app_language` | Public / None |
-| `GET` | `/api/v2/myfatoorah/initiate` | `App\Http\Controllers\Api\V2\MyfatoorahController@pay` | `api, app_language` | Public / None |
+| `GET` | `/api/v2/myfatoorah/initiate` | *(Removed in Phase 2 Group A / `R4`)* | `—` | Removed |
 | `GET` | `/api/v2/phonepe/payment/pay` | `App\Http\Controllers\Api\V2\PhonepeController@pay` | `api, app_language` | Public / None |
 | `GET` | `/api/v2/phonepe-credentials` | `App\Http\Controllers\Api\V2\PhonepeController@getPhonePayCredentials` | `api, app_language` | Public / None |
 | `POST` | `/api/v2/offline/payment/submit` | `App\Http\Controllers\Api\V2\OfflinePaymentController@submit` | `api, app_language` | Public / None |
@@ -880,7 +880,7 @@
 | `GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY` | `/api/v2/payfast/notify` | `App\Http\Controllers\Api\V2\PayfastController@payfast_notify` | `api, app_language` | Public / None |
 | `GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY` | `/api/v2/payfast/return` | `App\Http\Controllers\Api\V2\PayfastController@payfast_return` | `api, app_language` | Public / None |
 | `GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY` | `/api/v2/payfast/cancel` | `App\Http\Controllers\Api\V2\PayfastController@payfast_cancel` | `api, app_language` | Public / None |
-| `GET` | `/api/v2/myfatoorah/callback` | `App\Http\Controllers\Api\V2\MyfatoorahController@callback` | `api, app_language` | Public / None |
+| `GET` | `/api/v2/myfatoorah/callback` | *(Removed in Phase 2 Group A / `R4`)* | `—` | Removed |
 | `GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY` | `/api/v2/phonepe/redirecturl` | `App\Http\Controllers\Api\V2\PhonepeController@phonepe_redirecturl` | `api, app_language` | Public / None |
 | `GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY` | `/api/v2/phonepe/callbackUrl` | `App\Http\Controllers\Api\V2\PhonepeController@phonepe_callbackUrl` | `api, app_language` | Public / None |
 | `GET` | `/api/v2/file/all` | `App\Http\Controllers\Api\V2\CustomerFileUploadController@index` | `api, app_language, auth:sanctum` | Sanctum Token/Cookie |

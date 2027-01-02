@@ -22,7 +22,7 @@ export function AiContextualTrigger({
   const { isArabic, isAiEnabled, isAiFeatureEnabled } = useApp();
   const openAssistant = useAiAssistantStore((s) => s.openAssistant);
 
-  if (!isAiEnabled || !(isAiFeatureEnabled?.("ai_parts_assistant") ?? false)) {
+  if (!isAiEnabled || !(isAiFeatureEnabled?.("ai_shopping_assistant") || isAiFeatureEnabled?.("ai_parts_assistant"))) {
     return null;
   }
 

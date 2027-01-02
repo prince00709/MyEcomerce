@@ -81,7 +81,7 @@ export default function AdminAiUsagePage() {
               </div>
             </AdminChartCard>
 
-            <AdminChartCard title={tr("Estimated Daily Spend (SAR)")}>
+            <AdminChartCard title={`${tr("Estimated Daily Spend")} (${data.cost_currency?.code || data.kpis?.cost_currency_code || "USD"})`}>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.daily_trend || []}>
@@ -89,7 +89,12 @@ export default function AdminAiUsagePage() {
                     <XAxis dataKey="date" tick={{ fontSize: 11, fill: themeColors.muted }} />
                     <YAxis tick={{ fontSize: 11, fill: themeColors.muted }} />
                     <Tooltip />
-                    <Bar dataKey="cost_sar" fill={themeColors.accentStrong} radius={[6, 6, 0, 0]} name={tr("Cost (SAR)")} />
+                    <Bar
+                      dataKey="cost_local"
+                      fill={themeColors.accentStrong}
+                      radius={[6, 6, 0, 0]}
+                      name={`${tr("Cost")} (${data.cost_currency?.code || data.kpis?.cost_currency_code || "USD"})`}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -108,7 +113,7 @@ export default function AdminAiUsagePage() {
                       <th className="py-2 text-end">{tr("Failed")}</th>
                       <th className="py-2 text-end">{tr("Fallbacks")}</th>
                       <th className="py-2 text-end">{tr("Avg ms")}</th>
-                      <th className="py-2 text-end">SAR</th>
+                      <th className="py-2 text-end">{data.cost_currency?.code || data.kpis?.cost_currency_code || "USD"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0F2F6]">
@@ -119,7 +124,10 @@ export default function AdminAiUsagePage() {
                         <td className="py-2.5 text-end text-red-600">{Number(row.failed)}</td>
                         <td className="py-2.5 text-end text-amber-700">{Number(row.fallbacks)}</td>
                         <td className="py-2.5 text-end">{Number(row.avg_latency_ms)} ms</td>
-                        <td className="py-2.5 text-end font-semibold">SAR {Number(row.cost_sar).toFixed(2)}</td>
+                        <td className="py-2.5 text-end font-semibold">
+                          {data.cost_currency?.code || data.kpis?.cost_currency_code || "USD"}{" "}
+                          {Number(row.cost_local ?? row.cost_usd ?? 0).toFixed(2)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -136,7 +144,7 @@ export default function AdminAiUsagePage() {
                       <th className="py-2 text-start">{tr("Model")}</th>
                       <th className="py-2 text-end">{tr("Requests")}</th>
                       <th className="py-2 text-end">{tr("Tokens")}</th>
-                      <th className="py-2 text-end">{tr("Est. SAR")}</th>
+                      <th className="py-2 text-end">{tr("Est.")} {data.cost_currency?.code || data.kpis?.cost_currency_code || "USD"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0F2F6]">
@@ -148,7 +156,10 @@ export default function AdminAiUsagePage() {
                         </td>
                         <td className="py-2.5 text-end">{Number(row.requests).toLocaleString(intlLocale())}</td>
                         <td className="py-2.5 text-end">{Number(row.tokens).toLocaleString(intlLocale())}</td>
-                        <td className="py-2.5 text-end font-semibold">SAR {Number(row.cost_sar).toFixed(3)}</td>
+                        <td className="py-2.5 text-end font-semibold">
+                          {data.cost_currency?.code || data.kpis?.cost_currency_code || "USD"}{" "}
+                          {Number(row.cost_local ?? row.cost_usd ?? 0).toFixed(3)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

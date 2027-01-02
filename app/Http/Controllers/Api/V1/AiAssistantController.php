@@ -14,7 +14,6 @@ use App\Services\AI\AiConfigService;
 use App\Services\AI\DTOs\AiProviderException;
 use App\Services\AI\Tools\AiComparisonToolService;
 use App\Services\AI\Tools\AiCompatibilityToolService;
-use App\Services\AI\Tools\AiGarageToolService;
 use App\Services\AI\Tools\AiImageIdentificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -30,7 +29,6 @@ class AiAssistantController extends Controller
         private readonly AiImageIdentificationService $imageIdentification,
         private readonly AiComparisonToolService $comparisonTool,
         private readonly AiCompatibilityToolService $compatibilityTool,
-        private readonly AiGarageToolService $garageTool,
     ) {}
 
     /**
@@ -84,7 +82,7 @@ class AiAssistantController extends Controller
      */
     public function createConversation(Request $request)
     {
-        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_PARTS_ASSISTANT)) {
+        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_SHOPPING_ASSISTANT)) {
             return $err;
         }
 
@@ -94,8 +92,10 @@ class AiAssistantController extends Controller
             'entry_source' => 'nullable|string|max:50',
             'city' => 'nullable|string|max:80',
             'product_id' => 'nullable|integer',
-            'oem_number' => 'nullable|string|max:60',
-            'vehicle' => 'nullable|array',
+            'category' => 'nullable|string|max:120',
+            'brand' => 'nullable|string|max:120',
+            'min_price' => 'nullable|numeric|min:0',
+            'max_price' => 'nullable|numeric|min:0',
         ]);
 
         [$guestToken, $guestHash] = $this->resolveOrCreateGuestToken($request);
@@ -164,7 +164,7 @@ class AiAssistantController extends Controller
      */
     public function sendMessage(Request $request, string $uuid)
     {
-        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_PARTS_ASSISTANT)) {
+        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_SHOPPING_ASSISTANT)) {
             return $err;
         }
 
@@ -173,8 +173,10 @@ class AiAssistantController extends Controller
             'language' => 'nullable|string|max:10',
             'city' => 'nullable|string|max:80',
             'product_id' => 'nullable|integer',
-            'oem_number' => 'nullable|string|max:60',
-            'vehicle' => 'nullable|array',
+            'category' => 'nullable|string|max:120',
+            'brand' => 'nullable|string|max:120',
+            'min_price' => 'nullable|numeric|min:0',
+            'max_price' => 'nullable|numeric|min:0',
         ]);
 
         $guestHash = $this->resolveGuestTokenHash($request);
@@ -209,7 +211,7 @@ class AiAssistantController extends Controller
      */
     public function streamMessage(Request $request, string $uuid)
     {
-        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_PARTS_ASSISTANT)) {
+        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_SHOPPING_ASSISTANT)) {
             return $err;
         }
 
@@ -218,8 +220,10 @@ class AiAssistantController extends Controller
             'language' => 'nullable|string|max:10',
             'city' => 'nullable|string|max:80',
             'product_id' => 'nullable|integer',
-            'oem_number' => 'nullable|string|max:60',
-            'vehicle' => 'nullable|array',
+            'category' => 'nullable|string|max:120',
+            'brand' => 'nullable|string|max:120',
+            'min_price' => 'nullable|numeric|min:0',
+            'max_price' => 'nullable|numeric|min:0',
         ]);
 
         $guestHash = $this->resolveGuestTokenHash($request);
@@ -292,7 +296,8 @@ class AiAssistantController extends Controller
             'note' => 'nullable|string|max:1000',
             'language' => 'nullable|string|max:10',
             'conversation_uuid' => 'nullable|string|max:36',
-            'vehicle' => 'nullable|array',
+            'category' => 'nullable|string|max:120',
+            'brand' => 'nullable|string|max:120',
         ]);
 
         $guestHash = $this->resolveGuestTokenHash($request);
@@ -308,15 +313,15 @@ class AiAssistantController extends Controller
                 $lang = (string) ($validated['language'] ?? $conversation->language ?? 'en');
             }
 
-            $vehicleCtx = $this->compatibilityTool->resolveVehicleContext(
-                (array) ($validated['vehicle'] ?? ($conversation?->context_json['vehicle'] ?? [])),
+            $filters = $this->compatibilityTool->resolveShoppingContext(
+                array_merge((array) ($conversation?->context_json['shopping'] ?? []), $validated),
                 $request->user()
             );
 
             $result = $this->imageIdentification->identify(
                 file: $request->file('image'),
                 customerNote: $validated['note'] ?? null,
-                vehicleContext: $vehicleCtx,
+                filters: $filters,
                 language: $lang,
                 user: $request->user(),
                 guestTokenHash: $guestHash,
@@ -332,17 +337,16 @@ class AiAssistantController extends Controller
             AiConversationMessage::create([
                 'conversation_id' => $conversation->id,
                 'role' => 'user',
-                'content' => trim((string) ($validated['note'] ?? 'Uploaded spare part image for AI identification')),
+                'content' => trim((string) ($validated['note'] ?? 'Uploaded product image for visual search')),
                 'language' => (string) ($validated['language'] ?? $conversation->language),
                 'attachments_json' => [$result['attachment']],
                 'status' => 'completed',
             ]);
 
             $ident = $result['identification'];
-            $summary = "Potential part identified: {$ident['potential_part_name']} ({$ident['potential_category']}). "
-                . (!empty($ident['potential_manufacturer']) ? "Potential manufacturer: {$ident['potential_manufacturer']}. " : '')
-                . (!empty($ident['potential_oem_numbers']) ? ('Potential OEM/Part #: ' . implode(', ', $ident['potential_oem_numbers']) . '. ') : '')
-                . "Confidence: {$ident['confidence']}. {$ident['uncertainty_notes']} Please confirm if this matches your physical part.";
+            $summary = "Potential product identified: {$ident['potential_product_name']} ({$ident['potential_category']}). "
+                . (!empty($ident['potential_brand']) ? "Possible brand: {$ident['potential_brand']}. " : '')
+                . "Confidence: {$ident['confidence']}. {$ident['uncertainty_notes']}";
 
             AiConversationMessage::create([
                 'conversation_id' => $conversation->id,
@@ -352,7 +356,6 @@ class AiAssistantController extends Controller
                 'structured_payload_json' => [
                     'identification' => $ident,
                     'products' => $result['matching_products'],
-                    'garages' => [],
                 ],
                 'safety_payload_json' => !empty($result['safety']['triggered']) ? $result['safety'] : null,
                 'provider_slug' => $result['provider_slug'],
@@ -369,7 +372,7 @@ class AiAssistantController extends Controller
             ]);
         }
 
-        return $this->successResponse($result, 'Image analyzed. Please confirm the identified part before proceeding.');
+        return $this->successResponse($result, 'Image analyzed. Review matching catalog items below.');
     }
 
     /**
@@ -377,23 +380,18 @@ class AiAssistantController extends Controller
      */
     public function explainCompatibility(Request $request)
     {
-        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_VEHICLE_COMPATIBILITY)) {
+        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_PRODUCT_COMPATIBILITY)) {
             return $err;
         }
 
         $validated = $request->validate([
             'product_id' => 'required|integer|exists:products,id',
             'language' => 'nullable|string|max:10',
-            'vehicle_make_id' => 'nullable|integer',
-            'vehicle_model_id' => 'nullable|integer',
-            'year' => 'nullable|integer|min:1960|max:2035',
-            'vehicle_engine_id' => 'nullable|integer',
-            'trim' => 'nullable|string|max:120',
-            'vin' => 'nullable|string|max:20',
-            'user_vehicle_id' => 'nullable|integer',
+            'category' => 'nullable|string|max:120',
+            'brand' => 'nullable|string|max:120',
         ]);
 
-        $product = Product::with(['brand', 'manufacturer', 'main_category', 'vehicle_fitments.make', 'vehicle_fitments.model', 'vehicle_fitments.year', 'vehicle_fitments.engine'])
+        $product = Product::with(['brand', 'main_category', 'warranty'])
             ->where('published', 1)
             ->where('approved', 1)
             ->findOrFail((int) $validated['product_id']);
@@ -401,7 +399,7 @@ class AiAssistantController extends Controller
         try {
             $result = $this->orchestrator->explainProductCompatibility(
                 product: $product,
-                vehicleInput: $validated,
+                contextInput: $validated,
                 language: (string) ($validated['language'] ?? 'en'),
                 user: $request->user(),
                 guestTokenHash: $this->resolveGuestTokenHash($request),
@@ -429,11 +427,6 @@ class AiAssistantController extends Controller
             'product_ids.*' => 'integer',
             'quantity' => 'nullable|integer|min:1|max:10000',
             'priority' => 'nullable|string|max:40',
-            'make_id' => 'nullable|integer',
-            'model_id' => 'nullable|integer',
-            'year' => 'nullable|integer',
-            'engine_id' => 'nullable|integer',
-            'vin' => 'nullable|string|max:20',
             'language' => 'nullable|string|max:10',
         ]);
 
@@ -455,27 +448,6 @@ class AiAssistantController extends Controller
     }
 
     /**
-     * GET /api/v1/ai/garages/recommend
-     */
-    public function recommendGarages(Request $request)
-    {
-        if ($err = $this->ensureFeatureAccess($request, AiFeatureSetting::FEATURE_GARAGE_RECOMMENDATIONS)) {
-            return $err;
-        }
-
-        $keywords = array_filter(array_map('trim', explode(',', (string) $request->input('services', ''))));
-        $garages = $this->garageTool->findRecommendedGarages(
-            city: $request->input('city'),
-            vehicleBrand: $request->input('brand'),
-            serviceKeywords: $keywords,
-            homeServiceOnly: $request->boolean('home_service'),
-            limit: max(1, min(8, (int) $request->input('limit', 4)))
-        );
-
-        return $this->successResponse(['garages' => $garages]);
-    }
-
-    /**
      * POST /api/v1/ai/recommendations/{id}/click
      */
     public function trackRecommendationClick(Request $request, int $id)
@@ -492,7 +464,7 @@ class AiAssistantController extends Controller
     {
         if (!$this->config->isMasterEnabled()) {
             return $this->errorResponse(
-                'The AI Automotive Assistant is currently disabled by the administrator.',
+                'The AI Shopping Assistant is currently disabled by the administrator.',
                 503,
                 null,
                 ['code' => AiProviderException::CAT_DISABLED]
@@ -501,7 +473,7 @@ class AiAssistantController extends Controller
 
         if (!$this->config->isFeatureEnabled($featureKey)) {
             return $this->errorResponse(
-                'This AI feature is currently disabled.',
+                'This AI module is currently disabled.',
                 403,
                 null,
                 ['code' => AiProviderException::CAT_DISABLED, 'feature' => $featureKey]
@@ -510,7 +482,7 @@ class AiAssistantController extends Controller
 
         if (!$request->user() && !$this->config->getSetting('allow_guest_access', true)) {
             $e = new AiProviderException(
-                'Please sign in to use the ecomerceNext AI Assistant.',
+                'Please sign in to use the AI Shopping Assistant.',
                 AiProviderException::CAT_AUTH,
                 401,
                 false,

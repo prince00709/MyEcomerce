@@ -2,7 +2,6 @@
 
 namespace App\Models\AI;
 
-use App\Models\Garage;
 use App\Models\Product;
 use App\Models\SellerProduct;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +20,6 @@ class AiRecommendationRecord extends Model
         'entity_type',
         'product_id',
         'seller_product_id',
-        'garage_id',
         'fitment_status',
         'price_hidden',
         'reason',
@@ -45,10 +43,5 @@ class AiRecommendationRecord extends Model
     public function sellerProduct(): BelongsTo
     {
         return $this->belongsTo(SellerProduct::class, 'seller_product_id');
-    }
-
-    public function garage(): BelongsTo
-    {
-        return $this->belongsTo(Garage::class, 'garage_id');
     }
 }

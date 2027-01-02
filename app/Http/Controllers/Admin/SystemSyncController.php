@@ -45,13 +45,6 @@ class SystemSyncController extends Controller
                     'attribute_translations', 'attribute_values', 'colors',
                 ],
             ],
-            'vehicles' => [
-                'label' => 'Vehicle Makes, Models, Years, Engines & Fitments',
-                'tables' => [
-                    'vehicle_makes', 'vehicle_models', 'vehicle_years', 'vehicle_engines',
-                    'product_vehicle_fitments',
-                ],
-            ],
             'homepage' => [
                 'label' => 'Homepage Sections, Banners, Menu, Testimonials & Partners',
                 'tables' => [

@@ -58,8 +58,6 @@ class AdminController extends Controller
     {
         $hasRfq = \Illuminate\Support\Facades\Schema::hasTable('rfq_requests');
         $hasGroups = \Illuminate\Support\Facades\Schema::hasTable('customer_groups');
-        $hasMakes = \Illuminate\Support\Facades\Schema::hasTable('vehicle_makes');
-        $hasFitments = \Illuminate\Support\Facades\Schema::hasTable('product_vehicle_fitments');
         $hasAccountType = \Illuminate\Support\Facades\Schema::hasColumn('users', 'account_type');
 
         $b2bTotal = $hasAccountType ? User::where('account_type', 'business')->count() : 0;
@@ -86,8 +84,6 @@ class AdminController extends Controller
             'rfq_quoted' => $rfqQuoted,
             'wholesale_products' => Product::where('published', 1)->where('wholesale_product', 1)->count(),
             'active_brands' => Brand::count(),
-            'vehicle_makes' => $hasMakes ? DB::table('vehicle_makes')->where('status', 1)->count() : 0,
-            'fitment_mappings' => $hasFitments ? DB::table('product_vehicle_fitments')->count() : 0,
             'recent_b2b_accounts' => $recentB2BAccounts,
             'recent_rfqs' => $recentRfqs,
         ];

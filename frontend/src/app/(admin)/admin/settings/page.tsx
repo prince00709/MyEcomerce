@@ -1290,7 +1290,7 @@ function AdminSettingsHubInner() {
                     <CardTitle className="text-sm font-black text-slate-950">{tr("Default VAT Configuration")}</CardTitle>
                   </div>
                   <CardDescription className="text-xs text-slate-500">
-                    {tr("Configure KSA 15% VAT rate and tax-inclusive pricing behavior.")}</CardDescription>
+                    {tr("Configure store VAT/Tax rates and tax-inclusive pricing behavior.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 pt-5">
                   <ToggleSwitch
@@ -1419,7 +1419,7 @@ function AdminSettingsHubInner() {
                   >
                     <Input
                       required
-                      placeholder={tr("Tax Name (e.g. KSA VAT 15%)")}
+                      placeholder={tr("Tax Name (e.g. Standard VAT 15%)")}
                       value={newTaxName}
                       onChange={(e) => setNewTaxName(e.target.value)}
                       className="flex-1"

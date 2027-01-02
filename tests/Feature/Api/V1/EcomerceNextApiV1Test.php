@@ -48,12 +48,8 @@ class EcomerceNextApiV1Test extends TestCase
         $this->assertGreaterThan(0, count($sections));
     }
 
-    public function test_vehicle_makes_categories_brands_and_search_endpoints(): void
+    public function test_categories_brands_and_search_endpoints(): void
     {
-        $this->getJson('/api/v1/vehicles/makes')
-            ->assertOk()
-            ->assertJsonPath('success', true);
-
         $this->getJson('/api/v1/categories')
             ->assertOk()
             ->assertJsonPath('success', true);

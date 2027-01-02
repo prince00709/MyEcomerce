@@ -297,7 +297,7 @@ export function MegaMenuBar({
             )}
           </div>
 
-          {/* Guaranteed Non-Clipping Right Group: Shop by Brand + Quick Order + RFQ + Select Vehicle */}
+          {/* Guaranteed Non-Clipping Right Group: Shop by Brand + Quick Order + RFQ */}
           <div className="flex shrink-0 items-center gap-1.5">
             {showShopByBrand && (
               <div onMouseEnter={openBrandsPanel} className="shrink-0">

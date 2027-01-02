@@ -350,7 +350,7 @@ class AdminOperationsController extends Controller
                     'phone' => $phone ?: null,
                     'address' => $addr['address'] ?? null,
                     'city' => $addr['city'] ?? null,
-                    'country' => $addr['country'] ?? 'Saudi Arabia',
+                    'country' => $addr['country'] ?? null,
                     'orders_count' => 0,
                     'total_spent' => 0.0,
                     'created_at_ts' => $ts,

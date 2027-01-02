@@ -24,7 +24,8 @@ export default function AdminAiCostsPage() {
     global_daily_token_limit: "10000000",
     global_monthly_spending_limit_usd: "250",
     warning_threshold_percent: "80",
-    sar_per_usd: "3.75",
+    ai_cost_currency_code: "",
+    ai_cost_currency_rate: "",
     guest_daily_limit: "20",
     daily_chat_limit_customer: "10",
     daily_chat_limit_guest: "10",
@@ -42,7 +43,7 @@ export default function AdminAiCostsPage() {
   const { data: pricingData, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-ai-pricing"],
     queryFn: async () =>
-      (await apiClient.get<ApiResponse<{ sar_per_usd: number; models: AiModelRecord[] }>>("/admin/ai/pricing")).data
+      (await apiClient.get<ApiResponse<{ cost_currency_code?: string; cost_currency_rate?: number; sar_per_usd?: number; models: AiModelRecord[] }>>("/admin/ai/pricing")).data
         .data,
   });
 
@@ -54,7 +55,8 @@ export default function AdminAiCostsPage() {
       global_daily_token_limit: String(settings.global_daily_token_limit ?? ""),
       global_monthly_spending_limit_usd: String(settings.global_monthly_spending_limit_usd ?? ""),
       warning_threshold_percent: String(settings.warning_threshold_percent ?? "80"),
-      sar_per_usd: String(settings.sar_per_usd ?? "3.75"),
+      ai_cost_currency_code: String(settings.ai_cost_currency_code ?? ""),
+      ai_cost_currency_rate: String(settings.ai_cost_currency_rate ?? ""),
       guest_daily_limit: String(settings.guest_daily_limit ?? "20"),
       daily_chat_limit_customer: String(settings.daily_chat_limit_customer ?? "10"),
       daily_chat_limit_guest: String(settings.daily_chat_limit_guest ?? "10"),
@@ -72,7 +74,8 @@ export default function AdminAiCostsPage() {
             ? Number(limits.global_monthly_spending_limit_usd)
             : null,
           warning_threshold_percent: Number(limits.warning_threshold_percent || 80),
-          sar_per_usd: Number(limits.sar_per_usd || 3.75),
+          ai_cost_currency_code: limits.ai_cost_currency_code.trim() || null,
+          ai_cost_currency_rate: limits.ai_cost_currency_rate ? Number(limits.ai_cost_currency_rate) : null,
           guest_daily_limit: Number(limits.guest_daily_limit || 20),
           daily_chat_limit_customer: Math.max(0, Number(limits.daily_chat_limit_customer ?? 10)),
           daily_chat_limit_guest: Math.max(0, Number(limits.daily_chat_limit_guest ?? 10)),
@@ -81,6 +84,7 @@ export default function AdminAiCostsPage() {
     onSuccess: async () => {
       notifySuccess(tr("Global AI quotas and budget limits saved"));
       await queryClient.invalidateQueries({ queryKey: ["admin-ai-settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-ai-pricing"] });
     },
     onError: (err) => notifyError(getApiErrorMessage(err, tr("Failed to save limits"))),
   });
@@ -92,7 +96,9 @@ export default function AdminAiCostsPage() {
           input_cost_per_1m_usd: inCost,
           output_cost_per_1m_usd: outCost,
           image_cost_usd: imgCost,
-          sar_rate: Number(limits.sar_per_usd || 3.75),
+          cost_currency_rate: limits.ai_cost_currency_rate
+            ? Number(limits.ai_cost_currency_rate)
+            : pricingData?.cost_currency_rate ?? 1,
         })
       ).data,
     onSuccess: async () => {
@@ -102,12 +108,14 @@ export default function AdminAiCostsPage() {
     onError: (err) => notifyError(getApiErrorMessage(err, tr("Pricing update failed"))),
   });
 
+  const activeCurrencyCode = limits.ai_cost_currency_code.trim() || pricingData?.cost_currency_code || "USD";
+
   return (
     <div className="space-y-5">
       <AdminPageHeader
         title={tr("AI Cost & Quota Management")}
         subtitle={
-          tr("Configure global usage quotas, monthly spending caps, warning thresholds, and per-model token pricing (USD / SAR).")
+          tr("Configure global usage quotas, monthly spending caps, warning thresholds, and per-model token pricing (USD / store currency).")
         }
       />
 
@@ -152,11 +160,18 @@ export default function AdminAiCostsPage() {
             onChange={(e) => setLimits({ ...limits, warning_threshold_percent: e.target.value })}
           />
           <Input
-            label={tr("SAR / USD Rate")}
+            label={tr("Display Currency Code (blank = store base)")}
+            value={limits.ai_cost_currency_code}
+            placeholder={activeCurrencyCode}
+            onChange={(e) => setLimits({ ...limits, ai_cost_currency_code: e.target.value.toUpperCase() })}
+          />
+          <Input
+            label={`${activeCurrencyCode} / USD ${tr("Rate (optional)")}`}
             type="number"
-            step="0.01"
-            value={limits.sar_per_usd}
-            onChange={(e) => setLimits({ ...limits, sar_per_usd: e.target.value })}
+            step="0.0001"
+            placeholder={String(pricingData?.cost_currency_rate ?? 1)}
+            value={limits.ai_cost_currency_rate}
+            onChange={(e) => setLimits({ ...limits, ai_cost_currency_rate: e.target.value })}
           />
           <Input
             label={tr("Guest Daily Limit")}

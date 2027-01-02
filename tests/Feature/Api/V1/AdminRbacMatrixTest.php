@@ -1180,7 +1180,6 @@ class AdminRbacMatrixTest extends TestCase
             ['PUT', '/api/v1/admin/website/appearance', []],
             ['PUT', '/api/v1/admin/website/auth-layout', []],
             ['POST', '/api/v1/admin/ecomercenext/rfqs', []],
-            ['POST', '/api/v1/admin/vehicles/makes', ['name' => 'TestMake']],
             ['POST', '/api/v1/admin/system/clear-cache'],
             ['POST', '/api/v1/admin/system/migrations/run', ['migrations' => []]],
             ['POST', '/api/v1/admin/ai/providers', []],

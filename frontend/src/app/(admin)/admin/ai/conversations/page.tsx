@@ -473,9 +473,6 @@ export default function AdminAiConversationsPage() {
                               : tr("Guest Visitor")}
                           </strong>
                         </span>
-                        {detail.conversation.context_json?.vehicle?.label && (
-                          <span>{tr("Vehicle:")}{" "}{detail.conversation.context_json.vehicle.label}</span>
-                        )}
                         <span>{tr("Tokens:")}{" "}{detail.conversation.total_tokens.toLocaleString(intlLocale())}</span>
                         <span>{tr("Avg Latency:")}{" "}{detail.conversation.avg_latency_ms} ms</span>
                       </div>
@@ -504,7 +501,6 @@ export default function AdminAiConversationsPage() {
                     {detail.messages.map((msg) => {
                       const isUser = msg.role === "user";
                       const productsCount = msg.structured_payload_json?.products?.length || 0;
-                      const garagesCount = msg.structured_payload_json?.garages?.length || 0;
                       const scopeStatus = msg.structured_payload_json?.scope_status;
                       const safetyTriggered = Boolean(msg.safety_payload_json?.triggered);
 
@@ -555,11 +551,6 @@ export default function AdminAiConversationsPage() {
                                 )}
                                 {productsCount > 0 && (
                                   <Badge variant="success">{productsCount} {tr("Grounded Parts")}</Badge>
-                                )}
-                                {garagesCount > 0 && (
-                                  <Badge variant="default">
-                                    <Wrench className="me-0.5 inline h-2.5 w-2.5" />
-                                    {garagesCount} {tr("Garages")}</Badge>
                                 )}
                                 {msg.provider_slug && (
                                   <span className="rounded bg-[#F5F6F8] px-1.5 py-0.5 font-mono text-[#3F444E]">

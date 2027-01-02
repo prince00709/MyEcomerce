@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\AI\AiPromptTemplate;
 use App\Models\AI\AiPromptVersion;
-use App\Services\AI\AutomotiveSafetyService;
+use App\Services\AI\CommerceSafetyService;
 use App\Services\AI\DTOs\AiProviderException;
 use App\Services\AI\PromptManagementService;
 use Illuminate\Http\Request;
@@ -30,7 +30,7 @@ class AdminAiPromptController extends Controller
 
         return $this->successResponse([
             'templates' => $templates,
-            'immutable_safety_directive' => AutomotiveSafetyService::IMMUTABLE_SAFETY_DIRECTIVE,
+            'immutable_safety_directive' => CommerceSafetyService::IMMUTABLE_SAFETY_DIRECTIVE,
         ]);
     }
 

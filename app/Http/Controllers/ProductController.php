@@ -7,7 +7,6 @@ use App\Http\Requests\ProductRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use App\Models\Product;
-use App\Models\ProductVehicleFitment;
 use App\Models\ProductTranslation;
 use App\Models\Category;
 use App\Models\AttributeValue;
@@ -254,9 +253,6 @@ class ProductController extends Controller
         //Product categories
         $product->categories()->attach($request->category_ids);
 
-        // Vehicle fitments (spare parts)
-        $this->syncVehicleFitments($product, $request->input('fitments', []));
-
         //VAT & Tax
         if ($request->tax_id) {
             $this->productTaxService->store($request->only([
@@ -314,7 +310,7 @@ class ProductController extends Controller
     {
         CoreComponentRepository::initializeCache();
 
-        $product = Product::with(['vehicle_fitments', 'warrantyNote'])->findOrFail($id);
+        $product = Product::with(['warrantyNote'])->findOrFail($id);
         if ($product->digital == 1) {
             return redirect('admin/digitalproducts/' . $id . '/edit');
         }
@@ -338,7 +334,7 @@ class ProductController extends Controller
      */
     public function seller_product_edit(Request $request, $id)
     {
-        $product = Product::with(['vehicle_fitments', 'warrantyNote'])->findOrFail($id);
+        $product = Product::with(['warrantyNote'])->findOrFail($id);
         if ($product->digital == 1) {
             return redirect('digitalproducts/' . $id . '/edit');
         }
@@ -374,9 +370,6 @@ class ProductController extends Controller
 
         //Product categories
         $product->categories()->sync($request->category_ids);
-
-        // Vehicle fitments (spare parts)
-        $this->syncVehicleFitments($product, $request->input('fitments', []));
 
         //Product Stock
         $product->stocks()->delete();
@@ -505,17 +498,6 @@ class ProductController extends Controller
 
         // Frequently Bought Products
         $this->frequentlyBoughtProductService->product_duplicate_store($product->frequently_bought_products, $product_new);
-
-        // Vehicle fitments (spare parts)
-        foreach ($product->vehicle_fitments as $fitment) {
-            ProductVehicleFitment::create([
-                'product_id' => $product_new->id,
-                'vehicle_make_id' => $fitment->vehicle_make_id,
-                'vehicle_model_id' => $fitment->vehicle_model_id,
-                'vehicle_year_id' => $fitment->vehicle_year_id,
-                'vehicle_engine_id' => $fitment->vehicle_engine_id,
-            ]);
-        }
 
         flash(translate('Product has been duplicated successfully'))->success();
         if ($request->type == 'In House')
@@ -1664,30 +1646,5 @@ class ProductController extends Controller
                 ]);
             }
         });
-    }
-
-    protected function syncVehicleFitments(Product $product, $fitments): void
-    {
-        $product->vehicle_fitments()->delete();
-
-        if (!is_array($fitments)) {
-            return;
-        }
-
-        foreach ($fitments as $row) {
-            $makeId = (int) ($row['vehicle_make_id'] ?? 0);
-            $modelId = (int) ($row['vehicle_model_id'] ?? 0);
-            if ($makeId < 1 || $modelId < 1) {
-                continue;
-            }
-
-            ProductVehicleFitment::create([
-                'product_id' => $product->id,
-                'vehicle_make_id' => $makeId,
-                'vehicle_model_id' => $modelId,
-                'vehicle_year_id' => !empty($row['vehicle_year_id']) ? (int) $row['vehicle_year_id'] : null,
-                'vehicle_engine_id' => !empty($row['vehicle_engine_id']) ? (int) $row['vehicle_engine_id'] : null,
-            ]);
-        }
     }
 }

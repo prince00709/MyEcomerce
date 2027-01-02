@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Bot,
   Camera,
-  Car,
   CheckCircle2,
   Clock,
   Compass,
@@ -21,13 +20,13 @@ import {
   RotateCcw,
   Search,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
-import { AiGarageCard } from "@/components/ai/AiGarageCard";
 import { AiMarkdownText } from "@/components/ai/AiMarkdownText";
 import { AiProductCard } from "@/components/ai/AiProductCard";
 import { AiSafetyBanner } from "@/components/ai/AiSafetyBanner";
@@ -36,7 +35,6 @@ import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
 import { useApp } from "@/providers/AppProviders";
 import { useAiAssistantStore, type AiLaunchContext } from "@/stores/useAiAssistantStore";
-import { useAppStore } from "@/stores/useAppStore";
 import type { ApiResponse } from "@/types";
 import type { AiConversationRecord, AiLimitationNotice, AiMessageRecord } from "@/types/ai";
 import { tr } from "@/lib/i18n";
@@ -56,30 +54,15 @@ interface AiAssistantWorkspaceProps {
   initialContext?: AiLaunchContext | null;
 }
 
-const KSA_CITIES = [
-  "Riyadh",
-  "Jeddah",
-  "Dammam",
-  "Khobar",
-  "Makkah",
-  "Madinah",
-  "Taif",
-  "Abha",
-  "Tabuk",
-  "Qassim",
-  "Jubail",
-];
-
 export function AiAssistantWorkspace({
   compact = false,
   entrySource = "assistant_page",
   initialContext = null,
 }: AiAssistantWorkspaceProps) {
   const { bootstrap, user, isArabic, isAiEnabled, isAiFeatureEnabled } = useApp();
-  const selectedVehicle = useAppStore((s) => s.selectedVehicle);
   const { guestToken, setGuestToken, consumePendingContext } = useAiAssistantStore();
 
-  const supportedLanguages = bootstrap?.ai?.supported_languages || ["en", "ar"];
+  const supportedLanguages = bootstrap?.ai?.supported_languages || ["en", "bn", "ar"];
   const [lang, setLang] = useState<string>(isArabic ? "ar" : "en");
   const isRtl = lang === "ar";
 
@@ -87,16 +70,13 @@ export function AiAssistantWorkspace({
   const [activeConv, setActiveConv] = useState<AiConversationRecord | null>(null);
   const [messages, setMessages] = useState<AiMessageRecord[]>([]);
   const [showHistory, setShowHistory] = useState(!compact);
-  const [showVehicleBar, setShowVehicleBar] = useState(false);
+  const [showFilterBar, setShowFilterBar] = useState(false);
 
-  // Vehicle & location context
-  const [makeId, setMakeId] = useState<string>(selectedVehicle?.make_id ? String(selectedVehicle.make_id) : "");
-  const [modelId, setModelId] = useState<string>(selectedVehicle?.model_id ? String(selectedVehicle.model_id) : "");
-  const [year, setYear] = useState<string>(selectedVehicle?.year ? String(selectedVehicle.year) : "");
-  const [engineId, setEngineId] = useState<string>(selectedVehicle?.engine_id ? String(selectedVehicle.engine_id) : "");
-  const [vin, setVin] = useState<string>("");
-  const [oemNumber, setOemNumber] = useState<string>("");
-  const [city, setCity] = useState<string>("Riyadh");
+  // Shopping preference context (category, brand, budget)
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [brandFilter, setBrandFilter] = useState<string>("");
+  const [maxPrice, setMaxPrice] = useState<string>("");
+  const [city, setCity] = useState<string>("");
   const [focusProductId, setFocusProductId] = useState<number | null>(null);
 
   // Input, streaming, upload, voice
@@ -244,7 +224,7 @@ export function AiAssistantWorkspace({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
 
-  const canPartsChat = isAiFeatureEnabled("ai_parts_assistant");
+  const canPartsChat = isAiFeatureEnabled("ai_shopping_assistant") || isAiFeatureEnabled("ai_parts_assistant");
   const canImageId = isAiFeatureEnabled("ai_product_identification");
   const canVoice = isAiFeatureEnabled("ai_voice_assistant");
 
@@ -255,47 +235,6 @@ export function AiAssistantWorkspace({
     }
     return h;
   }, [user, guestToken]);
-
-  // Vehicle dropdown lookups
-  const { data: makes } = useQuery({
-    queryKey: ["ai-veh-makes"],
-    queryFn: async () =>
-      (await apiClient.get<ApiResponse<Array<{ id: number; name: string; name_ar?: string }>>>("/vehicles/makes")).data
-        .data,
-    enabled: isAiEnabled,
-    staleTime: 300_000,
-  });
-
-  const { data: models } = useQuery({
-    queryKey: ["ai-veh-models", makeId],
-    queryFn: async () =>
-      (
-        await apiClient.get<ApiResponse<Array<{ id: number; name: string; name_ar?: string }>>>(
-          `/vehicles/makes/${makeId}/models`
-        )
-      ).data.data,
-    enabled: Boolean(makeId),
-  });
-
-  const { data: engines } = useQuery({
-    queryKey: ["ai-veh-engines", modelId],
-    queryFn: async () =>
-      (
-        await apiClient.get<ApiResponse<Array<{ id: number; name: string; capacity?: string }>>>(
-          `/vehicles/models/${modelId}/engines`
-        )
-      ).data.data,
-    enabled: Boolean(modelId),
-  });
-
-  const { data: savedVehicles } = useQuery({
-    queryKey: ["ai-my-garage-vehicles"],
-    queryFn: async () =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (await apiClient.get<ApiResponse<{ vehicles: any[] }>>("/customer/garage", { silentError: true } as any)).data
-        .data?.vehicles || [],
-    enabled: Boolean(user && isAiEnabled),
-  });
 
   const loadConversations = useCallback(async () => {
     if (!isAiEnabled) return;
@@ -319,20 +258,12 @@ export function AiAssistantWorkspace({
     endRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages, streamingText, sending]);
 
-  // Apply launch context (from Product Page, Search, Vehicle Finder, Homepage)
+  // Apply launch context (from Product Page, Search, Homepage)
   useEffect(() => {
     const ctx = initialContext || consumePendingContext();
     if (!ctx) return;
     if (ctx.productId) setFocusProductId(ctx.productId);
-    if (ctx.oemNumber) setOemNumber(ctx.oemNumber);
     if (ctx.city) setCity(ctx.city);
-    if (ctx.vehicle) {
-      if (ctx.vehicle.make_id) setMakeId(String(ctx.vehicle.make_id));
-      if (ctx.vehicle.model_id) setModelId(String(ctx.vehicle.model_id));
-      if (ctx.vehicle.year) setYear(String(ctx.vehicle.year));
-      if (ctx.vehicle.engine_id) setEngineId(String(ctx.vehicle.engine_id));
-      if (ctx.vehicle.vin) setVin(ctx.vehicle.vin);
-    }
     if (ctx.prompt) {
       setInput(ctx.prompt);
     }
@@ -346,13 +277,11 @@ export function AiAssistantWorkspace({
       >(`/ai/conversations/${uuid}`, { headers: aiHeaders() });
       setActiveConv(res.data.data.conversation);
       setMessages(res.data.data.messages || []);
-      const v = res.data.data.conversation.context_json?.vehicle;
-      if (v) {
-        if (v.make_id) setMakeId(String(v.make_id));
-        if (v.model_id) setModelId(String(v.model_id));
-        if (v.year) setYear(String(v.year));
-        if (v.engine_id) setEngineId(String(v.engine_id));
-        if (v.vin) setVin(String(v.vin));
+      const s = res.data.data.conversation.context_json?.shopping;
+      if (s) {
+        if (s.category) setCategoryFilter(String(s.category));
+        if (s.brand) setBrandFilter(String(s.brand));
+        if (s.max_price != null) setMaxPrice(String(s.max_price));
       }
       if (res.data.data.conversation.context_json?.city) {
         setCity(res.data.data.conversation.context_json.city);
@@ -385,14 +314,6 @@ export function AiAssistantWorkspace({
     }
   };
 
-  const buildVehiclePayload = () => ({
-    make_id: makeId ? Number(makeId) : null,
-    model_id: modelId ? Number(modelId) : null,
-    year: year ? Number(year) : null,
-    engine_id: engineId ? Number(engineId) : null,
-    vin: vin.trim() || null,
-  });
-
   const ensureConversation = async (): Promise<{ conv: AiConversationRecord; token: string | null }> => {
     if (activeConv) return { conv: activeConv, token: guestToken };
 
@@ -403,10 +324,11 @@ export function AiAssistantWorkspace({
       {
         language: lang,
         entry_source: entrySource,
-        city,
+        city: city.trim() || null,
         product_id: focusProductId,
-        oem_number: oemNumber.trim() || null,
-        vehicle: buildVehiclePayload(),
+        category: categoryFilter.trim() || null,
+        brand: brandFilter.trim() || null,
+        max_price: maxPrice ? Number(maxPrice) : null,
       },
       { headers: aiHeaders() }
     );
@@ -449,9 +371,8 @@ export function AiAssistantWorkspace({
         if (textToSend) fd.append("note", textToSend);
         fd.append("language", lang);
         fd.append("conversation_uuid", conv.uuid);
-        if (makeId) fd.append("vehicle[make_id]", makeId);
-        if (modelId) fd.append("vehicle[model_id]", modelId);
-        if (year) fd.append("vehicle[year]", year);
+        if (categoryFilter.trim()) fd.append("category", categoryFilter.trim());
+        if (brandFilter.trim()) fd.append("brand", brandFilter.trim());
 
         const headers: Record<string, string> = { "Content-Type": "multipart/form-data" };
         if (!user && token) headers["X-AI-Guest-Token"] = token;
@@ -461,7 +382,7 @@ export function AiAssistantWorkspace({
         setFilePreview(null);
         setInput("");
         await openConversation(conv.uuid);
-        notify.success(tr("Image analyzed. Please confirm the part."));
+        notify.success(tr("Image analyzed. Review matching catalog products."));
       } catch (err) {
         const lim = extractLimitationFromError(err);
         if (lim) {
@@ -513,10 +434,11 @@ export function AiAssistantWorkspace({
       const payload = {
         message: textToSend,
         language: lang,
-        city,
+        city: city.trim() || null,
         product_id: focusProductId,
-        oem_number: oemNumber.trim() || null,
-        vehicle: buildVehiclePayload(),
+        category: categoryFilter.trim() || null,
+        brand: brandFilter.trim() || null,
+        max_price: maxPrice ? Number(maxPrice) : null,
       };
 
       const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
@@ -691,18 +613,18 @@ export function AiAssistantWorkspace({
           <Bot className="h-6 w-6" />
         </div>
         <h2 className="mt-3 text-base font-bold text-[#111111]">
-          {tr("AI Spare Parts Assistant is Currently Unavailable")}
+          {tr("AI Shopping Assistant is Currently Unavailable")}
         </h2>
         <p className="mx-auto mt-1 max-w-md text-xs text-[#666D7A]">
-          {tr("Standard ecomerceNext part search, vehicle fitment lookup, Smart Comparison, and garage bookings remain fully active.")}
+          {tr("The AI Shopping Assistant is currently disabled by the store administrator. Standard product search, smart comparison, bundles, and checkout remain fully active.")}
         </p>
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Link href="/search">
-            <Button size="sm">{tr("Browse Spare Parts")}</Button>
+            <Button size="sm">{tr("Browse Products")}</Button>
           </Link>
-          <Link href="/garages">
+          <Link href="/bundles">
             <Button size="sm" variant="outline">
-              {tr("Find Garages")}
+              {tr("Explore Bundles")}
             </Button>
           </Link>
         </div>
@@ -713,20 +635,20 @@ export function AiAssistantWorkspace({
   const starterPrompts =
     lang === "ar"
       ? [
-          "سيارتي تويوتا كامري 2021 فيها صوت صفير عند الفرملة، ما القطع المحتملة؟",
-          "ابحث عن فلتر زيت أصلي أو بديل متوافق مع هيونداي إلنترا 2020",
-          "حرارة المحرك ترتفع في زحمة الرياض، ما الذي أفحصه ورشح لي ورشة",
+          "أبحث عن أفضل المنتجات المتوفرة حالياً ضمن ميزانية مناسبة",
+          "قارن بين المنتجات الأكثر مبيعاً من حيث السعر والضمان والتوفر",
+          "أظهر لي الباقات والعروض المميزة المتوفرة في المتجر",
         ]
       : lang === "bn"
       ? [
-          "আমার ২০২১ Toyota Camry ব্রেক করার সময় শব্দ হচ্ছে, কোন পার্টস লাগতে পারে?",
-          "Hyundai Elantra 2020-এর জন্য সঠিক অয়েল ফিল্টার ও বিকল্প ব্র্যান্ড খুঁজুন",
-          "রিয়াদে ইঞ্জিন ওভারহিটিং চেক করার জন্য ভালো গ্যারেজ সাজেস্ট করুন",
+          "১০,০০০ টাকার নিচে স্টকে থাকা সেরা পণ্যগুলো দেখাও",
+          "জনপ্রিয় পণ্যগুলোর দাম, ওয়ারেন্টি ও ফিচার তুলনা করে বলো",
+          "ডিসকাউন্ট ও বান্ডেল অফারে কী কী পণ্য পাওয়া যাচ্ছে?",
         ]
       : [
-          "My 2021 Toyota Camry squeaks when braking — what parts should I check?",
-          "Find brake pads or oil filter compatible with 2020 Hyundai Elantra",
-          "My AC is blowing warm air in Riyadh — suggest parts and a verified garage",
+          "Show best-selling in-stock products within my budget",
+          "Compare top products on price, warranty, and availability",
+          "Find featured product bundles and wholesale deals",
         ];
 
   return (
@@ -795,10 +717,10 @@ export function AiAssistantWorkspace({
             </div>
             <div>
               <div className="text-sm font-bold">
-                {tr("ecomerceNext AI Spare Parts Assistant")}
+                {tr("AI Shopping Assistant")}
               </div>
               <div className="text-[11px] text-slate-300">
-                {tr("Live KSA Catalog • Verified Fitment • Certified Garages • Live Pricing")}
+                {tr("Live Catalog Search • Comparisons • Bundles • Real-Time Pricing & Stock")}
               </div>
             </div>
           </div>
@@ -815,13 +737,13 @@ export function AiAssistantWorkspace({
             )}
             <button
               type="button"
-              onClick={() => setShowVehicleBar((v) => !v)}
+              onClick={() => setShowFilterBar((v) => !v)}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                makeId || vin ? "bg-emerald-600 text-white" : "bg-white/10 text-white hover:bg-white/20"
+                categoryFilter || brandFilter || maxPrice ? "bg-emerald-600 text-white" : "bg-white/10 text-white hover:bg-white/20"
               }`}
             >
-              <Car className="h-3.5 w-3.5" />
-              <span>{makeId || vin ? (tr("Vehicle Set")) : tr("Set Vehicle")}</span>
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{categoryFilter || brandFilter || maxPrice ? tr("Filters Active") : tr("Filters")}</span>
             </button>
 
             <div className="flex rounded-lg bg-white/10 p-0.5 text-[11px]">
@@ -852,118 +774,38 @@ export function AiAssistantWorkspace({
           </div>
         </div>
 
-        {/* Collapsible Vehicle / VIN / OEM / City Context Bar */}
-        {showVehicleBar && (
+        {/* Collapsible Shopping Preference Filters */}
+        {showFilterBar && (
           <div className="border-b border-[#E2E5EC] bg-[#F5F6F8] p-3 text-xs">
-            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {savedVehicles && savedVehicles.length > 0 && (
-                <select
-                  onChange={(e) => {
-                    const v = savedVehicles.find((sv: { id: number }) => String(sv.id) === e.target.value);
-                    if (v) {
-                      setMakeId(v.vehicle_make_id ? String(v.vehicle_make_id) : "");
-                      setModelId(v.vehicle_model_id ? String(v.vehicle_model_id) : "");
-                      setYear(v.year ? String(v.year) : "");
-                      setEngineId(v.vehicle_engine_id ? String(v.vehicle_engine_id) : "");
-                      setVin(v.vin || "");
-                    }
-                  }}
-                  className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
-                >
-                  <option value="">{tr("My Garage vehicle...")}</option>
-                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                  {savedVehicles.map((sv: any) => (
-                    <option key={sv.id} value={sv.id}>
-                      {sv.display_label || sv.nickname || tr("Vehicle #{id}", { id: sv.id })}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              <select
-                value={makeId}
-                onChange={(e) => {
-                  setMakeId(e.target.value);
-                  setModelId("");
-                  setEngineId("");
-                }}
-                className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
-              >
-                <option value="">{tr("Vehicle Make")}</option>
-                {(makes || []).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {isRtl && m.name_ar ? m.name_ar : m.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={modelId}
-                onChange={(e) => {
-                  setModelId(e.target.value);
-                  setEngineId("");
-                }}
-                disabled={!makeId}
-                className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs disabled:opacity-50"
-              >
-                <option value="">{tr("Model")}</option>
-                {(models || []).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {isRtl && m.name_ar ? m.name_ar : m.name}
-                  </option>
-                ))}
-              </select>
-
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <input
-                type="number"
-                placeholder={tr("Year (e.g. 2021)")}
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
+                type="text"
+                placeholder={tr("Category (optional)")}
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
               />
-
-              <select
-                value={engineId}
-                onChange={(e) => setEngineId(e.target.value)}
-                disabled={!modelId}
-                className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs disabled:opacity-50"
-              >
-                <option value="">{tr("Engine")}</option>
-                {(engines || []).map((eng) => (
-                  <option key={eng.id} value={eng.id}>
-                    {eng.name} {eng.capacity || ""}
-                  </option>
-                ))}
-              </select>
-
-              <select
+              <input
+                type="text"
+                placeholder={tr("Brand (optional)")}
+                value={brandFilter}
+                onChange={(e) => setBrandFilter(e.target.value)}
+                className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="number"
+                min={0}
+                placeholder={tr("Max budget (optional)")}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="text"
+                placeholder={tr("Delivery city (optional)")}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 text-xs"
-              >
-                {KSA_CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              <input
-                type="text"
-                maxLength={17}
-                placeholder={tr("17-char VIN (optional)")}
-                value={vin}
-                onChange={(e) => setVin(e.target.value.toUpperCase())}
-                className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 font-mono text-xs"
-              />
-              <input
-                type="text"
-                placeholder={tr("OEM / Manufacturer Part Number (optional)")}
-                value={oemNumber}
-                onChange={(e) => setOemNumber(e.target.value)}
-                className="rounded-lg border border-[#CBD1DC] bg-white px-2.5 py-1.5 font-mono text-xs"
               />
             </div>
           </div>
@@ -977,10 +819,10 @@ export function AiAssistantWorkspace({
                 <Bot className="h-6 w-6" />
               </div>
               <h3 className="mt-3 text-base font-bold text-[#111111]">
-                {tr("Describe your vehicle issue or search spare parts")}
+                {tr("Ask about products, budgets, bundles, or comparisons")}
               </h3>
               <p className="mt-1 text-xs text-[#666D7A]">
-                {tr("I analyze symptoms, search real ecomerceNext catalog listings, verify fitment records, compare parts, and recommend certified KSA garages. AI guidance is informational, not a confirmed mechanical diagnosis.")}
+                {tr("I search live catalog inventory, compare verified product specs and warranties, and suggest matching bundles based on real store data.")}
               </p>
 
               <div className="mt-5 grid gap-2 text-start sm:grid-cols-3">
@@ -1094,13 +936,13 @@ export function AiAssistantWorkspace({
                     <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-blue-950">
-                          {tr("Visual Part Identification Estimate")}
+                          {tr("Visual Product Identification Estimate")}
                         </span>
                         <div className="flex gap-1">
                           <Badge variant="info">{tr("Confidence:")}{" "}{ident.confidence}</Badge>
                           <Badge
                             variant={
-                              ident.verification_status === "verified_catalog_oem_match" ? "success" : "warning"
+                              ident.verification_status === "potential_catalog_match" ? "success" : "warning"
                             }
                           >
                             {ident.verification_status.replace(/_/g, " ")}
@@ -1112,16 +954,16 @@ export function AiAssistantWorkspace({
                           <strong>{tr("Category:")}</strong> {ident.potential_category}
                         </div>
                         <div>
-                          <strong>{tr("Part:")}</strong> {ident.potential_part_name}
+                          <strong>{tr("Product:")}</strong> {ident.potential_product_name || ident.potential_part_name}
                         </div>
-                        {ident.potential_manufacturer && (
+                        {(ident.potential_brand || ident.potential_manufacturer) && (
                           <div>
-                            <strong>{tr("Manufacturer:")}</strong> {ident.potential_manufacturer}
+                            <strong>{tr("Brand:")}</strong> {ident.potential_brand || ident.potential_manufacturer}
                           </div>
                         )}
-                        {ident.potential_oem_numbers.length > 0 && (
-                          <div className="font-mono">
-                            <strong>{tr("OEM #:")}</strong> {ident.potential_oem_numbers.join(", ")}
+                        {ident.visible_attributes && ident.visible_attributes.length > 0 && (
+                          <div>
+                            <strong>{tr("Attributes:")}</strong> {ident.visible_attributes.join(", ")}
                           </div>
                         )}
                       </div>
@@ -1131,16 +973,17 @@ export function AiAssistantWorkspace({
                           <Button
                             size="sm"
                             onClick={() => {
+                              const identifiedName = ident.potential_product_name || ident.potential_part_name;
                               setConfirmedPartIds((prev) => ({ ...prev, [msg.id]: true }));
                               handleSend(
-                                `I confirm this looks like ${ident.potential_part_name}${
-                                  ident.potential_oem_numbers[0] ? ` (OEM ${ident.potential_oem_numbers[0]})` : ""
-                                }. Check compatibility and alternatives for my vehicle.`
+                                `I confirm this looks like ${identifiedName}${
+                                  ident.potential_brand ? ` by ${ident.potential_brand}` : ""
+                                }. Show matching products, bundles, and alternatives in the catalog.`
                               );
                             }}
                           >
                             <CheckCircle2 className="me-1 h-3.5 w-3.5" />
-                            {tr("Confirm Identified Part")}
+                            {tr("Confirm Identified Product")}
                           </Button>
                         </div>
                       )}
@@ -1168,21 +1011,6 @@ export function AiAssistantWorkspace({
                       <div className="grid gap-2.5">
                         {payload.products.map((prod) => (
                           <AiProductCard key={prod.id} product={prod} lang={lang} />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Grounded Garage Recommendations */}
-                  {payload?.garages && payload.garages.length > 0 && (
-                    <div className="mt-3 space-y-2.5">
-                      <span className="block text-[11px] font-bold uppercase tracking-wide text-[#666D7A]">
-                        {tr("Recommended Verified Garages")} (
-                        {payload.garages.length})
-                      </span>
-                      <div className="grid gap-2.5 sm:grid-cols-2">
-                        {payload.garages.map((g) => (
-                          <AiGarageCard key={g.id} garage={g} lang={lang} />
                         ))}
                       </div>
                     </div>
@@ -1288,7 +1116,7 @@ export function AiAssistantWorkspace({
                       <Link href="/search">
                         <Button size="sm" variant="outline">
                           <Search className="me-1 h-3.5 w-3.5" />
-                          {lang === "ar" ? "تصفح قطع الغيار" : lang === "bn" ? "পার্টস সার্চ করুন" : tr("Browse Parts")}
+                          {lang === "ar" ? "تصفح المنتجات" : lang === "bn" ? "পণ্য দেখুন" : tr("Browse Products")}
                         </Button>
                       </Link>
                     </div>
@@ -1327,7 +1155,7 @@ export function AiAssistantWorkspace({
               <div>
                 <div className="font-semibold text-[#111111]">{selectedFile.name}</div>
                 <div className="text-[11px] text-[#666D7A]">
-                  {tr("Ready for AI Vision Part Identification")}
+                  {tr("Ready for AI Visual Product Search")}
                 </div>
               </div>
             </div>
@@ -1395,7 +1223,7 @@ export function AiAssistantWorkspace({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                title={tr("Upload part / OEM label / damaged part photo")}
+                title={tr("Upload product or packaging photo for visual search")}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E5EC] text-[#3F444E] hover:border-[#111111] hover:text-[#111111]"
               >
                 <Camera className="h-4 w-4" />
@@ -1407,7 +1235,16 @@ export function AiAssistantWorkspace({
             <button
               type="button"
               onClick={toggleVoiceInput}
-              title={tr("Voice Input")}
+              title={
+                typeof window !== "undefined" &&
+                Boolean(
+                  (window as unknown as Record<string, unknown>).SpeechRecognition ||
+                    (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+                )
+                  ? tr("Browser Voice Dictation (Speech-to-Text)")
+                  : tr("Browser voice dictation is not supported in this browser")
+              }
+              aria-label={tr("Browser Voice Dictation (Speech-to-Text)")}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                 listening
                   ? "border-[#E31824] bg-[#E31824] text-white"
@@ -1431,8 +1268,8 @@ export function AiAssistantWorkspace({
                   ? "আজকের চ্যাট সীমা পূর্ণ হয়েছে..."
                   : tr("Today's chat limit is reached. Please come back tomorrow.")
                 : selectedFile
-                ? tr("Add optional note about this part photo and send...")
-                : tr("Describe vehicle issue, make/model/year, OEM #, or KSA city...")
+                ? tr("Add optional note about this product photo and send...")
+                : tr("Ask about products, specs, budgets, bundles, or alternatives...")
             }
             className="h-10 min-w-0 flex-1 rounded-xl border border-[#CBD1DC] bg-[#F8F9FB] px-3.5 text-xs text-[#111111] outline-none focus:border-[#111111] focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
           />

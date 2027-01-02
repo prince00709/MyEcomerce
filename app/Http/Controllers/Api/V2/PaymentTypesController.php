@@ -29,7 +29,7 @@ class PaymentTypesController
             $all_online_payment_methods = get_activate_payment_methods();
             if (count($all_online_payment_methods) > 0) {
                 $available_online_payment_methods = [
-                    "paypal", "stripe", "instamojo", "razorpay", "paystack", "iyzico", "bkash", "nagad", "sslcommerz", "aamarpay", "flutterwave", "payfast", "paytm", "khalti", "myfatoorah", "phonepe", "cybersource"
+                    "paypal", "stripe", "instamojo", "razorpay", "paystack", "iyzico", "bkash", "nagad", "sslcommerz", "aamarpay", "flutterwave", "payfast", "paytm", "khalti", "phonepe", "cybersource"
                 ];
                 if (get_setting('phonepe_version', '1') != 2) {
                     $available_online_payment_methods = array_diff($available_online_payment_methods, ['phonepe']);
@@ -273,21 +273,6 @@ class PaymentTypesController
                     $payment_type['details'] = "";
                     if ($mode == 'wallet') {
                         $payment_type['title'] = translate("Recharge with Khalti");
-                    }
-
-                    $payment_types[] = $payment_type;
-                }
-                if (get_setting('myfatoorah') == 1) {
-                    $payment_type = array();
-                    $payment_type['payment_type'] = 'myfatoorah';
-                    $payment_type['payment_type_key'] = 'myfatoorah';
-                    $payment_type['image'] = static_asset('assets/img/cards/myfatoorah.png');
-                    $payment_type['name'] = "myfatoorah";
-                    $payment_type['title'] = translate("Checkout with myfatoorah");
-                    $payment_type['offline_payment_id'] = 0;
-                    $payment_type['details'] = "";
-                    if ($mode == 'wallet') {
-                        $payment_type['title'] = translate("Recharge with myfatoorah");
                     }
 
                     $payment_types[] = $payment_type;

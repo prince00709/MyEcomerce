@@ -16,6 +16,8 @@ class ReportSchemaCatalogService
     public const SENSITIVE_COLUMN_DENYLIST = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
         'otp_code',
         'verification_code',
         'new_email_verificiation_code',
@@ -109,6 +111,9 @@ class ReportSchemaCatalogService
             $synced++;
             $syncedKeys[] = $def['entity_key'];
         }
+
+        // Deactivate legacy automotive/garage entities if present from earlier syncs
+        AiReportSchemaCatalog::whereIn('entity_key', ['garages', 'service_bookings'])->update(['is_active' => false]);
 
         return [
             'synced' => $synced,
@@ -556,7 +561,7 @@ class ReportSchemaCatalogService
                 'display_name' => 'POS Invoices',
                 'category' => 'POS',
                 'date_column' => 'created_at',
-                'search_keywords' => ['pos', 'invoice', 'invoices', 'receipt', 'counter sale', 'zatca', 'فواتير', 'نقطة بيع'],
+                'search_keywords' => ['pos', 'invoice', 'invoices', 'receipt', 'counter sale', 'vat', 'فواتير', 'نقطة بيع'],
                 'columns' => [
                     'id' => ['type' => 'integer', 'label' => 'POS Invoice ID'],
                     'business_id' => ['type' => 'integer', 'label' => 'Business ID'],
@@ -637,61 +642,6 @@ class ReportSchemaCatalogService
                 'relationships' => [
                     ['target' => 'rfq_requests', 'from_key' => 'rfq_request_id', 'to_key' => 'id'],
                     ['target' => 'businesses', 'from_key' => 'business_id', 'to_key' => 'id'],
-                ],
-            ],
-            [
-                'entity_key' => 'garages',
-                'table_name' => 'garages',
-                'display_name' => 'Verified Garages & Workshops',
-                'category' => 'Garages',
-                'date_column' => 'created_at',
-                'search_keywords' => ['garage', 'garages', 'workshop', 'workshops', 'mechanic', 'service center', 'ورش', 'ورشة', 'صيانة'],
-                'columns' => [
-                    'id' => ['type' => 'integer', 'label' => 'Garage ID'],
-                    'business_id' => ['type' => 'integer', 'label' => 'Business ID'],
-                    'name' => ['type' => 'string', 'label' => 'Garage Name'],
-                    'city' => ['type' => 'string', 'label' => 'City'],
-                    'district' => ['type' => 'string', 'label' => 'District'],
-                    'phone' => ['type' => 'string', 'label' => 'Phone'],
-                    'service_bay_count' => ['type' => 'integer', 'label' => 'Service Bays'],
-                    'accepts_walkins' => ['type' => 'boolean', 'label' => 'Accepts Walk-ins'],
-                    'accepts_home_service' => ['type' => 'boolean', 'label' => 'Home Service'],
-                    'rating' => ['type' => 'number', 'label' => 'Rating'],
-                    'reviews_count' => ['type' => 'integer', 'label' => 'Reviews'],
-                    'status' => ['type' => 'string', 'label' => 'Status'],
-                    'is_featured' => ['type' => 'boolean', 'label' => 'Featured'],
-                    'created_at' => ['type' => 'datetime', 'label' => 'Registered Date'],
-                ],
-                'relationships' => [
-                    ['target' => 'businesses', 'from_key' => 'business_id', 'to_key' => 'id'],
-                ],
-            ],
-            [
-                'entity_key' => 'service_bookings',
-                'table_name' => 'service_bookings',
-                'display_name' => 'Garage Service Bookings',
-                'category' => 'Garages',
-                'date_column' => 'scheduled_date',
-                'search_keywords' => ['booking', 'bookings', 'appointment', 'appointments', 'service booking', 'حجوزات', 'مواعيد'],
-                'columns' => [
-                    'id' => ['type' => 'integer', 'label' => 'Booking ID'],
-                    'booking_code' => ['type' => 'string', 'label' => 'Booking Code'],
-                    'garage_id' => ['type' => 'integer', 'label' => 'Garage ID'],
-                    'customer_user_id' => ['type' => 'integer', 'label' => 'Customer User ID'],
-                    'scheduled_date' => ['type' => 'date', 'label' => 'Scheduled Date'],
-                    'vehicle_make' => ['type' => 'string', 'label' => 'Vehicle Make'],
-                    'vehicle_model' => ['type' => 'string', 'label' => 'Vehicle Model'],
-                    'vehicle_year' => ['type' => 'integer', 'label' => 'Vehicle Year'],
-                    'service_location_type' => ['type' => 'string', 'label' => 'Location Type'],
-                    'quoted_price' => ['type' => 'currency', 'label' => 'Quoted Price (' . base_currency_symbol() . ')'],
-                    'final_price' => ['type' => 'currency', 'label' => 'Final Price (' . base_currency_symbol() . ')'],
-                    'status' => ['type' => 'string', 'label' => 'Booking Status'],
-                    'payment_status' => ['type' => 'string', 'label' => 'Payment Status'],
-                    'created_at' => ['type' => 'datetime', 'label' => 'Created Date'],
-                ],
-                'relationships' => [
-                    ['target' => 'garages', 'from_key' => 'garage_id', 'to_key' => 'id'],
-                    ['target' => 'users', 'from_key' => 'customer_user_id', 'to_key' => 'id'],
                 ],
             ],
             [

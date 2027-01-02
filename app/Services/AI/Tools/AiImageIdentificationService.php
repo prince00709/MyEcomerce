@@ -6,8 +6,7 @@ use App\Models\AI\AiFeatureSetting;
 use App\Models\User;
 use App\Services\AI\AiConfigService;
 use App\Services\AI\AiGatewayService;
-use App\Services\AI\AutomotiveSafetyService;
-use App\Services\AI\DTOs\AiProviderException;
+use App\Services\AI\CommerceSafetyService;
 use App\Services\AI\DTOs\AiRequest;
 use App\Services\AI\PromptInjectionGuard;
 use App\Services\AI\PromptManagementService;
@@ -28,18 +27,18 @@ class AiImageIdentificationService
         private readonly AiGatewayService $gateway,
         private readonly PromptManagementService $prompts,
         private readonly PromptInjectionGuard $injectionGuard,
-        private readonly AutomotiveSafetyService $safety,
+        private readonly CommerceSafetyService $safety,
         private readonly AiCatalogToolService $catalogTool,
     ) {}
 
     /**
-     * Validate an uploaded part image, run vision identification ONLY on a vision-capable model,
-     * cross-check real ecomerceNext catalog matches, and return a confirmation payload.
+     * Validate an uploaded product image, run vision identification ONLY on a vision-capable model,
+     * cross-check real catalog matches, and return an honest confirmation payload.
      */
     public function identify(
         UploadedFile $file,
         ?string $customerNote = null,
-        array $vehicleContext = [],
+        array $filters = [],
         string $language = 'en',
         ?User $user = null,
         ?string $guestTokenHash = null,
@@ -54,15 +53,14 @@ class AiImageIdentificationService
         }
 
         if (($file->getSize() ?: 0) > ($maxKb * 1024)) {
-            abort(422, "Image exceeds maximum allowed size of " . round($maxKb / 1024, 1) . ' MB.');
+            abort(422, 'Image exceeds maximum allowed size of ' . round($maxKb / 1024, 1) . ' MB.');
         }
 
         $realMime = (string) ($file->getMimeType() ?: '');
         if (!in_array($realMime, self::ALLOWED_MIMES, true)) {
-            abort(422, 'Only JPEG, PNG, and WebP images are accepted for AI part identification.');
+            abort(422, 'Only JPEG, PNG, and WebP images are accepted for AI visual product search.');
         }
 
-        // Verify actual image header bytes (anti-polyglot / anti-spoofing)
         $imageInfo = @getimagesize($file->getRealPath());
         if ($imageInfo === false) {
             abort(422, 'Uploaded file failed image signature verification.');
@@ -91,17 +89,17 @@ class AiImageIdentificationService
             safetyEvaluation: $safetyEval
         );
 
-        $userPrompt = "Analyze this uploaded automotive image (spare part, packaging, OEM label, or damaged component).\n"
+        $userPrompt = "Analyze this uploaded product image (item, packaging, label, or style).\n"
             . "Return STRICT JSON with keys:\n"
             . "- potential_category (string)\n"
-            . "- potential_part_name (string)\n"
-            . "- potential_manufacturer (string or null)\n"
-            . "- potential_oem_numbers (array of strings)\n"
+            . "- potential_product_name (string)\n"
+            . "- potential_brand (string or null)\n"
+            . "- visible_attributes (array of concise strings such as color, material, size, style)\n"
             . "- condition_observation (string)\n"
             . "- confidence (\"low\" | \"medium\" | \"high\")\n"
             . "- uncertainty_notes (string)\n"
             . "- search_keywords (array of 2-5 concise English catalog search keywords)\n"
-            . "Never claim an exact match without verified catalog confirmation.";
+            . "Never claim an exact match when visual evidence is uncertain.";
 
         if ($safeNote !== '') {
             $userPrompt .= "\n\nCustomer note:\n" . $this->injectionGuard->wrapUntrusted('CUSTOMER_NOTE', $safeNote);
@@ -134,45 +132,29 @@ class AiImageIdentificationService
 
         $parsed = $this->parseJsonOutput($response->content);
 
-        // Safety check also runs on observed condition/part name (e.g., cracked brake rotor or leaking fuel injector)
         $obsText = implode(' ', array_filter([
             $safeNote,
             (string) ($parsed['potential_category'] ?? ''),
-            (string) ($parsed['potential_part_name'] ?? ''),
+            (string) ($parsed['potential_product_name'] ?? ''),
             (string) ($parsed['condition_observation'] ?? ''),
         ]));
         $combinedSafety = $this->safety->evaluate($obsText, $language);
 
-        // Search real ecomerceNext catalog using extracted OEMs and keywords
         $searchTerms = array_values(array_unique(array_filter(array_merge(
-            (array) ($parsed['potential_oem_numbers'] ?? []),
             (array) ($parsed['search_keywords'] ?? []),
-            array_filter([(string) ($parsed['potential_part_name'] ?? ''), (string) ($parsed['potential_category'] ?? '')])
+            (array) ($parsed['visible_attributes'] ?? []),
+            array_filter([
+                (string) ($parsed['potential_product_name'] ?? ''),
+                (string) ($parsed['potential_category'] ?? ''),
+                (string) ($parsed['potential_brand'] ?? ''),
+            ])
         ))));
 
-        $matches = $this->catalogTool->searchGroundedProducts($searchTerms, $vehicleContext, $user, 5);
+        $matches = $this->catalogTool->searchGroundedProducts($searchTerms, $filters, $user, 5);
 
-        // Determine strict verification status: ONLY verified_catalog_match if an extracted OEM exactly matches a real catalog product
-        $extractedNormalizedOems = array_map(
-            fn ($n) => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $n) ?? ''),
-            (array) ($parsed['potential_oem_numbers'] ?? [])
-        );
-        $extractedNormalizedOems = array_filter($extractedNormalizedOems, fn ($v) => strlen($v) >= 4);
-
-        $hasExactOemCatalogMatch = false;
-        foreach ($matches as $m) {
-            $prodOem = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($m['oem_number'] ?? '')) ?? '');
-            $prodPart = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($m['part_number'] ?? '')) ?? '');
-            if (($prodOem !== '' && in_array($prodOem, $extractedNormalizedOems, true))
-                || ($prodPart !== '' && in_array($prodPart, $extractedNormalizedOems, true))) {
-                $hasExactOemCatalogMatch = true;
-                break;
-            }
-        }
-
-        $verificationStatus = $hasExactOemCatalogMatch
-            ? 'verified_catalog_oem_match'
-            : (!empty($matches) ? 'potential_catalog_match' : 'unverified_visual_estimate');
+        $verificationStatus = !empty($matches) ? 'potential_catalog_match' : 'unverified_visual_estimate';
+        $productName = (string) ($parsed['potential_product_name'] ?? 'Product Item');
+        $category = (string) ($parsed['potential_category'] ?? 'General Product');
 
         return [
             'attachment' => [
@@ -182,16 +164,18 @@ class AiImageIdentificationService
                 'original_name' => Str::limit($file->getClientOriginalName(), 120, ''),
             ],
             'identification' => [
-                'potential_category' => $parsed['potential_category'] ?? 'Unidentified Automotive Part',
-                'potential_part_name' => $parsed['potential_part_name'] ?? 'Automotive Component',
-                'potential_manufacturer' => $parsed['potential_manufacturer'] ?? null,
-                'potential_oem_numbers' => array_values((array) ($parsed['potential_oem_numbers'] ?? [])),
+                'potential_category' => $category,
+                'potential_product_name' => $productName,
+                'potential_part_name' => $productName,
+                'potential_brand' => $parsed['potential_brand'] ?? null,
+                'potential_manufacturer' => $parsed['potential_brand'] ?? null,
+                'visible_attributes' => array_values((array) ($parsed['visible_attributes'] ?? [])),
                 'condition_observation' => $parsed['condition_observation'] ?? null,
                 'confidence' => in_array($parsed['confidence'] ?? '', ['low', 'medium', 'high'], true)
                     ? $parsed['confidence']
                     : 'low',
                 'uncertainty_notes' => $parsed['uncertainty_notes']
-                    ?? 'Visual identification is an estimate and must be confirmed against the physical part and OEM number.',
+                    ?? 'Visual search results are estimates based on image features; verify specifications before purchasing.',
                 'verification_status' => $verificationStatus,
                 'requires_user_confirmation' => true,
             ],
@@ -219,7 +203,6 @@ class AiImageIdentificationService
             return $decoded;
         }
 
-        // Fallback extract first JSON object
         if (preg_match('/\{[\s\S]*\}/', $clean, $m)) {
             $decoded = json_decode($m[0], true);
             if (is_array($decoded)) {
@@ -228,10 +211,10 @@ class AiImageIdentificationService
         }
 
         return [
-            'potential_category' => 'Automotive Spare Part',
-            'potential_part_name' => 'Visual Estimate',
-            'potential_manufacturer' => null,
-            'potential_oem_numbers' => [],
+            'potential_category' => 'General Product',
+            'potential_product_name' => 'Visual Estimate',
+            'potential_brand' => null,
+            'visible_attributes' => [],
             'condition_observation' => Str::limit($clean, 240),
             'confidence' => 'low',
             'uncertainty_notes' => 'Structured JSON could not be parsed cleanly from model output; please verify manually.',

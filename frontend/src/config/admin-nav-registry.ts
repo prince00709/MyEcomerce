@@ -35,6 +35,7 @@ export type AdminModuleId =
   | "sellers"
   | "marketing"
   | "reports"
+  | "staff"
   | "settings"
   | "ai";
 
@@ -416,6 +417,25 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
       ],
     },
     {
+      id: "staff",
+      href: "/admin/staff",
+      label: tr("Staff"),
+      icon: ico(Shield),
+      inSidebar: true,
+      mains: [
+        {
+          id: "staff-main",
+          href: "/admin/staff",
+          label: tr("Staff"),
+          icon: ico(Shield),
+          children: [
+            { id: "staff-all", href: "/admin/staff", label: tr("All Staffs"), group: 1 },
+            { id: "staff-roles", href: "/admin/staff?tab=roles", label: tr("Staff Permissions"), group: 2 },
+          ],
+        },
+      ],
+    },
+    {
       id: "settings",
       href: "/admin/languages",
       label: tr("Settings"),
@@ -489,16 +509,6 @@ export function buildAdminNavRegistry(isArabic: boolean, k?: AdminNavKpis, isAdm
             { id: "web-footer", href: "/admin/website/footer", label: tr("Footer"), group: 2 },
             { id: "web-pages", href: "/admin/website/pages", label: tr("Pages"), group: 3 },
             { id: "web-appearance", href: "/admin/website/appearance", label: tr("Appearance"), group: 3 },
-          ],
-        },
-        {
-          id: "staff-main",
-          href: "/admin/staff",
-          label: tr("Staffs"),
-          icon: ico(Shield),
-          children: [
-            { id: "staff-all", href: "/admin/staff", label: tr("All Staffs"), group: 1 },
-            { id: "staff-roles", href: "/admin/staff?tab=roles", label: tr("Staff Permissions"), group: 2 },
           ],
         },
         {

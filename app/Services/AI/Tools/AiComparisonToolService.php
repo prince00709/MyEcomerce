@@ -9,6 +9,7 @@ use App\Services\AI\AiConfigService;
 use App\Services\AI\AiGatewayService;
 use App\Services\AI\DTOs\AiRequest;
 use App\Services\AI\PromptManagementService;
+use App\Support\Settings;
 
 class AiComparisonToolService
 {
@@ -39,28 +40,33 @@ class AiComparisonToolService
             ->get();
 
         if ($products->count() < 2) {
-            abort(422, 'Select at least 2 valid published ecomerceNext products to run AI comparison explanation.');
+            abort(422, 'Select at least 2 valid published products to run AI comparison explanation.');
         }
 
-        $sanitizedProducts = $products->map(function (Product $p) {
+        $currencyCode = function_exists('base_currency_code') ? base_currency_code() : 'BDT';
+        $storeName = (string) Settings::get('website_name', 'ecomerceNext');
+
+        $sanitizedProducts = $products->map(function (Product $p) use ($currencyCode, $storeName) {
             $price = round((float) $p->unit_price, 2);
             return [
                 'id' => $p->id,
                 'name' => $p->name,
                 'brand' => $p->brand?->name,
-                'oem_number' => $p->oem_number ?? null,
-                'part_number' => $p->part_number ?? null,
-                'part_type' => $p->part_type ?? null,
+                'category' => $p->main_category?->name,
+                'sku' => $p->barcode ?: ('SKU-' . $p->id),
                 'condition' => $p->part_condition ?? 'new',
                 'price_hidden' => false,
-                'public_unit_price_sar' => $price,
+                'public_unit_price' => $price,
+                'currency' => $currencyCode,
                 'stock_status' => ((int) ($p->current_stock ?? 0)) > 0 ? 'in_stock' : 'out_of_stock',
+                'stock_qty' => (int) ($p->current_stock ?? 0),
                 'warranty' => $p->warranty_text ?? ($p->warranty?->getTranslation('text') ?? null),
-                'seller' => $p->user?->shop?->name ?? 'ecomerceNext',
+                'seller' => $p->user?->shop?->name ?? $storeName,
             ];
         })->values()->all();
 
         $grounded = [
+            'currency' => $currencyCode,
             'compared_products' => $sanitizedProducts,
             'priority' => $options['priority'] ?? 'best_value',
         ];
@@ -73,7 +79,7 @@ class AiComparisonToolService
             groundedData: $grounded
         );
 
-        $userPrompt = 'Compare these ecomerceNext products objectively across brand, OEM references, specifications, visible SAR prices, stock availability, and warranty. Highlight clear differences without inventing unsupported quality rankings.';
+        $userPrompt = "Compare these products objectively across brand, category, specifications, visible {$currencyCode} prices, stock availability, seller, and warranty. Clearly identify missing specifications instead of inventing them.";
 
         $response = $this->gateway->execute(
             featureKey: AiFeatureSetting::FEATURE_PRODUCT_COMPARISON,

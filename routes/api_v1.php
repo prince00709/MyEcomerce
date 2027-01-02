@@ -34,7 +34,6 @@ use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\SellerController;
 use App\Http\Controllers\Api\V1\TwoFactorController;
 use App\Http\Controllers\Api\V1\UploadController;
-use App\Http\Controllers\Api\V1\VehicleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,20 +47,21 @@ Route::get('/bootstrap', [BootstrapController::class, 'index']);
 Route::post('/locale', [BootstrapController::class, 'setLocale']);
 Route::post('/currency', [BootstrapController::class, 'setCurrency']);
 
-// Storefront AI Assistant
-Route::prefix('ai')->middleware('module:ai.assistant')->group(function () {
+// Storefront AI Assistant (Modular per-capability switchboard)
+Route::prefix('ai')->middleware('module:ai')->group(function () {
     Route::get('/status', [AiAssistantController::class, 'status']);
-    Route::get('/conversations', [AiAssistantController::class, 'listConversations'])->middleware('throttle:60,1');
-    Route::post('/conversations', [AiAssistantController::class, 'createConversation'])->middleware('throttle:30,1');
-    Route::get('/conversations/{uuid}', [AiAssistantController::class, 'showConversation'])->middleware('throttle:60,1');
-    Route::delete('/conversations/{uuid}', [AiAssistantController::class, 'deleteConversation'])->middleware('throttle:30,1');
-    Route::post('/conversations/{uuid}/messages', [AiAssistantController::class, 'sendMessage'])->middleware('throttle:20,1');
-    Route::post('/conversations/{uuid}/messages/stream', [AiAssistantController::class, 'streamMessage'])->middleware('throttle:20,1');
-    Route::post('/identify-image', [AiAssistantController::class, 'identifyImage'])->middleware('throttle:12,1');
-    Route::post('/compatibility/explain', [AiAssistantController::class, 'explainCompatibility'])->middleware('throttle:20,1');
-    Route::post('/compare/explain', [AiAssistantController::class, 'explainComparison'])->middleware('throttle:20,1');
-    Route::get('/garages/recommend', [AiAssistantController::class, 'recommendGarages'])->middleware('throttle:30,1');
-    Route::post('/recommendations/{id}/click', [AiAssistantController::class, 'trackRecommendationClick'])->middleware('throttle:60,1');
+    Route::middleware('module:ai.assistant')->group(function () {
+        Route::get('/conversations', [AiAssistantController::class, 'listConversations'])->middleware('throttle:60,1');
+        Route::post('/conversations', [AiAssistantController::class, 'createConversation'])->middleware('throttle:30,1');
+        Route::get('/conversations/{uuid}', [AiAssistantController::class, 'showConversation'])->middleware('throttle:60,1');
+        Route::delete('/conversations/{uuid}', [AiAssistantController::class, 'deleteConversation'])->middleware('throttle:30,1');
+        Route::post('/conversations/{uuid}/messages', [AiAssistantController::class, 'sendMessage'])->middleware('throttle:20,1');
+        Route::post('/conversations/{uuid}/messages/stream', [AiAssistantController::class, 'streamMessage'])->middleware('throttle:20,1');
+        Route::post('/recommendations/{id}/click', [AiAssistantController::class, 'trackRecommendationClick'])->middleware('throttle:60,1');
+    });
+    Route::post('/identify-image', [AiAssistantController::class, 'identifyImage'])->middleware(['module:ai.visual_search', 'throttle:12,1']);
+    Route::post('/compatibility/explain', [AiAssistantController::class, 'explainCompatibility'])->middleware(['module:ai.compatibility', 'throttle:20,1']);
+    Route::post('/compare/explain', [AiAssistantController::class, 'explainComparison'])->middleware(['module:ai.comparison', 'throttle:20,1']);
 });
 
 // Geo Location Lookups (Checkout & Customer Addresses)
@@ -124,15 +124,6 @@ Route::get('/feeds/meta-catalog.{format}', [AdminCatalogToolsController::class, 
     ->where('format', 'csv|xml')
     ->middleware('module:meta_catalog');
 Route::get('/orders/track', [ExtendedPortalController::class, 'trackOrderGet']);
-
-// Automotive Vehicle Fitment Selector
-Route::prefix('vehicles')->middleware('module:vehicle')->group(function () {
-    Route::get('/makes', [VehicleController::class, 'makes']);
-    Route::get('/makes/{makeId}/models', [VehicleController::class, 'models']);
-    Route::get('/models/{modelId}/years', [VehicleController::class, 'years']);
-    Route::get('/models/{modelId}/engines', [VehicleController::class, 'engines']);
-    Route::post('/select', [VehicleController::class, 'selectVehicle']);
-});
 
 // Catalog, Search, Product Details & Compare
 Route::get('/categories', [CatalogController::class, 'categories']);
@@ -425,14 +416,6 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
         ->middleware(['module:catalog.reviews', 'permission:manage_product_reviews|view_product_reviews']);
     Route::post('/reviews/{id}/toggle', [AdminExtendedController::class, 'toggleReview'])
         ->middleware(['module:catalog.reviews', 'permission:manage_product_reviews|publish_product_review']);
-
-    Route::middleware(['module:vehicle', 'permission:manage_vehicle_fitment'])->group(function () {
-        Route::get('/vehicles/makes', [AdminCatalogController::class, 'vehicleMakes']);
-        Route::post('/vehicles/makes', [AdminCatalogController::class, 'storeVehicleMake']);
-        Route::put('/vehicles/makes/{id}', [AdminCatalogController::class, 'updateVehicleMake']);
-        Route::delete('/vehicles/makes/{id}', [AdminCatalogController::class, 'deleteVehicleMake']);
-        Route::post('/vehicles/makes/{makeId}/models', [AdminCatalogController::class, 'storeVehicleModel']);
-    });
 
     Route::get('/orders', [AdminOperationsController::class, 'orders'])
         ->middleware('permission:view_all_orders|view_inhouse_orders|view_seller_orders|view_order_details');
@@ -890,7 +873,9 @@ Route::middleware(['auth:sanctum', 'api_v1_role:admin,staff'])->prefix('admin')-
     Route::post('/system/migrations/run', [AdminSettingsController::class, 'runMigrations'])->middleware('throttle:3,1');
 
     // Admin AI Management Suite
-    Route::prefix('ai')->middleware(['module:ai', 'permission:manage_ai_tools'])->group(function () {
+    // Admin configuration & master-toggle remain accessible to authorized admins even when AI is OFF (prevents self-lockout).
+    // AI Report execution remains gated by module:ai.reports (which cascades with master module:ai).
+    Route::prefix('ai')->middleware('permission:manage_ai_tools')->group(function () {
         Route::get('/dashboard', [AdminAiDashboardController::class, 'dashboard']);
         Route::patch('/master-toggle', [AdminAiDashboardController::class, 'toggleMaster']);
         Route::get('/settings', [AdminAiDashboardController::class, 'getSettings']);

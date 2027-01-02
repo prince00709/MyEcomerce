@@ -1004,7 +1004,7 @@ function AdminStaffInner() {
                 <Input
                   value={staffForm.phone}
                   onChange={(e) => setStaffForm((f) => ({ ...f, phone: e.target.value }))}
-                  placeholder={tr("+966 5X XXX XXXX")}
+                  placeholder={tr("+880 1XXX-XXXXXX")}
                 />
               </label>
               <label className="block space-y-1.5">

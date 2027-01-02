@@ -157,12 +157,12 @@ export function AiReportDocumentView({
       ?.website_footer;
     return {
       name: site?.name || "ecomerceNext",
-      motto: site?.motto || "Genuine Auto Parts Across Saudi Arabia",
+      motto: site?.motto || "Multi-Vendor Online Marketplace",
       logoWhite: site?.logo_white || site?.logo || null,
       logoDark: site?.logo || null,
-      phone: site?.contact_phone || "+966 11 510 8420",
-      email: site?.contact_email || "sales@ecomercenext.com",
-      address: site?.contact_address || "Riyadh, Kingdom of Saudi Arabia",
+      phone: site?.contact_phone || "",
+      email: site?.contact_email || "support@ecomercenext.com",
+      address: site?.contact_address || "",
       crNumber: footer?.cr_number || "",
       vatNumber: footer?.vat_number || "",
     };

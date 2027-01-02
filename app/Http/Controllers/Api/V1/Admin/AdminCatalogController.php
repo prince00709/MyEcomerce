@@ -18,12 +18,7 @@ use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\ProductTax;
 use App\Models\ProductTranslation;
-use App\Models\ProductVehicleFitment;
 use App\Models\Tax;
-use App\Models\VehicleEngine;
-use App\Models\VehicleMake;
-use App\Models\VehicleModel;
-use App\Models\VehicleYear;
 use App\Models\Warranty;
 use App\Models\WholesalePrice;
 use App\Services\Localization;
@@ -290,13 +285,6 @@ class AdminCatalogController extends Controller
             ])->values();
         }
 
-        $vehicleMakes = Schema::hasTable('vehicle_makes')
-            ? VehicleMake::where('status', 1)->orderBy('sort')->orderBy('name')->get()->map(fn ($m) => [
-                'id' => $m->id,
-                'name' => $m->name,
-            ])->values()
-            : collect();
-
         return $this->successResponse([
             'categories' => $buildCategoryTree(0),
             'brands' => $brands,
@@ -306,7 +294,6 @@ class AdminCatalogController extends Controller
             'attributes' => $attributes,
             'warranties' => $warranties,
             'notes' => $notes,
-            'vehicle_makes' => $vehicleMakes,
             'settings' => [
                 'cash_payment' => (string) get_setting('cash_payment', '1') === '1',
                 'shipping_type' => (string) get_setting('shipping_type', 'product_wise_shipping'),
@@ -416,11 +403,6 @@ class AdminCatalogController extends Controller
             'part_condition' => ['nullable', 'in:new,used,refurbished'],
             'part_type' => ['nullable', 'string', 'max:40'],
             'warranty_text' => ['nullable', 'string', 'max:255'],
-            'fitments' => ['nullable', 'array'],
-            'fitments.*.vehicle_make_id' => ['nullable', 'integer'],
-            'fitments.*.vehicle_model_id' => ['nullable', 'integer'],
-            'fitments.*.vehicle_year_id' => ['nullable', 'integer'],
-            'fitments.*.vehicle_engine_id' => ['nullable', 'integer'],
 
             // Warranty
             'has_warranty' => ['nullable', 'boolean'],
@@ -657,22 +639,6 @@ class AdminCatalogController extends Controller
                     ]
                 );
                 \App\Services\PricingService::flush();
-            }
-
-            // Vehicle Fitments
-            if (Schema::hasTable('product_vehicle_fitments') && !empty($validated['fitments'])) {
-                foreach ($validated['fitments'] as $fit) {
-                    if (empty($fit['vehicle_make_id']) || empty($fit['vehicle_model_id'])) {
-                        continue;
-                    }
-                    ProductVehicleFitment::create([
-                        'product_id' => $product->id,
-                        'vehicle_make_id' => (int) $fit['vehicle_make_id'],
-                        'vehicle_model_id' => (int) $fit['vehicle_model_id'],
-                        'vehicle_year_id' => !empty($fit['vehicle_year_id']) ? (int) $fit['vehicle_year_id'] : null,
-                        'vehicle_engine_id' => !empty($fit['vehicle_engine_id']) ? (int) $fit['vehicle_engine_id'] : null,
-                    ]);
-                }
             }
 
             // Frequently Bought Products
@@ -1156,151 +1122,5 @@ class AdminCatalogController extends Controller
         }
         Brand::findOrFail($id)->delete();
         return $this->successResponse(null, translate('Brand deleted.'));
-    }
-
-    // --- Vehicles (ecomerceNext Compatibility) ---
-    public function vehicleMakes()
-    {
-        $makes = VehicleMake::with(['models.years', 'models.engines'])
-            ->withCount('models')
-            ->orderBy('sort')
-            ->orderBy('name')
-            ->get()
-            ->map(function ($m) {
-                $logoUrl = null;
-                $logoId = null;
-                if (!empty($m->logo)) {
-                    if (is_numeric($m->logo)) {
-                        $logoId = (int) $m->logo;
-                        $resolved = uploaded_asset($logoId);
-                        $logoUrl = $resolved ?: null;
-                    } elseif (str_starts_with((string) $m->logo, 'http://') || str_starts_with((string) $m->logo, 'https://')) {
-                        $logoUrl = (string) $m->logo;
-                    } else {
-                        $logoUrl = static_asset(ltrim((string) $m->logo, '/'));
-                    }
-                }
-                return [
-                    'id' => $m->id,
-                    'name' => $m->name,
-                    'slug' => $m->slug,
-                    'logo_id' => $logoId,
-                    'logo' => $logoUrl,
-                    'status' => (bool) $m->status,
-                    'sort' => (int) $m->sort,
-                    'models_count' => (int) $m->models_count,
-                    'models' => $m->models->map(fn ($mod) => [
-                        'id' => $mod->id,
-                        'name' => $mod->name,
-                        'years' => $mod->years->map(fn ($y) => ['id' => $y->id, 'year_start' => $y->year_start, 'year_end' => $y->year_end, 'label' => $y->label()]),
-                        'engines' => $mod->engines->map(fn ($e) => ['id' => $e->id, 'name' => $e->name, 'capacity' => $e->capacity, 'fuel_type' => $e->fuel_type]),
-                    ]),
-                ];
-            });
-
-        return $this->successResponse($makes);
-    }
-
-    public function storeVehicleMake(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'sort' => ['nullable', 'integer'],
-            'logo' => ['nullable', 'integer'],
-            'status' => ['nullable', 'boolean'],
-        ]);
-
-        $slug = Str::slug($validated['name']);
-        if (VehicleMake::where('slug', $slug)->exists()) {
-            $slug .= '-' . rand(10, 99);
-        }
-
-        $make = VehicleMake::create([
-            'name' => $validated['name'],
-            'slug' => $slug,
-            'logo' => $validated['logo'] ?? null,
-            'status' => $request->has('status') ? ($request->boolean('status') ? 1 : 0) : 1,
-            'sort' => (int) ($validated['sort'] ?? 0),
-        ]);
-
-        return $this->successResponse($make, translate('Vehicle make added.'), 201);
-    }
-
-    public function updateVehicleMake(int $id, Request $request)
-    {
-        $make = VehicleMake::findOrFail($id);
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:120'],
-            'sort' => ['nullable', 'integer'],
-            'logo' => ['nullable', 'integer'],
-            'status' => ['nullable', 'boolean'],
-        ]);
-
-        if (isset($validated['name'])) {
-            $make->name = $validated['name'];
-        }
-        if ($request->has('sort')) {
-            $make->sort = (int) ($validated['sort'] ?? 0);
-        }
-        if ($request->has('logo')) {
-            $make->logo = $validated['logo'] ?: null;
-        }
-        if ($request->has('status')) {
-            $make->status = $request->boolean('status') ? 1 : 0;
-        }
-        $make->save();
-
-        return $this->successResponse($make, translate('Vehicle make updated.'));
-    }
-
-    public function deleteVehicleMake(int $id)
-    {
-        $make = VehicleMake::with('models')->findOrFail($id);
-        foreach ($make->models as $model) {
-            $model->years()->delete();
-            $model->engines()->delete();
-            $model->delete();
-        }
-        $make->delete();
-        return $this->successResponse(null, translate('Vehicle make deleted.'));
-    }
-
-    public function storeVehicleModel(int $makeId, Request $request)
-    {
-        $make = VehicleMake::findOrFail($makeId);
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'year_start' => ['nullable', 'integer', 'min:1950', 'max:2100'],
-            'year_end' => ['nullable', 'integer', 'min:1950', 'max:2100'],
-            'engine_name' => ['nullable', 'string', 'max:120'],
-            'capacity' => ['nullable', 'string', 'max:40'],
-            'fuel_type' => ['nullable', 'string', 'max:40'],
-        ]);
-
-        $model = VehicleModel::create([
-            'vehicle_make_id' => $make->id,
-            'name' => $validated['name'],
-            'slug' => Str::slug($validated['name']) . '-' . rand(10, 99),
-            'status' => 1,
-        ]);
-
-        if (!empty($validated['year_start'])) {
-            VehicleYear::create([
-                'vehicle_model_id' => $model->id,
-                'year_start' => (int) $validated['year_start'],
-                'year_end' => (int) ($validated['year_end'] ?? $validated['year_start']),
-            ]);
-        }
-
-        if (!empty($validated['engine_name'])) {
-            VehicleEngine::create([
-                'vehicle_model_id' => $model->id,
-                'name' => $validated['engine_name'],
-                'capacity' => $validated['capacity'] ?? null,
-                'fuel_type' => $validated['fuel_type'] ?? null,
-            ]);
-        }
-
-        return $this->successResponse($model->load(['years', 'engines']), translate('Vehicle model added.'), 201);
     }
 }

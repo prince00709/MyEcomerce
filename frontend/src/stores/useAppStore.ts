@@ -3,18 +3,16 @@
 import { create } from "zustand";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { notify } from "@/lib/toast";
-import type { ApiResponse, SelectedVehicle } from "@/types";
+import type { ApiResponse } from "@/types";
 import { tr } from "@/lib/i18n";
 
 interface AppStoreState {
   compareIds: number[];
   wishlistCount: number;
-  selectedVehicle: SelectedVehicle | null;
   mobileMenuOpen: boolean;
   isAdminAccount: boolean;
-  setInitialCounts: (compareIds: number[], wishlistCount: number, vehicle: SelectedVehicle | null) => void;
+  setInitialCounts: (compareIds: number[], wishlistCount: number) => void;
   setMobileMenuOpen: (open: boolean) => void;
-  setSelectedVehicle: (vehicle: SelectedVehicle | null) => void;
   setIsAdminAccount: (isAdmin: boolean) => void;
   toggleCompare: (productId: number) => Promise<void>;
   clearCompare: () => void;
@@ -24,16 +22,13 @@ interface AppStoreState {
 export const useAppStore = create<AppStoreState>((set, get) => ({
   compareIds: [],
   wishlistCount: 0,
-  selectedVehicle: null,
   mobileMenuOpen: false,
   isAdminAccount: false,
 
-  setInitialCounts: (compareIds, wishlistCount, selectedVehicle) =>
-    set({ compareIds, wishlistCount, selectedVehicle }),
+  setInitialCounts: (compareIds, wishlistCount) =>
+    set({ compareIds, wishlistCount }),
 
   setMobileMenuOpen: (mobileMenuOpen) => set({ mobileMenuOpen }),
-
-  setSelectedVehicle: (selectedVehicle) => set({ selectedVehicle }),
 
   setIsAdminAccount: (isAdminAccount) => set({ isAdminAccount }),
 

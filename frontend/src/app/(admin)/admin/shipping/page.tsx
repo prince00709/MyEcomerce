@@ -43,7 +43,7 @@ import { tr } from "@/lib/i18n";
 import { intlLocale } from "@/lib/i18n";
 
 interface ProviderData {
-  key: "pathao" | "steadfast" | "redx" | "dhl" | "local_ksa" | string;
+  key: "pathao" | "steadfast" | "redx" | "dhl" | "local_express" | string;
   name: string;
   abbr: string;
   color: string;
@@ -113,7 +113,7 @@ interface ShippingData {
   shipping_cost_admin: string;
   has_state: boolean;
   checkout_address_fields?: CheckoutAddressFields;
-  ksa_providers: ProviderData[];
+  shipping_providers?: ProviderData[];
   countries: CountryItem[];
   carriers: CarrierItem[];
   zones: ZoneItem[];
@@ -181,7 +181,7 @@ const PROVIDER_LOGO_MAP: Record<string, string> = {
   steadfast: "/images/carriers/steadfast.svg",
   redx: "/images/carriers/redx.svg",
   dhl: "/images/carriers/dhl.svg",
-  local_ksa: "/images/carriers/express.svg",
+  local_express: "/images/carriers/express.svg",
 };
 
 function resolveCarrierLogo(name: string, customUrl?: string | null): string | null {
@@ -203,7 +203,7 @@ const PROVIDER_FIELD_META: Record<string, { label: string; placeholder: string; 
   REDX_API_TOKEN: { get label() { return tr("RedX API Token"); }, get placeholder() { return tr("RedX Bearer Token"); }, secret: true },
   DHL_API_KEY: { get label() { return tr("DHL Express API Key"); }, get placeholder() { return tr("International DHL API Key"); }, secret: true },
   FEDEX_API_KEY: { get label() { return tr("FedEx API Key"); }, get placeholder() { return tr("International FedEx API Key"); }, secret: true },
-  LOCAL_KSA_DELIVERY_LABEL: { get label() { return tr("Display Label"); }, get placeholder() { return tr("Standard Express Delivery"); } },
+  LOCAL_EXPRESS_DELIVERY_LABEL: { get label() { return tr("Display Label"); }, get placeholder() { return tr("Standard Express Delivery"); } },
 };
 
 const TAB_HEADER_META: Record<ShippingTab, { title: string; subtitle: string; guidelines: Array<{ title: string; text: string }> }> = {
@@ -1243,7 +1243,7 @@ function AdminShippingContent() {
   if (isLoading || !data) return <TableSkeleton rows={6} cols={4} />;
 
   // Derived metrics for per-tab KPIs
-  const providers = data.ksa_providers || [];
+  const providers = data.shipping_providers || [];
   const zones = data.zones || [];
   const carriers = data.carriers || [];
   const countries = data.countries || [];

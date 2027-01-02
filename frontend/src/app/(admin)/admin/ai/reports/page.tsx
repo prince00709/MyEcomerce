@@ -52,9 +52,9 @@ const QUICK_PROMPTS = [
     prompt: "Generate a sales and orders summary grouped by payment status and delivery status with total revenue and average order value",
   },
   {
-    get label() { return tr("Top 20 Best-Selling Parts"); },
+    get label() { return tr("Top 20 Best-Selling Products"); },
     category: "Catalog",
-    prompt: "Show the top 20 best-selling spare parts with category, brand, OEM number, unit price, stock quantity, and units sold",
+    prompt: "Show the top 20 best-selling products with category, brand, SKU, unit price, stock quantity, and units sold",
   },
   {
     get label() { return tr("Warehouse Inventory Stocks"); },
@@ -62,14 +62,14 @@ const QUICK_PROMPTS = [
     prompt: "Generate a unified inventory stock report across warehouses showing on-hand, reserved, low-stock threshold, and average cost",
   },
   {
-    get label() { return tr("Verified Garages Overview"); },
-    category: "Garages",
-    prompt: "List verified garages by city with service bays, rating, review count, and status",
+    get label() { return tr("Seller Performance Summary"); },
+    category: "Sellers",
+    prompt: "List active sellers with total orders, gross sales, average order value, and verification status",
   },
   {
     get label() { return tr("B2B RFQ Pipeline"); },
     category: "B2B & RFQ",
-    prompt: "Summarize B2B RFQ requests by status and city with total quoted amount in SAR",
+    prompt: "Summarize B2B RFQ requests by status and city with total quoted amount in store currency",
   },
   {
     get label() { return tr("AI Assistant Chats & Replies"); },
@@ -291,7 +291,7 @@ export default function AdminAiReportsPage() {
                 <div>
                   <h2 className="text-sm font-bold text-[#111111]">{tr("Ask for Any ecomerceNext Business Report")}</h2>
                   <p className="text-[11px] text-[#666D7A]">
-                    {tr("Validated against 22 approved ecomerceNext tables (Sales, Catalog, Inventory, POS, Sellers, B2B RFQs, Garages, Finance, AI Usage)")}</p>
+                    {tr("Validated against approved ecomerceNext tables (Sales, Catalog, Inventory, POS, Sellers, B2B RFQs, Finance, AI Usage)")}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1 rounded-lg border border-[#E2E5EC] bg-[#F8F9FB] p-0.5 text-[11px]">

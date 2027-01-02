@@ -9,6 +9,7 @@ use App\Models\AI\AiModel;
 use App\Models\AI\AiModelPricing;
 use App\Services\AI\AiConfigService;
 use App\Services\AuditLogService;
+use App\Services\ModuleManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -32,10 +33,20 @@ class AdminAiFeatureController extends Controller
             'secondaryProvider:id,slug,display_name,is_active',
             'secondaryModel:id,ai_provider_id,model_identifier,display_name,capabilities,is_active',
             'promptTemplate:id,key,name,active_version_id',
-        ])->orderBy('sort_order')->get();
+        ])
+            ->where('feature_key', '!=', 'ai_garage_recommendations')
+            ->orderBy('sort_order')
+            ->get()
+            ->map(function (AiFeatureSetting $feature) {
+                $moduleKey = AiFeatureSetting::moduleKeyFor($feature->feature_key);
+                $feature->setAttribute('module_key', $moduleKey);
+                $feature->setAttribute('effective_enabled', $this->config->isFeatureEnabled($feature->feature_key));
+                return $feature;
+            });
 
         return $this->successResponse([
             'master_enabled' => $this->config->isMasterEnabled(),
+            'modules' => ModuleManager::aiModulesStatus(),
             'features' => $features,
         ]);
     }
@@ -45,7 +56,17 @@ class AdminAiFeatureController extends Controller
      */
     public function update(Request $request, string $featureKey)
     {
-        $feature = AiFeatureSetting::where('feature_key', $featureKey)->firstOrFail();
+        if ($featureKey === 'ai_garage_recommendations') {
+            abort(404, 'Removed legacy AI feature.');
+        }
+
+        $feature = AiFeatureSetting::where('feature_key', $featureKey)->first();
+        if (!$feature && isset(AiFeatureSetting::LEGACY_KEY_MAP[$featureKey])) {
+            $feature = AiFeatureSetting::where('feature_key', AiFeatureSetting::LEGACY_KEY_MAP[$featureKey])->first();
+        }
+        if (!$feature) {
+            abort(404, 'AI feature not found.');
+        }
 
         $validated = $request->validate([
             'is_enabled' => 'sometimes|boolean',
@@ -86,6 +107,13 @@ class AdminAiFeatureController extends Controller
         $feature->updated_by = $admin?->id;
         $feature->save();
 
+        if (array_key_exists('is_enabled', $validated)) {
+            $moduleKey = AiFeatureSetting::moduleKeyFor($feature->feature_key);
+            if ($moduleKey) {
+                ModuleManager::syncModuleActivationFromAi($moduleKey, (bool) $validated['is_enabled'], $admin);
+            }
+        }
+
         AiConfigService::clearCache();
 
         $this->auditLog->record(
@@ -113,8 +141,14 @@ class AdminAiFeatureController extends Controller
             ->orderBy('priority')
             ->get();
 
+        $costCurrency = $this->config->resolveCostCurrency();
+
         return $this->successResponse([
-            'sar_per_usd' => (float) ($this->config->getSetting('sar_per_usd', 3.75) ?: 3.75),
+            'cost_currency' => $costCurrency,
+            'cost_currency_code' => $costCurrency['code'],
+            'cost_currency_symbol' => $costCurrency['symbol'],
+            'cost_currency_rate' => $costCurrency['rate_per_usd'],
+            'sar_per_usd' => $costCurrency['rate_per_usd'],
             'global_monthly_spending_limit_usd' => (float) ($this->config->getSetting('global_monthly_spending_limit_usd', 250) ?: 0),
             'warning_threshold_percent' => (int) ($this->config->getSetting('warning_threshold_percent', 80) ?: 80),
             'models' => $models,
@@ -131,11 +165,15 @@ class AdminAiFeatureController extends Controller
             'input_cost_per_1m_usd' => 'required|numeric|min:0',
             'output_cost_per_1m_usd' => 'required|numeric|min:0',
             'image_cost_usd' => 'nullable|numeric|min:0',
-            'sar_rate' => 'nullable|numeric|min:0.1|max:100',
+            'cost_currency_rate' => 'nullable|numeric|min:0.0001|max:100000',
+            'sar_rate' => 'nullable|numeric|min:0.0001|max:100000',
             'notes' => 'nullable|string|max:255',
         ]);
 
-        $pricing = DB::transaction(function () use ($model, $validated) {
+        $costCurrency = $this->config->resolveCostCurrency();
+        $resolvedRate = (float) ($validated['cost_currency_rate'] ?? $validated['sar_rate'] ?? $costCurrency['rate_per_usd']);
+
+        $pricing = DB::transaction(function () use ($model, $validated, $resolvedRate) {
             AiModelPricing::where('ai_model_id', $model->id)->where('is_active', true)->update(['is_active' => false]);
 
             return AiModelPricing::create([
@@ -144,7 +182,7 @@ class AdminAiFeatureController extends Controller
                 'output_cost_per_1m_usd' => (float) $validated['output_cost_per_1m_usd'],
                 'image_cost_usd' => (float) ($validated['image_cost_usd'] ?? 0),
                 'currency_code' => 'USD',
-                'sar_rate' => (float) ($validated['sar_rate'] ?? $this->config->getSetting('sar_per_usd', 3.75)),
+                'sar_rate' => $resolvedRate,
                 'effective_from' => now(),
                 'is_active' => true,
                 'notes' => $validated['notes'] ?? null,

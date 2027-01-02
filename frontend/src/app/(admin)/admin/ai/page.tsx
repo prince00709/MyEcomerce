@@ -49,17 +49,27 @@ import { intlLocale } from "@/lib/i18n";
 
 interface DashboardPayload {
   master_enabled: boolean;
+  cost_currency?: {
+    code: string;
+    symbol: string;
+    rate_per_usd: number;
+  };
   kpis: {
     today_requests: number;
     today_tokens: number;
     today_cost_usd: number;
+    today_cost_local?: number;
     today_cost_sar: number;
     month_requests: number;
     month_failed: number;
     month_fallbacks: number;
     month_tokens: number;
     month_cost_usd: number;
+    month_cost_local?: number;
     month_cost_sar: number;
+    cost_currency_code?: string;
+    cost_currency_symbol?: string;
+    cost_currency_rate?: number;
     avg_latency_ms: number;
     active_providers_count: number;
     total_providers_count: number;
@@ -132,7 +142,7 @@ export default function AdminAiDashboardPage() {
       <AdminPageHeader
         title={tr("AI Management — Dashboard")}
         subtitle={
-          tr("Centralized control for multi-provider AI routing, models, safety guardrails, usage, and SAR/USD costs.")
+          tr("Centralized control for multi-provider AI routing, models, safety guardrails, usage, and multi-currency costs.")
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +211,7 @@ export default function AdminAiDashboardPage() {
                 <p className="mt-0.5 text-xs text-[#3F444E]">
                   {enabled
                     ? tr("Public AI Assistant and enabled sub-features are active across ecomerceNext.")
-                    : tr("All public AI functionality is suspended. Standard search, comparison, checkout, and garages remain fully operational.")}
+                    : tr("All public AI functionality is suspended. Standard search, comparison, checkout, and store features remain fully operational.")}
                 </p>
               </div>
             </div>
@@ -238,7 +248,7 @@ export default function AdminAiDashboardPage() {
               },
               {
                 label: tr("Est. Monthly Cost"),
-                value: `SAR ${k.month_cost_sar.toFixed(2)}`,
+                value: `${k.cost_currency_code || data.cost_currency?.code || "USD"} ${(k.month_cost_local ?? k.month_cost_usd).toFixed(2)}`,
                 hint: tr("${month_cost_usd} USD ({budget_utilization_pct}%)", { month_cost_usd: k.month_cost_usd.toFixed(4), budget_utilization_pct: k.budget_utilization_pct }),
               },
               {

@@ -350,6 +350,24 @@ export default function AdminAiProvidersPage() {
         <TableSkeleton rows={5} cols={6} />
       ) : isError || !data ? (
         <ErrorState title={tr("Failed to load providers")} onRetry={() => refetch()} />
+      ) : providersList.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#CBD1DC] bg-white p-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F6F8] text-[#111111]">
+            <Server className="h-6 w-6" />
+          </div>
+          <h3 className="mt-4 text-sm font-bold text-[#111111]">
+            {tr("No AI providers configured yet")}
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-md text-xs text-[#666D7A]">
+            {tr("Add an AI provider (Google Gemini, OpenAI, Anthropic Claude, DeepSeek, or a custom HTTPS endpoint) with an encrypted API key to enable AI shopping, visual search, and executive reporting.")}
+          </p>
+          <div className="mt-5 flex justify-center gap-2">
+            <Button size="sm" onClick={startCreate}>
+              <Plus className="me-1.5 h-3.5 w-3.5" />
+              {tr("Add First Provider")}
+            </Button>
+          </div>
+        </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {providersList.map((p) => (

@@ -230,8 +230,7 @@ function BootstrapProviderInner({
     if (bootstrap) {
       setInitialCounts(
         bootstrap.counts.compare_ids || [],
-        isAdmin ? 0 : (bootstrap.counts.wishlist || 0),
-        bootstrap.selected_vehicle || null
+        isAdmin ? 0 : (bootstrap.counts.wishlist || 0)
       );
     }
   }, [bootstrap, setInitialCounts, setIsAdminAccount]);
@@ -414,6 +413,19 @@ function BootstrapProviderInner({
   const isAiFeatureEnabled = useCallback(
     (featureKey: string) => {
       if (!isModuleEnabled("ai") || !bootstrap?.ai?.enabled) return false;
+      const featureToModule: Record<string, string> = {
+        ai_shopping_assistant: "ai.assistant",
+        ai_parts_assistant: "ai.assistant",
+        ai_product_identification: "ai.visual_search",
+        ai_product_compatibility: "ai.compatibility",
+        ai_vehicle_compatibility: "ai.compatibility",
+        ai_product_comparison: "ai.comparison",
+        ai_voice_assistant: "ai.voice",
+        ai_multilingual_assistant: "ai.multilingual",
+        ai_report_generator: "ai.reports",
+      };
+      const moduleKey = featureToModule[featureKey];
+      if (moduleKey && !isModuleEnabled(moduleKey)) return false;
       const features = bootstrap.ai.features;
       if (!features || !(featureKey in features)) return false;
       return Boolean(features[featureKey]);

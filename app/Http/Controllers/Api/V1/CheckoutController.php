@@ -25,6 +25,7 @@ use App\Models\State;
 use App\Models\User;
 use App\Models\Zone;
 use App\Services\InvoiceAccessService;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -59,8 +60,16 @@ class CheckoutController extends Controller
 
         $countries = Country::where('status', 1)->orderBy('name')->get(['id', 'name', 'code']);
 
-        $saudi = Country::where('code', 'BD')->orWhere('name', 'like', '%Bangladesh%')->first();
-        $ksaStates = $saudi ? State::where('country_id', $saudi->id)->where('status', 1)->orderBy('name')->get(['id', 'name']) : collect();
+        $defaultCountryCode = strtoupper(trim((string) Settings::get('default_country_code', '')));
+        $defaultCountry = $defaultCountryCode !== ''
+            ? Country::where('code', $defaultCountryCode)->where('status', 1)->first()
+            : null;
+        if (!$defaultCountry) {
+            $defaultCountry = $countries->first();
+        }
+        $defaultStates = $defaultCountry
+            ? State::where('country_id', $defaultCountry->id)->where('status', 1)->orderBy('name')->get(['id', 'name'])
+            : collect();
 
         $paymentMethods = $this->getAvailablePaymentMethods();
         $shippingProviders = $this->getAvailableShippingProviders();
@@ -114,8 +123,8 @@ class CheckoutController extends Controller
             'cart' => $cartController->buildCartPayload($request),
             'addresses' => $addresses,
             'countries' => $countries,
-            'default_country_id' => $saudi?->id ?? $countries->first()?->id,
-            'ksa_states' => $ksaStates,
+            'default_country_id' => $defaultCountry?->id ?? $countries->first()?->id,
+            'default_states' => $defaultStates,
             'payment_methods' => $paymentMethods,
             'shipping_providers' => $shippingProviders,
             'active_zones' => $activeZones,
@@ -868,10 +877,10 @@ class CheckoutController extends Controller
                 'sandbox' => $this->liveFlag('shipping_provider_dhl_sandbox', true),
             ];
         }
-        if ($this->liveFlag('shipping_provider_local_ksa_active', true)) {
+        if ($this->liveFlag('shipping_provider_local_express_active', true)) {
             $providers[] = [
-                'code' => 'local_ksa',
-                'name' => $this->settingValue('LOCAL_KSA_DELIVERY_LABEL', 'Standard Express Delivery'),
+                'code' => 'local_express',
+                'name' => $this->settingValue('LOCAL_EXPRESS_DELIVERY_LABEL', 'Standard Express Delivery'),
                 'sandbox' => false,
             ];
         }
@@ -927,14 +936,14 @@ class CheckoutController extends Controller
             ];
         }
         if ($this->isPaymentMethodActive('bank_transfer_payment', 'bank_transfer', true)) {
-            $bankName = $this->settingValue('SAUDI_BANK_NAME', 'BRAC Bank — Bangladesh');
-            $beneficiary = $this->settingValue('SAUDI_BANK_BENEFICIARY', 'ecomerceNext Commerce Ltd.');
-            $iban = $this->settingValue('SAUDI_BANK_IBAN', 'BRAKBDDH / Routing 060261726');
-            $account = $this->settingValue('SAUDI_BANK_ACCOUNT_NUMBER', '');
+            $bankName = $this->settingValue('BANK_TRANSFER_NAME', '');
+            $beneficiary = $this->settingValue('BANK_TRANSFER_BENEFICIARY', (string) Settings::get('website_name', 'ecomerceNext'));
+            $iban = $this->settingValue('BANK_TRANSFER_IBAN', '');
+            $account = $this->settingValue('BANK_TRANSFER_ACCOUNT_NUMBER', '');
             $methods[] = [
                 'code' => 'bank_transfer',
                 'name' => translate('Bank Transfer (BEFTN / SWIFT)'),
-                'description' => "{$bankName} • {$beneficiary} • {$iban}",
+                'description' => implode(' • ', array_filter([$bankName, $beneficiary, $iban])) ?: translate('Direct Bank Transfer'),
                 'type' => 'offline',
                 'badges' => ['BEFTN', 'SWIFT', 'B2B'],
                 'bank_details' => [

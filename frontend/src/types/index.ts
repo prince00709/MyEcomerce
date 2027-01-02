@@ -230,16 +230,6 @@ export interface ProductCardItem {
   todays_deal: boolean;
 }
 
-export interface SelectedVehicle {
-  make_id: number;
-  make_name: string;
-  model_id?: number | null;
-  model_name?: string | null;
-  year?: number | null;
-  engine_id?: number | null;
-  label: string;
-}
-
 export interface CartItem {
   id: number;
   product_id: number;
@@ -425,7 +415,6 @@ export interface BootstrapData {
   all_mega_categories?: CategoryItem[];
   brands?: BrandItem[];
   footer_pages: Array<{ id: number; title: string; slug: string; type: string }>;
-  selected_vehicle: SelectedVehicle | null;
   counts: {
     cart: number;
     wishlist: number;

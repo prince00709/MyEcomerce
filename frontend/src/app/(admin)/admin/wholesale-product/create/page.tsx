@@ -1085,7 +1085,7 @@ export default function AdminWholesaleProductCreatePage() {
                   rows={5}
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  placeholder={tr("Write detailed wholesale product specifications, OEM part numbers, carton dimensions, and vehicle compatibility...")}
+                  placeholder={tr("Write detailed wholesale product specifications, model numbers, carton dimensions, and packaging notes...")}
                   className="w-full rounded-xl border border-slate-200 p-3.5 text-xs leading-relaxed text-slate-900 focus:border-[var(--sg-red)] focus:outline-none focus:ring-2 focus:ring-rose-100"
                 />
               </div>
@@ -1095,7 +1095,7 @@ export default function AdminWholesaleProductCreatePage() {
                 <MediaUploaderField
                   acceptType="document"
                   files={form.pdf}
-                  helperText={tr("Attach technical datasheet, OEM fitment chart, or wholesale catalog PDF")}
+                  helperText={tr("Attach technical datasheet, specification sheet, or wholesale catalog PDF")}
                   onChange={(pdf) => setForm((f) => ({ ...f, pdf }))}
                 />
               </div>

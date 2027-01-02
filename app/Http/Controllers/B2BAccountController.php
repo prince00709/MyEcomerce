@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Country;
 use App\Models\CustomerGroup;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -26,21 +28,36 @@ class B2BAccountController extends Controller
             'company_name' => ['required', 'string', 'max:180'],
             'commercial_registration_no' => ['required', 'string', 'max:60'],
             'vat_number' => ['nullable', 'string', 'max:60'],
-            'business_type' => ['required', 'in:wholesaler,retailer,workshop,distributor,fleet'],
+            'business_type' => ['required', 'in:wholesaler,retailer,corporate,distributor,workshop,fleet'],
+            'country' => ['nullable', 'string', 'max:100'],
             'city' => ['required', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $cleanPhone = preg_replace('/[^\d+]/', '', $validated['phone']);
-        if (!str_starts_with($cleanPhone, '+966')) {
-            $cleanPhone = '+966' . ltrim($cleanPhone, '0+');
+        $cleanPhone = preg_replace('/[^\d+]/', '', $validated['phone']) ?? '';
+        if ($cleanPhone !== '' && !str_starts_with($cleanPhone, '+')) {
+            $defaultDial = preg_replace('/[^\d+]/', '', (string) Settings::get('default_phone_code', '')) ?? '';
+            if ($defaultDial !== '') {
+                $prefix = str_starts_with($defaultDial, '+') ? $defaultDial : ('+' . $defaultDial);
+                $cleanPhone = $prefix . ltrim($cleanPhone, '0+');
+            }
+        }
+
+        $resolvedCountry = trim((string) ($validated['country'] ?? ''));
+        if ($resolvedCountry === '') {
+            $defaultCode = strtoupper(trim((string) Settings::get('default_country_code', '')));
+            $defaultCountry = $defaultCode !== ''
+                ? Country::where('code', $defaultCode)->where('status', 1)->first()
+                : Country::where('status', 1)->orderBy('id')->first();
+            $resolvedCountry = $defaultCountry?->name ?? 'Bangladesh';
         }
 
         $groupSlug = match ($validated['business_type']) {
             'distributor' => 'distributor',
             'wholesaler' => 'wholesaler',
             'retailer' => 'retailer',
-            default => 'workshop',
+            'corporate' => 'corporate',
+            default => 'retailer',
         };
         $defaultGroup = CustomerGroup::where('slug', $groupSlug)->first()
             ?: CustomerGroup::where('is_default', true)->first();
@@ -51,7 +68,7 @@ class B2BAccountController extends Controller
             'phone' => $cleanPhone,
             'password' => Hash::make($validated['password']),
             'email_verified_at' => now(),
-            'country' => 'Saudi Arabia',
+            'country' => $resolvedCountry,
             'city' => $validated['city'],
             'address' => $validated['address'] ?? null,
             'account_type' => 'business',

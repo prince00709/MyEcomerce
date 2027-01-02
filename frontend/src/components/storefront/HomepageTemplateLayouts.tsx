@@ -669,19 +669,19 @@ export function DynamicHomepageTemplate({
                   href="/flash-deals"
                   className="group relative overflow-hidden rounded-3xl bg-zinc-900 p-6 text-white flex flex-col justify-between min-h-[180px]"
                 >
-                  <video
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    poster="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80"
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/homepage/promo-flash.jpg"
+                    alt={tr("Tech & Audio Flash Offers")}
+                    loading="eager"
+                    decoding="async"
+                    onError={(e) => {
+                      if (!e.currentTarget.src.endsWith("/images/homepage/promo-flash.svg")) {
+                        e.currentTarget.src = "/images/homepage/promo-flash.svg";
+                      }
+                    }}
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-105"
-                  >
-                    <source
-                      src="https://cdn.coverr.co/videos/coverr-typing-on-a-laptop-1575/1080p.mp4"
-                      type="video/mp4"
-                    />
-                  </video>
+                  />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/40 to-zinc-950/20" />
                   <span className="relative z-10 inline-flex w-fit items-center gap-1.5 rounded-full bg-rose-500 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
@@ -703,8 +703,15 @@ export function DynamicHomepageTemplate({
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80"
+                    src="/images/homepage/promo-home.jpg"
                     alt={tr("New Season Fashion & Home")}
+                    loading="eager"
+                    decoding="async"
+                    onError={(e) => {
+                      if (!e.currentTarget.src.endsWith("/images/homepage/hero-home.svg")) {
+                        e.currentTarget.src = "/images/homepage/hero-home.svg";
+                      }
+                    }}
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-65 transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-transparent" />

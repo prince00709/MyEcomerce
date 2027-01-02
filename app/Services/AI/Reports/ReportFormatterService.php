@@ -133,7 +133,8 @@ class ReportFormatterService
         $maxRowsToAi = max(5, min(100, (int) data_get($feature?->config, 'max_rows_to_ai', 50)));
         $sampleRows = array_slice($rows, 0, $maxRowsToAi);
 
-        $sysPrompt = "You are a ecomerceNext Executive Business Analyst (Saudi Arabia, SAR currency). "
+        $currencyCode = function_exists('base_currency_code') ? base_currency_code() : 'BDT';
+        $sysPrompt = "You are an ecomerceNext Executive Business Analyst (store currency: {$currencyCode}). "
             . "Given REAL database report results, return strictly valid JSON with keys:\n"
             . "{\n"
             . "  \"summary\": \"2-3 sentence executive summary citing exact numbers from the data\",\n"

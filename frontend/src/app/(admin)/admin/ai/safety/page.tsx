@@ -83,9 +83,9 @@ export default function AdminAiSafetyPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title={tr("Automotive Safety & Data Retention Configuration")}
+        title={tr("AI Safety Guardrails & Data Retention Configuration")}
         subtitle={
-          tr("Model-independent automotive safety rules covering brakes, steering, tires, airbags, fuel leaks, overheating, electrical smoke, and suspension.")
+          tr("Model-independent commerce safety guardrails covering product safety hazards, payment fraud, authenticity compliance, and domain scope.")
         }
       />
 
@@ -136,7 +136,7 @@ export default function AdminAiSafetyPage() {
                 rows={3}
                 value={noticeEn}
                 onChange={(e) => setNoticeEn(e.target.value)}
-                placeholder={tr("Optional KSA roadside assistance or workshop hotline appended to critical warnings...")}
+                placeholder={tr("Optional customer support or compliance hotline appended to critical notices...")}
               />
               <Textarea
                 label={tr("Supplementary Safety Notice (Arabic)")}
@@ -195,7 +195,7 @@ export default function AdminAiSafetyPage() {
                 rows={2}
                 value={scopeRefusalEn}
                 onChange={(e) => setScopeRefusalEn(e.target.value)}
-                placeholder={tr("Leave blank to use the built-in polite ecomerceNext automotive scope reply...")}
+                placeholder={tr("Leave blank to use the built-in polite e-commerce scope reply...")}
               />
               <Textarea
                 label={tr("Custom Polite Refusal Intro (Arabic — optional)")}

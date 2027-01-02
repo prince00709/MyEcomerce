@@ -22,18 +22,17 @@ class ReportIntentService
     private const BUSINESS_REPORT_KEYWORDS = [
         'order', 'orders', 'sale', 'sales', 'revenue', 'gmv', 'profit', 'income', 'checkout', 'payment', 'paid', 'unpaid',
         'cod', 'vat', 'tax', 'discount', 'coupon', 'invoice', 'invoices', 'pos', 'expense', 'expenses',
-        'product', 'products', 'part', 'parts', 'spare', 'catalog', 'oem', 'sku', 'category', 'categories', 'brand', 'brands',
+        'product', 'products', 'bundle', 'bundles', 'wholesale', 'catalog', 'sku', 'category', 'categories', 'brand', 'brands',
         'stock', 'stocks', 'inventory', 'warehouse', 'branch', 'branches', 'low stock', 'out of stock', 'damaged', 'reserved',
         'customer', 'customers', 'buyer', 'buyers', 'user', 'users', 'b2b', 'seller', 'sellers', 'shop', 'shops', 'vendor',
         'business', 'businesses', 'merchant', 'commission', 'offer', 'offers', 'listing', 'listings',
         'rfq', 'rfqs', 'quote', 'quotes', 'quotation', 'procurement',
-        'garage', 'garages', 'workshop', 'workshops', 'booking', 'bookings', 'appointment', 'appointments', 'service',
         'payout', 'payouts', 'settlement', 'withdrawal', 'dispute', 'disputes', 'refund', 'refunds', 'return', 'returns',
         'ai usage', 'ai cost', 'ai log', 'tokens', 'provider', 'model', 'latency', 'fallback',
         'conversation', 'conversations', 'chat', 'chats', 'reply', 'replies', 'assistant', 'safety event', 'محادثات', 'ردود',
         'report', 'summary', 'analytics', 'kpi', 'breakdown', 'trend', 'monthly', 'daily', 'weekly', 'top', 'best selling',
-        'riyadh', 'jeddah', 'dammam', 'khobar', 'ksa', 'saudi', 'sar', 'ecomercenext',
-        'مبيعات', 'طلبات', 'إيرادات', 'منتجات', 'مخزون', 'فواتير', 'عملاء', 'بائعين', 'موردين', 'ورش', 'حجوزات', 'تقرير', 'استرجاع', 'نزاعات', 'مصروفات',
+        'bdt', 'usd', 'eur', 'currency', 'shipping', 'courier', 'ecomercenext',
+        'مبيعات', 'طلبات', 'إيرادات', 'منتجات', 'مخزون', 'فواتير', 'عملاء', 'بائعين', 'موردين', 'تقرير', 'استرجاع', 'نزاعات', 'مصروفات',
         'অর্ডার', 'বিক্রয়', 'রিপোর্ট', 'স্টক', 'ইনভেন্টরি', 'গ্রাহক', 'আয়', 'খরচ', 'প্রোডাক্ট',
     ];
 
@@ -210,7 +209,8 @@ class ReportIntentService
         ?AiGeneratedReport $parentReport = null
     ): array {
         $compactSchema = $this->schemaCatalog->formatCompactSchemaForPrompt($relevantEntities);
-        $now = Carbon::now();
+        $reportTimezone = $this->resolveReportTimezone();
+        $now = Carbon::now($reportTimezone);
         $entityNames = $relevantEntities->pluck('entity_key')->implode(', ');
 
         $feature = $this->config->getFeature(AiFeatureSetting::FEATURE_REPORT_GENERATOR);
@@ -218,19 +218,19 @@ class ReportIntentService
             ?: 'You are the ecomerceNext Enterprise Reporting AI Agent. Translate natural-language business requests into strict JSON QueryPlans without ever generating raw SQL.';
 
         $systemPrompt = $customSystemPrompt . "\n\n"
-            . "CURRENT DATE & TIME: {$now->toDateTimeString()} ({$now->format('l')}, " . config('app.timezone', 'Asia/Riyadh') . ")\n"
+            . "CURRENT DATE & TIME: {$now->toDateTimeString()} ({$now->format('l')}, {$reportTimezone})\n"
             . "RESPONSE LANGUAGE FOR TITLES/MESSAGES: {$language}\n"
             . "CANDIDATE ENTITIES: {$entityNames}\n\n"
             . "APPROVED DATABASE SCHEMA (ONLY use these exact entity keys and column names):\n"
             . $compactSchema . "\n\n"
             . "STEP 1 — RELEVANCE CHECK:\n"
-            . "If the user request is NOT related to ecomerceNext business/marketplace/POS/inventory/orders/products/sellers/customers/garages/RFQs/disputes/refunds/payouts/AI analytics data, return STRICT JSON:\n"
+            . "If the user request is NOT related to ecomerceNext business/marketplace/POS/inventory/orders/products/sellers/customers/RFQs/disputes/refunds/payouts/AI analytics data, return STRICT JSON:\n"
             . "{\n"
             . "  \"is_relevant\": false,\n"
             . "  \"category\": \"Out of Scope\",\n"
             . "  \"report_title\": \"Question Outside Reporting Scope\",\n"
             . "  \"ai_response_message\": \"Polite warning explaining this question is outside ecomerceNext business reporting data.\",\n"
-            . "  \"suggested_prompts\": [\"Monthly sales summary by payment status\", \"Top 20 best-selling spare parts with total revenue\", \"Low stock inventory report across warehouses\", \"Verified garages and service booking revenue by city\"]\n"
+            . "  \"suggested_prompts\": [\"Monthly sales summary by payment status\", \"Top 20 best-selling products with total revenue\", \"Low stock inventory report across categories\", \"Top seller revenue and payout summary\"]\n"
             . "}\n\n"
             . "STEP 2 — STRICT QUERY PLAN JSON RULES (when relevant):\n"
             . "1. Return ONLY a valid JSON object matching this schema:\n"
@@ -686,6 +686,27 @@ class ReportIntentService
 
         $decoded = json_decode($trimmed, true);
         return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Resolve the effective reporting timezone from an explicit user preference,
+     * the configured application timezone, or UTC as a safe international fallback.
+     */
+    public function resolveReportTimezone(?string $userTimezone = null): string
+    {
+        $validZones = timezone_identifiers_list();
+
+        $candidate = trim((string) ($userTimezone ?? ''));
+        if ($candidate !== '' && in_array($candidate, $validZones, true)) {
+            return $candidate;
+        }
+
+        $configured = trim((string) config('app.timezone', ''));
+        if ($configured !== '' && in_array($configured, $validZones, true)) {
+            return $configured;
+        }
+
+        return 'UTC';
     }
 
     /**

@@ -97,9 +97,14 @@ class ModuleManager
             ['key' => 'blog', 'parent_key' => 'website', 'group_key' => 'growth', 'name' => 'Blog & Editorial', 'name_ar' => 'المدونة والمقالات', 'description' => 'Storefront blog posts and editorial categories.', 'icon' => 'BookOpen', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/blogs', 'dependencies' => ['website']],
 
             // ======================== GROWTH: AI SUITE, REPORTS & INTEGRATIONS ========================
-            ['key' => 'ai', 'parent_key' => null, 'group_key' => 'growth', 'name' => 'AI Suite', 'name_ar' => 'مجموعة الذكاء الاصطناعي', 'description' => 'Storefront AI Assistant, AI Executive Reports, Providers & Safety.', 'icon' => 'Bot', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai', 'dependencies' => []],
-            ['key' => 'ai.assistant', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'Storefront AI Assistant', 'name_ar' => 'المساعد الذكي للمتجر', 'description' => 'Interactive shopper AI chat and product discovery.', 'icon' => 'Sparkles', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/features', 'dependencies' => ['ai', 'products']],
-            ['key' => 'ai.reports', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'AI Executive Reports', 'name_ar' => 'التقارير الذكية', 'description' => 'Automated natural-language BI reporting and templates.', 'icon' => 'BarChart3', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/reports', 'dependencies' => ['ai', 'reports']],
+            ['key' => 'ai', 'parent_key' => null, 'group_key' => 'growth', 'name' => 'AI Suite', 'name_ar' => 'مجموعة الذكاء الاصطناعي', 'description' => 'Master switch for Storefront AI Shopping Assistant, Visual Search, Comparison, Compatibility, Voice, Multilingual & Executive Reports.', 'icon' => 'Bot', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai', 'dependencies' => []],
+            ['key' => 'ai.assistant', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'Storefront AI Shopping Assistant', 'name_ar' => 'المساعد الذكي للتسوق', 'description' => 'Conversational shopping chat, natural-language product discovery, and grounded recommendations.', 'icon' => 'Sparkles', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/features', 'dependencies' => ['ai', 'products']],
+            ['key' => 'ai.visual_search', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'AI Visual Product Search', 'name_ar' => 'البحث المرئي بالصور', 'description' => 'Upload product photos to identify items and discover catalog matches.', 'icon' => 'Camera', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/features', 'dependencies' => ['ai', 'products']],
+            ['key' => 'ai.compatibility', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'AI Product & Bundle Compatibility', 'name_ar' => 'توافق المنتجات والباقات', 'description' => 'Attribute, category, and bundle compatibility guidance powered by real catalog data.', 'icon' => 'Layers', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/features', 'dependencies' => ['ai', 'products']],
+            ['key' => 'ai.comparison', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'AI Product Comparison', 'name_ar' => 'مقارنة المنتجات بالذكاء الاصطناعي', 'description' => 'Structured side-by-side product spec, price, stock, and warranty comparison.', 'icon' => 'GitCompareArrows', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/features', 'dependencies' => ['ai', 'products']],
+            ['key' => 'ai.voice', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'AI Voice Assistant', 'name_ar' => 'المساعد الصوتي الذكي', 'description' => 'Voice input controls inside the AI shopping workspace.', 'icon' => 'Mic', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/features', 'dependencies' => ['ai', 'ai.assistant']],
+            ['key' => 'ai.multilingual', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'AI Multilingual (EN/BN/AR)', 'name_ar' => 'الذكاء الاصطناعي متعدد اللغات', 'description' => 'Multilingual EN, Bengali, and Arabic RTL AI shopping responses.', 'icon' => 'Globe', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/features', 'dependencies' => ['ai', 'ai.assistant']],
+            ['key' => 'ai.reports', 'parent_key' => 'ai', 'group_key' => 'growth', 'name' => 'AI Executive Reports', 'name_ar' => 'التقارير الذكية', 'description' => 'Automated natural-language BI reporting, templates, and exports.', 'icon' => 'BarChart3', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/ai/reports', 'dependencies' => ['ai', 'reports']],
             ['key' => 'reports', 'parent_key' => null, 'group_key' => 'growth', 'name' => 'Reports & Analytics', 'name_ar' => 'التقارير والتحليلات', 'description' => 'Sales, inventory, search, wishlist and commission reports.', 'icon' => 'BarChart3', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/reports?tab=earnings', 'dependencies' => ['orders', 'products']],
             ['key' => 'integrations', 'parent_key' => null, 'group_key' => 'growth', 'name' => 'Third-Party Integrations', 'name_ar' => 'التكاملات الخارجية', 'description' => 'Social OAuth, Google Analytics/Maps/reCAPTCHA/FCM & Meta Pixel.', 'icon' => 'Plug', 'is_core' => false, 'is_locked' => false, 'feature_status' => 'exists', 'default_on' => true, 'settings_route' => '/admin/settings?tab=social-logins', 'dependencies' => []],
         ];
@@ -173,6 +178,85 @@ class ModuleManager
         if (class_exists(PricingService::class)) {
             PricingService::flush();
         }
+        if (class_exists(\App\Services\AI\AiConfigService::class)) {
+            \App\Services\AI\AiConfigService::clearCache();
+        }
+    }
+
+    /**
+     * Bidirectional mapping between ModuleManager AI module keys and AiFeatureSetting feature_key values.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const AI_MODULE_FEATURE_MAP = [
+        'ai.assistant' => ['ai_shopping_assistant', 'ai_parts_assistant'],
+        'ai.visual_search' => ['ai_product_identification'],
+        'ai.compatibility' => ['ai_product_compatibility', 'ai_vehicle_compatibility'],
+        'ai.comparison' => ['ai_product_comparison'],
+        'ai.voice' => ['ai_voice_assistant'],
+        'ai.multilingual' => ['ai_multilingual_assistant'],
+        'ai.reports' => ['ai_report_generator'],
+    ];
+
+    public static function aiModulesStatus(): array
+    {
+        $map = self::enabledMap();
+        $out = ['ai' => (bool) ($map['ai'] ?? true)];
+        foreach (array_keys(self::AI_MODULE_FEATURE_MAP) as $modKey) {
+            $out[$modKey] = $out['ai'] && (bool) ($map[$modKey] ?? true);
+        }
+        return $out;
+    }
+
+    public static function syncAiFeatureStateFromModule(string $moduleKey, bool $enabled, ?User $actor = null): void
+    {
+        $now = now();
+        if ($moduleKey === 'ai' && Schema::hasTable('ai_settings')) {
+            DB::table('ai_settings')->updateOrInsert(
+                ['key' => 'ai_enabled'],
+                [
+                    'value' => $enabled ? '1' : '0',
+                    'value_type' => 'boolean',
+                    'group' => 'general',
+                    'updated_by' => $actor?->id,
+                    'updated_at' => $now,
+                ]
+            );
+        }
+
+        if (isset(self::AI_MODULE_FEATURE_MAP[$moduleKey]) && Schema::hasTable('ai_feature_settings')) {
+            DB::table('ai_feature_settings')
+                ->whereIn('feature_key', self::AI_MODULE_FEATURE_MAP[$moduleKey])
+                ->update([
+                    'is_enabled' => $enabled ? 1 : 0,
+                    'updated_by' => $actor?->id,
+                    'updated_at' => $now,
+                ]);
+        }
+
+        if (class_exists(\App\Services\AI\AiConfigService::class)) {
+            \App\Services\AI\AiConfigService::clearCache();
+        }
+    }
+
+    public static function syncModuleActivationFromAi(string $moduleKey, bool $enabled, ?User $actor = null): void
+    {
+        if (!Schema::hasTable('modules')) {
+            return;
+        }
+
+        $exists = DB::table('modules')->where('key', $moduleKey)->exists();
+        if (!$exists) {
+            self::syncRegistry();
+        }
+
+        DB::table('modules')->where('key', $moduleKey)->update([
+            'activated' => $enabled ? 1 : 0,
+            'updated_by' => $actor?->id,
+            'updated_at' => now(),
+        ]);
+
+        self::clearCache();
     }
 
     public static function all(): array
@@ -380,6 +464,10 @@ class ModuleManager
                 DB::table('addons')->whereIn('unique_identifier', $addonKeys)->update([
                     'activated' => $target ? 1 : 0,
                 ]);
+            }
+
+            if ($key === 'ai' || str_starts_with($key, 'ai.')) {
+                self::syncAiFeatureStateFromModule($key, $target, $actor);
             }
 
             if (Schema::hasTable('module_logs')) {

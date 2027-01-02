@@ -122,12 +122,12 @@ class ContentTranslations
     {
         return match ($key) {
             'website_header_settings' => [
-                'topbar_banner_text_en' => 'Free delivery across Riyadh on qualifying orders',
-                'topbar_banner_text_ar' => 'توصيل مجاني داخل الرياض للطلبات فوق 500 ريال',
+                'topbar_banner_text_en' => 'Fast nationwide and international delivery on qualifying orders',
+                'topbar_banner_text_ar' => 'توصيل سريع محلي ودولي للطلبات المؤهلة',
             ],
             'website_footer_settings' => [
-                'about_en' => "ecomerceNext is Saudi Arabia's dedicated B2B automotive spare parts marketplace connecting workshops, retailers, and fleet operators with genuine OEM & OES inventory.",
-                'about_ar' => 'منصة إيكوميرس نكست لتجارة قطع غيار السيارات بالجملة والأعمال في المملكة العربية السعودية. قطع غيار أصلية وبديلة معتمدة، أسعار جملة متدرجة، وشحن سريع لكافة المناطق.',
+                'about_en' => 'ecomerceNext is a modern multi-vendor commerce platform connecting shoppers and B2B buyers with verified sellers worldwide.',
+                'about_ar' => 'إيكوميرس نكست منصة تجارة إلكترونية متعددة البائعين تربط المتسوقين ومشتري الجملة ببائعين موثوقين محلياً ودولياً.',
                 'widget_one_title_en' => 'Quick Links',
                 'widget_one_title_ar' => 'روابط سريعة',
             ],

@@ -35,7 +35,6 @@ use App\Models\ProductQuery;
 use App\Models\ProductStock;
 use App\Models\ProductTax;
 use App\Models\ProductTranslation;
-use App\Models\ProductVehicleFitment;
 use App\Models\Review;
 use App\Models\RfqRequest;
 use App\Models\SellerWithdrawRequest;
@@ -91,7 +90,6 @@ class AdminExtendedController extends Controller
             'categories',
             'taxes',
             'flash_deal_products',
-            'vehicle_fitments',
             'frequently_bought_products.frequently_bought_product',
             'main_category.category_translations',
             'brand.brand_translations',
@@ -277,12 +275,6 @@ class AdminExtendedController extends Controller
             'part_condition' => $p->part_condition ?: 'new',
             'part_type' => $p->part_type ?: 'oem',
             'warranty_text' => $p->warranty_text ?? '',
-            'fitments' => $p->vehicle_fitments->map(fn ($f) => [
-                'vehicle_make_id' => $f->vehicle_make_id,
-                'vehicle_model_id' => $f->vehicle_model_id,
-                'vehicle_year_id' => $f->vehicle_year_id,
-                'vehicle_engine_id' => $f->vehicle_engine_id,
-            ])->values()->all(),
 
             // Warranty
             'has_warranty' => (bool) ($p->has_warranty ?? false),
@@ -397,11 +389,6 @@ class AdminExtendedController extends Controller
             'part_condition' => ['nullable', 'in:new,used,refurbished'],
             'part_type' => ['nullable', 'string', 'max:40'],
             'warranty_text' => ['nullable', 'string', 'max:255'],
-            'fitments' => ['nullable', 'array'],
-            'fitments.*.vehicle_make_id' => ['nullable', 'integer'],
-            'fitments.*.vehicle_model_id' => ['nullable', 'integer'],
-            'fitments.*.vehicle_year_id' => ['nullable', 'integer'],
-            'fitments.*.vehicle_engine_id' => ['nullable', 'integer'],
 
             'has_warranty' => ['nullable', 'boolean'],
             'warranty_id' => ['nullable', 'integer'],
@@ -659,23 +646,6 @@ class AdminExtendedController extends Controller
                     );
                 }
                 \App\Services\PricingService::flush();
-            }
-
-            // Vehicle Fitments
-            if (Schema::hasTable('product_vehicle_fitments') && array_key_exists('fitments', $validated)) {
-                $product->vehicle_fitments()->delete();
-                foreach ($validated['fitments'] ?? [] as $fit) {
-                    if (empty($fit['vehicle_make_id']) || empty($fit['vehicle_model_id'])) {
-                        continue;
-                    }
-                    ProductVehicleFitment::create([
-                        'product_id' => $product->id,
-                        'vehicle_make_id' => (int) $fit['vehicle_make_id'],
-                        'vehicle_model_id' => (int) $fit['vehicle_model_id'],
-                        'vehicle_year_id' => !empty($fit['vehicle_year_id']) ? (int) $fit['vehicle_year_id'] : null,
-                        'vehicle_engine_id' => !empty($fit['vehicle_engine_id']) ? (int) $fit['vehicle_engine_id'] : null,
-                    ]);
-                }
             }
 
             // Frequently Bought
@@ -940,7 +910,7 @@ class AdminExtendedController extends Controller
     }
 
     /* =====================================================================
-     * SHIPPING (KSA PROVIDERS, STRATEGY, CONFIG, COUNTRIES, CARRIERS, ZONES, PICKUP)
+     * SHIPPING (PROVIDERS, STRATEGY, CONFIG, COUNTRIES, CARRIERS, ZONES, PICKUP)
      * ===================================================================== */
 
     protected function settingOrEnv(string $settingKey, ?string $envKey = null, string $default = ''): string
@@ -987,7 +957,7 @@ class AdminExtendedController extends Controller
             ->orderBy('name')
             ->get(['id', 'code', 'name', 'status']);
 
-        $ksaProviders = [
+        $shippingProviders = [
             [
                 'key' => 'pathao',
                 'name' => 'Pathao Courier (Bangladesh)',
@@ -1047,17 +1017,17 @@ class AdminExtendedController extends Controller
                 ],
             ],
             [
-                'key' => 'local_ksa',
+                'key' => 'local_express',
                 'name' => 'Standard Express Delivery',
                 'abbr' => 'EXP',
                 'color' => '#15803D',
                 'badges' => ['Local & Global', 'Flat / Zone Rate'],
-                'active' => $this->settingOrEnv('shipping_provider_local_ksa_active', null, '1') === '1',
+                'active' => $this->settingOrEnv('shipping_provider_local_express_active', null, '1') === '1',
                 'sandbox' => false,
                 'supports_sandbox' => false,
-                'description' => 'Direct in-house or standard courier delivery for Dhaka metro, nationwide Bangladesh, and international orders.',
+                'description' => 'Direct in-house or standard courier delivery for domestic and international orders.',
                 'credentials' => [
-                    'LOCAL_KSA_DELIVERY_LABEL' => $this->settingOrEnv('LOCAL_KSA_DELIVERY_LABEL', 'LOCAL_KSA_DELIVERY_LABEL', 'Standard Express Delivery'),
+                    'LOCAL_EXPRESS_DELIVERY_LABEL' => $this->settingOrEnv('LOCAL_EXPRESS_DELIVERY_LABEL', 'LOCAL_EXPRESS_DELIVERY_LABEL', 'Standard Express Delivery'),
                 ],
             ],
         ];
@@ -1079,7 +1049,7 @@ class AdminExtendedController extends Controller
             }
             return $providers;
         };
-        $ksaProviders = $maskProviderSecrets($ksaProviders);
+        $shippingProviders = $maskProviderSecrets($shippingProviders);
 
         $carriers = Carrier::with(['carrier_ranges.carrier_range_prices'])
             ->orderBy('name')
@@ -1140,7 +1110,7 @@ class AdminExtendedController extends Controller
                 'area' => $this->settingOrEnv('checkout_field_area', null, '0') === '1',
                 'postal_code' => $this->settingOrEnv('checkout_field_postal_code', null, '1') === '1',
             ],
-            'ksa_providers' => $ksaProviders,
+            'shipping_providers' => $shippingProviders,
             'countries' => $countries,
             'carriers' => $carriers,
             'zones' => $zones,
@@ -1151,7 +1121,7 @@ class AdminExtendedController extends Controller
     public function toggleShippingProvider(Request $request)
     {
         $validated = $request->validate([
-            'provider' => ['required', 'in:pathao,steadfast,redx,dhl,local_ksa'],
+            'provider' => ['required', 'in:pathao,steadfast,redx,dhl,local_express'],
             'active' => ['required', 'boolean'],
         ]);
         $key = 'shipping_provider_' . $validated['provider'] . '_active';
@@ -1167,7 +1137,7 @@ class AdminExtendedController extends Controller
     public function saveShippingProviderCredentials(Request $request)
     {
         $validated = $request->validate([
-            'provider' => ['required', 'in:pathao,steadfast,redx,dhl,local_ksa'],
+            'provider' => ['required', 'in:pathao,steadfast,redx,dhl,local_express'],
             'sandbox' => ['nullable', 'boolean'],
             'credentials' => ['required', 'array'],
         ]);
@@ -1177,7 +1147,7 @@ class AdminExtendedController extends Controller
             'steadfast' => ['STEADFAST_API_KEY', 'STEADFAST_SECRET_KEY'],
             'redx' => ['REDX_API_TOKEN'],
             'dhl' => ['DHL_API_KEY'],
-            'local_ksa' => ['LOCAL_KSA_DELIVERY_LABEL'],
+            'local_express' => ['LOCAL_EXPRESS_DELIVERY_LABEL'],
         ];
 
         $secretFields = [
@@ -1677,10 +1647,10 @@ class AdminExtendedController extends Controller
                 'supports_sandbox' => false,
                 'sandbox_hint' => '',
                 'credentials' => [
-                    'SAUDI_BANK_NAME' => $this->settingOrEnv('SAUDI_BANK_NAME', 'SAUDI_BANK_NAME', 'BRAC Bank — Bangladesh'),
-                    'SAUDI_BANK_BENEFICIARY' => $this->settingOrEnv('SAUDI_BANK_BENEFICIARY', 'SAUDI_BANK_BENEFICIARY', 'MarketHub Commerce Ltd.'),
-                    'SAUDI_BANK_IBAN' => $this->settingOrEnv('SAUDI_BANK_IBAN', 'SAUDI_BANK_IBAN', 'BRAKBDDH / Routing 060261726'),
-                    'SAUDI_BANK_ACCOUNT_NUMBER' => $this->settingOrEnv('SAUDI_BANK_ACCOUNT_NUMBER', 'SAUDI_BANK_ACCOUNT_NUMBER', ''),
+                    'BANK_TRANSFER_NAME' => $this->settingOrEnv('BANK_TRANSFER_NAME', 'BANK_TRANSFER_NAME', ''),
+                    'BANK_TRANSFER_BENEFICIARY' => $this->settingOrEnv('BANK_TRANSFER_BENEFICIARY', 'BANK_TRANSFER_BENEFICIARY', ''),
+                    'BANK_TRANSFER_IBAN' => $this->settingOrEnv('BANK_TRANSFER_IBAN', 'BANK_TRANSFER_IBAN', ''),
+                    'BANK_TRANSFER_ACCOUNT_NUMBER' => $this->settingOrEnv('BANK_TRANSFER_ACCOUNT_NUMBER', 'BANK_TRANSFER_ACCOUNT_NUMBER', ''),
                 ],
             ],
             [
@@ -1824,7 +1794,7 @@ class AdminExtendedController extends Controller
             'sslcommerz' => ['SSLCOMMERZ_STORE_ID', 'SSLCOMMERZ_STORE_PASSWD'],
             'bkash' => ['BKASH_APP_KEY', 'BKASH_APP_SECRET', 'BKASH_USERNAME', 'BKASH_PASSWORD'],
             'nagad' => ['NAGAD_MERCHANT_ID', 'NAGAD_MERCHANT_NUMBER', 'NAGAD_PG_PUBLIC_KEY', 'NAGAD_MERCHANT_PRIVATE_KEY'],
-            'bank_transfer' => ['SAUDI_BANK_NAME', 'SAUDI_BANK_BENEFICIARY', 'SAUDI_BANK_IBAN', 'SAUDI_BANK_ACCOUNT_NUMBER'],
+            'bank_transfer' => ['BANK_TRANSFER_NAME', 'BANK_TRANSFER_BENEFICIARY', 'BANK_TRANSFER_IBAN', 'BANK_TRANSFER_ACCOUNT_NUMBER'],
             'stripe' => ['STRIPE_KEY', 'STRIPE_SECRET'],
             'paypal' => ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET'],
         ];

@@ -59,7 +59,6 @@ use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\UpdateController;
 use App\Http\Controllers\WarrantyController;
-use App\Http\Controllers\VehicleMakeController;
 use App\Http\Controllers\WebsiteController;
 use App\Http\Controllers\ZoneController;
 use App\Http\Controllers\Cybersource\CybersourceSettingController;
@@ -130,24 +129,6 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'prevent-ba
     Route::controller(WarrantyController::class)->group(function () {
         Route::get('/warranties/edit/{id}', 'edit')->name('warranties.edit');
         Route::get('/warranties/destroy/{id}', 'destroy')->name('warranties.destroy');
-    });
-
-    // Vehicle compatibility (spare parts fitment)
-    Route::controller(VehicleMakeController::class)->group(function () {
-        Route::get('/vehicles/makes', 'index')->name('vehicles.makes.index');
-        Route::post('/vehicles/makes', 'store')->name('vehicles.makes.store');
-        Route::get('/vehicles/makes/edit/{id}', 'edit')->name('vehicles.makes.edit');
-        Route::put('/vehicles/makes/{id}', 'update')->name('vehicles.makes.update');
-        Route::get('/vehicles/makes/destroy/{id}', 'destroy')->name('vehicles.makes.destroy');
-        Route::post('/vehicles/makes/{makeId}/models', 'storeModel')->name('vehicles.models.store');
-        Route::get('/vehicles/models/destroy/{id}', 'destroyModel')->name('vehicles.models.destroy');
-        Route::post('/vehicles/models/{modelId}/years', 'storeYear')->name('vehicles.years.store');
-        Route::get('/vehicles/years/destroy/{id}', 'destroyYear')->name('vehicles.years.destroy');
-        Route::post('/vehicles/models/{modelId}/engines', 'storeEngine')->name('vehicles.engines.store');
-        Route::get('/vehicles/engines/destroy/{id}', 'destroyEngine')->name('vehicles.engines.destroy');
-        Route::get('/vehicles/ajax/models/{makeId}', 'ajaxModels')->name('vehicles.ajax.models');
-        Route::get('/vehicles/ajax/years/{modelId}', 'ajaxYears')->name('vehicles.ajax.years');
-        Route::get('/vehicles/ajax/engines/{modelId}', 'ajaxEngines')->name('vehicles.ajax.engines');
     });
 
     Route::controller(BrandBulkUploadController::class)->group(function () {

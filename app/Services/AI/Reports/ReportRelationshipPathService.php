@@ -46,11 +46,6 @@ class ReportRelationshipPathService
         ['from' => 'rfq_quotes', 'to' => 'rfq_requests', 'from_key' => 'rfq_request_id', 'to_key' => 'id', 'weight' => 1],
         ['from' => 'rfq_quotes', 'to' => 'businesses', 'from_key' => 'business_id', 'to_key' => 'id', 'weight' => 1],
 
-        // Garages & Bookings
-        ['from' => 'garages', 'to' => 'businesses', 'from_key' => 'business_id', 'to_key' => 'id', 'weight' => 1],
-        ['from' => 'service_bookings', 'to' => 'garages', 'from_key' => 'garage_id', 'to_key' => 'id', 'weight' => 1],
-        ['from' => 'service_bookings', 'to' => 'users', 'from_key' => 'customer_user_id', 'to_key' => 'id', 'weight' => 1],
-
         // Finance & Operations
         ['from' => 'payout_requests', 'to' => 'businesses', 'from_key' => 'business_id', 'to_key' => 'id', 'weight' => 1],
         ['from' => 'payout_requests', 'to' => 'users', 'from_key' => 'seller_user_id', 'to_key' => 'id', 'weight' => 2],

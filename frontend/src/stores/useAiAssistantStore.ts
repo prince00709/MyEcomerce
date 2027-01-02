@@ -6,19 +6,10 @@ export interface AiLaunchContext {
   prompt?: string;
   productId?: number;
   productName?: string;
-  oemNumber?: string;
+  category?: string;
+  brand?: string;
   city?: string;
   entrySource?: string;
-  vehicle?: {
-    make_id?: number | null;
-    make_name?: string | null;
-    model_id?: number | null;
-    model_name?: string | null;
-    year?: number | null;
-    engine_id?: number | null;
-    vin?: string | null;
-    label?: string | null;
-  };
 }
 
 interface AiAssistantState {

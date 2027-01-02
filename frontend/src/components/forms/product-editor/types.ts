@@ -50,11 +50,6 @@ export interface NoteMeta {
   description: string;
 }
 
-export interface VehicleMakeMeta {
-  id: number;
-  name: string;
-}
-
 export interface ProductMetaResponse {
   categories: CategoryTreeNode[];
   brands: Array<{ id: number; name: string }>;
@@ -67,7 +62,6 @@ export interface ProductMetaResponse {
     refund: NoteMeta[];
     warranty: NoteMeta[];
   };
-  vehicle_makes: VehicleMakeMeta[];
   settings: {
     cash_payment: boolean;
     shipping_type: string;
@@ -98,14 +92,6 @@ export interface VariantRow {
   qty: string;
   image: string;
   image_url?: string | null;
-}
-
-export interface FitmentRow {
-  key: string;
-  vehicle_make_id: string;
-  vehicle_model_id: string;
-  vehicle_year_id: string;
-  vehicle_engine_id: string;
 }
 
 export interface FqBoughtProduct {
@@ -197,7 +183,6 @@ export interface ProductFormState {
   part_condition: "new" | "used" | "refurbished";
   part_type: string;
   warranty_text: string;
-  fitments: FitmentRow[];
 
   // Warranty
   has_warranty: boolean;

@@ -83,15 +83,6 @@ interface ProductDetailEntity {
   colors?: Array<{ name: string; code: string }>;
   choice_options?: Array<{ attribute_id: string | number; name: string; values: string[] }>;
   stocks?: StockEntry[];
-  fitments?: Array<{
-    id: number;
-    make?: string | null;
-    model?: string | null;
-    year?: string | null;
-    engine?: string | null;
-    label?: string | null;
-  }>;
-  vehicle_match?: boolean | null;
   in_wishlist?: boolean;
 }
 
@@ -268,7 +259,6 @@ export default function ProductDetailPage() {
   const activeVariant = variantPrice?.variant || computedVariantString || "";
   const effectiveStock = variantPrice ? variantPrice.qty : product.total_qty;
   const isAvailable = variantPrice ? variantPrice.in_stock : product.in_stock;
-  const fitments = product.fitments || [];
   const colors = product.colors || [];
   const choiceOptions = product.choice_options || [];
 
@@ -423,12 +413,6 @@ export default function ProductDetailPage() {
               ) : (
                 <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700">
                   {tr("Out of Stock")}
-                </span>
-              )}
-              {product.vehicle_match === true && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
-                  <Car className="h-3.5 w-3.5" />
-                  {tr("Fits Your Vehicle")}
                 </span>
               )}
             </div>
@@ -634,7 +618,11 @@ export default function ProductDetailPage() {
               <div className="flex items-center gap-2.5 text-xs text-[var(--sg-ink-2)]">
                 <Truck className="h-5 w-5 text-[var(--sg-red)] shrink-0" />
                 <span>
-                  {tr("Express KSA Dispatch ({est_shipping_days} Business Days)", { est_shipping_days: product.est_shipping_days || 2 })}
+                  {typeof product.est_shipping_days === "number" && product.est_shipping_days > 0
+                    ? tr("Express Dispatch ({est_shipping_days} Business Days)", {
+                        est_shipping_days: product.est_shipping_days,
+                      })
+                    : tr("Shipping time confirmed at checkout")}
                 </span>
               </div>
               {product.seller && (
@@ -740,7 +728,7 @@ export default function ProductDetailPage() {
                     rows={3}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder={tr("Share your fitment and quality experience...")}
+                    placeholder={tr("Share your product quality and experience...")}
                   />
                   <Button type="submit" size="sm">
                     {tr("Submit Review")}

@@ -12,7 +12,6 @@ use App\Models\Shop;
 use App\Models\Attribute;
 use App\Models\AttributeCategory;
 use App\Models\PreorderProduct;
-use App\Models\VehicleMake;
 use App\Utility\CategoryUtility;
 use Carbon\Carbon;
 
@@ -230,32 +229,6 @@ class SearchController extends Controller
             });
         }
 
-        if (!empty($vehicle_make_id)) {
-            $products->whereHas('vehicle_fitments', function ($q) use ($vehicle_make_id, $vehicle_model_id, $vehicle_year, $vehicle_engine_id) {
-                $q->where('vehicle_make_id', $vehicle_make_id);
-                if (!empty($vehicle_model_id)) {
-                    $q->where('vehicle_model_id', $vehicle_model_id);
-                }
-                if (!empty($vehicle_engine_id)) {
-                    $q->where(function ($qq) use ($vehicle_engine_id) {
-                        $qq->whereNull('vehicle_engine_id')->orWhere('vehicle_engine_id', $vehicle_engine_id);
-                    });
-                }
-                if (!empty($vehicle_year)) {
-                    $year = (int) $vehicle_year;
-                    $q->where(function ($qq) use ($year) {
-                        $qq->whereNull('vehicle_year_id')
-                            ->orWhereHas('year', function ($yq) use ($year) {
-                                $yq->where('year_start', '<=', $year)
-                                    ->where(function ($ye) use ($year) {
-                                        $ye->whereNull('year_end')->orWhere('year_end', '>=', $year);
-                                    });
-                            });
-                    });
-                }
-            });
-        }
-
         switch ($sort_by) {
             case 'newest':
                 $products->orderBy('created_at', 'desc');
@@ -294,32 +267,8 @@ class SearchController extends Controller
             });
         }
 
-        $vehicle_makes = VehicleMake::active()->orderBy('sort')->orderBy('name')->get();
-
+        $vehicle_makes = collect();
         $vehicle_label = null;
-        if (!empty($vehicle_make_id)) {
-            $parts = [];
-            $makeRow = VehicleMake::find($vehicle_make_id);
-            if ($makeRow) {
-                $parts[] = $makeRow->name;
-            }
-            if (!empty($vehicle_model_id)) {
-                $modelRow = \App\Models\VehicleModel::find($vehicle_model_id);
-                if ($modelRow) {
-                    $parts[] = $modelRow->name;
-                }
-            }
-            if (!empty($vehicle_year)) {
-                $parts[] = (string) $vehicle_year;
-            }
-            if (!empty($vehicle_engine_id)) {
-                $engineRow = \App\Models\VehicleEngine::find($vehicle_engine_id);
-                if ($engineRow) {
-                    $parts[] = $engineRow->label();
-                }
-            }
-            $vehicle_label = implode(' · ', $parts);
-        }
         
         $products = filter_products($products)->with(['taxes', 'stocks.wholesalePrices', 'brand.brand_translations', 'product_translations', 'thumbnail'])->paginate(24)->appends(request()->query());
 

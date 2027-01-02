@@ -11,7 +11,7 @@ export default function NotFoundPage() {
         <div className="text-5xl font-black text-[var(--sg-red)]">404</div>
         <h1 className="mt-3 text-xl font-black text-[var(--sg-black)]">{tr("Page Not Found")}</h1>
         <p className="mt-2 text-sm text-[var(--sg-muted)]">
-          {tr("The spare part, category, or page you requested could not be found.")}</p>
+          {tr("The product, category, or page you requested could not be found.")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/">
             <Button>
@@ -21,7 +21,7 @@ export default function NotFoundPage() {
           <Link href="/search">
             <Button variant="outline">
               <Search className="h-4 w-4" />
-              {tr("Search Parts")}</Button>
+              {tr("Search Products")}</Button>
           </Link>
         </div>
       </div>

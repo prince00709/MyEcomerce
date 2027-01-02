@@ -258,10 +258,6 @@ export function CatalogExplorer({
   const DirChevron = isArabic ? ChevronLeft : ChevronRight;
 
   const [keyword, setKeyword] = useState(searchParams.get("keyword") || "");
-  const [makeId, setMakeId] = useState(searchParams.get("make") || "");
-  const [modelId, setModelId] = useState(searchParams.get("model") || "");
-  const [year, setYear] = useState(searchParams.get("year") || "");
-  const [engineId, setEngineId] = useState(searchParams.get("engine") || "");
   const [categorySlug, setCategorySlug] = useState(fixedCategorySlug || searchParams.get("category") || "");
   const [brandSlug, setBrandSlug] = useState(fixedBrandSlug || searchParams.get("brand") || "");
   const [partType, setPartType] = useState(searchParams.get("part_type") || "");
@@ -278,10 +274,6 @@ export function CatalogExplorer({
 
   useEffect(() => {
     setKeyword(searchParams.get("keyword") || "");
-    setMakeId(searchParams.get("make") || "");
-    setModelId(searchParams.get("model") || "");
-    setYear(searchParams.get("year") || "");
-    setEngineId(searchParams.get("engine") || "");
     if (!fixedCategorySlug) setCategorySlug(searchParams.get("category") || "");
     if (!fixedBrandSlug) setBrandSlug(searchParams.get("brand") || "");
     setPartType(searchParams.get("part_type") || "");
@@ -294,48 +286,8 @@ export function CatalogExplorer({
     setPage(Number(searchParams.get("page") || 1));
   }, [searchParams, fixedCategorySlug, fixedBrandSlug]);
 
-  const { data: makes = [] } = useQuery({
-    queryKey: ["vehicle-makes"],
-    queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>("/vehicles/makes");
-      return r.data.data || [];
-    },
-    staleTime: 300_000,
-  });
-
-  const { data: models = [] } = useQuery({
-    queryKey: ["vehicle-models", makeId],
-    enabled: Boolean(makeId),
-    queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>(`/vehicles/makes/${makeId}/models`);
-      return r.data.data || [];
-    },
-  });
-
-  const { data: years = [] } = useQuery({
-    queryKey: ["vehicle-years", modelId],
-    enabled: Boolean(modelId),
-    queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<{ years: number[] }>>(`/vehicles/models/${modelId}/years`);
-      return r.data.data?.years || [];
-    },
-  });
-
-  const { data: engines = [] } = useQuery({
-    queryKey: ["vehicle-engines", modelId],
-    enabled: Boolean(modelId),
-    queryFn: async () => {
-      const r = await apiClient.get<ApiResponse<Array<{ id: number; name: string }>>>(`/vehicles/models/${modelId}/engines`);
-      return r.data.data || [];
-    },
-  });
-
   const queryParams = {
     keyword: keyword || undefined,
-    make: makeId || undefined,
-    model: modelId || undefined,
-    year: year || undefined,
-    engine: engineId || undefined,
     category: fixedCategorySlug || categorySlug || undefined,
     brand: fixedBrandSlug || brandSlug || undefined,
     part_type: partType || undefined,
@@ -377,10 +329,6 @@ export function CatalogExplorer({
     const merged: Record<string, string> = {};
     const state: Record<string, string | number | boolean | undefined> = {
       keyword,
-      make: makeId,
-      model: modelId,
-      year,
-      engine: engineId,
       category: fixedCategorySlug ? undefined : categorySlug,
       brand: fixedBrandSlug ? undefined : brandSlug,
       part_type: partType,
@@ -411,10 +359,6 @@ export function CatalogExplorer({
 
   const resetAll = () => {
     setKeyword("");
-    setMakeId("");
-    setModelId("");
-    setYear("");
-    setEngineId("");
     if (!fixedCategorySlug) setCategorySlug("");
     if (!fixedBrandSlug) setBrandSlug("");
     setPartType("");
@@ -450,20 +394,6 @@ export function CatalogExplorer({
       onRemove: () => {
         setKeyword("");
         pushFiltersToUrl({ keyword: "" });
-      },
-    });
-  }
-  if (makeId) {
-    const mk = makes.find((m) => String(m.id) === String(makeId))?.name || makeId;
-    activeChips.push({
-      key: "vehicle",
-      label: `${tr("Vehicle")}: ${mk}${year ? ` ${year}` : ""}`,
-      onRemove: () => {
-        setMakeId("");
-        setModelId("");
-        setYear("");
-        setEngineId("");
-        pushFiltersToUrl({ make: "", model: "", year: "", engine: "" });
       },
     });
   }

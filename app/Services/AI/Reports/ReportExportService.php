@@ -85,8 +85,8 @@ class ReportExportService
     }
 
     /**
-     * Dynamically resolve company branding, logo (as embedded base64 data URI for crisp mPDF rendering),
-     * contact details, and Saudi CR/VAT identifiers from platform settings.
+     * Dynamically resolve company branding, logo (as embedded base64 data URI for crisp PDF rendering),
+     * contact details, and business registration / VAT identifiers from platform settings.
      *
      * @return array{
      *     name: string,
@@ -103,33 +103,33 @@ class ReportExportService
      */
     public function resolveCompanyProfile(): array
     {
-        $footerRaw = function_exists('get_setting') ? get_setting('website_footer_settings', '') : '';
+        $footerRaw = \App\Support\Settings::get('website_footer_settings', '');
         $footerSettings = is_string($footerRaw) ? (json_decode($footerRaw, true) ?: []) : [];
 
-        $headerRaw = function_exists('get_setting') ? get_setting('website_header_settings', '') : '';
+        $headerRaw = \App\Support\Settings::get('website_header_settings', '');
         $headerSettings = is_string($headerRaw) ? (json_decode($headerRaw, true) ?: []) : [];
 
-        $name = (string) (function_exists('get_setting') ? get_setting('website_name', 'ecomerceNext') : 'ecomerceNext');
-        $motto = (string) (function_exists('get_setting') ? get_setting('site_motto', 'Genuine Auto Parts Across Saudi Arabia') : 'Genuine Auto Parts Across Saudi Arabia');
-        $phone = (string) ($headerSettings['helpline_number'] ?? (function_exists('get_setting') ? get_setting('contact_phone', '+966 11 510 8420') : '+966 11 510 8420'));
-        $email = (string) (function_exists('get_setting') ? get_setting('contact_email', 'sales@ecomercenext.com') : 'sales@ecomercenext.com');
-        $address = (string) (function_exists('get_setting') ? get_setting('contact_address', 'Riyadh, Kingdom of Saudi Arabia') : 'Riyadh, Kingdom of Saudi Arabia');
+        $name = (string) \App\Support\Settings::get('website_name', 'ecomerceNext');
+        $motto = (string) \App\Support\Settings::get('site_motto', 'Multi-Vendor Online Marketplace');
+        $phone = (string) ($headerSettings['helpline_number'] ?? \App\Support\Settings::get('contact_phone', ''));
+        $email = (string) \App\Support\Settings::get('contact_email', 'support@ecomercenext.com');
+        $address = (string) \App\Support\Settings::get('contact_address', '');
         $crNumber = (string) ($footerSettings['cr_number'] ?? '');
         $vatNumber = (string) ($footerSettings['vat_number'] ?? '');
         $website = (string) config('app.url', 'https://ecomercenext.com');
 
         $logoWhiteUri = $this->resolveLogoDataUri(
-            $footerSettings['footer_logo'] ?? (function_exists('get_setting') ? get_setting('footer_logo', '') : ''),
+            $footerSettings['footer_logo'] ?? \App\Support\Settings::get('footer_logo', ''),
             'assets/img/ecomercenext-logo-white.png'
         );
         $logoDarkUri = $this->resolveLogoDataUri(
-            $headerSettings['header_logo'] ?? (function_exists('get_setting') ? get_setting('header_logo', '') : ''),
+            $headerSettings['header_logo'] ?? \App\Support\Settings::get('header_logo', ''),
             'assets/img/ecomercenext-logo.png'
         );
 
         return [
             'name' => $name ?: 'ecomerceNext',
-            'motto' => $motto ?: 'Genuine Auto Parts Across Saudi Arabia',
+            'motto' => $motto ?: 'Multi-Vendor Online Marketplace',
             'phone' => $phone,
             'email' => $email,
             'address' => $address,

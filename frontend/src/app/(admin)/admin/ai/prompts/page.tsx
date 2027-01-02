@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Lock, Play, RotateCcw, Save } from "lucide-react";
+import { CheckCircle2, FileText, Lock, Play, RotateCcw, Save } from "lucide-react";
 import { AiAdminNavBar } from "@/components/admin/ai/AiAdminNavBar";
 import { AdminPageHeader } from "@/components/admin/AdminViewPrimitives";
 import { Badge, Button, ErrorState, Input, Select, Textarea } from "@/components/ui/primitives";
@@ -29,7 +30,7 @@ export default function AdminAiPromptsPage() {
     garage_instructions: "",
     change_notes: "",
   });
-  const [testInput, setTestInput] = useState("My 2021 Toyota Camry brakes are squeaking in Riyadh");
+  const [testInput, setTestInput] = useState("Find wireless headphones in stock under 5000");
   const [testLang, setTestLang] = useState("en");
   const [testOutput, setTestOutput] = useState<{
     reply: string;
@@ -136,6 +137,26 @@ export default function AdminAiPromptsPage() {
         <TableSkeleton rows={6} cols={4} />
       ) : isError || !data ? (
         <ErrorState title={tr("Failed to load prompt templates")} onRetry={() => refetch()} />
+      ) : templates.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#CBD1DC] bg-white p-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F6F8] text-[#111111]">
+            <FileText className="h-6 w-6" />
+          </div>
+          <h3 className="mt-4 text-sm font-bold text-[#111111]">
+            {tr("No AI prompt templates initialized yet")}
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-md text-xs text-[#666D7A]">
+            {tr("Configure an AI provider or run the AI System Seeder to initialize versioned system prompt templates for shopping, visual search, comparison, and executive reporting.")}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link href="/admin/ai/providers">
+              <Button size="sm">{tr("Configure AI Providers")}</Button>
+            </Link>
+            <Link href="/admin/ai/features">
+              <Button size="sm" variant="outline">{tr("AI Feature Configuration")}</Button>
+            </Link>
+          </div>
+        </div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Template Selector + Version History */}
@@ -253,7 +274,7 @@ export default function AdminAiPromptsPage() {
                     onChange={(e) => setEditor({ ...editor, assistant_instructions: e.target.value })}
                   />
                   <Textarea
-                    label={tr("Automotive Knowledge Instructions")}
+                    label={tr("Commerce Knowledge Instructions")}
                     rows={3}
                     value={editor.automotive_instructions}
                     onChange={(e) => setEditor({ ...editor, automotive_instructions: e.target.value })}
@@ -277,7 +298,7 @@ export default function AdminAiPromptsPage() {
                     onChange={(e) => setEditor({ ...editor, recommendation_instructions: e.target.value })}
                   />
                   <Textarea
-                    label={tr("Compatibility & Garage Rules")}
+                    label={tr("Bundle & Compatibility Rules")}
                     rows={2}
                     value={editor.compatibility_instructions}
                     onChange={(e) => setEditor({ ...editor, compatibility_instructions: e.target.value })}

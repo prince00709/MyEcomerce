@@ -57,47 +57,6 @@ class Product extends Model
         return $this->belongsTo(Brand::class);
     }
 
-    public function vehicle_fitments()
-    {
-        return $this->hasMany(ProductVehicleFitment::class);
-    }
-
-    public function isCompatibleWithVehicle(?int $makeId, ?int $modelId = null, ?int $year = null, ?int $engineId = null): bool
-    {
-        if (!$makeId) {
-            return false;
-        }
-
-        $query = $this->vehicle_fitments()->where('vehicle_make_id', $makeId);
-        if ($modelId) {
-            $query->where('vehicle_model_id', $modelId);
-        }
-        if ($engineId) {
-            $query->where(function ($q) use ($engineId) {
-                $q->whereNull('vehicle_engine_id')->orWhere('vehicle_engine_id', $engineId);
-            });
-        }
-
-        $fitments = $query->with('year')->get();
-        if ($fitments->isEmpty()) {
-            return false;
-        }
-        if (!$year) {
-            return true;
-        }
-
-        foreach ($fitments as $fitment) {
-            if (!$fitment->vehicle_year_id || !$fitment->year) {
-                return true;
-            }
-            if ($fitment->year->coversYear((int) $year)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public function user()
     {
         return $this->belongsTo(User::class);
